@@ -1,14 +1,56 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import { getUserStats } from '../lib/userPoints';
-import { Calculator, Info } from 'lucide-react';
 import { motion } from 'framer-motion';
 import CountUp from './ui/CountUp';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
-
-// Import sound files
 import rankingLoadedSound from '../assets/rankingLoadedPage.wav';
+
+// Custom refined icons
+const QuestionsIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M7 8h10M7 12h6M7 16h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
+);
+
+const QuizIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M9 12l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+
+const TrophyIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M7 7H4a1 1 0 00-1 1v1a3 3 0 003 3M17 7h3a1 1 0 011 1v1a3 3 0 01-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+
+const EditIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <path d="M16.474 5.408l2.118 2.117m-.756-3.982L12.109 9.27a2.118 2.118 0 00-.58 1.082L11 13l2.648-.53c.41-.082.786-.283 1.082-.579l5.727-5.727a1.853 1.853 0 10-2.621-2.621z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M19 15v3a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M3 9h18M8 2v4M16 2v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <circle cx="8" cy="14" r="1" fill="currentColor"/>
+    <circle cx="12" cy="14" r="1" fill="currentColor"/>
+    <circle cx="16" cy="14" r="1" fill="currentColor"/>
+  </svg>
+);
+
+const FlameIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <path d="M12 22c4.418 0 8-3.134 8-7 0-2.5-1.5-4.5-3-6 0 2-1.5 3-3 3-1 0-2-.5-2-2 0-1 .5-2 1-3-2 0-5 2.5-5 6 0 1 .5 2 1 3-.5-1-1-2-1-3 0 3.866 1.582 9 4 9z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
 
 const Profile = () => {
   const { user } = useAuth();
@@ -16,53 +58,30 @@ const Profile = () => {
   const { soundEnabled } = useSoundSettings();
   const [userStats, setUserStats] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [calculating, setCalculating] = useState(false);
   const [rankingAudio, setRankingAudio] = useState(null);
   const [animationStarted, setAnimationStarted] = useState(false);
 
-  // Initialize ranking audio
   useEffect(() => {
     const audio = new Audio(rankingLoadedSound);
     audio.volume = 0.4;
     setRankingAudio(audio);
-    
-    return () => {
-      if (audio) {
-        audio.pause();
-      }
-    };
+    return () => audio?.pause();
   }, []);
 
   useEffect(() => {
     const loadUserStats = async () => {
       if (user?.id) {
         setLoading(true);
-        setCalculating(true);
-        
         try {
-  
-          
-          // Wait for all stats to be calculated
           const stats = await getUserStats(user.id);
-          
           if (stats) {
-      
             setUserStats(stats);
-            
-            // Play ranking loaded sound when stats are successfully loaded
             if (rankingAudio && soundEnabled) {
               rankingAudio.currentTime = 0;
-                      rankingAudio.play().catch(error => {
-          // Audio play failed
-        });
+              rankingAudio.play().catch(() => {});
             }
-            
-            // Start animations after a short delay
-            setTimeout(() => {
-              setAnimationStarted(true);
-            }, 500);
+            setTimeout(() => setAnimationStarted(true), 300);
           } else {
-            // Show fallback data
             setUserStats({
               name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
               avatar: user.email?.charAt(0).toUpperCase() || 'U',
@@ -78,13 +97,9 @@ const Profile = () => {
               progressToNext: 0,
               nextRankPoints: 100
             });
-            
-            setTimeout(() => {
-              setAnimationStarted(true);
-            }, 500);
+            setTimeout(() => setAnimationStarted(true), 300);
           }
         } catch (error) {
-          // Show fallback data on error
           setUserStats({
             name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
             avatar: user.email?.charAt(0).toUpperCase() || 'U',
@@ -100,486 +115,315 @@ const Profile = () => {
             progressToNext: 0,
             nextRankPoints: 100
           });
-          
-          setTimeout(() => {
-            setAnimationStarted(true);
-          }, 500);
+          setTimeout(() => setAnimationStarted(true), 300);
         } finally {
-          setCalculating(false);
           setLoading(false);
         }
       }
     };
-
     loadUserStats();
-  }, [user, rankingAudio]);
+  }, [user, rankingAudio, soundEnabled]);
 
-  // Memoize particle effect to avoid recreating on every render
-  const particleEffect = useMemo(() => 
-    [...Array(15)].map((_, i) => {
-      const left = Math.random() * 100;
-      const top = Math.random() * 100;
-      const delay = Math.random() * 3;
-      const duration = 2 + Math.random() * 2;
-      const size = Math.random() * 3 + 1;
-      
-      return {
-        id: i,
-        left: `${left}%`,
-        top: `${top}%`,
-        size: `${size}px`,
-        delay: `${delay}s`,
-        duration: `${duration}s`
-      };
-    }), [isDarkMode]
-  );
+  const getLevelInfo = (level) => {
+    if (level >= 50) return { title: 'Legend', color: 'from-amber-500 to-orange-600', text: 'text-amber-600 dark:text-amber-400' };
+    if (level >= 40) return { title: 'Master', color: 'from-violet-500 to-purple-600', text: 'text-violet-600 dark:text-violet-400' };
+    if (level >= 30) return { title: 'Expert', color: 'from-cyan-500 to-blue-600', text: 'text-cyan-600 dark:text-cyan-400' };
+    if (level >= 20) return { title: 'Advanced', color: 'from-emerald-500 to-teal-600', text: 'text-emerald-600 dark:text-emerald-400' };
+    if (level >= 10) return { title: 'Intermediate', color: 'from-blue-500 to-indigo-600', text: 'text-blue-600 dark:text-blue-400' };
+    if (level >= 5) return { title: 'Beginner', color: 'from-indigo-500 to-purple-600', text: 'text-indigo-600 dark:text-indigo-400' };
+    return { title: 'Rookie', color: 'from-slate-500 to-slate-600', text: 'text-slate-600 dark:text-slate-400' };
+  };
+
+  const levelInfo = getLevelInfo(userStats?.rank_position || 1);
+
+  const stats = [
+    {
+      label: 'Questions Logged',
+      value: userStats?.questions_added || 0,
+      icon: QuestionsIcon,
+      description: 'In your question bank',
+      iconColor: 'text-blue-500',
+      bgColor: 'bg-blue-50 dark:bg-blue-500/10',
+      borderColor: 'border-blue-100 dark:border-blue-500/20'
+    },
+    {
+      label: 'Quizzes Completed',
+      value: userStats?.quizzes_completed || 0,
+      icon: QuizIcon,
+      description: 'Practice sessions done',
+      iconColor: 'text-emerald-500',
+      bgColor: 'bg-emerald-50 dark:bg-emerald-500/10',
+      borderColor: 'border-emerald-100 dark:border-emerald-500/20'
+    },
+    {
+      label: 'High Scores',
+      value: userStats?.high_scores || 0,
+      icon: TrophyIcon,
+      description: 'Personal bests achieved',
+      iconColor: 'text-amber-500',
+      bgColor: 'bg-amber-50 dark:bg-amber-500/10',
+      borderColor: 'border-amber-100 dark:border-amber-500/20'
+    },
+    {
+      label: 'Edits Made',
+      value: userStats?.edits || 0,
+      icon: EditIcon,
+      description: 'Questions improved',
+      iconColor: 'text-violet-500',
+      bgColor: 'bg-violet-50 dark:bg-violet-500/10',
+      borderColor: 'border-violet-100 dark:border-violet-500/20'
+    }
+  ];
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full">
+      <div className="h-full flex items-center justify-center bg-slate-50 dark:bg-slate-900">
         <div className="text-center">
-          <div className="relative">
-            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-500 mx-auto mb-4"></div>
-            <Calculator className="w-6 h-6 text-blue-500 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
-          </div>
-          {calculating ? (
-            <>
-              <p className="text-lg text-gray-800 dark:text-gray-200 font-semibold mb-2">Calculating Your Stats...</p>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Getting live data from your question bank and quiz history
-              </p>
-            </>
-          ) : (
-            <p className="text-lg text-gray-600 dark:text-gray-400">Loading your profile...</p>
-          )}
+          <div className="w-12 h-12 border-2 border-blue-200 dark:border-blue-800 border-t-blue-500 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-slate-600 dark:text-slate-400">Loading your stats...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative h-full overflow-hidden">
-      {/* Enhanced Background with Geometric Shapes */}
-      <div className="absolute inset-0 pointer-events-none">
-        {/* Base gradient */}
-        <div className={`absolute inset-0 ${
-          isDarkMode 
-            ? 'bg-gradient-to-br from-blue-950/20 via-indigo-950/10 to-purple-950/20' 
-            : 'bg-gradient-to-br from-blue-100/60 via-indigo-100/40 to-purple-100/60'
-        }`}></div>
-        
-        {/* Main Floating Orbs */}
-        <div className={`absolute top-1/4 left-1/4 w-96 h-96 rounded-full blur-3xl animate-pulse ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20' 
-            : 'bg-gradient-to-r from-blue-500/15 to-cyan-500/15'
-        }`}></div>
-        <div className={`absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full blur-3xl animate-pulse delay-1000 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20' 
-            : 'bg-gradient-to-r from-indigo-500/15 to-purple-500/15'
-        }`}></div>
-        
-        {/* Additional Floating Elements */}
-        <div className={`absolute top-1/3 right-1/3 w-64 h-64 rounded-full blur-3xl animate-pulse delay-500 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-purple-500/15 to-pink-500/15' 
-            : 'bg-gradient-to-r from-purple-500/12 to-pink-500/12'
-        }`}></div>
-        <div className={`absolute bottom-1/3 left-1/4 w-48 h-48 rounded-full blur-3xl animate-pulse delay-1500 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-cyan-500/15 to-blue-500/15' 
-            : 'bg-gradient-to-r from-cyan-500/12 to-blue-500/12'
-        }`}></div>
-        
-        {/* Geometric Shapes */}
-        <div className={`absolute top-20 left-10 w-32 h-32 border-2 rounded-2xl rotate-12 animate-float ${
-          isDarkMode 
-            ? 'border-blue-400/30 bg-transparent' 
-            : 'border-blue-400/25 bg-white/10'
-        } backdrop-blur-sm`}></div>
-        <div className={`absolute top-40 right-20 w-24 h-24 rounded-full animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-gradient-to-br from-blue-500/20 to-indigo-500/20' 
-            : 'bg-gradient-to-br from-blue-500/15 to-indigo-500/15'
-        }`}></div>
-        <div className={`absolute bottom-32 left-20 w-20 h-20 border-2 rounded-lg rotate-45 animate-float-slow ${
-          isDarkMode 
-            ? 'border-purple-400/30 bg-transparent' 
-            : 'border-purple-400/25 bg-white/10'
-        } backdrop-blur-sm`}></div>
-        
-        {/* Modern Abstract Shapes */}
-        <div className={`absolute top-1/3 left-16 w-24 h-32 rounded-tl-3xl rounded-br-3xl animate-float delay-800 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-blue-400/20 to-cyan-400/20' 
-            : 'bg-gradient-to-r from-blue-400/15 to-cyan-400/15'
-        }`}></div>
-        <div className={`absolute bottom-1/3 right-16 w-32 h-24 rounded-tr-3xl rounded-bl-3xl animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-purple-400/20 to-indigo-400/20' 
-            : 'bg-gradient-to-r from-purple-400/15 to-indigo-400/15'
-        }`}></div>
-        
-        {/* Star-like Shapes */}
-        <div className={`absolute top-1/3 right-1/6 w-8 h-8 transform rotate-45 animate-float delay-900 ${
-          isDarkMode 
-            ? 'bg-amber-400/25' 
-            : 'bg-amber-400/20'
-        }`} style={{clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)'}}></div>
-        <div className={`absolute bottom-2/5 left-1/8 w-6 h-6 transform -rotate-15 animate-float-slow delay-1100 ${
-          isDarkMode 
-            ? 'bg-lime-400/25' 
-            : 'bg-lime-400/20'
-        }`} style={{clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)'}}></div>
-        
-        {/* Triangle Accents */}
-        <div className={`absolute top-1/4 right-1/4 w-8 h-8 transform rotate-45 animate-float delay-1000 ${
-          isDarkMode 
-            ? 'bg-cyan-400/20' 
-            : 'bg-cyan-400/15'
-        }`} style={{clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)'}}></div>
-        <div className={`absolute bottom-1/4 left-1/3 w-12 h-12 transform -rotate-30 animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-rose-400/20' 
-            : 'bg-rose-400/15'
-        }`} style={{clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)'}}></div>
-        
-        {/* Shining Light Effects */}
-        <div className={`absolute top-1/5 right-1/4 w-2 h-2 rounded-full animate-ping delay-500 ${
-          isDarkMode ? 'bg-white/60' : 'bg-blue-300/70'
-        }`}></div>
-        <div className={`absolute bottom-1/5 left-1/4 w-1 h-1 rounded-full animate-ping delay-1200 ${
-          isDarkMode ? 'bg-yellow-300/80' : 'bg-yellow-300/70'
-        }`}></div>
-        <div className={`absolute top-2/5 left-3/4 w-1.5 h-1.5 rounded-full animate-ping delay-800 ${
-          isDarkMode ? 'bg-cyan-300/70' : 'bg-cyan-300/60'
-        }`}></div>
-        <div className={`absolute bottom-2/5 right-3/4 w-2.5 h-2.5 rounded-full animate-ping delay-1800 ${
-          isDarkMode ? 'bg-pink-300/60' : 'bg-pink-300/50'
-        }`}></div>
-        
-        {/* Particle Effect */}
-        <div className="absolute inset-0">
-          {particleEffect.map((particle) => (
-            <div
-              key={`particle-${particle.id}`}
-              className={`absolute rounded-full animate-ping ${
-                isDarkMode ? 'bg-blue-500/40' : 'bg-blue-500/30'
-              }`}
-              style={{
-                left: particle.left,
-                top: particle.top,
-                width: particle.size,
-                height: particle.size,
-                animationDelay: particle.delay,
-                animationDuration: particle.duration
-              }}
-            ></div>
-          ))}
-        </div>
-        
-        {/* Subtle Grid Pattern */}
-        <div className={`absolute inset-0 opacity-[0.03] dark:opacity-[0.05]`}>
-          <div className="absolute inset-0" style={{
-            backgroundImage: `radial-gradient(circle at 25% 25%, #3b82f6 1px, transparent 1px), 
-                             radial-gradient(circle at 75% 75%, #6366f1 1px, transparent 1px)`,
-            backgroundSize: '60px 60px',
-            backgroundPosition: '0 0, 30px 30px'
-          }}></div>
-        </div>
-        
-        {/* Floating Lines */}
-        <div className={`absolute top-1/4 left-0 w-32 h-px bg-gradient-to-r from-transparent via-blue-400/30 to-transparent transform rotate-45 animate-pulse delay-1000`}></div>
-        <div className={`absolute bottom-1/3 right-0 w-40 h-px bg-gradient-to-r from-transparent via-purple-400/30 to-transparent transform -rotate-45 animate-pulse delay-2000`}></div>
-        <div className={`absolute top-2/3 left-0 w-24 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent transform rotate-12 animate-pulse delay-500`}></div>
-        
-        {/* Corner Accents */}
-        <div className={`absolute top-0 left-0 w-20 h-20 border-l-2 border-t-2 rounded-tl-3xl ${
-          isDarkMode ? 'border-blue-400/20' : 'border-blue-400/15'
-        }`}></div>
-        <div className={`absolute top-0 right-0 w-20 h-20 border-r-2 border-t-2 rounded-tr-3xl ${
-          isDarkMode ? 'border-purple-400/20' : 'border-purple-400/15'
-        }`}></div>
-        <div className={`absolute bottom-0 left-0 w-20 h-20 border-l-2 border-b-2 rounded-bl-3xl ${
-          isDarkMode ? 'border-cyan-400/20' : 'border-cyan-400/15'
-        }`}></div>
-        <div className={`absolute bottom-0 right-0 w-20 h-20 border-r-2 border-b-2 rounded-br-3xl ${
-          isDarkMode ? 'border-indigo-400/20' : 'border-indigo-400/15'
-        }`}></div>
-      </div>
-
-      {/* Content */}
-      <div className="relative z-10 h-full overflow-y-auto p-6">
-        <div className="max-w-4xl mx-auto space-y-6">
-      {/* Real-time Stats Info */}
+    <div className="h-full overflow-hidden flex flex-col bg-slate-50 dark:bg-slate-900">
+      {/* Header */}
       <motion.div 
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4"
+        className="px-4 sm:px-8 py-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
       >
-        <div className="flex items-start space-x-3">
-          <Info className="w-5 h-5 text-green-600 dark:text-green-400 mt-0.5 flex-shrink-0" />
-          <div>
-            <p className="font-medium text-green-800 dark:text-green-200">
-              Live Stats Calculation
-            </p>
-            <p className="text-sm text-green-700 dark:text-green-300 mt-1">
-              Your stats are calculated in real-time from your actual question bank ({userStats?.questions_added || 0} questions) 
-              and quiz history ({userStats?.quizzes_completed || 0} completed quizzes). 
-              Edits and high scores are tracked locally and update automatically.
-            </p>
-          </div>
-        </div>
+        <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
+          My Rank
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Track your progress and achievements
+        </p>
       </motion.div>
 
-      {/* Profile Header */}
-      <motion.div 
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, delay: 0.2 }}
-        className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden"
-      >
-        <div className="bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800 px-8 py-12 text-white relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/90 via-indigo-700/90 to-purple-800/90"></div>
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16"></div>
-          <div className="absolute bottom-0 left-0 w-24 h-24 bg-white/5 rounded-full translate-y-12 -translate-x-12"></div>
+      {/* Main Content */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-8">
+        <div className="max-w-5xl mx-auto space-y-6">
           
-          <div className="flex flex-col lg:flex-row items-center lg:justify-between relative z-10 space-y-4 lg:space-y-0 text-center lg:text-left">
-            <div className="flex flex-col sm:flex-row items-center sm:items-center space-y-4 sm:space-y-0 sm:space-x-6 flex-1">
-              <motion.div 
-                initial={{ scale: 0, rotate: -180 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ duration: 0.8, delay: 0.4, type: "spring", stiffness: 200 }}
-                className="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br from-white/20 to-white/10 rounded-2xl flex items-center justify-center shadow-lg backdrop-blur-sm border border-white/20 flex-shrink-0"
-              >
-                <span className="text-2xl sm:text-3xl font-bold">{userStats?.avatar}</span>
-              </motion.div>
-              <div className="flex-1 min-w-0">
-                <motion.h2 
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.6, delay: 0.6 }}
-                  className="text-2xl sm:text-3xl font-bold mb-2 truncate"
+          {/* Profile Hero Card */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm"
+          >
+            {/* Gradient accent bar */}
+            <div className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${levelInfo.color}`}></div>
+            
+            <div className="p-6 sm:p-8">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
+                {/* Avatar */}
+                <motion.div 
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                  className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br ${levelInfo.color} flex items-center justify-center flex-shrink-0 shadow-lg`}
                 >
-                  {userStats?.name}
-                </motion.h2>
-                <div className="flex flex-col sm:flex-row items-center space-y-2 sm:space-y-0 sm:space-x-4">
-                  <motion.span 
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5, delay: 0.8 }}
-                    className="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-xs sm:text-sm font-medium"
-                  >
-                    Level {userStats?.rank_position || 1}
-                  </motion.span>
-                  <motion.span 
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5, delay: 1.0 }}
-                    className="text-xl sm:text-2xl font-bold"
-                  >
+                  <span className="text-3xl sm:text-4xl font-bold text-white">
+                    {userStats?.avatar}
+                  </span>
+                </motion.div>
+
+                {/* User Info */}
+                <div className="flex-1 text-center sm:text-left">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-3">
+                    {userStats?.name}
+                  </h2>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                      Level {userStats?.rank_position || 1}
+                    </span>
+                    <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-semibold bg-gradient-to-r ${levelInfo.color} text-white shadow-sm`}>
+                      {levelInfo.title}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Points Display */}
+                <div className="text-center sm:text-right">
+                  <div className={`text-4xl sm:text-5xl font-bold bg-gradient-to-r ${levelInfo.color} bg-clip-text text-transparent`}>
                     <CountUp 
                       from={0} 
                       to={userStats?.points || 0} 
                       duration={1.5} 
-                      delay={1.2}
+                      delay={0.5}
                       startWhen={animationStarted}
-                    /> pts
-                  </motion.span>
+                    />
+                  </div>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">Total Points</p>
+                </div>
+              </div>
+
+              {/* Level Progress */}
+              <div className="mt-8">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                    Progress to Level {(userStats?.rank_position || 1) + 1}
+                  </span>
+                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {userStats?.points || 0} / {userStats?.nextRankPoints || 100}
+                  </span>
+                </div>
+                <div className="h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <motion.div 
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.min(userStats?.progressToNext || 0, 100)}%` }}
+                    transition={{ duration: 1, delay: 0.8, ease: "easeOut" }}
+                    className={`h-full bg-gradient-to-r ${levelInfo.color} rounded-full`}
+                  />
                 </div>
               </div>
             </div>
-            
-            {/* Live Stats Indicator */}
-            <motion.div 
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: 1.2 }}
-              className="text-center lg:text-right flex-shrink-0"
-            >
-              <div className="bg-white/20 backdrop-blur-sm border border-white/20 px-3 py-2 sm:px-4 sm:py-2 rounded-xl">
-                <div className="flex items-center justify-center space-x-2 mb-1">
-                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                  <span className="text-xs sm:text-sm font-medium">Live Stats</span>
-                </div>
-                <p className="text-xs opacity-90">Auto-calculated</p>
-              </div>
-            </motion.div>
-          </div>
-        </div>
+          </motion.div>
 
-        {/* Stats Grid */}
-        <div className="p-8">
-          <motion.h3 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 1.4 }}
-            className="text-xl font-semibold text-gray-900 dark:text-white mb-6"
-          >
-            Your Statistics
-          </motion.h3>
-          
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            <motion.div 
-              initial={{ opacity: 0, y: 30, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.6, delay: 1.6 }}
-              className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 rounded-xl p-4 text-center border border-blue-200 dark:border-blue-800"
-            >
-              <div className="text-3xl font-bold text-blue-600 dark:text-blue-400 mb-1">
-                <CountUp 
-                  from={0} 
-                  to={userStats?.questions_added || 0} 
-                  duration={1.2} 
-                  delay={1.8}
-                  startWhen={animationStarted}
-                />
-              </div>
-              <div className="text-sm text-blue-800 dark:text-blue-300 font-medium">Questions Added</div>
-              <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">from question bank</div>
-            </motion.div>
-            
-            <motion.div 
-              initial={{ opacity: 0, y: 30, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.6, delay: 1.8 }}
-              className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 rounded-xl p-4 text-center border border-green-200 dark:border-green-800"
-            >
-              <div className="text-3xl font-bold text-green-600 dark:text-green-400 mb-1">
-                <CountUp 
-                  from={0} 
-                  to={userStats?.quizzes_completed || 0} 
-                  duration={1.2} 
-                  delay={2.0}
-                  startWhen={animationStarted}
-                />
-              </div>
-              <div className="text-sm text-green-800 dark:text-green-300 font-medium">Quizzes Completed</div>
-              <div className="text-xs text-green-600 dark:text-green-400 mt-1">from quiz history</div>
-            </motion.div>
-            
-            <motion.div 
-              initial={{ opacity: 0, y: 30, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.6, delay: 2.0 }}
-              className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 rounded-xl p-4 text-center border border-purple-200 dark:border-purple-800"
-            >
-              <div className="text-3xl font-bold text-purple-600 dark:text-purple-400 mb-1">
-                <CountUp 
-                  from={0} 
-                  to={userStats?.edits || 0} 
-                  duration={1.2} 
-                  delay={2.2}
-                  startWhen={animationStarted}
-                />
-              </div>
-              <div className="text-sm text-purple-800 dark:text-purple-300 font-medium">Edits</div>
-              <div className="text-xs text-purple-600 dark:text-purple-400 mt-1">local counter</div>
-            </motion.div>
-            
-            <motion.div 
-              initial={{ opacity: 0, y: 30, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.6, delay: 2.2 }}
-              className="bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-900/20 dark:to-yellow-800/20 rounded-xl p-4 text-center border border-yellow-200 dark:border-yellow-800"
-            >
-              <div className="text-3xl font-bold text-yellow-600 dark:text-yellow-400 mb-1">
-                <CountUp 
-                  from={0} 
-                  to={userStats?.high_scores || 0} 
-                  duration={1.2} 
-                  delay={2.4}
-                  startWhen={animationStarted}
-                />
-              </div>
-              <div className="text-sm text-yellow-800 dark:text-yellow-300 font-medium">High Scores</div>
-              <div className="text-xs text-yellow-600 dark:text-yellow-400 mt-1">local counter</div>
-            </motion.div>
-          </div>
-
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 2.4 }}
-            className="mt-8 bg-gray-50 dark:bg-gray-700/50 rounded-xl p-6"
-          >
-            <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Level Progress</h4>
-            
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                Level {userStats?.rank || 1}
-              </span>
-              <span className="text-sm text-gray-600 dark:text-gray-400">
-                <CountUp 
-                  from={0} 
-                  to={userStats?.points || 0} 
-                  duration={1.5} 
-                  delay={2.6}
-                  startWhen={animationStarted}
-                />/{userStats?.nextRankPoints || 100}
-              </span>
-            </div>
-            
-            <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-3 overflow-hidden">
-              <motion.div 
-                initial={{ width: "0%" }}
-                animate={{ width: `${userStats?.progressToNext || 0}%` }}
-                transition={{ 
-                  duration: 2, 
-                  delay: 2.8,
-                  ease: "easeOut"
-                }}
-                className="bg-gradient-to-r from-blue-500 to-purple-600 h-3 rounded-full relative"
+          {/* Stats Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {stats.map((stat, index) => (
+              <motion.div
+                key={stat.label}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 + index * 0.1 }}
+                className={`rounded-2xl p-5 ${stat.bgColor} border ${stat.borderColor}`}
               >
-                {/* Animated shine effect */}
-                <motion.div
-                  initial={{ x: "-100%" }}
-                  animate={{ x: "100%" }}
-                  transition={{ 
-                    duration: 2, 
-                    delay: 3.5,
-                    ease: "easeInOut"
-                  }}
-                  className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent"
-                />
+                <div className={`${stat.iconColor} mb-4`}>
+                  <stat.icon />
+                </div>
+                <div className="text-3xl font-bold text-slate-900 dark:text-white mb-1">
+                  <CountUp 
+                    from={0} 
+                    to={stat.value} 
+                    duration={1.2} 
+                    delay={0.5 + index * 0.1}
+                    startWhen={animationStarted}
+                  />
+                </div>
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{stat.label}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{stat.description}</p>
               </motion.div>
-            </div>
-            
-            <div className="mt-4 text-center">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Daily Activity Days: <span className="font-semibold">
+            ))}
+          </div>
+
+          {/* Activity & Streak */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Daily Activity */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.6 }}
+              className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6"
+            >
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-500">
+                  <CalendarIcon />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-slate-900 dark:text-white">Daily Activity</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Total days active</p>
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-5xl font-bold text-slate-900 dark:text-white">
                   <CountUp 
                     from={0} 
                     to={userStats?.daily_logins || 0} 
                     duration={1.2} 
-                    delay={3.0}
+                    delay={0.8}
                     startWhen={animationStarted}
                   />
                 </span>
-                {userStats?.streak_days > 0 && (
-                  <span className="ml-4">
-                    Current Streak: <span className="font-semibold text-blue-600 dark:text-blue-400">
-                      <CountUp 
-                        from={0} 
-                        to={userStats.streak_days} 
-                        duration={1.2} 
-                        delay={3.2}
-                        startWhen={animationStarted}
-                      /> days
-                    </span>
-                  </span>
-                )}
-              </p>
+                <span className="text-lg text-slate-500 dark:text-slate-400 font-medium">days</span>
+              </div>
+            </motion.div>
+
+            {/* Current Streak */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.7 }}
+              className="rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-500/10 dark:to-amber-500/10 border border-orange-100 dark:border-orange-500/20 p-6"
+            >
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-11 h-11 rounded-xl bg-orange-100 dark:bg-orange-500/20 flex items-center justify-center text-orange-500">
+                  <FlameIcon />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-slate-900 dark:text-white">Current Streak</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Consecutive days</p>
+                </div>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-5xl font-bold text-orange-600 dark:text-orange-400">
+                  <CountUp 
+                    from={0} 
+                    to={userStats?.streak_days || 0} 
+                    duration={1.2} 
+                    delay={0.9}
+                    startWhen={animationStarted}
+                  />
+                </span>
+                <span className="text-lg text-orange-500/70 dark:text-orange-400/70 font-medium">
+                  {userStats?.streak_days === 1 ? 'day' : 'days'}
+                </span>
+              </div>
+              {(userStats?.streak_days || 0) > 0 && (
+                <p className="mt-3 text-sm text-orange-600 dark:text-orange-400 font-medium">
+                  🔥 Keep the momentum going!
+                </p>
+              )}
+            </motion.div>
+          </div>
+
+          {/* How Points Work */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8 }}
+            className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6"
+          >
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-5">How to Earn Points</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { action: 'Log a question', points: '+5', color: 'from-blue-500 to-blue-600' },
+                { action: 'Complete a quiz', points: '+10', color: 'from-emerald-500 to-emerald-600' },
+                { action: 'Get a high score', points: '+15', color: 'from-amber-500 to-amber-600' },
+                { action: 'Edit a question', points: '+2', color: 'from-violet-500 to-violet-600' }
+              ].map((item, index) => (
+                <div 
+                  key={index}
+                  className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-700/50"
+                >
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center flex-shrink-0 shadow-sm`}>
+                    <span className="text-sm font-bold text-white">{item.points}</span>
+                  </div>
+                  <p className="font-medium text-slate-700 dark:text-slate-300 text-sm">{item.action}</p>
+                </div>
+              ))}
             </div>
           </motion.div>
-        </div>
-      </motion.div>
+
+          {/* Live Stats Notice */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.9 }}
+            className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20"
+          >
+            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
+            <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
+              Stats are calculated in real-time from your question bank and quiz history
+            </p>
+          </motion.div>
         </div>
       </div>
     </div>
   );
 };
 
-export default Profile; 
+export default Profile;

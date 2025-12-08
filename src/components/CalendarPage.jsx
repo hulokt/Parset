@@ -1,318 +1,28 @@
-import React, { useState, useEffect } from 'react';
-import Calendar from 'react-calendar';
-import 'react-calendar/dist/Calendar.css';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useCalendarEvents } from '../hooks/useUserData';
 import { useQuizManager } from './QuizManager';
-import { Modal } from './ui/animated-modal';
-import { CheckCircle, Clock, BarChart2, Plus, Play, Calendar as CalendarIcon, Target, BookOpen, Trash2, ChevronRight, CalendarDays, Activity } from 'lucide-react';
+import { CheckCircle, Clock, Plus, Play, Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import { useUndo } from '../contexts/UndoContext';
 import RichNotesEditor from './ui/RichNotesEditor';
 import ModernQuizCard from './ui/ModernQuizCard';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Custom calendar styles
-const calendarStyles = `
-  .react-calendar {
-    width: 100%;
-    height: 100%;
-    min-height: 500px;
-    background: white;
-    border: 1px solid #e5e7eb;
-    border-radius: 16px;
-    font-family: 'Inter', system-ui, sans-serif;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    overflow: hidden;
-  }
-
-  @media (max-width: 640px) {
-    .react-calendar {
-      min-height: 400px;
-      border-radius: 12px;
-    }
-    
-    .react-calendar__tile {
-      min-height: 50px;
-      padding: 12px 8px;
-      font-size: 14px;
-    }
-    
-    .react-calendar__navigation {
-      padding: 12px;
-    }
-    
-    .react-calendar__month-view__weekdays {
-      padding: 8px 0;
-      font-size: 12px;
-    }
-  }
-
-  .dark .react-calendar {
-    background: #1f2937;
-    border-color: #374151;
-    color: #f9fafb;
-  }
-
-  .react-calendar__navigation {
-    background: linear-gradient(135deg, #22adff 0%, #3ab6ff 100%);
-    padding: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .react-calendar__navigation button {
-    background: none;
-    border: none;
-    color: white;
-    font-size: 18px;
-    font-weight: 600;
-    padding: 10px 14px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .react-calendar__navigation button:hover {
-    background: rgba(255, 255, 255, 0.15) !important;
-    transform: translateY(-1px);
-  }
-
-  .dark .react-calendar__navigation button:hover {
-    background: rgba(255, 255, 255, 0.15) !important;
-    transform: translateY(-1px);
-  }
-
-  .react-calendar__navigation button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .react-calendar__month-view__weekdays {
-    background: #f8fafc;
-    padding: 12px 0;
-    font-weight: 600;
-    font-size: 14px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: #64748b;
-  }
-
-  .dark .react-calendar__month-view__weekdays {
-    background: #374151;
-    color: #9ca3af;
-  }
-
-  .react-calendar__month-view__weekdays__weekday {
-    padding: 12px;
-    text-align: center;
-  }
-
-  .react-calendar__month-view__days {
-    padding: 12px;
-    flex: 1;
-  }
-
-  .react-calendar__tile {
-    background: none;
-    border: none;
-    padding: 16px 12px;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    position: relative;
-    font-weight: 500;
-    color: #374151;
-    font-size: 16px;
-    min-height: 70px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid transparent;
-  }
-
-  .dark .react-calendar__tile {
-    color: #f9fafb;
-  }
-
-  .react-calendar__tile:hover {
-    background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
-    transform: translateY(-2px) scale(1.05);
-    border-color: #cbd5e1;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  }
-
-  .dark .react-calendar__tile:hover {
-    background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
-    border-color: #4b5563;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  }
-
-  .react-calendar__tile:disabled {
-    color: #cbd5e1;
-    cursor: not-allowed;
-    background: none;
-  }
-
-  .dark .react-calendar__tile:disabled {
-    color: #6b7280;
-  }
-
-  .react-calendar__tile--now {
-    background: linear-gradient(135deg, #22adff, #3ab6ff);
-    color: white;
-    font-weight: 600;
-  }
-
-  .react-calendar__tile--now:hover {
-    background: linear-gradient(135deg, #1e9be8, #32a5e6) !important;
-    color: white !important;
-    transform: translateY(-1px);
-  }
-
-  .dark .react-calendar__tile--now {
-    background: linear-gradient(135deg, #22adff, #3ab6ff);
-    color: white;
-  }
-
-  .dark .react-calendar__tile--now:hover {
-    background: linear-gradient(135deg, #1e9be8, #32a5e6) !important;
-    color: white !important;
-    transform: translateY(-1px);
-  }
-
-  .react-calendar__tile--active {
-    background: linear-gradient(135deg, rgba(34, 173, 255, 0.15), rgba(58, 182, 255, 0.25)) !important;
-    color: #22adff !important;
-    font-weight: 700;
-    border-color: #22adff !important;
-    box-shadow: 0 8px 16px rgba(34, 173, 255, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.5);
-    transform: scale(1.08);
-  }
-
-  .dark .react-calendar__tile--active {
-    background: linear-gradient(135deg, rgba(34, 173, 255, 0.25), rgba(58, 182, 255, 0.35)) !important;
-    color: #3ab6ff !important;
-    border-color: #3ab6ff !important;
-    box-shadow: 0 8px 16px rgba(34, 173, 255, 0.35);
-  }
-
-  .react-calendar__tile--hasEvents {
-    position: relative;
-  }
-
-  .react-calendar__tile--hasEvents::after {
-    content: '';
-    position: absolute;
-    bottom: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 6px;
-    height: 6px;
-    background: #10b981;
-    border-radius: 50%;
-  }
-
-  .dark .react-calendar__tile--hasEvents::after {
-    background: #34d399;
-  }
-
-  /* Activity dots styles */
-  .activity-dots-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 2px;
-    margin-top: 4px;
-    flex-wrap: wrap;
-    max-width: 100%;
-  }
-
-  .activity-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-    animation: pulse-dot 2s ease-in-out infinite;
-  }
-
-  @keyframes pulse-dot {
-    0%, 100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.7;
-    }
-  }
-
-  .activity-dot:hover {
-    transform: scale(1.4);
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
-    animation: none;
-  }
-
-  .activity-dot.completed {
-    background: linear-gradient(135deg, #10b981, #059669);
-    box-shadow: 0 1px 3px rgba(16, 185, 129, 0.3);
-  }
-
-  .activity-dot.in-progress {
-    background: linear-gradient(135deg, #f59e0b, #d97706);
-    box-shadow: 0 1px 3px rgba(245, 158, 11, 0.3);
-  }
-
-  .activity-dot.planned {
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
-  }
-
-  .activity-dot.custom {
-    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
-    box-shadow: 0 1px 3px rgba(139, 92, 246, 0.3);
-  }
-
-  /* Dark mode adjustments for dots */
-  .dark .activity-dot.completed {
-    background: linear-gradient(135deg, #34d399, #10b981);
-    box-shadow: 0 1px 3px rgba(52, 211, 153, 0.4);
-  }
-
-  .dark .activity-dot.in-progress {
-    background: linear-gradient(135deg, #fbbf24, #f59e0b);
-    box-shadow: 0 1px 3px rgba(251, 191, 36, 0.4);
-  }
-
-  .dark .activity-dot.planned {
-    background: linear-gradient(135deg, #60a5fa, #3b82f6);
-    box-shadow: 0 1px 3px rgba(96, 165, 250, 0.4);
-  }
-
-  .dark .activity-dot.custom {
-    background: linear-gradient(135deg, #a78bfa, #8b5cf6);
-    box-shadow: 0 1px 3px rgba(167, 139, 250, 0.4);
-  }
-`;
-
 // Suppress verbose calendar debug logging in production
 const dbg = () => {};
 
 const CalendarPage = ({ onStartQuiz }) => {
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [showModal, setShowModal] = useState(false);
+  const [currentMonth, setCurrentMonth] = useState(new Date());
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState('success');
   const [notes, setNotes] = useState('');
+  const [hoveredDate, setHoveredDate] = useState(null);
   const { isDarkMode } = useDarkMode();
   
   const { data: calendarEvents, upsertData: upsertCalendarEvents } = useCalendarEvents();
   const { quizManager, completedQuizzes, inProgressQuizzes, allQuizzesLoading } = useQuizManager();
-
-  // Force re-mount of <Calendar /> when underlying events change so that tile dots refresh
-  const [calendarKey, setCalendarKey] = useState(0);
 
   // Helper functions for date handling
   const getTodayString = () => {
@@ -336,11 +46,9 @@ const CalendarPage = ({ onStartQuiz }) => {
   // Notes handling functions
   const getNotesForDate = (dateStr) => {
     if (!calendarEvents || !Array.isArray(calendarEvents)) return '';
-    
     const notesEvent = calendarEvents.find(event => 
       event.type === 'notes' && event.date === dateStr
     );
-    
     return notesEvent ? notesEvent.content : '';
   };
 
@@ -353,7 +61,6 @@ const CalendarPage = ({ onStartQuiz }) => {
 
       let updatedEvents;
       if (existingNotesIndex >= 0) {
-        // Update existing notes
         updatedEvents = [...existingEvents];
         updatedEvents[existingNotesIndex] = {
           ...updatedEvents[existingNotesIndex],
@@ -361,7 +68,6 @@ const CalendarPage = ({ onStartQuiz }) => {
           lastUpdated: new Date().toISOString()
         };
       } else {
-        // Create new notes
         const newNotesEvent = {
           id: Date.now(),
           type: 'notes',
@@ -377,7 +83,6 @@ const CalendarPage = ({ onStartQuiz }) => {
 
       await mergeAndSaveCalendarEvents(updatedEvents);
     } catch (error) {
-  
       setToastMessage('Failed to save notes');
       setToastType('error');
       setShowToast(true);
@@ -392,84 +97,72 @@ const CalendarPage = ({ onStartQuiz }) => {
     setNotes(currentNotes);
   }, [selectedDate, calendarEvents]);
 
-  // Keyboard shortcuts for power users
+  // Keyboard shortcuts
   useEffect(() => {
     const handleKeyPress = (e) => {
-      // Ignore shortcuts while typing in inputs, textareas, or contenteditable (notes editor)
-      if (
-        e.target.tagName === 'INPUT' ||
-        e.target.tagName === 'TEXTAREA' ||
-        e.target.isContentEditable
-      ) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) {
         return;
       }
 
-      // Cmd/Ctrl + K to open modal (like Notion/Linear)
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setIsModalOpen(true);
-      }
-
-      // Arrow keys to navigate dates
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         const newDate = new Date(selectedDate);
         newDate.setDate(newDate.getDate() - 1);
         setSelectedDate(newDate);
+        if (newDate.getMonth() !== currentMonth.getMonth()) {
+          setCurrentMonth(new Date(newDate));
+        }
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         const newDate = new Date(selectedDate);
         newDate.setDate(newDate.getDate() + 1);
         setSelectedDate(newDate);
+        if (newDate.getMonth() !== currentMonth.getMonth()) {
+          setCurrentMonth(new Date(newDate));
+        }
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         const newDate = new Date(selectedDate);
         newDate.setDate(newDate.getDate() - 7);
         setSelectedDate(newDate);
+        if (newDate.getMonth() !== currentMonth.getMonth()) {
+          setCurrentMonth(new Date(newDate));
+        }
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         const newDate = new Date(selectedDate);
         newDate.setDate(newDate.getDate() + 7);
         setSelectedDate(newDate);
-      }
-
-      // 'T' to jump to today
-      if (e.key === 't' || e.key === 'T') {
+        if (newDate.getMonth() !== currentMonth.getMonth()) {
+          setCurrentMonth(new Date(newDate));
+        }
+      } else if (e.key === 't' || e.key === 'T') {
         e.preventDefault();
         setSelectedDate(new Date());
+        setCurrentMonth(new Date());
       }
     };
 
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [selectedDate]);
+  }, [selectedDate, currentMonth]);
 
   // Combine calendar events with quiz manager data
   const getAllEventsForDate = (dateStr) => {
-  
-    
-    // Create a map to track unique events by quizId
     const eventMap = new Map();
     
-    // Helper function to add event to map with priority
     const addEventToMap = (event, priority) => {
       const key = event.quizId ? `quiz-${event.quizId}` : `event-${event.id}`;
-      
       if (!eventMap.has(key) || priority > eventMap.get(key).priority) {
         eventMap.set(key, { ...event, priority });
       }
     };
     
-    // Add calendar events (planned quizzes) - priority 1
     if (Array.isArray(calendarEvents)) {
       const calendarEventsForDate = calendarEvents.filter(event => event.date === dateStr);
-      dbg('getAllEventsForDate', dateStr, 'calendarEventsForDate:', calendarEventsForDate, 'all:', calendarEvents);
-      calendarEventsForDate.forEach(event => {
-        addEventToMap(event, 1);
-      });
+      calendarEventsForDate.forEach(event => addEventToMap(event, 1));
     }
     
-    // Add in-progress quizzes - priority 2
     if (inProgressQuizzes && Array.isArray(inProgressQuizzes)) {
       const inProgressQuizzesForDate = inProgressQuizzes.filter(quiz => {
         const quizDate = quiz.date || quiz.lastUpdated;
@@ -477,8 +170,6 @@ const CalendarPage = ({ onStartQuiz }) => {
         const quizDateStr = toLocalDateString(new Date(quizDate));
         return quizDateStr === dateStr;
       });
-      
-  
       
       inProgressQuizzesForDate.forEach(quiz => {
         const event = {
@@ -495,7 +186,6 @@ const CalendarPage = ({ onStartQuiz }) => {
       });
     }
     
-    // Add completed quizzes - priority 3 (highest)
     if (completedQuizzes && Array.isArray(completedQuizzes)) {
       const completedQuizzesForDate = completedQuizzes.filter(quiz => {
         const quizDate = quiz.date || quiz.lastUpdated;
@@ -503,8 +193,6 @@ const CalendarPage = ({ onStartQuiz }) => {
         const quizDateStr = toLocalDateString(new Date(quizDate));
         return quizDateStr === dateStr;
       });
-      
-
       
       completedQuizzesForDate.forEach(quiz => {
         const event = {
@@ -523,183 +211,95 @@ const CalendarPage = ({ onStartQuiz }) => {
       });
     }
 
-    // Convert map to array and sort by priority
     const uniqueEvents = Array.from(eventMap.values())
       .sort((a, b) => b.priority - a.priority)
-      .map(({ priority, ...event }) => event) // Remove priority from final events
-      .filter(event => event.type !== 'notes'); // Exclude notes from activities list
+      .map(({ priority, ...event }) => event)
+      .filter(event => event.type !== 'notes');
     
-
     return uniqueEvents;
   };
 
-  // Get all events for the selected date
+  // Calendar generation
+  const calendarData = useMemo(() => {
+    const year = currentMonth.getFullYear();
+    const month = currentMonth.getMonth();
+    
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startingDay = firstDay.getDay();
+    
+    const prevMonthLastDay = new Date(year, month, 0).getDate();
+    
+    const days = [];
+    
+    // Previous month days
+    for (let i = startingDay - 1; i >= 0; i--) {
+      const day = prevMonthLastDay - i;
+      const date = new Date(year, month - 1, day);
+      days.push({ date, isCurrentMonth: false, isPrevMonth: true });
+    }
+    
+    // Current month days
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(year, month, day);
+      days.push({ date, isCurrentMonth: true });
+    }
+    
+    // Next month days
+    const remainingDays = 42 - days.length;
+    for (let day = 1; day <= remainingDays; day++) {
+      const date = new Date(year, month + 1, day);
+      days.push({ date, isCurrentMonth: false, isNextMonth: true });
+    }
+    
+    return days;
+  }, [currentMonth]);
+
   const selectedDateEvents = getAllEventsForDate(toLocalDateString(selectedDate));
 
-  // When event sources change, bump key to trigger Calendar re-render so that dot indicators update
-  useEffect(() => {
-    setCalendarKey(prev => prev + 1);
-  }, [calendarEvents, inProgressQuizzes, completedQuizzes]);
-
-  // Debug logging
-  useEffect(() => {
-    // Calendar debug logging removed
-  }, [calendarEvents, completedQuizzes, inProgressQuizzes, selectedDate, selectedDateEvents]);
-
-  // === Global watcher: log whenever calendarEvents array changes ===
-  useEffect(() => {
-    if (!Array.isArray(calendarEvents)) {
-      dbg('events → change detected but value is not array', calendarEvents);
-      return;
-    }
-    dbg('events → change detected. Count:', calendarEvents.length, 'Snapshot:', calendarEvents.map(e => ({ id: e.id, status: e.status, date: e.date })));
-  }, [calendarEvents]);
-
-  // Calendar tile className for styling
-  const tileClassName = ({ date, view }) => {
-    if (view !== 'month') return '';
-    const dateStr = toLocalDateString(date);
-    const selectedStr = selectedDate ? toLocalDateString(selectedDate) : null;
-    const todayStr = today;
-    
-    let className = '';
-    
-    // Only highlight selected day in blue, not today unless selected
-    if (selectedStr && dateStr === selectedStr) {
-      className += 'react-calendar__tile--active';
-    } else if (dateStr === todayStr) {
-      className += 'react-calendar__tile--now';
-    }
-    
-    return className;
+  const navigateMonth = (direction) => {
+    const newMonth = new Date(currentMonth);
+    newMonth.setMonth(newMonth.getMonth() + direction);
+    setCurrentMonth(newMonth);
   };
 
-  // Calendar tile content for activity dots
-  const tileContent = ({ date, view }) => {
-    if (view !== 'month') return null;
-    
-    const dateStr = toLocalDateString(date);
-    const eventsForDate = getAllEventsForDate(dateStr);
-    
-    if (eventsForDate.length === 0) return null;
-    
-    // Count events by status
-    const eventCounts = {
-      completed: 0,
-      'in-progress': 0,
-      planned: 0,
-      custom: 0
-    };
-    
-    eventsForDate.forEach(event => {
-      if (event.type === 'custom') {
-        eventCounts.custom++;
-      } else if (event.status === 'completed') {
-        eventCounts.completed++;
-      } else if (event.status === 'in-progress') {
-        eventCounts['in-progress']++;
-      } else {
-        eventCounts.planned++;
-      }
-    });
-    
-    // Create dots array with proper order (completed, in-progress, planned, custom)
-    const dots = [];
-    
-    // Add completed dots (green)
-    for (let i = 0; i < eventCounts.completed; i++) {
-      dots.push({ status: 'completed', key: `completed-${i}` });
-    }
-    
-    // Add in-progress dots (yellow)
-    for (let i = 0; i < eventCounts['in-progress']; i++) {
-      dots.push({ status: 'in-progress', key: `in-progress-${i}` });
-    }
-    
-    // Add planned dots (blue)
-    for (let i = 0; i < eventCounts.planned; i++) {
-      dots.push({ status: 'planned', key: `planned-${i}` });
-    }
-    
-    // Add custom dots (purple)
-    for (let i = 0; i < eventCounts.custom; i++) {
-      dots.push({ status: 'custom', key: `custom-${i}` });
-    }
-    
-    // Limit to maximum 8 dots to avoid overcrowding
-    const maxDots = 8;
-    const displayDots = dots.slice(0, maxDots);
-    
-    return (
-      <div className="activity-dots-container">
-        {displayDots.map((dot) => (
-          <div
-            key={dot.key}
-            className={`activity-dot ${dot.status}`}
-            title={`${dot.status.charAt(0).toUpperCase() + dot.status.slice(1)} activity`}
-          />
-        ))}
-        {dots.length > maxDots && (
-          <div 
-            className="text-xs text-gray-500 dark:text-gray-400 font-medium"
-            title={`${dots.length - maxDots} more activities`}
-          >
-            +{dots.length - maxDots}
-          </div>
-        )}
-      </div>
-    );
+  const goToToday = () => {
+    setSelectedDate(new Date());
+    setCurrentMonth(new Date());
   };
 
-  const handleDayClick = (value) => {
-    setSelectedDate(value);
+  const handleDayClick = (dayData) => {
+    setSelectedDate(dayData.date);
+    if (!dayData.isCurrentMonth) {
+      setCurrentMonth(new Date(dayData.date));
+    }
   };
 
-  const addPlannedEvent = (title) => {
-    const newEvent = {
-      id: Date.now(),
-      title,
-      date: toLocalDateString(selectedDate),
-      type: 'custom',
-      status: 'planned'
-    };
-    
-    const updatedEvents = [...(calendarEvents || []), newEvent];
-    mergeAndSaveCalendarEvents(updatedEvents);
-  };
+  const { addUndoAction } = useUndo();
 
   const handleStartQuiz = async (quiz) => {
     if (!quiz) return;
 
-    // If this is a planned quiz: update its calendar event to in-progress instead of deleting it
     if (quiz.status === 'planned') {
       const updatedEvents = (calendarEvents || []).map(ev =>
         ev.id === quiz.id ? { ...ev, status: 'in-progress' } : ev
       );
-      dbg('handleStartQuiz → marking event', quiz.id, 'as in-progress. Total events after patch', updatedEvents.length, 'Snapshot:', updatedEvents.map(e=>({id:e.id,status:e.status,date:e.date})));
       mergeAndSaveCalendarEvents(updatedEvents);
     }
 
-    // Delegate to parent (App) to actually start / resume the quiz
     if (onStartQuiz) {
       onStartQuiz(quiz);
     }
   };
 
-  // Unified delete handler that routes to appropriate deletion logic
   const handleDeleteEvent = async (event) => {
     try {
-     
-      
-      // Determine event source and route to appropriate handler
       const eventId = String(event.id || '');
       
       if (eventId.startsWith('completed-') || eventId.startsWith('inprogress-')) {
-        // This is a QuizManager-sourced event
-
-        
         if (!quizManager || !event.quizId) {
-          throw new Error('QuizManager or quizId not available for QuizManager event');
+          throw new Error('QuizManager or quizId not available');
         }
         
         const deleteResult = await quizManager.deleteQuiz(event.quizId);
@@ -707,171 +307,37 @@ const CalendarPage = ({ onStartQuiz }) => {
           throw new Error('Failed to delete from QuizManager');
         }
         
-        // Also remove any calendar event that still references this quizId (e.g. the original planned event)
         const updatedEvents = (calendarEvents || []).filter(e => e.quizId !== event.quizId);
         if (updatedEvents.length !== (calendarEvents || []).length) {
-
           await mergeAndSaveCalendarEvents(updatedEvents);
         }
         
         setToastMessage('Quiz deleted successfully');
       } else if (event.type === 'custom') {
-        // This is a custom calendar event
-
-        
         const updatedEvents = (calendarEvents || []).filter(e => e.id !== event.id);
         await mergeAndSaveCalendarEvents(updatedEvents);
-        
         setToastMessage('Event deleted successfully');
       } else {
-        // This is a planned quiz calendar event
-
-        
-        // Delete from QuizManager if quizId exists
         if (quizManager && event.quizId) {
-
           await quizManager.deleteQuiz(event.quizId);
         }
         
-        // Remove from calendar events
         const updatedEvents = (calendarEvents || []).filter(e => e.id !== event.id);
         await mergeAndSaveCalendarEvents(updatedEvents);
-        
         setToastMessage('Quiz deleted successfully');
       }
       
       setToastType('success');
       setShowToast(true);
-      
-      // Auto-hide toast after 3 seconds
       setTimeout(() => setShowToast(false), 3000);
     } catch (error) {
       setToastMessage(`Failed to delete: ${error.message}`);
       setToastType('error');
       setShowToast(true);
-      
-      // Auto-hide error toast after 5 seconds
       setTimeout(() => setShowToast(false), 5000);
     }
   };
 
-  const { addUndoAction } = useUndo();
-
-  const handleDeleteQuiz = async (quiz) => {
-    // Store original state for potential undo
-    const originalEvents = calendarEvents || [];
-    
-    // Immediately remove from UI for instant feedback
-    const updatedEvents = originalEvents.filter(event => event.id !== quiz.id);
-    mergeAndSaveCalendarEvents(updatedEvents);
-    
-    setToastMessage('Quiz deleted successfully');
-    setToastType('success');
-    setShowToast(true);
-    
-    // Add to undo stack
-    addUndoAction({
-      id: `calendar-quiz-${quiz.id}-${Date.now()}`,
-      type: 'quiz',
-      data: {
-        quiz,
-        originalEvents,
-        quizManager
-      },
-      onUndo: (data) => {
-        // Restore the quiz to the UI
-        mergeAndSaveCalendarEvents(data.originalEvents);
-        setToastMessage('Quiz restored');
-        setToastType('success');
-        setShowToast(true);
-        setTimeout(() => setShowToast(false), 3000);
-      },
-      onConfirm: async () => {
-        // Actually delete from database after 5 seconds
-        try {
-          // Always attempt to delete associated QuizManager record if quizId exists
-          if (data.quizManager && quiz.quizId) {
-            await data.quizManager.deleteQuiz(quiz.quizId);
-          }
-          
-          // Auto-hide success toast after 3 seconds
-          setTimeout(() => setShowToast(false), 3000);
-        } catch (error) {
-          setToastMessage(`Failed to delete quiz: ${error.message}`);
-          setToastType('error');
-          setShowToast(true);
-          
-          // Auto-hide error toast after 5 seconds
-          setTimeout(() => setShowToast(false), 5000);
-        }
-      }
-    });
-  };
-
-  const handleDeleteCustomEvent = async (event) => {
-    try {
-
-      
-      const updatedEvents = (calendarEvents || []).filter(e => e.id !== event.id);
-
-      mergeAndSaveCalendarEvents(updatedEvents);
-      
-      setToastMessage('Event deleted successfully');
-      setToastType('success');
-      setShowToast(true);
-      
-      // Auto-hide toast after 3 seconds
-      setTimeout(() => setShowToast(false), 3000);
-    } catch (error) {
-      setToastMessage(`Failed to delete event: ${error.message}`);
-      setToastType('error');
-      setShowToast(true);
-      
-      // Auto-hide error toast after 5 seconds
-      setTimeout(() => setShowToast(false), 5000);
-    }
-  };
-
-  const handleDeleteCompletedQuiz = async (quiz) => {
-    try {
-
-      
-      // Check if this is a calendar event or quiz manager event
-      const quizId = String(quiz.id || '');
-      if (quizId.startsWith('completed-') || quizId.startsWith('inprogress-')) {
-        // This is from quiz manager, remove from quiz manager
-        if (quizManager && quiz.quizId) {
-          const deleteResult = await quizManager.deleteQuiz(quiz.quizId);
-          if (!deleteResult) {
-            throw new Error('Failed to delete from quiz manager');
-          }
-        } else {
-          throw new Error('Quiz manager or quizId not available');
-        }
-      } else {
-        // This is a calendar event, remove from calendar events
-   
-        const updatedEvents = (calendarEvents || []).filter(event => event.id !== quiz.id);
-        mergeAndSaveCalendarEvents(updatedEvents);
-      }
-      
-      setToastMessage('Completed quiz deleted successfully');
-      setToastType('success');
-      setShowToast(true);
-      
-      // Auto-hide toast after 3 seconds
-      setTimeout(() => setShowToast(false), 3000);
-    } catch (error) {
-      setToastMessage(`Failed to delete completed quiz: ${error.message}`);
-      setToastType('error');
-      setShowToast(true);
-      
-      // Auto-hide error toast after 5 seconds
-      setTimeout(() => setShowToast(false), 5000);
-    }
-  };
-
-  // Helper: extract a numeric quiz number from event (metadata, field or title)
   const getEventQuizNumber = (evt) => {
     if (evt.metadata && typeof evt.metadata.quizNumber === 'number') return evt.metadata.quizNumber;
     if (typeof evt.quizNumber === 'number') return evt.quizNumber;
@@ -890,584 +356,443 @@ const CalendarPage = ({ onStartQuiz }) => {
     if (event.type === 'quiz' || event.type === 'planned') {
       switch (event.status) {
         case 'completed':
-          return <CheckCircle className="w-4 h-4 text-green-500" />;
+          return <CheckCircle className="w-4 h-4 text-emerald-500" />;
         case 'in-progress':
-          return <Clock className="w-4 h-4 text-yellow-500" />;
+          return <Clock className="w-4 h-4 text-amber-500" />;
         default:
           return <Play className="w-4 h-4 text-blue-500" />;
       }
     }
-    return <CalendarIcon className="w-4 h-4 text-purple-500" />;
+    return <CalendarIcon className="w-4 h-4 text-violet-500" />;
   };
 
   const getEventStatusColor = (event) => {
     if (event.type === 'quiz' || event.type === 'planned') {
       switch (event.status) {
         case 'completed':
-          return 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800';
+          return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-700';
         case 'in-progress':
-          return 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-800';
+          return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700';
         default:
-          return 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800';
+          return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700';
       }
     }
-    return 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/20 dark:text-purple-400 dark:border-purple-800';
+    return 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-700';
   };
 
   const getEventStatusText = (event) => {
     if (event.type === 'quiz' || event.type === 'planned') {
       switch (event.status) {
-        case 'completed':
-          return 'Completed';
-        case 'in-progress':
-          return 'In Progress';
-        default:
-          return 'Planned';
+        case 'completed': return 'Completed';
+        case 'in-progress': return 'In Progress';
+        default: return 'Planned';
       }
     }
     return 'Custom Event';
   };
 
-  /* -------------------------------------------------------------
-     🧹 Automatic cleanup: remove calendar events that reference
-     a quizId that no longer exists in the QuizManager records.
-     This prevents 'ghost' dots that remain after quizzes were
-     deleted before the bug fix. Runs whenever either source
-     changes and saves cleaned array back to DB if needed.
-  ----------------------------------------------------------------*/
+  // Cleanup effect
   useEffect(() => {
     if (!calendarEvents || !quizManager || allQuizzesLoading) return;
 
-    dbg('cleanup → running with', calendarEvents.length, 'events');
-
-    // First, ensure all calendar events that SHOULD have a quizId (i.e., are quiz-related) DO have one.
-    // This patches old events that might have been created without it.
     const eventsArr = Array.isArray(calendarEvents) ? calendarEvents : [];
     const allQuizzes = quizManager.getAllQuizzes() || [];
+    
     const patchedEvents = eventsArr.map(evt => {
-        // If it's a planned quiz and is missing a quizId, let's try to find it.
-        // This is a bit of a legacy patch; newer events should have this set correctly.
-        if ((evt.type === 'planned' || evt.type === 'quiz') && !evt.quizId) {
-            const potentialMatch = allQuizzes.find(q => 
-                q.id == evt.id || // Match by the original event ID
-                (q.metadata && q.metadata.calendarEventId === evt.id)
-            );
-            if (potentialMatch) {
-        
-                return { ...evt, quizId: potentialMatch.id };
-            }
+      if ((evt.type === 'planned' || evt.type === 'quiz') && !evt.quizId) {
+        const potentialMatch = allQuizzes.find(q => 
+          q.id == evt.id || (q.metadata && q.metadata.calendarEventId === evt.id)
+        );
+        if (potentialMatch) {
+          return { ...evt, quizId: potentialMatch.id };
         }
-        return evt;
+      }
+      return evt;
     });
 
-    const allQuizIds = new Set(allQuizzes.map(q => {
-      const idNum = typeof q.id === 'string' ? parseInt(q.id, 10) : q.id;
-      return idNum;
-    }));
-
     const cleanedEvents = patchedEvents.filter(evt => {
-      // Always keep non-quiz events (custom, notes, etc.)
-      if (evt.type === 'custom' || evt.type === 'notes') {
-          return true;
-      }
-      
-      // Always keep planned and in-progress events - they should exist
-      if (evt.status === 'planned' || evt.status === 'in-progress' || evt.type === 'planned') {
-          return true;
-      }
-      
-      // For completed events, only keep them if they have a quizId (meaning they were from planned quizzes)
-      // Remove standalone completed events that were created manually in the past
+      if (evt.type === 'custom' || evt.type === 'notes') return true;
+      if (evt.status === 'planned' || evt.status === 'in-progress' || evt.type === 'planned') return true;
       if (evt.status === 'completed') {
-          if (evt.quizId) {
-              // This is a completed event from a planned quiz, keep it
-              return true;
-          } else {
-              // This is a standalone completed event, remove it since QuizManager handles completed quizzes
-              dbg('cleanup → removing standalone completed event without quizId:', evt);
-              return false;
-          }
+        return evt.quizId ? true : false;
       }
-      
-      // For any other quiz-related events, only remove if they're missing a quizId when they should have one
-      if ((evt.type === 'quiz' || evt.type === 'planned') && !evt.quizId) {
-          dbg('cleanup → removing quiz event without quizId:', evt);
-          return false;
-      }
-      
-      // Keep everything else by default
+      if ((evt.type === 'quiz' || evt.type === 'planned') && !evt.quizId) return false;
       return true;
     });
 
-    // 🐞 Debug logging: which events would be removed
-    if (cleanedEvents.length !== eventsArr.length) {
-      const removedEvents = eventsArr.filter(evt => !cleanedEvents.find(c => c.id === evt.id));
-      dbg('cleanup → removed events', removedEvents.map(e => ({ 
-        id: e.id, 
-        status: e.status, 
-        date: e.date, 
-        type: e.type,
-        quizId: e.quizId,
-        title: e.title 
-      })));
-      dbg('cleanup → allQuizzes from manager:', allQuizzes.map(q => ({ id: q.id, status: q.status, date: q.date })));
-      dbg('cleanup → allQuizIds set:', Array.from(allQuizIds));
-    }
-    
-    // Use deep equality check to see if patching or cleaning resulted in a change
     const hasChanged = JSON.stringify(cleanedEvents) !== JSON.stringify(calendarEvents);
-
     if (hasChanged) {
-      dbg('cleanup → writing updated events array (before:', calendarEvents.length, 'after:', cleanedEvents.length, ') Snapshot after:', cleanedEvents.map(e => ({ id:e.id,status:e.status,date:e.date})));
       mergeAndSaveCalendarEvents(cleanedEvents);
     }
   }, [calendarEvents, quizManager, allQuizzesLoading]);
 
-  // Helper to always merge and save calendar events safely
   const mergeAndSaveCalendarEvents = async (newOrUpdatedEvents) => {
-    // Just save the provided array directly - it should already be the complete merged array
     await upsertCalendarEvents(newOrUpdatedEvents);
   };
 
+  // Get activity indicators for a date
+  const getActivityIndicators = (dateStr) => {
+    const events = getAllEventsForDate(dateStr);
+    const indicators = { completed: 0, inProgress: 0, planned: 0, custom: 0 };
+    
+    events.forEach(event => {
+      if (event.type === 'custom') indicators.custom++;
+      else if (event.status === 'completed') indicators.completed++;
+      else if (event.status === 'in-progress') indicators.inProgress++;
+      else indicators.planned++;
+    });
+    
+    return indicators;
+  };
+
+  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                      'July', 'August', 'September', 'October', 'November', 'December'];
+
   return (
-    <div className="h-full overflow-hidden flex flex-col transition-colors duration-300 relative">
-      {/* Enhanced Background with Geometric Shapes */}
-      <div className="absolute inset-0 pointer-events-none">
-        {/* Base gradient */}
+    <div className="h-full overflow-hidden flex flex-col relative">
+      {/* Subtle Background */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div className={`absolute inset-0 ${
           isDarkMode 
-            ? 'bg-gradient-to-br from-blue-950/20 via-indigo-950/10 to-purple-950/20' 
-            : 'bg-gradient-to-br from-blue-100/60 via-indigo-100/40 to-purple-100/60'
+            ? 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800' 
+            : 'bg-gradient-to-br from-slate-50 via-white to-slate-100'
         }`}></div>
         
-        {/* Main Floating Orbs */}
-        <div className={`absolute top-1/4 left-1/4 w-96 h-96 rounded-full blur-3xl animate-pulse ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20' 
-            : 'bg-gradient-to-r from-blue-500/15 to-cyan-500/15'
+        {/* Subtle gradient orbs */}
+        <div className={`absolute -top-40 -right-40 w-80 h-80 rounded-full blur-3xl ${
+          isDarkMode ? 'bg-blue-500/5' : 'bg-blue-500/10'
         }`}></div>
-        <div className={`absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full blur-3xl animate-pulse delay-1000 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20' 
-            : 'bg-gradient-to-r from-indigo-500/15 to-purple-500/15'
-        }`}></div>
-        
-        {/* Additional Floating Elements */}
-        <div className={`absolute top-1/3 right-1/3 w-64 h-64 rounded-full blur-3xl animate-pulse delay-500 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-purple-500/15 to-pink-500/15' 
-            : 'bg-gradient-to-r from-purple-500/12 to-pink-500/12'
-        }`}></div>
-        <div className={`absolute bottom-1/3 left-1/4 w-48 h-48 rounded-full blur-3xl animate-pulse delay-1500 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-cyan-500/15 to-blue-500/15' 
-            : 'bg-gradient-to-r from-cyan-500/12 to-blue-500/12'
-        }`}></div>
-        
-        {/* Geometric Shapes */}
-        <div className={`absolute top-20 left-10 w-32 h-32 border-2 rounded-2xl rotate-12 animate-float ${
-          isDarkMode 
-            ? 'border-blue-400/30 bg-transparent' 
-            : 'border-blue-400/25 bg-white/10'
-        } backdrop-blur-sm`}></div>
-        <div className={`absolute top-40 right-20 w-24 h-24 rounded-full animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-gradient-to-br from-blue-500/20 to-indigo-500/20' 
-            : 'bg-gradient-to-br from-blue-500/15 to-indigo-500/15'
-        }`}></div>
-        <div className={`absolute bottom-32 left-20 w-20 h-20 border-2 rounded-lg rotate-45 animate-float-slow ${
-          isDarkMode 
-            ? 'border-purple-400/30 bg-transparent' 
-            : 'border-purple-400/25 bg-white/10'
-        } backdrop-blur-sm`}></div>
-        
-        {/* Modern Abstract Shapes */}
-        <div className={`absolute top-1/3 left-16 w-24 h-32 rounded-tl-3xl rounded-br-3xl animate-float delay-800 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-blue-400/20 to-cyan-400/20' 
-            : 'bg-gradient-to-r from-blue-400/15 to-cyan-400/15'
-        }`}></div>
-        <div className={`absolute bottom-1/3 right-16 w-32 h-24 rounded-tr-3xl rounded-bl-3xl animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-purple-400/20 to-indigo-400/20' 
-            : 'bg-gradient-to-r from-purple-400/15 to-indigo-400/15'
-        }`}></div>
-        
-        {/* Star-like Shapes */}
-        <div className={`absolute top-1/3 right-1/6 w-8 h-8 transform rotate-45 animate-float delay-900 ${
-          isDarkMode 
-            ? 'bg-amber-400/25' 
-            : 'bg-amber-400/20'
-        }`} style={{clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)'}}></div>
-        <div className={`absolute bottom-2/5 left-1/8 w-6 h-6 transform -rotate-15 animate-float-slow delay-1100 ${
-          isDarkMode 
-            ? 'bg-lime-400/25' 
-            : 'bg-lime-400/20'
-        }`} style={{clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)'}}></div>
-        
-        {/* Triangle Accents */}
-        <div className={`absolute top-1/4 right-1/4 w-8 h-8 transform rotate-45 animate-float delay-1000 ${
-          isDarkMode 
-            ? 'bg-cyan-400/20' 
-            : 'bg-cyan-400/15'
-        }`} style={{clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)'}}></div>
-        <div className={`absolute bottom-1/4 left-1/3 w-12 h-12 transform -rotate-30 animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-rose-400/20' 
-            : 'bg-rose-400/15'
-        }`} style={{clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)'}}></div>
-        
-        {/* Shining Light Effects */}
-        <div className={`absolute top-1/5 right-1/4 w-2 h-2 rounded-full animate-ping delay-500 ${
-          isDarkMode ? 'bg-white/60' : 'bg-blue-300/70'
-        }`}></div>
-        <div className={`absolute bottom-1/5 left-1/4 w-1 h-1 rounded-full animate-ping delay-1200 ${
-          isDarkMode ? 'bg-yellow-300/80' : 'bg-yellow-300/70'
-        }`}></div>
-        <div className={`absolute top-2/5 left-3/4 w-1.5 h-1.5 rounded-full animate-ping delay-800 ${
-          isDarkMode ? 'bg-cyan-300/70' : 'bg-cyan-300/60'
-        }`}></div>
-        <div className={`absolute bottom-2/5 right-3/4 w-2.5 h-2.5 rounded-full animate-ping delay-1800 ${
-          isDarkMode ? 'bg-pink-300/60' : 'bg-pink-300/50'
-        }`}></div>
-        
-        {/* Particle Effect */}
-        <div className="absolute inset-0">
-          {[...Array(15)].map((_, i) => {
-            const left = Math.random() * 100;
-            const top = Math.random() * 100;
-            const delay = Math.random() * 3;
-            const duration = 2 + Math.random() * 2;
-            const size = Math.random() * 3 + 1;
-            
-            return (
-              <div
-                key={`particle-${i}`}
-                className={`absolute rounded-full animate-ping ${
-                  isDarkMode ? 'bg-blue-500/40' : 'bg-blue-500/30'
-                }`}
-                style={{
-                  left: `${left}%`,
-                  top: `${top}%`,
-                  width: `${size}px`,
-                  height: `${size}px`,
-                  animationDelay: `${delay}s`,
-                  animationDuration: `${duration}s`
-                }}
-              ></div>
-            );
-          })}
-        </div>
-        
-        {/* Subtle Grid Pattern */}
-        <div className={`absolute inset-0 opacity-[0.03] dark:opacity-[0.05]`}>
-          <div className="absolute inset-0" style={{
-            backgroundImage: `radial-gradient(circle at 25% 25%, #3b82f6 1px, transparent 1px), 
-                             radial-gradient(circle at 75% 75%, #6366f1 1px, transparent 1px)`,
-            backgroundSize: '60px 60px',
-            backgroundPosition: '0 0, 30px 30px'
-          }}></div>
-        </div>
-        
-        {/* Floating Lines */}
-        <div className={`absolute top-1/4 left-0 w-32 h-px bg-gradient-to-r from-transparent via-blue-400/30 to-transparent transform rotate-45 animate-pulse delay-1000`}></div>
-        <div className={`absolute bottom-1/3 right-0 w-40 h-px bg-gradient-to-r from-transparent via-purple-400/30 to-transparent transform -rotate-45 animate-pulse delay-2000`}></div>
-        <div className={`absolute top-2/3 left-0 w-24 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent transform rotate-12 animate-pulse delay-500`}></div>
-        
-        {/* Corner Accents */}
-        <div className={`absolute top-0 left-0 w-20 h-20 border-l-2 border-t-2 rounded-tl-3xl ${
-          isDarkMode ? 'border-blue-400/20' : 'border-blue-400/15'
-        }`}></div>
-        <div className={`absolute top-0 right-0 w-20 h-20 border-r-2 border-t-2 rounded-tr-3xl ${
-          isDarkMode ? 'border-purple-400/20' : 'border-purple-400/15'
-        }`}></div>
-        <div className={`absolute bottom-0 left-0 w-20 h-20 border-l-2 border-b-2 rounded-bl-3xl ${
-          isDarkMode ? 'border-cyan-400/20' : 'border-cyan-400/15'
-        }`}></div>
-        <div className={`absolute bottom-0 right-0 w-20 h-20 border-r-2 border-b-2 rounded-br-3xl ${
-          isDarkMode ? 'border-indigo-400/20' : 'border-indigo-400/15'
+        <div className={`absolute -bottom-40 -left-40 w-80 h-80 rounded-full blur-3xl ${
+          isDarkMode ? 'bg-violet-500/5' : 'bg-violet-500/10'
         }`}></div>
       </div>
 
       {/* Header */}
-      <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50 px-3 sm:px-6 py-4 flex-shrink-0 relative overflow-hidden shadow-lg transition-colors duration-300 z-10">
-
-        
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-[#22adff] to-[#3ab6ff] rounded-xl flex items-center justify-center shadow-lg">
-              <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
-                Calendar & Schedule
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm mt-1 transition-colors duration-300">
-                Manage your study sessions and track your progress
-              </p>
-            </div>
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="relative z-10 px-4 sm:px-8 py-6 border-b border-slate-200/50 dark:border-slate-700/50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
+              Calendar
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Plan your study sessions and track progress
+            </p>
           </div>
           
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm">
-              <div className="flex items-center space-x-1 text-gray-600 dark:text-gray-400">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span>Completed</span>
-              </div>
-              <div className="flex items-center space-x-1 text-gray-600 dark:text-gray-400">
-                <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                <span>In Progress</span>
-              </div>
-              <div className="flex items-center space-x-1 text-gray-600 dark:text-gray-400">
-                <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                <span>Planned</span>
-              </div>
-              <div className="flex items-center space-x-1 text-gray-600 dark:text-gray-400">
-                <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                <span>Custom</span>
-              </div>
+          {/* Legend */}
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+              <span className="text-slate-600 dark:text-slate-400">Done</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-amber-500"></div>
+              <span className="text-slate-600 dark:text-slate-400">Active</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+              <span className="text-slate-600 dark:text-slate-400">Planned</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2 h-2 rounded-full bg-violet-500"></div>
+              <span className="text-slate-600 dark:text-slate-400">Custom</span>
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* Main Content */}
       <div className="flex-1 overflow-hidden relative z-10">
-        <div className="h-full flex flex-col lg:flex-row pb-20 sm:pb-6 overflow-y-auto calendar-main-content">
+        <div className="h-full flex flex-col lg:flex-row gap-6 p-4 sm:p-6 overflow-auto">
           
-          {/* Calendar Section - Larger Left Side */}
-          <div className="lg:w-2/3 p-3 sm:p-6 flex flex-col relative z-10">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-3 sm:p-6 flex-1 flex flex-col min-h-0">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-6 gap-2">
-                <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white flex items-center space-x-2">
-                  <CalendarDays className="w-5 h-5 text-blue-500" />
-                  <span>Calendar</span>
-                </h2>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
-                  {selectedDate.toLocaleDateString('en-US', { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
-                  })}
+          {/* Calendar Section */}
+          <motion.div 
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 }}
+            className="lg:w-3/5 xl:w-2/3"
+          >
+            <div className="bg-white dark:bg-slate-800/50 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-slate-900/50 border border-slate-200/50 dark:border-slate-700/50 overflow-hidden backdrop-blur-xl">
+              
+              {/* Calendar Header */}
+              <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-700/50">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                      {monthNames[currentMonth.getMonth()]}
+                      <span className="text-slate-400 dark:text-slate-500 font-normal ml-2">
+                        {currentMonth.getFullYear()}
+                      </span>
+                    </h2>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={goToToday}
+                      className="px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+                    >
+                      Today
+                    </motion.button>
+                    <div className="flex items-center gap-1">
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => navigateMonth(-1)}
+                        className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                      >
+                        <ChevronLeft className="w-5 h-5" />
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => navigateMonth(1)}
+                        className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                      >
+                        <ChevronRight className="w-5 h-5" />
+                      </motion.button>
+                    </div>
+                  </div>
                 </div>
               </div>
+
+              {/* Week Days Header */}
+              <div className="grid grid-cols-7 border-b border-slate-100 dark:border-slate-700/50">
+                {weekDays.map((day, idx) => (
+                  <div 
+                    key={day} 
+                    className={`py-3 text-center text-xs font-semibold uppercase tracking-wider ${
+                      idx === 0 || idx === 6 
+                        ? 'text-slate-400 dark:text-slate-500' 
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    {day}
+                  </div>
+                ))}
+              </div>
+
+              {/* Calendar Grid */}
+              <div className="grid grid-cols-7">
+                {calendarData.map((dayData, idx) => {
+                  const dateStr = toLocalDateString(dayData.date);
+                  const isToday = dateStr === today;
+                  const isSelected = dateStr === toLocalDateString(selectedDate);
+                  const isHovered = hoveredDate === dateStr;
+                  const indicators = getActivityIndicators(dateStr);
+                  const hasEvents = indicators.completed + indicators.inProgress + indicators.planned + indicators.custom > 0;
+                  const isWeekend = dayData.date.getDay() === 0 || dayData.date.getDay() === 6;
+                  
+                  return (
+                    <motion.div
+                      key={idx}
+                      whileHover={{ scale: 0.98 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => handleDayClick(dayData)}
+                      onMouseEnter={() => setHoveredDate(dateStr)}
+                      onMouseLeave={() => setHoveredDate(null)}
+                      className={`
+                        relative min-h-[80px] sm:min-h-[100px] p-2 sm:p-3 cursor-pointer transition-all duration-200
+                        border-b border-r border-slate-100 dark:border-slate-700/30
+                        ${!dayData.isCurrentMonth ? 'bg-slate-50/50 dark:bg-slate-800/30' : 'bg-white dark:bg-transparent'}
+                        ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''}
+                        ${isHovered && !isSelected ? 'bg-slate-50 dark:bg-slate-700/30' : ''}
+                      `}
+                    >
+                      {/* Day Number */}
+                      <div className={`
+                        w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl text-sm font-medium transition-all duration-200
+                        ${isToday && !isSelected ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900' : ''}
+                        ${isSelected ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 ring-2 ring-slate-300 dark:ring-slate-600' : ''}
+                        ${!isToday && !isSelected && dayData.isCurrentMonth ? 'text-slate-900 dark:text-slate-100' : ''}
+                        ${!isToday && !isSelected && !dayData.isCurrentMonth ? 'text-slate-400 dark:text-slate-600' : ''}
+                        ${!isToday && !isSelected && isWeekend && dayData.isCurrentMonth ? 'text-slate-500 dark:text-slate-400' : ''}
+                      `}>
+                        {dayData.date.getDate()}
+                      </div>
+
+                      {/* Activity Indicators */}
+                      {hasEvents && (
+                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1">
+                          {indicators.completed > 0 && (
+                            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
+                          )}
+                          {indicators.inProgress > 0 && (
+                            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50 animate-pulse" />
+                          )}
+                          {indicators.planned > 0 && (
+                            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-blue-500 shadow-sm shadow-blue-500/50" />
+                          )}
+                          {indicators.custom > 0 && (
+                            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-violet-500 shadow-sm shadow-violet-500/50" />
+                          )}
+                        </div>
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Activities Panel */}
+          <motion.div 
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            className="lg:w-2/5 xl:w-1/3 flex flex-col gap-6"
+          >
+            {/* Selected Date Card */}
+            <div className="bg-white dark:bg-slate-800/50 rounded-2xl shadow-sm border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-0.5">
+                    {selectedDate.toLocaleDateString('en-US', { weekday: 'long' })}
+                  </p>
+                  <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                    {selectedDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
+                  </h3>
+                </div>
+                {toLocalDateString(selectedDate) === today && (
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span className="text-sm font-medium">Today</span>
+                  </div>
+                )}
+              </div>
               
-              <div className="flex-1 flex items-center justify-center min-h-0 overflow-y-auto">
-                <Calendar
-                  key={calendarKey}
-                  onChange={handleDayClick}
-                  value={selectedDate}
-                  tileClassName={tileClassName}
-                  tileContent={tileContent}
-                  className="modern-calendar"
+              <div className="text-sm text-slate-500 dark:text-slate-400">
+                {selectedDateEvents.length} {selectedDateEvents.length === 1 ? 'activity' : 'activities'} scheduled
+              </div>
+            </div>
+
+            {/* Notes Section */}
+            <div className="bg-white dark:bg-slate-800/50 rounded-2xl shadow-sm border border-slate-200/50 dark:border-slate-700/50 p-5">
+              <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Daily Notes</h3>
+              
+              <div className="h-40 sm:h-48 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-900/50">
+                <RichNotesEditor
+                  value={notes}
+                  onChange={(newValue) => {
+                    setNotes(newValue);
+                    clearTimeout(window.notesSaveTimeout);
+                    window.notesSaveTimeout = setTimeout(() => {
+                      saveNotesForDate(toLocalDateString(selectedDate), newValue);
+                    }, 1000);
+                  }}
+                  placeholder="Start typing your notes..."
                 />
               </div>
             </div>
-          </div>
 
-          {/* Activities Section - Smaller Right Side */}
-          <div className="lg:w-1/3 p-3 sm:p-6 flex flex-col relative z-10">
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 p-3 sm:p-6 flex-1 overflow-hidden flex flex-col min-h-0">
-              <div className="flex items-center justify-between mb-4 sm:mb-6 flex-shrink-0">
-                <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white flex items-center space-x-2">
-                  <Activity className="w-5 h-5 text-purple-500" />
-                  <span>Activities</span>
-                </h2>
-                <div className="text-sm text-gray-600 dark:text-gray-400">
-                  {selectedDateEvents.length} events
-                </div>
-              </div>
+            {/* Activities List */}
+            <div className="flex-1 bg-white dark:bg-slate-800/50 rounded-2xl shadow-sm border border-slate-200/50 dark:border-slate-700/50 p-5 overflow-hidden flex flex-col">
+              <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Activities</h3>
 
-              {/* Activities Content */}
-              <div className="flex-1 flex flex-col min-h-0">
-                {/* Notes Section - Always Visible */}
-                <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-700/50 dark:to-gray-600/50 rounded-xl p-3 sm:p-4 border border-gray-200 dark:border-gray-600 flex-shrink-0">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center space-x-2">
-                      <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                      <span>Daily Notes</span>
-                    </h3>
-                  </div>
-                  
-                  <div className="h-[8rem] sm:h-[16rem] border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden">
-                    <RichNotesEditor
-                      value={notes}
-                      onChange={(newValue) => {
-                        setNotes(newValue);
-                        // Auto-save after a short delay
-                        clearTimeout(window.notesSaveTimeout);
-                        window.notesSaveTimeout = setTimeout(() => {
-                          saveNotesForDate(toLocalDateString(selectedDate), newValue);
-                        }, 1000);
-                      }}
-                      placeholder="Start typing..."
-                    />
-                  </div>
-                </div>
-
-                {/* Activities Section */}
-                <div className="flex-1 flex flex-col min-h-0">
-                  {/* Section Headers - Always Visible */}
-                  {selectedDateEvents.length > 0 && (
-                    <div className="space-y-3 sm:space-y-4 mb-4 flex-shrink-0">
-                      {groupedEvents.quizzes.length > 0 && (
-                        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mt-4">
-                          Quizzes ({groupedEvents.quizzes.length})
-                        </h3>
-                      )}
-                      {groupedEvents.custom.length > 0 && (
-                        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide">
-                          Custom Events ({groupedEvents.custom.length})
-                        </h3>
-                      )}
+              <div className="flex-1 overflow-y-auto -mx-2 px-2">
+                {selectedDateEvents.length === 0 ? (
+                  <motion.div 
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex flex-col items-center justify-center py-12 text-center"
+                  >
+                    <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-700/50 flex items-center justify-center mb-4">
+                      <CalendarIcon className="w-7 h-7 text-slate-400 dark:text-slate-500" />
                     </div>
-                  )}
-                  
-                  {/* Scrollable Content */}
-                  <div className="flex-1 overflow-y-auto min-h-0 pr-2">
-                    <div className="space-y-3 sm:space-y-4">
-                      {selectedDateEvents.length === 0 ? (
-                        <motion.div 
-                          initial={{ opacity: 0, y: 20 }}
+                    <h4 className="text-base font-medium text-slate-900 dark:text-white mb-1">
+                      No activities
+                    </h4>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      Schedule a quiz to get started
+                    </p>
+                  </motion.div>
+                ) : (
+                  <div className="space-y-3">
+                    <AnimatePresence mode="popLayout">
+                      {/* Quizzes */}
+                      {groupedEvents.quizzes.map((event, idx) => (
+                        <ModernQuizCard
+                          key={`${event.id}-${event.status}-${idx}`}
+                          event={event}
+                          onStart={handleStartQuiz}
+                          onDelete={handleDeleteEvent}
+                        />
+                      ))}
+                      
+                      {/* Custom Events */}
+                      {groupedEvents.custom.map((event, idx) => (
+                        <motion.div
+                          key={`${event.id}-${idx}`}
+                          initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className="text-center py-8 sm:py-12"
+                          exit={{ opacity: 0, y: -10 }}
+                          className="group rounded-xl p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"
                         >
-                          <motion.div 
-                            animate={{ 
-                              scale: [1, 1.05, 1],
-                              rotate: [0, 5, -5, 0]
-                            }}
-                            transition={{ 
-                              duration: 4,
-                              repeat: Infinity,
-                              ease: "easeInOut"
-                            }}
-                            className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-3xl flex items-center justify-center mx-auto mb-4 shadow-lg"
-                          >
-                            <CalendarIcon className="w-8 h-8 sm:w-10 sm:h-10 text-blue-500" />
-                          </motion.div>
-                          <h3 className="text-lg sm:text-xl font-bold text-gray-800 dark:text-gray-200 mb-2">
-                            No activities yet
-                          </h3>
-                          <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-                            Start planning your study sessions
-                          </p>
-                          <motion.button
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => setIsModalOpen(true)}
-                            className="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-200 flex items-center gap-2 mx-auto"
-                          >
-                            <Plus className="w-5 h-5" />
-                            <span>Schedule a Quiz</span>
-                          </motion.button>
-                        </motion.div>
-                      ) : (
-                        <>
-                          {/* Quizzes Section */}
-                          {groupedEvents.quizzes.length > 0 && (
-                            <div className="space-y-3 sm:space-y-4">
-                              <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                className="grid grid-cols-1 gap-3 sm:gap-4"
-                              >
-                                <AnimatePresence mode="popLayout">
-                                  {groupedEvents.quizzes.map((event, idx) => (
-                                    <ModernQuizCard
-                                      key={`${event.id}-${event.status}-${idx}`}
-                                      event={event}
-                                      onStart={handleStartQuiz}
-                                      onDelete={handleDeleteEvent}
-                                    />
-                                  ))}
-                                </AnimatePresence>
-                              </motion.div>
-                            </div>
-                          )}
-
-                          {/* Custom Events Section */}
-                          {groupedEvents.custom.length > 0 && (
-                            <div className="space-y-3">
-                              <div className="space-y-3">
-                                {groupedEvents.custom.map((event, idx) => (
-                                  <div
-                                    key={`${event.id}-${idx}`}
-                                    className="group relative bg-gradient-to-r from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 rounded-xl p-4 border border-purple-200 dark:border-purple-700 transition-all duration-200"
-                                  >
-                                    <div className="flex items-center justify-between">
-                                      <div className="flex items-center space-x-3 flex-1 min-w-0">
-                                        {getEventIcon(event)}
-                                        <div className="flex-1 min-w-0">
-                                          <h4 className="text-sm font-semibold text-gray-900 dark:text-white truncate">
-                                            {event.title}
-                                          </h4>
-                                          <div className="flex items-center space-x-2 mt-1">
-                                            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${getEventStatusColor(event)}`}>
-                                              {getEventStatusText(event)}
-                                            </span>
-                                          </div>
-                                        </div>
-                                      </div>
-                                      
-                                      <button
-                                        onClick={() => handleDeleteEvent(event)}
-                                        className="p-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors duration-200"
-                                        title="Delete"
-                                      >
-                                        <Trash2 className="w-4 h-4" />
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))}
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-lg bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center">
+                                <CalendarIcon className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                              </div>
+                              <div>
+                                <h4 className="font-medium text-slate-900 dark:text-white text-sm">
+                                  {event.title}
+                                </h4>
+                                <span className="text-xs text-slate-500 dark:text-slate-400">
+                                  Custom event
+                                </span>
                               </div>
                             </div>
-                          )}
-                        </>
-                      )}
-                    </div>
+                            
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              onClick={() => handleDeleteEvent(event)}
+                              className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors opacity-0 group-hover:opacity-100"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </motion.button>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </AnimatePresence>
                   </div>
-                </div>
+                )}
               </div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
 
-      {/* Toast Notification */}
-      {showToast && (
-        <div className={`fixed bottom-6 right-6 z-50 p-4 rounded-lg shadow-lg transition-all duration-300 ${
-          toastType === 'success' 
-            ? 'bg-green-500 text-white' 
-            : 'bg-red-500 text-white'
-        }`}>
-          <div className="flex items-center space-x-2">
+      {/* Toast */}
+      <AnimatePresence>
+        {showToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 50, scale: 0.9 }}
+            className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 ${
+              toastType === 'success' 
+                ? 'bg-emerald-500 text-white shadow-emerald-500/25' 
+                : 'bg-red-500 text-white shadow-red-500/25'
+            }`}
+          >
             {toastType === 'success' ? (
               <CheckCircle className="w-5 h-5" />
             ) : (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
             )}
             <span className="font-medium">{toastMessage}</span>
-          </div>
-        </div>
-      )}
-
-      {/* Custom Calendar Styles */}
-      <style>{calendarStyles}</style>
-      
-      {/* Custom responsive styles for 1018px breakpoint */}
-      <style>{`
-        @media (min-width: 1018px) {
-          .calendar-main-content {
-            overflow-y: auto !important;
-          }
-        }
-      `}</style>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
 
-export default CalendarPage; 
+export default CalendarPage;

@@ -1570,8 +1570,8 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
 
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
           <div>
-            <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Analytics Dashboard</h1>
-            <p className="text-gray-600 dark:text-gray-400 text-xs md:text-sm mt-1 transition-colors duration-300">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Analytics</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
               Track your performance and progress with advanced insights
               {timeRange === 'custom' && customDays !== '' && (
                 <span className="ml-2 text-blue-600 font-medium">

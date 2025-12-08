@@ -24,7 +24,7 @@ const faqs = [
   },
   {
     question: "Can I use this for other standardized tests?",
-    answer: "Currently, our system is optimized specifically for the SAT. However, we're working on expanding to other standardized tests like ACT, GRE, and GMAT. Premium users will get early access to these features as they become available."
+    answer: "Currently, our system is optimized specifically for the SAT. However, we're working on expanding to other standardized tests like ACT, GRE, and GMAT. All users will have access to these features as they become available."
   }
 ];
 

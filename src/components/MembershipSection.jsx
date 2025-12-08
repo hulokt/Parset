@@ -1,156 +1,319 @@
-import React from 'react';
-import { Button } from "./ui/button";
-import { Check, Star, Zap, Crown } from "lucide-react";
-
-const plans = [
-  {
-    name: "Free",
-    price: "$0",
-    period: "forever",
-    description: "Perfect for getting started with SAT prep",
-    icon: Star,
-    features: [
-      "Track up to 3 practice tests",
-      "Basic analytics dashboard",
-      "Wrong answer logging",
-      "Topic-wise breakdown",
-      "Email support"
-    ],
-    buttonText: "Get Started Free",
-    buttonVariant: "outline",
-    popular: false
-  },
-  {
-    name: "Pro",
-    price: "$19",
-    period: "per month",
-    description: "Advanced analytics and unlimited tracking",
-    icon: Zap,
-    features: [
-      "Unlimited practice tests",
-      "Advanced AI analytics",
-      "Personalized study plans",
-      "Performance predictions",
-      "Priority support",
-      "Export your data",
-      "Mobile app access"
-    ],
-    buttonText: "Start Pro Trial",
-    buttonVariant: "default",
-    popular: true
-  },
-  {
-    name: "Premium",
-    price: "$39",
-    period: "per month",
-    description: "Everything you need for SAT mastery",
-    icon: Crown,
-    features: [
-      "Everything in Pro",
-      "1-on-1 tutoring sessions",
-      "Custom practice questions",
-      "College admissions guidance",
-      "Early access to new features",
-      "White-glove onboarding",
-      "Dedicated success manager"
-    ],
-    buttonText: "Go Premium",
-    buttonVariant: "default",
-    popular: false
-  }
-];
+import React, { useState, useEffect, useRef } from 'react';
 
 const MembershipSection = () => {
+  const [activeFeature, setActiveFeature] = useState(0);
+  const [isVisible, setIsVisible] = useState(false);
+  const sectionRef = useRef(null);
+
+  // Auto-cycle through features
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveFeature((prev) => (prev + 1) % features.length);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Intersection Observer for scroll animation
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        }
+      },
+      { threshold: 0.2 }
+    );
+
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
+  const features = [
+    {
+      id: 0,
+      title: "Question Bank",
+      subtitle: "Build Custom Quizzes",
+      description: "Select questions and create your custom quiz with advanced filters. Filter by source, section, domain, question type, difficulty, and status.",
+      image: "/features/question-bank.png",
+      gradient: "from-blue-500 to-cyan-400",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+          <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.5"/>
+          <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.5"/>
+          <rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.5"/>
+        </svg>
+      )
+    },
+    {
+      id: 1,
+      title: "Log Mistakes",
+      subtitle: "Capture Every Error",
+      description: "Add new questions to your bank with rich passage text, images, and multiple choice answers. Track your wrong answers with detailed categorization.",
+      image: "/features/log-mistakes.png",
+      gradient: "from-violet-500 to-purple-400",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+          <path d="M12 3L4 7v10l8 4 8-4V7l-8-4z" stroke="currentColor" strokeWidth="1.5"/>
+          <path d="M12 7v10M4 7l8 4 8-4" stroke="currentColor" strokeWidth="1.5"/>
+        </svg>
+      )
+    },
+    {
+      id: 2,
+      title: "Quiz History",
+      subtitle: "Track Your Progress",
+      description: "Review your quiz results with detailed performance breakdowns. See overall score, correct/incorrect answers, time spent, and accuracy by domain.",
+      image: "/features/quiz-history.png",
+      gradient: "from-emerald-500 to-teal-400",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5"/>
+          <path d="M12 6v6l4 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+        </svg>
+      )
+    },
+    {
+      id: 3,
+      title: "Analytics",
+      subtitle: "Data-Driven Insights",
+      description: "Visualize your performance with beautiful charts. Track questions logged, quizzes taken, average scores, study minutes, and identify weak areas.",
+      image: "/anlyEx.png",
+      gradient: "from-rose-500 to-pink-400",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+          <path d="M3 20h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+          <path d="M5 20v-8M9 20v-12M13 20v-6M17 20v-10M21 20v-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+        </svg>
+      )
+    },
+    {
+      id: 4,
+      title: "Calendar",
+      subtitle: "Stay Organized",
+      description: "Manage your study sessions and track your progress with an intuitive calendar. View activities, daily notes, and completed quizzes all in one place.",
+      image: "/features/calendar.png",
+      gradient: "from-amber-500 to-orange-400",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+          <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5"/>
+          <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+        </svg>
+      )
+    },
+    {
+      id: 5,
+      title: "My Rank",
+      subtitle: "Level Up Your Skills",
+      description: "Track your live stats with real-time calculations. See your level progress, questions added, quizzes completed, and compete on the leaderboard.",
+      image: "/features/my-rank.png",
+      gradient: "from-indigo-500 to-blue-400",
+      icon: (
+        <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+          <path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 17l-5.5 2.5 1-6.5L3 9l6-1 3-6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+        </svg>
+      )
+    }
+  ];
+
   return (
-    <section className="py-20 px-6" id="pricing">
-      <div className="mx-auto max-w-7xl">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white sm:text-4xl mb-4">
-            Choose Your 
-            <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent"> Learning Path</span>
+    <section ref={sectionRef} className="py-24 px-6 relative overflow-hidden" id="features">
+      {/* Ambient background glow */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div 
+          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1000px] h-[1000px] rounded-full blur-3xl transition-all duration-1000 bg-gradient-to-r ${features[activeFeature].gradient} opacity-5`}
+        />
+      </div>
+
+      <div className="max-w-7xl mx-auto relative z-10">
+        {/* Header */}
+        <div 
+          className={`text-center mb-16 transition-all duration-1000 ${
+            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+          }`}
+        >
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 mb-6">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">100% Free Forever</span>
+          </div>
+          
+          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-gray-900 dark:text-white mb-6">
+            Everything You Need,
+            <br />
+            <span className="bg-gradient-to-r from-blue-500 via-violet-500 to-purple-500 bg-clip-text text-transparent">
+              Zero Cost
+            </span>
           </h2>
-          <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            From basic tracking to comprehensive SAT mastery, we have a plan that fits your goals and budget.
+          
+          <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+            Premium features that other platforms charge hundreds for. We believe every student deserves access to the best tools.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          {plans.map((plan, index) => (
-            <div
-              key={plan.name}
-              className={`relative rounded-3xl p-8 transition-all duration-500 hover:scale-105 hover:shadow-2xl ${
-                plan.popular 
-                  ? 'bg-gradient-to-b from-blue-50 to-cyan-50 dark:from-blue-600/20 dark:to-cyan-600/20 border-2 border-blue-500/70 dark:border-cyan-500/50 shadow-xl' 
-                  : 'bg-white dark:bg-white/5 backdrop-blur-sm border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/10'
+        {/* Feature Tabs */}
+        <div 
+          className={`flex flex-wrap justify-center gap-2 mb-8 transition-all duration-1000 delay-200 ${
+            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+          }`}
+        >
+          {features.map((feature, index) => (
+            <button
+              key={feature.id}
+              onClick={() => setActiveFeature(index)}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 ${
+                activeFeature === index 
+                  ? `bg-gradient-to-r ${feature.gradient} text-white shadow-lg` 
+                  : 'bg-white/50 dark:bg-white/5 text-gray-600 dark:text-gray-400 hover:bg-white dark:hover:bg-white/10'
               }`}
             >
-              {plan.popular && (
-                <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                  <div className="bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg">
-                    Most Popular
-                  </div>
-                </div>
-              )}
-
-              <div className="text-center mb-8">
-                <div className={`inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4 ${
-                  plan.popular 
-                    ? 'bg-gradient-to-r from-blue-600 to-cyan-500' 
-                    : 'bg-gradient-to-r from-gray-600 to-gray-700'
-                }`}>
-                  <plan.icon className="w-8 h-8 text-white" />
-                </div>
-                
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">{plan.name}</h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-4">{plan.description}</p>
-                
-                <div className="mb-6">
-                  <span className="text-4xl font-bold text-gray-900 dark:text-white">{plan.price}</span>
-                  <span className="text-gray-500 dark:text-gray-400 ml-2">/{plan.period}</span>
-                </div>
-
-                <Button
-                  className={`w-full mb-6 ${
-                    plan.buttonVariant === 'default'
-                      ? 'bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white border-0'
-                      : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white bg-white dark:bg-transparent'
-                  }`}
-                  variant={plan.buttonVariant}
-                  size="lg"
-                >
-                  {plan.buttonText}
-                </Button>
+              <div className={`w-5 h-5 ${activeFeature === index ? 'text-white' : ''}`}>
+                {feature.icon}
               </div>
-
-              <div className="space-y-4">
-                {plan.features.map((feature, featureIndex) => (
-                  <div key={featureIndex} className="flex items-center space-x-3">
-                    <div className={`flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center ${
-                      plan.popular ? 'bg-blue-500' : 'bg-gray-500 dark:bg-gray-600'
-                    }`}>
-                      <Check className="w-3 h-3 text-white" />
-                    </div>
-                    <span className="text-gray-700 dark:text-gray-300">{feature}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+              <span className="font-medium text-sm">{feature.title}</span>
+            </button>
           ))}
         </div>
 
-        <div className="text-center mt-12">
-          <p className="text-gray-600 dark:text-gray-400 mb-4">
-            All plans include a 14-day free trial. No credit card required.
-          </p>
-          <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-500 dark:text-gray-500">
-            <span>✓ Cancel anytime</span>
-            <span>✓ 30-day money-back guarantee</span>
-            <span>✓ Secure payment processing</span>
+        {/* Feature Showcase */}
+        <div 
+          className={`transition-all duration-1000 delay-300 ${
+            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+          }`}
+        >
+          <div className="relative rounded-3xl overflow-hidden bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-2xl">
+            {/* Browser Header */}
+            <div className="flex items-center gap-2 px-4 py-3 bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+              <div className="flex gap-1.5">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                <div className="w-3 h-3 rounded-full bg-green-400"></div>
+              </div>
+              <div className="flex-1 mx-4">
+                <div className="h-7 bg-gray-200 dark:bg-gray-700 rounded-lg max-w-md mx-auto flex items-center px-3">
+                  <svg className="w-3.5 h-3.5 text-gray-400 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">thinklytics.org/{features[activeFeature].title.toLowerCase().replace(' ', '-')}</span>
+                </div>
+              </div>
+              <div className={`px-3 py-1 rounded-full bg-gradient-to-r ${features[activeFeature].gradient} text-white text-xs font-medium`}>
+                {features[activeFeature].title}
+              </div>
+            </div>
+
+            {/* Screenshot Container */}
+            <div className="relative aspect-[16/9] bg-gray-900 overflow-hidden">
+              {features.map((feature, index) => (
+                <div
+                  key={feature.id}
+                  className={`absolute inset-0 transition-all duration-700 ${
+                    activeFeature === index 
+                      ? 'opacity-100 scale-100' 
+                      : 'opacity-0 scale-105'
+                  }`}
+                >
+                  <img 
+                    src={feature.image}
+                    alt={`${feature.title} Screenshot`}
+                    className="w-full h-full object-cover object-top"
+                    onError={(e) => {
+                      // Fallback gradient if image doesn't exist
+                      e.target.style.display = 'none';
+                      e.target.nextSibling.style.display = 'flex';
+                    }}
+                  />
+                  {/* Fallback placeholder */}
+                  <div 
+                    className={`absolute inset-0 bg-gradient-to-br ${feature.gradient} hidden items-center justify-center`}
+                    style={{ display: 'none' }}
+                  >
+                    <div className="text-center text-white">
+                      <div className="w-20 h-20 mx-auto mb-4 bg-white/20 rounded-2xl flex items-center justify-center">
+                        {feature.icon}
+                      </div>
+                      <h3 className="text-2xl font-bold mb-2">{feature.title}</h3>
+                      <p className="text-white/80 max-w-md">{feature.subtitle}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              
+              {/* Gradient overlay at bottom */}
+              <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-gray-900/90 to-transparent pointer-events-none" />
+            </div>
+
+            {/* Feature Info Bar */}
+            <div className="p-6 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${features[activeFeature].gradient} flex items-center justify-center text-white shadow-lg`}>
+                    {features[activeFeature].icon}
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                      {features[activeFeature].title}
+                    </h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      {features[activeFeature].subtitle}
+                    </p>
+                  </div>
+                </div>
+                <p className="text-gray-600 dark:text-gray-300 md:max-w-md md:text-right">
+                  {features[activeFeature].description}
+                </p>
+              </div>
+            </div>
           </div>
+
+          {/* Progress Dots */}
+          <div className="flex justify-center gap-2 mt-6">
+            {features.map((feature, index) => (
+              <button
+                key={index}
+                onClick={() => setActiveFeature(index)}
+                className={`h-2 rounded-full transition-all duration-500 ${
+                  activeFeature === index 
+                    ? `w-8 bg-gradient-to-r ${features[index].gradient}` 
+                    : 'w-2 bg-gray-300 dark:bg-gray-700 hover:bg-gray-400 dark:hover:bg-gray-600'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom Trust Pills */}
+        <div 
+          className={`mt-12 flex flex-wrap justify-center gap-4 transition-all duration-1000 delay-500 ${
+            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
+          }`}
+        >
+          {[
+            { icon: "✓", text: "No Credit Card" },
+            { icon: "✓", text: "No Trial Period" },
+            { icon: "✓", text: "No Limits" },
+            { icon: "✓", text: "No Ads" },
+            { icon: "✓", text: "No Catch" }
+          ].map((item, i) => (
+            <div 
+              key={i}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 cursor-default"
+            >
+              <span className="w-5 h-5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs flex items-center justify-center font-bold">
+                {item.icon}
+              </span>
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{item.text}</span>
+            </div>
+          ))}
         </div>
       </div>
     </section>
   );
 };
 
-export default MembershipSection; 
+export default MembershipSection;

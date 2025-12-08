@@ -2303,14 +2303,14 @@ const QuestionLogger = ({
         {/* Responsive header and button group */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
           <div>
-            <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
               {headerTitleOverride 
                 ? headerTitleOverride 
                 : (isImportMode 
                     ? `Importing Questions (${currentQuestionIndex + 1}/${importProgress.total})`
-                    : editingId ? 'Edit Question' : 'Create New Question')}
+                    : editingId ? 'Edit Question' : 'Log Mistakes')}
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 text-xs md:text-sm mt-1 transition-colors duration-300">
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
               {headerSubtitleOverride 
                 ? headerSubtitleOverride 
                 : (isImportMode 

@@ -16,8 +16,11 @@ import {
   TrendingUp
 } from "lucide-react";
 import logoImage from "/logo.png";
+import logoDarkModeImage from "/logoDarkMode.png";
+import { useDarkMode } from "../contexts/DarkModeContext";
 
 const Footer = () => {
+  const { isDarkMode } = useDarkMode();
   const footerLinks = {
     product: [
       { name: "Dashboard", to: "/coming-soon/dashboard" },
@@ -50,7 +53,7 @@ const Footer = () => {
 
   const stats = [
     { icon: BookOpen, value: "50K+", label: "Questions Analyzed" },
-    { icon: Users, value: "15K+", label: "Active Students" },
+    { icon: Users, value: "1K+", label: "Active Students" },
     { icon: Award, value: "89%", label: "Average Improvement" },
     { icon: TrendingUp, value: "1400+", label: "Average Score Increase" }
   ];
@@ -115,7 +118,7 @@ const Footer = () => {
             {/* Brand Section */}
             <div className="lg:col-span-2">
               <div className="flex items-center space-x-2 mb-6">
-                <img src={logoImage} alt="Thinklytics Logo" className="w-10 h-10 rounded-lg object-cover brightness-0 invert" />
+                <img src={isDarkMode ? logoDarkModeImage : logoImage} alt="Thinklytics Logo" className="w-10 h-10 rounded-lg object-cover" />
                 <span className="text-white text-2xl font-bold">
                   Thinklytics
                 </span>

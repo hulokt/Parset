@@ -1,55 +1,42 @@
-import React, { useState } from 'react';
-import { 
-  Play, 
-  Clock, 
-  CheckCircle2, 
-  Circle,
-  FileText,
-  Trash2,
-  Trophy,
-  TrendingUp
-} from 'lucide-react';
+import React from 'react';
+import { Play, Clock, CheckCircle2, Trash2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const ModernQuizCard = ({ 
   event, 
   onStart, 
   onDelete,
-  compact = false,
   className 
 }) => {
-  const [isHovered, setIsHovered] = useState(false);
-
   const getStatusConfig = () => {
     switch (event.status) {
       case 'completed':
         return {
-          gradient: 'from-emerald-500/10 to-green-500/5',
-          border: 'border-emerald-200 dark:border-emerald-800',
+          bg: 'bg-slate-50 dark:bg-slate-800/50',
+          border: 'border-slate-200 dark:border-slate-700',
           icon: CheckCircle2,
-          iconColor: 'text-emerald-600 dark:text-emerald-400',
-          iconBg: 'bg-emerald-100 dark:bg-emerald-900/30',
-          accent: 'text-emerald-700 dark:text-emerald-400',
+          iconColor: 'text-emerald-500',
+          badge: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300',
+          label: 'Completed'
         };
       case 'in-progress':
         return {
-          gradient: 'from-blue-500/10 to-cyan-500/5',
-          border: 'border-blue-200 dark:border-blue-800',
+          bg: 'bg-slate-50 dark:bg-slate-800/50',
+          border: 'border-slate-200 dark:border-slate-700',
           icon: Clock,
-          iconColor: 'text-blue-600 dark:text-blue-400',
-          iconBg: 'bg-blue-100 dark:bg-blue-900/30',
-          accent: 'text-blue-700 dark:text-blue-400',
+          iconColor: 'text-amber-500',
+          badge: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300',
+          label: 'In Progress'
         };
-      case 'planned':
       default:
         return {
-          gradient: 'from-purple-500/10 to-pink-500/5',
-          border: 'border-purple-200 dark:border-purple-800',
-          icon: Circle,
-          iconColor: 'text-purple-600 dark:text-purple-400',
-          iconBg: 'bg-purple-100 dark:bg-purple-900/30',
-          accent: 'text-purple-700 dark:text-purple-400',
+          bg: 'bg-slate-50 dark:bg-slate-800/50',
+          border: 'border-slate-200 dark:border-slate-700',
+          icon: Clock,
+          iconColor: 'text-blue-500',
+          badge: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
+          label: 'Planned'
         };
     }
   };
@@ -61,168 +48,75 @@ const ModernQuizCard = ({
     return typeof score === 'number' ? Math.round(score) : '--';
   };
 
-  const formatTime = (seconds) => {
-    if (!seconds) return '--';
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
   return (
     <motion.div
-      layout
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      exit={{ opacity: 0, y: -10 }}
       className={cn(
-        "group relative overflow-hidden rounded-lg",
-        "bg-gradient-to-br",
-        config.gradient,
-        "border",
+        "group rounded-xl border p-4 transition-all duration-200 hover:shadow-md",
+        config.bg,
         config.border,
-        "hover:shadow-lg",
-        "transition-all duration-200",
-        "backdrop-blur-sm",
+        event.status !== 'completed' && "cursor-pointer",
         className
       )}
       onClick={() => event.status !== 'completed' && onStart?.(event)}
     >
-      {/* Decorative gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent dark:from-white/5 pointer-events-none" />
-      
-      <div className="relative p-2.5">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-1.5 mb-2">
-          {/* Left: Icon + Title */}
-          <div className="flex items-start gap-1.5 flex-1 min-w-0">
-            <div className={cn(
-              "p-1.5 rounded-md shadow-sm",
-              config.iconBg,
-              "ring ring-white/40 dark:ring-gray-700/40"
-            )}>
-              <Icon className={cn("w-3.5 h-3.5", config.iconColor)} />
-            </div>
-            <div className="flex-1 min-w-0 pt-0">
-              <h3 className="font-semibold text-xs text-gray-900 dark:text-white mb-0.5 line-clamp-1">
-                {event.title || `Quiz ${event.quizNumber || ''}`}
-              </h3>
-              <div className="flex items-center gap-1">
-                <span className={cn(
-                  "text-[10px] font-semibold px-1.5 py-0.5 rounded-full",
-                  config.iconBg,
-                  config.accent
-                )}>
-                  {event.status === 'completed' ? '✓ Completed' : event.status === 'in-progress' ? '⏵ In Progress' : '○ Planned'}
+      <div className="flex items-center justify-between">
+        {/* Left side */}
+        <div className="flex items-center gap-3">
+          <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center", config.badge)}>
+            <Icon className={cn("w-4 h-4", config.iconColor)} />
+          </div>
+          <div>
+            <h4 className="font-medium text-slate-900 dark:text-white text-sm">
+              {event.title || `Quiz #${event.quizNumber || ''}`}
+            </h4>
+            <div className="flex items-center gap-2 mt-1">
+              <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full", config.badge)}>
+                {config.label}
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {event.questions?.length || 0} questions
+              </span>
+              {event.status === 'completed' && event.score !== undefined && (
+                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  {formatScore(event.score)}%
                 </span>
-              </div>
+              )}
             </div>
           </div>
+        </div>
 
-          {/* Right: Actions */}
-          <div className="flex items-center gap-1">
-            {event.status !== 'completed' && (
-              <motion.button
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onStart?.(event);
-                }}
-                className={cn(
-                  "p-1.5 rounded-md transition-all shadow-sm",
-                  config.iconBg,
-                  config.iconColor,
-                  "hover:shadow-md ring ring-white/40 dark:ring-gray-700/40"
-                )}
-                title={event.status === 'in-progress' ? 'Continue' : 'Start'}
-              >
-                <Play className="w-3 h-3" fill="currentColor" />
-              </motion.button>
-            )}
+        {/* Right side - Actions */}
+        <div className="flex items-center gap-2">
+          {event.status !== 'completed' && (
             <motion.button
-              whileHover={{ scale: 1.15 }}
+              whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={(e) => {
                 e.stopPropagation();
-                onDelete?.(event);
+                onStart?.(event);
               }}
-              className="p-1.5 rounded-md hover:bg-red-100 dark:hover:bg-red-900/30 text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-all shadow-sm hover:shadow-md"
-              title="Delete"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-lg text-xs font-medium hover:opacity-90 transition-opacity"
             >
-              <Trash2 className="w-3 h-3" />
+              <Play className="w-3 h-3" fill="currentColor" />
+              {event.status === 'in-progress' ? 'Continue' : 'Start'}
             </motion.button>
-          </div>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-3 gap-1.5">
-          {/* Questions */}
-          <div className="flex flex-col items-center justify-center p-1.5 bg-white/60 dark:bg-gray-800/60 rounded-md backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50">
-            <FileText className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400 mb-0.5" />
-            <span className="text-sm font-bold text-gray-900 dark:text-white">
-              {event.questions?.length || 0}
-            </span>
-            <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium">
-              Questions
-            </span>
-          </div>
-
-          {/* Score or Time */}
-          {event.status === 'completed' ? (
-            <>
-              <div className="flex flex-col items-center justify-center p-1.5 bg-gradient-to-br from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 rounded-md backdrop-blur-sm border border-emerald-200/50 dark:border-emerald-800/50">
-                <Trophy className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 mb-0.5" />
-                <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                  {formatScore(event.score)}%
-                </span>
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
-                  Score
-                </span>
-              </div>
-              <div className="flex flex-col items-center justify-center p-1.5 bg-white/60 dark:bg-gray-800/60 rounded-md backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50">
-                <TrendingUp className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400 mb-0.5" />
-                <span className="text-sm font-bold text-gray-900 dark:text-white">
-                  {event.correctAnswers || 0}
-                </span>
-                <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium">
-                  Correct
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="flex flex-col items-center justify-center p-1.5 bg-white/60 dark:bg-gray-800/60 rounded-md backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50">
-                <Clock className="w-3.5 h-3.5 text-gray-600 dark:text-gray-400 mb-0.5" />
-                <span className="text-sm font-bold text-gray-900 dark:text-white">
-                  {formatTime(event.timeSpent)}
-                </span>
-                <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium">
-                  Time Spent
-                </span>
-              </div>
-              <div className="flex flex-col items-center justify-center p-1.5 bg-white/60 dark:bg-gray-800/60 rounded-md backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 opacity-50">
-                <Trophy className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 mb-0.5" />
-                <span className="text-sm font-bold text-gray-400 dark:text-gray-500">
-                  --
-                </span>
-                <span className="text-[10px] text-gray-400 dark:text-gray-500 font-medium">
-                  Pending
-                </span>
-              </div>
-            </>
           )}
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.9 }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete?.(event);
+            }}
+            className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors opacity-0 group-hover:opacity-100"
+          >
+            <Trash2 className="w-4 h-4" />
+          </motion.button>
         </div>
       </div>
-      
-      {/* Hover effect shine (kept subtle) */}
-      <motion.div
-        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none"
-        animate={{ x: isHovered ? ['-200%', '200%'] : '-200%' }}
-        transition={{ duration: 0.5, ease: "easeInOut" }}
-      />
     </motion.div>
   );
 };

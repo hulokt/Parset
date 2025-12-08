@@ -3,7 +3,7 @@ import { ArrowLeft, TrendingUp, Users, BookOpen, Award, Calendar, Clock, Target 
 
 const DashboardPage = ({ onBack }) => {
   const stats = [
-    { icon: Users, value: '15,247', label: 'Total Students', change: '+12%' },
+    { icon: Users, value: '1,247', label: 'Total Students', change: '+12%' },
     { icon: BookOpen, value: '3,891', label: 'Active Sessions', change: '+8%' },
     { icon: Award, value: '89%', label: 'Avg. Score Improvement', change: '+3%' },
     { icon: Target, value: '1,420', label: 'Avg. Score Increase', change: '+15%' }

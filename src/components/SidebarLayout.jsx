@@ -1,28 +1,117 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Sidebar, SidebarBody, SidebarProvider, useSidebar } from "./ui/sidebar";
-import { 
-  Library,
-  ClipboardList,
-  BarChart3,
-  CalendarDays,
-  PencilLine,
-  User as IconUser,
-  LogOut as IconLogout,
-  Star as IconStar,
-  Shield,
-  Database,
-  ChevronRight,
-  ChevronLeft
-} from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../lib/utils";
 import { useAuth } from '../contexts/AuthContext';
 import DarkModeToggle from './ui/DarkModeToggle';
 import { useDarkMode } from '../contexts/DarkModeContext';
-import { Sun, Moon } from 'lucide-react';
 
 import logoImage from "/logo.png";
+import logoDarkModeImage from "/logoDarkMode.png";
+
+// Custom Sidebar Icons - Premium & Meaningful
+const QuestionBankIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
+    <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
+    <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
+    <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
+    <circle cx="6.5" cy="6.5" r="1.5" fill="currentColor" opacity="0.5"/>
+    <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" opacity="0.5"/>
+  </svg>
+);
+
+const QuizHistoryIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M12 7v5l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M3 12h2M19 12h2M12 3v2M12 19v2" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.3"/>
+  </svg>
+);
+
+const AnalyticsIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <path d="M3 20h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M5 20v-6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <path d="M9 20v-10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <path d="M13 20v-7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <path d="M17 20v-12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <path d="M21 20v-4" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+    <circle cx="17" cy="5" r="2" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.2"/>
+  </svg>
+);
+
+const CalendarIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M3 10h18" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <rect x="7" y="13" width="3" height="3" rx="0.5" fill="currentColor"/>
+    <rect x="11" y="13" width="3" height="3" rx="0.5" fill="currentColor" opacity="0.5"/>
+    <rect x="15" y="13" width="3" height="3" rx="0.5" fill="currentColor" opacity="0.3"/>
+  </svg>
+);
+
+const LogMistakesIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <path d="M4 4l4 4M8 4L4 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+    <path d="M12 6h8M12 10h6M12 14h8M12 18h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M4 14l2 2 4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+
+const AdminIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <path d="M12 3l8 4v6c0 4.4-3.2 8.5-8 10-4.8-1.5-8-5.6-8-10V7l8-4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
+    <path d="M12 8v4M12 14h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+  </svg>
+);
+
+const BackupIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <ellipse cx="12" cy="6" rx="8" ry="3" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" stroke="currentColor" strokeWidth="1.5"/>
+    <ellipse cx="12" cy="12" rx="8" ry="3" stroke="currentColor" strokeWidth="1" opacity="0.3"/>
+  </svg>
+);
+
+const SunIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M12 2v2M12 20v2M2 12h2M20 12h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
+);
+
+const MoonIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="17" cy="7" r="1" fill="currentColor" opacity="0.5"/>
+    <circle cx="19" cy="11" r="0.5" fill="currentColor" opacity="0.3"/>
+  </svg>
+);
+
+const RankIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7-6.3-4.6-6.3 4.6 2.3-7-6-4.6h7.6L12 2z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" fill="currentColor" fillOpacity="0.15"/>
+  </svg>
+);
+
+const UserIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M5 20c0-3.87 3.13-7 7-7s7 3.13 7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
+);
+
+const LogoutIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M16 17l5-5-5-5M21 12H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
 
 export function SidebarLayout({ children, currentPage, onPageChange, onLogout, onAccountClick, onProfileClick, onHomeClick }) {
   const [open, setOpen] = useState(() => {
@@ -103,60 +192,52 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
     return () => window.removeEventListener('resize', handleResize);
   }, [open]);
 
-  const links = [
+  // Main navigation links with sections
+  const studyLinks = [
     {
       label: "Question Bank",
       href: "/selector",
-      icon: (
-        <Library className="h-5 w-5 shrink-0 transition-colors duration-300" />
-      ),
-    },
-    {
-      label: "Quiz History",
-      href: "/history",
-      icon: (
-        <ClipboardList className="h-5 w-5 shrink-0 transition-colors duration-300" />
-      ),
-    },
-    {
-      label: "Analytics",
-      href: "/analytics",
-      icon: (
-        <BarChart3 className="h-5 w-5 shrink-0 transition-colors duration-300" />
-      ),
-    },
-    {
-      label: "Calendar",
-      href: "/calendar",
-      icon: (
-        <CalendarDays className="h-5 w-5 shrink-0 transition-colors duration-300" />
-      ),
+      icon: QuestionBankIcon,
     },
     {
       label: "Log Mistakes",
       href: "/questions",
-      icon: (
-        <PencilLine className="h-5 w-5 shrink-0 transition-colors duration-300" />
-      ),
+      icon: LogMistakesIcon,
     },
-    // Admin-only links
-    ...(isAdmin ? [
-      {
-        label: "Admin Logger",
-        href: "/admin",
-        icon: (
-          <Shield className="h-5 w-5 shrink-0 text-purple-300 transition-colors duration-300" />
-        ),
-      },
-      {
-        label: "Backup System",
-        href: "/backups",
-        icon: (
-          <Database className="h-5 w-5 shrink-0 text-purple-300 transition-colors duration-300" />
-        ),
-      },
-    ] : []),
   ];
+
+  const progressLinks = [
+    {
+      label: "Quiz History",
+      href: "/history",
+      icon: QuizHistoryIcon,
+    },
+    {
+      label: "Analytics",
+      href: "/analytics",
+      icon: AnalyticsIcon,
+    },
+    {
+      label: "Calendar",
+      href: "/calendar",
+      icon: CalendarIcon,
+    },
+  ];
+
+  const adminLinks = isAdmin ? [
+    {
+      label: "Admin Logger",
+      href: "/admin",
+      icon: AdminIcon,
+      isAdmin: true,
+    },
+    {
+      label: "Backup System",
+      href: "/backups",
+      icon: BackupIcon,
+      isAdmin: true,
+    },
+  ] : [];
   
   return (
     <div
@@ -178,61 +259,135 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
                   if (window.innerWidth < 768) setOpen(false);
                 }} />
               )}
-              <div className="mt-8 flex flex-col gap-2">
-                {links.map((link, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      navigate(link.href);
-                      // Close mobile sidebar after navigation
-                      if (window.innerWidth < 768) {
-                        setOpen(false);
-                      }
-                    }}
-                    className={`flex items-center justify-start gap-2 group/sidebar py-2 px-3 rounded-md transition-colors duration-300 ${
-                      location.pathname === link.href
-                        ? 'bg-[#22adff]/20 text-[#3ab6ff]'
-                        : 'text-gray-300 hover:bg-[#22adff]/10'
-                    }`}
-                  >
-                    <div className="shrink-0">
-                      {link.icon}
-                    </div>
-                    <span
-                      className={cn(
-                        "text-sm whitespace-nowrap overflow-hidden origin-left transform-gpu transition-all duration-300",
-                        open
-                          ? "opacity-100 scale-x-100 ml-2"
-                          : "opacity-0 scale-x-0 ml-0"
-                      )}
+              
+              {/* Study Section */}
+              <div className="mt-8">
+                {open && (
+                  <div className="px-3 mb-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Study</span>
+                  </div>
+                )}
+                <div className="flex flex-col gap-1">
+                  {studyLinks.map((link, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        navigate(link.href);
+                        if (window.innerWidth < 768) setOpen(false);
+                      }}
+                      className={`flex items-center gap-3 py-2.5 px-3 rounded-xl transition-all duration-200 group ${
+                        location.pathname === link.href
+                          ? 'bg-gradient-to-r from-blue-500/20 to-indigo-500/10 text-white border-l-2 border-blue-400'
+                          : 'text-gray-400 hover:text-white hover:bg-white/5'
+                      }`}
                     >
-                      {link.label}
-                    </span>
-                  </button>
-                ))}
+                      <link.icon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
+                        location.pathname === link.href ? 'text-blue-400' : 'group-hover:text-blue-400'
+                      }`} />
+                      <span className={cn(
+                        "text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300",
+                        open ? "opacity-100 w-auto" : "opacity-0 w-0"
+                      )}>
+                        {link.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              {/* Divider */}
+              <div className={cn("my-4 mx-3 h-px bg-gradient-to-r from-transparent via-gray-700 to-transparent", !open && "mx-2")} />
+
+              {/* Progress Section */}
+              <div>
+                {open && (
+                  <div className="px-3 mb-2">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Progress</span>
+                  </div>
+                )}
+                <div className="flex flex-col gap-1">
+                  {progressLinks.map((link, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        navigate(link.href);
+                        if (window.innerWidth < 768) setOpen(false);
+                      }}
+                      className={`flex items-center gap-3 py-2.5 px-3 rounded-xl transition-all duration-200 group ${
+                        location.pathname === link.href
+                          ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-white border-l-2 border-emerald-400'
+                          : 'text-gray-400 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      <link.icon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
+                        location.pathname === link.href ? 'text-emerald-400' : 'group-hover:text-emerald-400'
+                      }`} />
+                      <span className={cn(
+                        "text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300",
+                        open ? "opacity-100 w-auto" : "opacity-0 w-0"
+                      )}>
+                        {link.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Admin Section */}
+              {adminLinks.length > 0 && (
+                <>
+                  <div className={cn("my-4 mx-3 h-px bg-gradient-to-r from-transparent via-purple-700/50 to-transparent", !open && "mx-2")} />
+                  <div>
+                    {open && (
+                      <div className="px-3 mb-2">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-purple-400">Admin</span>
+                      </div>
+                    )}
+                    <div className="flex flex-col gap-1">
+                      {adminLinks.map((link, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            navigate(link.href);
+                            if (window.innerWidth < 768) setOpen(false);
+                          }}
+                          className={`flex items-center gap-3 py-2.5 px-3 rounded-xl transition-all duration-200 group ${
+                            location.pathname === link.href
+                              ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/10 text-white border-l-2 border-purple-400'
+                              : 'text-gray-400 hover:text-white hover:bg-white/5'
+                          }`}
+                        >
+                          <link.icon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
+                            location.pathname === link.href ? 'text-purple-400' : 'group-hover:text-purple-400'
+                          }`} />
+                          <span className={cn(
+                            "text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300",
+                            open ? "opacity-100 w-auto" : "opacity-0 w-0"
+                          )}>
+                            {link.label}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1 pt-4 border-t border-gray-800">
               {/* Dark Mode Toggle */}
               <button
                 onClick={toggleDarkMode}
-                className="flex items-center justify-start gap-2 group/sidebar py-2 px-3 rounded-md w-full transition-colors duration-300 text-gray-300 hover:bg-[#22adff]/10"
+                className="flex items-center gap-3 py-2.5 px-3 rounded-xl w-full transition-all duration-200 text-gray-400 hover:text-white hover:bg-white/5 group"
               >
-                <div className="shrink-0">
-                  {isDarkMode ? (
-                    <Moon className="w-5 h-5 text-[#3ab6ff]" />
-                  ) : (
-                    <Sun className="w-5 h-5 text-yellow-500" />
-                  )}
-                </div>
-                <span
-                  className={cn(
-                    "text-sm whitespace-nowrap overflow-hidden origin-left transform-gpu transition-all duration-300",
-                    open
-                      ? "opacity-100 scale-x-100 ml-2"
-                      : "opacity-0 scale-x-0 ml-0"
-                  )}
-                >
+                {isDarkMode ? (
+                  <MoonIcon className="w-5 h-5 text-blue-400 group-hover:text-blue-300" />
+                ) : (
+                  <SunIcon className="w-5 h-5 text-amber-400 group-hover:text-amber-300" />
+                )}
+                <span className={cn(
+                  "text-sm font-medium whitespace-nowrap transition-all duration-300",
+                  open ? "opacity-100 w-auto" : "opacity-0 w-0"
+                )}>
                   {isDarkMode ? 'Dark Mode' : 'Light Mode'}
                 </span>
               </button>
@@ -241,77 +396,65 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
               <button
                 onClick={() => {
                   navigate('/profile');
-                  // Close mobile sidebar after navigation
-                  if (window.innerWidth < 768) {
-                    setOpen(false);
-                  }
+                  if (window.innerWidth < 768) setOpen(false);
                 }}
-                className={`flex items-center justify-start gap-2 group/sidebar py-2 px-3 rounded-md w-full transition-colors duration-300 ${
+                className={`flex items-center gap-3 py-2.5 px-3 rounded-xl w-full transition-all duration-200 group ${
                   location.pathname === '/profile'
-                    ? 'bg-[#22adff]/20 text-[#3ab6ff]'
-                    : 'text-gray-300 hover:bg-[#22adff]/10'
+                    ? 'bg-gradient-to-r from-amber-500/20 to-yellow-500/10 text-white border-l-2 border-amber-400'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <div className={`${!open ? 'mr-2' : ''}`}>
-                  <IconStar className="text-yellow-400 h-5 w-5 flex-shrink-0 transition-colors duration-300" />
+                <RankIcon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
+                  location.pathname === '/profile' ? 'text-amber-400' : 'text-amber-500 group-hover:text-amber-400'
+                }`} />
+                <div className={cn(
+                  "flex flex-col items-start transition-all duration-300",
+                  open ? "opacity-100 w-auto" : "opacity-0 w-0"
+                )}>
+                  <span className="text-sm font-medium text-white">My Rank</span>
+                  <span className="text-[10px] text-gray-500">Points & Stats</span>
                 </div>
-                <motion.div
-                  initial={false}
-                  animate={open ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="origin-left whitespace-nowrap overflow-hidden ml-2"
-                >
-                  <span className="flex text-sm font-medium text-white">
-                    My Rank
-                  </span>
-                  <span className="flex text-xs text-gray-400">
-                    View Points & Stats
-                  </span>
-                </motion.div>
               </button>
               
               {/* User Account Button */}
               <button
                 onClick={() => {
                   navigate('/account');
-                  // Close mobile sidebar after navigation
-                  if (window.innerWidth < 768) {
-                    setOpen(false);
-                  }
+                  if (window.innerWidth < 768) setOpen(false);
                 }}
-                className={`flex items-center justify-start gap-2 group/sidebar py-2 px-3 rounded-md w-full transition-colors duration-300 ${
+                className={`flex items-center gap-3 py-2.5 px-3 rounded-xl w-full transition-all duration-200 group ${
                   location.pathname === '/account'
-                    ? 'bg-blue-900/30 text-blue-300'
-                    : 'text-gray-300 hover:bg-blue-900/20'
+                    ? 'bg-gradient-to-r from-blue-500/20 to-indigo-500/10 text-white border-l-2 border-blue-400'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <IconUser className="text-gray-300 h-5 w-5 flex-shrink-0 transition-colors duration-300" />
-                <motion.div
-                  initial={false}
-                  animate={open ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="origin-left whitespace-nowrap overflow-hidden ml-2"
-                >
-                  <span className="flex text-sm font-medium text-white">
-                    {userData.name}
-                  </span>
-                  <span className="flex text-xs text-gray-400">
-                    {userData.email}
-                  </span>
-                </motion.div>
+                <UserIcon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
+                  location.pathname === '/account' ? 'text-blue-400' : 'group-hover:text-blue-400'
+                }`} />
+                <div className={cn(
+                  "flex flex-col items-start overflow-hidden transition-all duration-300",
+                  open ? "opacity-100 w-auto" : "opacity-0 w-0"
+                )}>
+                  <span className="text-sm font-medium text-white truncate max-w-[140px]">{userData.name}</span>
+                  <span className="text-[10px] text-gray-500 truncate max-w-[140px]">{userData.email}</span>
+                </div>
               </button>
+
               {/* Logout Button */}
               <button
                 onClick={() => {
                   onLogout();
-                  // Close mobile sidebar after logout
-                  if (window.innerWidth < 768) {
-                    setOpen(false);
-                  }
+                  if (window.innerWidth < 768) setOpen(false);
                 }}
-                className="hover:bg-red-900/20 rounded-lg text-red-400 py-2 px-3 transition-colors duration-300"
+                className="flex items-center gap-3 py-2.5 px-3 rounded-xl w-full transition-all duration-200 text-gray-400 hover:text-red-400 hover:bg-red-500/10 group mt-2"
               >
-                <IconLogout className={`h-5 w-5 shrink-0 text-red-400 transition-colors duration-300 ${!open ? 'mr-2' : ''}`} />
+                <LogoutIcon className="h-5 w-5 shrink-0 group-hover:text-red-400 transition-colors duration-200" />
+                <span className={cn(
+                  "text-sm font-medium whitespace-nowrap transition-all duration-300",
+                  open ? "opacity-100 w-auto" : "opacity-0 w-0"
+                )}>
+                  Sign Out
+                </span>
               </button>
             </div>
           </SidebarBody>
@@ -325,6 +468,7 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
 export const Logo = ({ onHomeClick, closeSidebar }) => {
   const navigate = useNavigate();
   const { open } = useSidebar?.() || { open: true };
+  const { isDarkMode } = useDarkMode();
   
   const handleClick = () => {
     if (onHomeClick) onHomeClick();
@@ -343,10 +487,10 @@ export const Logo = ({ onHomeClick, closeSidebar }) => {
     >
       <div className="relative">
         <img
-          src={logoImage}
+          src={isDarkMode ? logoDarkModeImage : logoImage}
           alt="Thinklytics Logo"
           className={cn(
-            "rounded-lg object-cover brightness-0 invert transition-transform duration-200 peer",
+            "rounded-lg object-cover transition-transform duration-200 peer",
             open ? "w-10 h-10" : "w-8 h-8",
             "hover:scale-110"
           )}
@@ -369,6 +513,7 @@ export const Logo = ({ onHomeClick, closeSidebar }) => {
 export const LogoIcon = ({ onHomeClick, closeSidebar }) => {
   const navigate = useNavigate();
   const { open } = useSidebar?.() || { open: true };
+  const { isDarkMode } = useDarkMode();
   
   const handleClick = () => {
     if (onHomeClick) onHomeClick();
@@ -387,10 +532,10 @@ export const LogoIcon = ({ onHomeClick, closeSidebar }) => {
     >
       <div className="relative">
         <img
-          src={logoImage}
+          src={isDarkMode ? logoDarkModeImage : logoImage}
           alt="Thinklytics Logo"
           className={cn(
-            "rounded-lg object-cover brightness-0 invert transition-transform duration-200 peer",
+            "rounded-lg object-cover transition-transform duration-200 peer",
             open ? "w-10 h-10" : "w-8 h-8",
             "hover:scale-125"
           )}

@@ -627,14 +627,9 @@ const BackupPage = () => {
           
           {/* Header Section */}
           <div className="mb-8">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-                <Database className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Backup System</h1>
-                <p className="text-gray-600 dark:text-gray-300">Manage and monitor your data backups</p>
-              </div>
+            <div className="mb-4">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Backup System</h1>
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">Manage and monitor your data backups</p>
             </div>
             <p className="text-gray-600 dark:text-gray-400 text-sm max-w-3xl">
               This system automatically creates hourly snapshots of all user data and the global catalog. 

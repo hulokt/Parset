@@ -1,34 +1,13 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useEffect, useRef, useState } from "react";
 import {
-  BookOpen,
-  CheckCircle,
   Target,
-  Edit3,
-  Award,
-  MoveUpRight,
-  ClipboardCopy,
   BarChart,
-  FileQuestion,
   Star,
-  BrainCircuit,
-  Filter,
-  Twitter,
-  Linkedin,
-  Youtube,
   ArrowRight,
-  ArrowDown,
-  ArrowUp,
-  Check,
-  X,
   ChevronDown,
-  ChevronUp,
-  DollarSign,
-  Star as LucideStar,
-  Sparkles,
   TrendingUp,
   Zap,
   Trophy,
-  Users,
   Activity,
 } from "lucide-react";
 import { ContainerTextFlip } from "./ui/container-text-flip";
@@ -40,6 +19,85 @@ import QASection from "./QASection";
 import CallToAction from "./CallToAction";
 import Navbar from "./Navbar";
 import { useDarkMode } from "../contexts/DarkModeContext";
+
+// Scroll Animation Hook
+const useScrollAnimation = (options = {}) => {
+  const { threshold = 0.1, triggerOnce = true } = options;
+  const ref = useRef(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          if (triggerOnce) observer.disconnect();
+        }
+      },
+      { threshold }
+    );
+
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [threshold, triggerOnce]);
+
+  return [ref, isVisible];
+};
+
+// Animated Section Wrapper
+const AnimatedSection = ({ children, className = "", delay = 0, direction = "up" }) => {
+  const [ref, isVisible] = useScrollAnimation({ threshold: 0.1 });
+  
+  const directions = {
+    up: "translate-y-16",
+    down: "-translate-y-16",
+    left: "translate-x-16",
+    right: "-translate-x-16",
+    scale: "scale-95"
+  };
+
+  return (
+    <div
+      ref={ref}
+      className={`transition-all duration-1000 ease-out ${className} ${
+        isVisible 
+          ? "opacity-100 translate-y-0 translate-x-0 scale-100" 
+          : `opacity-0 ${directions[direction]}`
+      }`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+};
+
+// Counter animation component
+const AnimatedCounter = ({ end, suffix = "", prefix = "" }) => {
+  const [count, setCount] = useState(0);
+  const [ref, isVisible] = useScrollAnimation({ threshold: 0.5 });
+  const hasAnimated = useRef(false);
+
+  useEffect(() => {
+    if (isVisible && !hasAnimated.current) {
+      hasAnimated.current = true;
+      const duration = 2000;
+      const startTime = Date.now();
+      
+      const animate = () => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const easeOut = 1 - Math.pow(1 - progress, 4);
+        setCount(Math.floor(end * easeOut));
+        
+        if (progress < 1) requestAnimationFrame(animate);
+      };
+      
+      requestAnimationFrame(animate);
+    }
+  }, [isVisible, end]);
+
+  return <span ref={ref}>{prefix}{count}{suffix}</span>;
+};
 
 const Homepage = ({ onGetStarted, onLogin }) => {
   const { isDarkMode } = useDarkMode();
@@ -185,20 +243,30 @@ const Homepage = ({ onGetStarted, onLogin }) => {
 
       {/* Hero Section - REVOLUTIONARY SPLIT DESIGN */}
       <section className="relative w-full overflow-hidden overflow-x-hidden min-h-screen flex items-center">
-        {/* Animated Gradient Background */}
+        {/* Animated Gradient Background - Matches rest of page */}
         <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-blue-50/50 to-indigo-50 dark:from-slate-950 dark:via-blue-950/30 dark:to-indigo-950/20"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-100/60 via-indigo-100/40 to-purple-100/60 dark:from-blue-950/20 dark:via-indigo-950/10 dark:to-purple-950/20"></div>
+          
+          {/* Main Floating Orbs - Same as rest of page */}
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-r from-blue-500/20 to-cyan-500/20 dark:from-blue-400/10 dark:to-cyan-400/10 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 dark:from-indigo-400/10 dark:to-purple-400/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
           
           {/* Massive Animated Shapes */}
-          <div className="absolute -top-1/2 -right-1/4 w-[800px] h-[800px] bg-gradient-to-br from-blue-500/20 to-cyan-500/20 dark:from-blue-500/10 dark:to-cyan-500/10 rounded-full blur-3xl" style={{animation: 'float-mega 20s ease-in-out infinite'}}></div>
-          <div className="absolute -bottom-1/2 -left-1/4 w-[700px] h-[700px] bg-gradient-to-br from-purple-500/20 to-pink-500/20 dark:from-purple-500/10 dark:to-pink-500/10 rounded-full blur-3xl" style={{animation: 'float-mega 25s ease-in-out infinite reverse'}}></div>
+          <div className="absolute -top-1/2 -right-1/4 w-[800px] h-[800px] bg-gradient-to-br from-blue-500/15 to-cyan-500/15 dark:from-blue-500/8 dark:to-cyan-500/8 rounded-full blur-3xl" style={{animation: 'float-mega 20s ease-in-out infinite'}}></div>
+          <div className="absolute -bottom-1/2 -left-1/4 w-[700px] h-[700px] bg-gradient-to-br from-purple-500/15 to-pink-500/15 dark:from-purple-500/8 dark:to-pink-500/8 rounded-full blur-3xl" style={{animation: 'float-mega 25s ease-in-out infinite reverse'}}></div>
+          
+          {/* Geometric Shapes - Matching rest of page */}
+          <div className="absolute top-20 left-10 w-32 h-32 border-2 border-blue-400/30 dark:border-blue-700/20 rounded-2xl rotate-12 animate-float bg-white/10 dark:bg-transparent backdrop-blur-sm"></div>
+          <div className="absolute top-40 right-20 w-24 h-24 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 dark:from-blue-400/10 dark:to-indigo-400/10 rounded-full animate-float-delayed"></div>
+          <div className="absolute bottom-32 left-20 w-20 h-20 border-2 border-purple-400/30 dark:border-purple-700/20 rounded-lg rotate-45 animate-float-slow bg-white/10 dark:bg-transparent backdrop-blur-sm"></div>
           
           {/* Grid Pattern */}
-          <div className="absolute inset-0 opacity-[0.02] dark:opacity-[0.05]">
+          <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]">
             <div className="absolute inset-0" style={{
-              backgroundImage: `linear-gradient(to right, #3b82f6 1px, transparent 1px), 
-                               linear-gradient(to bottom, #3b82f6 1px, transparent 1px)`,
-              backgroundSize: '60px 60px'
+              backgroundImage: `radial-gradient(circle at 25% 25%, #3b82f6 1px, transparent 1px), 
+                               radial-gradient(circle at 75% 75%, #6366f1 1px, transparent 1px)`,
+              backgroundSize: '60px 60px',
+              backgroundPosition: '0 0, 30px 30px'
             }}></div>
           </div>
         </div>
@@ -990,14 +1058,16 @@ const Homepage = ({ onGetStarted, onLogin }) => {
         {/* Social Proof */}
         <section className="relative z-10 py-16 border-t border-gray-100 dark:border-gray-800">
           <div className="max-w-7xl mx-auto px-6">
-            <p className="text-center text-sm font-medium text-gray-500 dark:text-gray-400 mb-8 tracking-wide uppercase">
-              Trusted by students at top universities
-            </p>
+            <AnimatedSection>
+              <p className="text-center text-sm font-medium text-gray-500 dark:text-gray-400 mb-8 tracking-wide uppercase">
+                Trusted by students at top universities
+              </p>
+            </AnimatedSection>
           <InfiniteMovingCards items={logos} direction="right" speed="slow" />
         </div>
       </section>
 
-                {/* Features Section - Modern Bento Grid */}
+                {/* Features Section - Modern Dashboard Showcase */}
         <section id="features" className="relative z-10 py-24 px-6">
           {/* Section-specific decorative elements */}
           <div className="absolute top-10 left-10 w-8 h-8 bg-blue-400/20 dark:bg-blue-400/10 rounded-full animate-float delay-500"></div>
@@ -1011,33 +1081,94 @@ const Homepage = ({ onGetStarted, onLogin }) => {
           
           <div className="max-w-7xl mx-auto relative">
             {/* Section Header */}
-          <div className="text-center mb-20">
+            <AnimatedSection className="text-center mb-16">
               <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 bg-gradient-to-r from-gray-900 via-blue-800 to-indigo-800 dark:from-white dark:via-blue-200 dark:to-indigo-200 bg-clip-text text-transparent">
                 Everything You Need to Excel
-            </h2>
+              </h2>
               <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto font-light">
                 Comprehensive tools designed to transform your study approach and maximize your SAT potential.
-            </p>
-          </div>
+              </p>
+            </AnimatedSection>
 
-            {/* Modern Feature Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((feature, i) => (
-              <div
-                key={i}
-                  className="group relative p-8 rounded-3xl bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 hover:border-blue-200 dark:hover:border-blue-700 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-500 hover:scale-[1.02]"
-              >
-                  <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-blue-50/50 via-indigo-50/30 to-purple-50/50 dark:from-blue-950/20 dark:via-indigo-950/10 dark:to-purple-950/20 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                <div className="relative z-10">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 dark:from-blue-400 dark:to-indigo-500 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg">
-                      {React.cloneElement(feature.icon, { className: "w-6 h-6 text-white" })}
+            {/* Dashboard Image Showcase */}
+            <AnimatedSection delay={200} direction="scale">
+              <div className="relative group">
+                {/* Glow effect behind image */}
+                <div className="absolute -inset-4 bg-gradient-to-r from-blue-500/20 via-indigo-500/20 to-purple-500/20 rounded-3xl blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+                
+                {/* Main image container */}
+                <div className="relative rounded-2xl overflow-hidden shadow-2xl shadow-gray-900/20 dark:shadow-black/40 border border-gray-200/50 dark:border-gray-700/50 bg-white dark:bg-gray-900 transform transition-transform duration-500 group-hover:scale-[1.02]">
+                  {/* Browser-style header */}
+                  <div className="flex items-center gap-2 px-4 py-3 bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+                    <div className="flex gap-1.5">
+                      <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                      <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
+                      <div className="w-3 h-3 rounded-full bg-green-400"></div>
+                    </div>
+                    <div className="flex-1 mx-4">
+                      <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded-full max-w-md mx-auto flex items-center px-3">
+                        <svg className="w-3 h-3 text-gray-400 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">thinklytics.org/analytics</span>
+                      </div>
+                    </div>
                   </div>
-                    <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-3">{feature.title}</h3>
-                    <p className="text-gray-600 dark:text-gray-300 leading-relaxed">{feature.description}</p>
+                  
+                  {/* Dashboard image */}
+                  <img 
+                    src="/anlyEx.png" 
+                    alt="Thinklytics Analytics Dashboard" 
+                    className="w-full h-auto"
+                  />
+                </div>
+                
+                {/* Floating feature badges */}
+                <div className="absolute -left-4 top-1/4 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-3 border border-gray-200 dark:border-gray-700 hidden lg:flex items-center gap-2 animate-float hover:scale-110 transition-transform cursor-pointer">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+                    <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                  </div>
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">Real-time Analytics</span>
+                </div>
+                
+                <div className="absolute -right-4 top-1/3 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-3 border border-gray-200 dark:border-gray-700 hidden lg:flex items-center gap-2 animate-float-delayed hover:scale-110 transition-transform cursor-pointer">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+                    <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                    </svg>
+                  </div>
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">Track Progress</span>
+                </div>
+                
+                <div className="absolute -left-4 bottom-1/4 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-3 border border-gray-200 dark:border-gray-700 hidden lg:flex items-center gap-2 animate-float-slow hover:scale-110 transition-transform cursor-pointer">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center">
+                    <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                  </div>
+                  <span className="text-sm font-medium text-gray-900 dark:text-white">AI Insights</span>
                 </div>
               </div>
-            ))}
-          </div>
+            </AnimatedSection>
+
+            {/* Feature highlights below image */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-12">
+              {[
+                { label: "Performance by Section", desc: "Track Reading & Math" },
+                { label: "Quiz Progress", desc: "Monitor your scores" },
+                { label: "Domain Distribution", desc: "Find weak areas" },
+                { label: "Study Minutes", desc: "Track your time" }
+              ].map((item, i) => (
+                <AnimatedSection key={i} delay={400 + i * 100} direction="up">
+                  <div className="text-center p-4 rounded-xl bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50 hover:bg-white/80 dark:hover:bg-gray-800/80 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer group">
+                    <h4 className="font-semibold text-gray-900 dark:text-white mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{item.label}</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">{item.desc}</p>
+                  </div>
+                </AnimatedSection>
+              ))}
+            </div>
         </div>
               </section>
 
@@ -1058,14 +1189,14 @@ const Homepage = ({ onGetStarted, onLogin }) => {
           <div className="absolute bottom-1/3 right-1/6 w-1.5 h-1.5 bg-purple-300/70 dark:bg-purple-300/35 rounded-full animate-ping delay-1800"></div>
           
           <div className="max-w-7xl mx-auto px-6 relative">
-            <div className="text-center mb-20">
+            <AnimatedSection className="text-center mb-20">
               <h2 className="text-4xl sm:text-5xl font-bold mb-6 bg-gradient-to-r from-gray-900 via-blue-800 to-indigo-800 dark:from-white dark:via-blue-200 dark:to-indigo-200 bg-clip-text text-transparent">
                 How It Works
               </h2>
               <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto font-light">
                 Transform your SAT preparation in three simple steps
               </p>
-            </div>
+            </AnimatedSection>
             
             <div className="grid md:grid-cols-3 gap-8">
               {[
@@ -1073,7 +1204,18 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                   step: "01",
                   title: "Log Your Mistakes",
                   description: "Simply capture questions you get wrong during practice tests or study sessions. Our AI automatically categorizes them by topic and difficulty.",
-                  icon: <ClipboardCopy className="w-8 h-8" />
+                  icon: (
+                    <svg viewBox="0 0 32 32" fill="none" className="w-8 h-8">
+                      {/* Pencil writing/marking */}
+                      <path d="M6 26l2-8L22 4l4 4L12 22l-8 2z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
+                      <path d="M18 8l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                      {/* X mark being written */}
+                      <path d="M8 18l3 3M11 18l-3 3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+                      {/* Small sparkle/capture effect */}
+                      <circle cx="26" cy="6" r="1.5" fill="currentColor" opacity="0.6"/>
+                      <path d="M28 10h-2M30 8v-2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.4"/>
+                    </svg>
+                  )
                 },
                 {
                   step: "02", 
@@ -1088,19 +1230,23 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                   icon: <Target className="w-8 h-8" />
                 }
               ].map((step, i) => (
-                <div key={i} className="relative">
-                  <div className="text-center group">
-                    <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 dark:from-blue-400 dark:to-indigo-500 flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform duration-300 backdrop-blur-sm">
-                      {step.icon}
+                <AnimatedSection key={i} delay={i * 200} direction="up">
+                  <div className="relative">
+                    <div className="text-center group cursor-pointer">
+                      <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 dark:from-blue-400 dark:to-indigo-500 flex items-center justify-center text-white shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-500 backdrop-blur-sm group-hover:shadow-xl group-hover:shadow-blue-500/25">
+                        {step.icon}
+                      </div>
+                      <div className="text-sm font-bold text-blue-600 dark:text-blue-400 mb-2 tracking-wider group-hover:tracking-widest transition-all duration-300">STEP {step.step}</div>
+                      <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300">{step.title}</h3>
+                      <p className="text-gray-600 dark:text-gray-300 leading-relaxed">{step.description}</p>
                     </div>
-                    <div className="text-sm font-bold text-blue-600 dark:text-blue-400 mb-2 tracking-wider">STEP {step.step}</div>
-                    <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4">{step.title}</h3>
-                    <p className="text-gray-600 dark:text-gray-300 leading-relaxed">{step.description}</p>
+                    {i < 2 && (
+                      <div className="hidden md:block absolute top-8 left-full w-full h-0.5 bg-gradient-to-r from-blue-200 to-indigo-200 dark:from-blue-800 dark:to-indigo-800 transform translate-x-4">
+                        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-indigo-400 dark:bg-indigo-500 animate-pulse"></div>
+                      </div>
+                    )}
                   </div>
-                  {i < 2 && (
-                    <div className="hidden md:block absolute top-8 left-full w-full h-0.5 bg-gradient-to-r from-blue-200 to-indigo-200 dark:from-blue-800 dark:to-indigo-800 transform translate-x-4"></div>
-                  )}
-              </div>
+                </AnimatedSection>
             ))}
           </div>
         </div>
@@ -1128,21 +1274,23 @@ const Homepage = ({ onGetStarted, onLogin }) => {
           <div className="absolute top-3/5 left-1/6 w-1 h-1 bg-pink-300/80 dark:bg-pink-300/40 rounded-full animate-ping delay-2100"></div>
           
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="text-center mb-16">
+          <AnimatedSection className="text-center mb-16">
               <h2 className="text-3xl md:text-5xl font-bold homepage-gradient-text">
               Loved by Students Nationwide
             </h2>
               <p className="mt-4 text-base md:text-lg homepage-text-secondary max-w-2xl mx-auto">
               See how Thinklytics is transforming SAT prep for students just like you.
             </p>
-          </div>
-          <div className="relative flex h-[500px] flex-col items-center justify-center overflow-hidden rounded-lg">
-            <InfiniteMovingCards
-              items={testimonials}
-              direction="right"
-              speed="slow"
-            />
-          </div>
+          </AnimatedSection>
+          <AnimatedSection delay={200}>
+            <div className="relative flex h-[500px] flex-col items-center justify-center overflow-hidden rounded-lg">
+              <InfiniteMovingCards
+                items={testimonials}
+                direction="right"
+                speed="slow"
+              />
+            </div>
+          </AnimatedSection>
         </div>
       </section>
 
@@ -1172,36 +1320,108 @@ const Homepage = ({ onGetStarted, onLogin }) => {
 
 // --- Data ---
 
+// Custom Feature Icons - Meaningful and Premium
+const SmartLogIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    {/* Layered cards representing question collection */}
+    <rect x="5" y="6" width="12" height="15" rx="2" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.05"/>
+    <rect x="3" y="4" width="12" height="15" rx="2" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.1"/>
+    {/* Front card with content */}
+    <rect x="7" y="8" width="12" height="15" rx="2" stroke="currentColor" strokeWidth="1.5"/>
+    {/* Checkmark on front */}
+    <path d="M10 15l2 2 4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    {/* Smart indicator */}
+    <circle cx="18" cy="6" r="3" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M18 5v2M17 6h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
+);
+
+const InsightBrainIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <path d="M12 4.5c-3.5 0-6.5 2.5-6.5 6.5 0 2.5 1.5 4.5 3.5 5.5v2a1 1 0 001 1h4a1 1 0 001-1v-2c2-1 3.5-3 3.5-5.5 0-4-3-6.5-6.5-6.5z" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M10 20.5v1M14 20.5v1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M12 4.5V3M6 8l-1.5-1M18 8l1.5-1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.5"/>
+    <path d="M9.5 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM14.5 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" fill="currentColor" fillOpacity="0.3"/>
+    <path d="M10 13c0 1 .9 2 2 2s2-1 2-2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+  </svg>
+);
+
+const CustomQuizIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
+    <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
+    <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M14 14h7v7h-7z" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 2" strokeLinejoin="round"/>
+    <circle cx="6.5" cy="6.5" r="1.5" fill="currentColor" opacity="0.5"/>
+    <path d="M16 6.5l1.5 1.5 2-2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.5"/>
+    <path d="M5 17.5h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.5"/>
+    <path d="M17.5 17.5l-3-3M17.5 14.5l-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.7"/>
+  </svg>
+);
+
+const ProgressChartIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <path d="M3 20h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M4 20l4-6 4 2 4-8 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="8" cy="14" r="2" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1"/>
+    <circle cx="12" cy="16" r="2" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1"/>
+    <circle cx="16" cy="8" r="2" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1"/>
+    <circle cx="20" cy="12" r="2" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1"/>
+    <path d="M16 4l1.5 1.5M19.5 4L18 5.5M17.75 2v2" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5"/>
+  </svg>
+);
+
+const SmartFilterIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <path d="M3 6h18M3 6l6 6v6l2 2v-8l6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="18" cy="14" r="4" stroke="currentColor" strokeWidth="1.5"/>
+    <path d="M18 12v4M16 14h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <circle cx="7" cy="6" r="1" fill="currentColor" opacity="0.5"/>
+    <circle cx="12" cy="6" r="1" fill="currentColor" opacity="0.5"/>
+    <circle cx="17" cy="6" r="1" fill="currentColor" opacity="0.5"/>
+  </svg>
+);
+
+const GoalTargetIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
+    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5"/>
+    <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5" opacity="0.5"/>
+    <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+    <path d="M12 3v2M12 19v2M3 12h2M19 12h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <path d="M20 4l-5 5M20 4h-4M20 4v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+
 const features = [
   {
     title: "Smart Question Logging",
     description: "Instantly capture and categorize every question you get wrong with our intelligent tagging system.",
-    icon: <ClipboardCopy />,
+    icon: <SmartLogIcon />,
   },
   {
     title: "AI-Powered Analytics",
     description: "Get deep insights into your performance patterns with advanced analytics and personalized recommendations.",
-    icon: <BrainCircuit />,
+    icon: <InsightBrainIcon />,
   },
   {
     title: "Personalized Practice",
     description: "Generate custom quizzes from your error log to target your specific weaknesses and improve faster.",
-    icon: <FileQuestion />,
+    icon: <CustomQuizIcon />,
   },
   {
     title: "Progress Tracking",
     description: "Visualize your improvement with detailed charts and track your journey to your target score.",
-    icon: <BarChart />,
+    icon: <ProgressChartIcon />,
   },
   {
     title: "Smart Filtering",
     description: "Filter by section, topic, difficulty, and more to focus your study sessions on what matters most.",
-    icon: <Filter />,
+    icon: <SmartFilterIcon />,
   },
   {
     title: "Goal Setting",
     description: "Set realistic targets and track your progress with intelligent goal recommendations based on your data.",
-    icon: <Target />,
+    icon: <GoalTargetIcon />,
   },
 ];
 

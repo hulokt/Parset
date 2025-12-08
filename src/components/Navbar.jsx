@@ -3,12 +3,12 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "./ui/button";
 import { Moon, Sun, Menu, X, ArrowRight } from "lucide-react";
 import logoImage from "/logo.png";
+import logoDarkModeImage from "/logoDarkMode.png";
 import { useDarkMode } from "../contexts/DarkModeContext";
 
 const NAV_LINKS = [
   { name: "Products", href: "/products", sectionId: "features" },
   { name: "Customers", href: "/customers", sectionId: "testimonials" },
-  { name: "Pricing", href: "/pricing", sectionId: "pricing" },
   { name: "Resources", href: "/resources", sectionId: "faq" },
   { name: "Contact", href: "/contact" },
 ];
@@ -51,7 +51,7 @@ const Navbar = ({ onGetStarted }) => {
               navigate("/home");
             }}
           >
-            <img src={logoImage} alt="Logo" className="w-8 h-8 rounded-lg object-cover dark:brightness-0 dark:invert" />
+            <img src={isDarkMode ? logoDarkModeImage : logoImage} alt="Logo" className="w-8 h-8 rounded-lg object-cover" />
             <span className="text-lg sm:text-xl font-bold whitespace-nowrap bg-gradient-to-r from-[var(--brand-60)] via-[var(--brand-50p)] to-[var(--brand-70)] bg-clip-text text-transparent dark:text-white">Thinklytics</span>
           </div>
         </div>

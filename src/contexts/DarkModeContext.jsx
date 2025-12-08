@@ -40,6 +40,23 @@ export const DarkModeProvider = ({ children }) => {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    
+    // Update favicon based on dark mode
+    const faviconLink = document.querySelector("link[rel='icon']");
+    const appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']");
+    const newFavicon = isDarkMode ? '/logoDarkMode.png' : '/logo.png';
+    
+    if (faviconLink) {
+      faviconLink.href = newFavicon;
+    }
+    if (appleTouchIcon) {
+      appleTouchIcon.href = newFavicon;
+    }
+    
+    // Update all favicon size variants
+    document.querySelectorAll("link[rel='icon'][sizes]").forEach(link => {
+      link.href = newFavicon;
+    });
   }, [isDarkMode]);
 
   const toggleDarkMode = () => {

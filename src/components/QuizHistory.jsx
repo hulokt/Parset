@@ -1068,8 +1068,8 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
         <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50 px-6 py-4 flex-shrink-0 relative overflow-hidden shadow-lg transition-colors duration-300">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
             <div>
-              <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Quiz Details</h1>
-              <p className="text-gray-600 dark:text-gray-400 text-xs md:text-sm mt-1 transition-colors duration-300">
+              <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Quiz Details</h1>
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
                 Review your performance and answers for this quiz.
               </p>
             </div>
@@ -1897,8 +1897,8 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
       <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50 px-6 py-4 flex-shrink-0 relative overflow-hidden shadow-lg transition-colors duration-300 z-10">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
           <div>
-            <h1 className="text-xl md:text-2xl font-bold text-gray-900 dark:text-white">Quiz History</h1>
-            <p className="text-gray-600 dark:text-gray-400 text-xs md:text-sm mt-1 transition-colors duration-300">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Quiz History</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
               Review your quiz results and track your progress over time.
             </p>
           </div>

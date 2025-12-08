@@ -4,7 +4,7 @@ import logoImage from "/logo.png";
 
 const AboutPage = ({ onBack }) => {
   const stats = [
-    { icon: Users, value: "15,000+", label: "Active Students" },
+    { icon: Users, value: "1,000+", label: "Active Students" },
     { icon: BookOpen, value: "50,000+", label: "Questions Analyzed" },
     { icon: Award, value: "89%", label: "Average Improvement" },
     { icon: TrendingUp, value: "1400+", label: "Average Score Increase" }
@@ -176,7 +176,7 @@ const AboutPage = ({ onBack }) => {
               </p>
               <p className="text-lg leading-relaxed">
                 What started as a simple tracking tool has grown into a comprehensive platform that 
-                has helped over 15,000 students improve their SAT scores by an average of 1400+ points.
+                has helped over 1,000 students improve their SAT scores by an average of 1400+ points.
               </p>
             </div>
             <div className="space-y-4">
@@ -190,11 +190,11 @@ const AboutPage = ({ onBack }) => {
               </div>
               <div className="flex items-center space-x-3">
                 <div className="w-3 h-3 bg-white rounded-full"></div>
-                <span>2022 - Reached 10,000 active students</span>
+                <span>2022 - Reached 1,000 active students</span>
               </div>
               <div className="flex items-center space-x-3">
                 <div className="w-3 h-3 bg-white rounded-full"></div>
-                <span>2024 - Expanded to serve 15,000+ students</span>
+                <span>2024 - Expanded to serve 1,000+ students</span>
               </div>
             </div>
           </div>

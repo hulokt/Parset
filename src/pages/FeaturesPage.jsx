@@ -167,7 +167,7 @@ const FeaturesPage = ({ onBack }) => {
           <h3 className="text-2xl font-bold homepage-text-primary mb-8 text-center">Platform Statistics</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div className="text-center">
-              <div className="text-3xl font-bold blue-gradient-text mb-2">15,000+</div>
+              <div className="text-3xl font-bold blue-gradient-text mb-2">1,000+</div>
               <div className="text-sm homepage-text-secondary">Active Students</div>
             </div>
             <div className="text-center">

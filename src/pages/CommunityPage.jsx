@@ -5,7 +5,7 @@ const CommunityPage = ({ onBack }) => {
   const [activeTab, setActiveTab] = useState('overview');
 
   const stats = [
-    { icon: Users, value: '15,000+', label: 'Active Members' },
+    { icon: Users, value: '1,000+', label: 'Active Members' },
     { icon: MessageSquare, value: '50,000+', label: 'Discussions' },
     { icon: Star, value: '98%', label: 'Satisfaction Rate' },
     { icon: Award, value: '2,500+', label: 'Success Stories' }

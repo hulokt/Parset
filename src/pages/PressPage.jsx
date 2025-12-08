@@ -10,9 +10,9 @@ const PressPage = ({ onBack }) => {
       link: "#"
     },
     {
-      title: "Thinklytics Reaches 15,000 Active Students Milestone",
+      title: "Thinklytics Reaches 1,000 Active Students Milestone",
       date: "2024-10-15",
-      summary: "The company celebrates a major milestone, helping over 15,000 students improve their SAT scores.",
+      summary: "The company celebrates a major milestone, helping over 1,000 students improve their SAT scores.",
       link: "#"
     },
     {

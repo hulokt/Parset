@@ -119,8 +119,8 @@ const TermsContent = ({ isDarkMode }) => (
       />
 
       <Section
-        title="6. Payment and Subscription"
-        content="Certain features of the service may require a paid subscription. You agree to pay all fees associated with your subscription. Subscriptions automatically renew unless cancelled before the renewal date. Refunds are handled on a case-by-case basis at our discretion."
+        title="6. Free Service"
+        content="Thinklytics is provided as a free service to all users. All features are available at no cost. We reserve the right to modify or discontinue the service at any time, but we are committed to keeping the core functionality free and accessible to all students."
         isDarkMode={isDarkMode}
       />
 

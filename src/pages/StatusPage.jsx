@@ -195,7 +195,7 @@ const StatusPage = ({ onBack }) => {
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                  15,000+
+                  1,000+
                 </div>
                 <div className="text-sm text-gray-600 dark:text-gray-400">Active Users</div>
               </div>
