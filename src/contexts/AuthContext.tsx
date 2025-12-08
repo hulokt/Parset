@@ -33,37 +33,81 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    // Set up the auth state listener FIRST before getting session
+    // This ensures we don't miss any auth events
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, nextSession) => {
+        // Handle different auth events appropriately
+        switch (event) {
+          case 'SIGNED_OUT':
+            setSession(null)
+            setUser(null)
+            break
+          case 'SIGNED_IN':
+          case 'TOKEN_REFRESHED':
+          case 'USER_UPDATED':
+            setSession(nextSession)
+            setUser(nextSession?.user ?? null)
+            break
+          case 'INITIAL_SESSION':
+            // This event fires when the page loads with an existing session
+            setSession(nextSession)
+            setUser(nextSession?.user ?? null)
+            break
+          default:
+            // For any other events, update session if available
+            if (nextSession) {
+              setSession(nextSession)
+              setUser(nextSession?.user ?? null)
+            }
+        }
+        setLoading(false)
+      }
+    )
+
     const initializeAuth = async () => {
       try {
-        // Get initial session
-        const { data: { session: initialSession } } = await supabase.auth.getSession()
+        // Get initial session from storage
+        const { data: { session: initialSession }, error: sessionError } = await supabase.auth.getSession()
+
+        // If there's an error getting session, just log it but don't sign out
+        // The session might still be valid in storage
+        if (sessionError) {
+          console.warn('Error getting session:', sessionError.message)
+        }
 
         setSession(initialSession ?? null)
         setUser(initialSession?.user ?? null)
 
         // If the user just confirmed email, patch missing display name from localStorage once
         if (initialSession?.user) {
-          const metadata = initialSession.user.user_metadata || {}
-          const hasDisplayName = Boolean(metadata.name || metadata.display_name || metadata.full_name)
-          const pendingName = localStorage.getItem('satlog:pendingDisplayName')
-          if (!hasDisplayName && pendingName) {
-            await supabase.auth.updateUser({
-              data: {
-                name: pendingName,
-                display_name: pendingName,
-                full_name: pendingName
-              }
-            })
-            // Refresh session user in context
-            const { data: refreshed } = await supabase.auth.getSession()
-            setSession(refreshed.session ?? null)
-            setUser(refreshed.session?.user ?? null)
-            localStorage.removeItem('satlog:pendingDisplayName')
+          try {
+            const metadata = initialSession.user.user_metadata || {}
+            const hasDisplayName = Boolean(metadata.name || metadata.display_name || metadata.full_name)
+            const pendingName = localStorage.getItem('satlog:pendingDisplayName')
+            if (!hasDisplayName && pendingName) {
+              await supabase.auth.updateUser({
+                data: {
+                  name: pendingName,
+                  display_name: pendingName,
+                  full_name: pendingName
+                }
+              })
+              // Refresh session user in context
+              const { data: refreshed } = await supabase.auth.getSession()
+              setSession(refreshed.session ?? null)
+              setUser(refreshed.session?.user ?? null)
+              localStorage.removeItem('satlog:pendingDisplayName')
+            }
+          } catch (updateError) {
+            // Don't sign out if updating display name fails - it's not critical
+            console.warn('Error updating display name:', updateError)
           }
         }
       } catch (error) {
-        // If anything goes wrong, ensure we start from a clean state
-        await supabase.auth.signOut()
+        // Only log the error, don't sign out the user
+        // The session might still be valid and recoverable
+        console.warn('Auth initialization error:', error)
         setSession(null)
         setUser(null)
       } finally {
@@ -72,21 +116,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
 
     initializeAuth()
-
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, nextSession) => {
-        // Only use supported event names
-        if (event === 'SIGNED_OUT') {
-          setSession(null)
-          setUser(null)
-        } else {
-          setSession(nextSession)
-          setUser(nextSession?.user ?? null)
-        }
-        setLoading(false)
-      }
-    )
 
     return () => subscription.unsubscribe()
   }, [])
