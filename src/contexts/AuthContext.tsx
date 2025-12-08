@@ -33,65 +33,47 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [loading, setLoading] = useState(true)
   const initialLoadCompleteRef = useRef(false)
 
-  // Debug logger - logs with timestamp
-  const authLog = (message: string, data?: any) => {
-    const timestamp = new Date().toISOString()
-    console.log(`[AUTH ${timestamp}] ${message}`, data !== undefined ? data : '')
-  }
-
   useEffect(() => {
-    authLog('🚀 AuthProvider useEffect starting')
-    authLog('📍 Current URL:', window.location.href)
-    authLog('💾 Checking localStorage for satlog-auth key:', localStorage.getItem('satlog-auth') ? 'EXISTS' : 'NOT FOUND')
+    // DEBUG: Track auth flow (using console.error so it won't be stripped)
+    console.error('[AUTH_DEBUG] Starting auth initialization, URL:', window.location.href)
+    console.error('[AUTH_DEBUG] localStorage satlog-auth exists:', !!localStorage.getItem('satlog-auth'))
     
     // Set up the auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, nextSession) => {
-        authLog(`📢 onAuthStateChange fired - Event: ${event}`, {
-          hasSession: !!nextSession,
-          userId: nextSession?.user?.id,
-          userEmail: nextSession?.user?.email,
-          initialLoadComplete: initialLoadCompleteRef.current
-        })
+        console.error('[AUTH_DEBUG] onAuthStateChange:', event, 'hasSession:', !!nextSession, 'initialLoadComplete:', initialLoadCompleteRef.current)
         
         // Handle different auth events appropriately
         switch (event) {
           case 'SIGNED_OUT':
-            authLog('🚪 SIGNED_OUT event - clearing session')
+            console.error('[AUTH_DEBUG] SIGNED_OUT - clearing user')
             setSession(null)
             setUser(null)
             // Only set loading false if initial load is complete
             if (initialLoadCompleteRef.current) {
-              authLog('✅ Initial load complete, setting loading=false')
               setLoading(false)
-            } else {
-              authLog('⏳ Initial load NOT complete, NOT setting loading=false')
             }
             break
           case 'SIGNED_IN':
           case 'TOKEN_REFRESHED':
           case 'USER_UPDATED':
-            authLog(`✅ ${event} event - setting session`, { userId: nextSession?.user?.id })
+            console.error('[AUTH_DEBUG]', event, '- setting user:', nextSession?.user?.email)
             setSession(nextSession)
             setUser(nextSession?.user ?? null)
             setLoading(false)
             break
           case 'INITIAL_SESSION':
-            authLog('🔄 INITIAL_SESSION event', { hasSession: !!nextSession, userId: nextSession?.user?.id })
+            console.error('[AUTH_DEBUG] INITIAL_SESSION - hasSession:', !!nextSession)
             // This event fires when the page loads - let initializeAuth handle loading state
             // Only update session/user if we have a valid session
             if (nextSession) {
-              authLog('✅ INITIAL_SESSION has session, updating state')
               setSession(nextSession)
               setUser(nextSession.user)
-            } else {
-              authLog('⚠️ INITIAL_SESSION has NO session')
             }
             // Don't set loading to false here - let initializeAuth do it
-            authLog('⏳ NOT setting loading=false (letting initializeAuth handle it)')
             break
           default:
-            authLog(`❓ Unknown event: ${event}`)
+            console.error('[AUTH_DEBUG] Unknown event:', event)
             // For any other events, update session if available
             if (nextSession) {
               setSession(nextSession)
@@ -102,44 +84,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     )
 
     const initializeAuth = async () => {
-      authLog('🔧 initializeAuth starting')
+      console.error('[AUTH_DEBUG] initializeAuth starting')
       try {
         // Small delay to ensure localStorage is ready (helps with some browsers/environments)
-        authLog('⏱️ Waiting 50ms for localStorage...')
         await new Promise(resolve => setTimeout(resolve, 50))
         
-        authLog('📥 Calling supabase.auth.getSession()...')
         // Get initial session from storage
+        console.error('[AUTH_DEBUG] Calling getSession()...')
         const { data: { session: initialSession }, error: sessionError } = await supabase.auth.getSession()
-
-        authLog('📤 getSession() returned:', {
-          hasSession: !!initialSession,
-          userId: initialSession?.user?.id,
-          userEmail: initialSession?.user?.email,
-          expiresAt: initialSession?.expires_at,
-          error: sessionError?.message
-        })
+        
+        console.error('[AUTH_DEBUG] getSession() result - hasSession:', !!initialSession, 'error:', sessionError?.message)
 
         // If there's an error getting session, just log it but don't sign out
         if (sessionError) {
-          authLog('❌ Error getting session:', sessionError.message)
+          console.error('[AUTH_DEBUG] Session error:', sessionError.message)
         }
 
         // Set session and user from the getSession result
-        authLog('📝 Setting session and user state')
+        console.error('[AUTH_DEBUG] Setting user from getSession:', initialSession?.user?.email)
         setSession(initialSession ?? null)
         setUser(initialSession?.user ?? null)
 
         // If the user just confirmed email, patch missing display name from localStorage once
         if (initialSession?.user) {
-          authLog('👤 User found, checking display name...')
           try {
             const metadata = initialSession.user.user_metadata || {}
             const hasDisplayName = Boolean(metadata.name || metadata.display_name || metadata.full_name)
             const pendingName = localStorage.getItem('satlog:pendingDisplayName')
-            authLog('📋 Display name check:', { hasDisplayName, pendingName })
             if (!hasDisplayName && pendingName) {
-              authLog('🔄 Updating display name...')
               await supabase.auth.updateUser({
                 data: {
                   name: pendingName,
@@ -152,23 +124,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               setSession(refreshed.session ?? null)
               setUser(refreshed.session?.user ?? null)
               localStorage.removeItem('satlog:pendingDisplayName')
-              authLog('✅ Display name updated')
             }
           } catch (updateError) {
-            // Don't sign out if updating display name fails - it's not critical
-            authLog('⚠️ Error updating display name:', updateError)
+            console.error('[AUTH_DEBUG] Error updating display name:', updateError)
           }
-        } else {
-          authLog('⚠️ No user found in session')
         }
       } catch (error) {
-        // Only log the error, don't sign out the user
-        authLog('❌ Auth initialization error:', error)
+        console.error('[AUTH_DEBUG] Auth initialization error:', error)
         setSession(null)
         setUser(null)
       } finally {
         // Mark initial load as complete and stop loading
-        authLog('🏁 initializeAuth complete - setting initialLoadComplete=true, loading=false')
+        console.error('[AUTH_DEBUG] initializeAuth complete - setting loading=false')
         initialLoadCompleteRef.current = true
         setLoading(false)
       }

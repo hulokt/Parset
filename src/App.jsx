@@ -232,15 +232,11 @@ function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
   
-  console.log(`[PROTECTED ${new Date().toISOString()}] Route: ${location.pathname}`, {
-    loading,
-    hasUser: !!user,
-    userId: user?.id,
-    userEmail: user?.email
-  });
+  // DEBUG: Track protected route behavior
+  console.error('[PROTECTED_DEBUG] Route:', location.pathname, 'loading:', loading, 'hasUser:', !!user)
   
   if (loading) {
-    console.log(`[PROTECTED] ⏳ Still loading, showing spinner...`);
+    console.error('[PROTECTED_DEBUG] Showing loading spinner...')
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100">
         <div className="text-center">
@@ -252,27 +248,19 @@ function ProtectedRoute({ children }) {
   }
   
   if (!user) {
-    console.log(`[PROTECTED] ❌ No user found, redirecting to /login`);
+    console.error('[PROTECTED_DEBUG] NO USER - redirecting to /login from', location.pathname)
     return <Navigate to="/login" replace />;
   }
   
-  console.log(`[PROTECTED] ✅ User authenticated, rendering protected content`);
+  console.error('[PROTECTED_DEBUG] User authenticated, rendering content')
   return children;
 }
 
 // Public Route Component (allows both authenticated and unauthenticated users)
 function PublicRoute({ children }) {
   const { user, loading } = useAuth();
-  const location = useLocation();
-  
-  console.log(`[PUBLIC ${new Date().toISOString()}] Route: ${location.pathname}`, {
-    loading,
-    hasUser: !!user,
-    userId: user?.id
-  });
   
   if (loading) {
-    console.log(`[PUBLIC] ⏳ Still loading, showing spinner...`);
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100">
         <div className="text-center">
@@ -283,7 +271,6 @@ function PublicRoute({ children }) {
     );
   }
   
-  console.log(`[PUBLIC] ✅ Rendering public content`, { hasUser: !!user });
   // Allow both authenticated and unauthenticated users to access public routes
   return children;
 }
