@@ -24,15 +24,9 @@ export const DarkModeProvider = ({ children }) => {
       }
       return darkMode;
     } else {
-      // Check system preference
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      // Apply theme immediately
-      if (prefersDark) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-      return prefersDark;
+      // Default to dark mode
+      document.documentElement.classList.add('dark');
+      return true;
     }
   });
 

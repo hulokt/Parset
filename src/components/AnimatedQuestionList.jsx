@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { formatRelativeTime } from '../lib/utils';
+import { formatRelativeTime, stripHtmlTags } from '../lib/utils';
 import '../styles/AnimatedList.css';
 
 const QuestionListItem = ({ children, index, onMouseEnter, onClick }) => {
@@ -225,11 +225,12 @@ const AnimatedQuestionList = ({
           <div className="pl-5">
                           <p className="text-gray-800 dark:text-gray-200 text-xs leading-tight line-clamp-2 mb-1 transition-colors duration-150">
                 {(() => {
-                  if (!question.passageText || question.passageText.trim().length === 0) {
+                  const passageTextPlain = stripHtmlTags(question.passageText || '');
+                  if (!passageTextPlain || passageTextPlain.trim().length === 0) {
                     return 'No passage text';
                   }
-                  const words = question.passageText.trim().split(/\s+/).slice(0, 10);
-                  return `${words.join(' ')}${question.passageText.split(/\s+/).length > 10 ? '...' : ''}`;
+                  const words = passageTextPlain.trim().split(/\s+/).slice(0, 10);
+                  return `${words.join(' ')}${passageTextPlain.split(/\s+/).length > 10 ? '...' : ''}`;
                 })()}
               </p>
             

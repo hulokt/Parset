@@ -65,4 +65,20 @@ export function formatRelativeTime(timestamp) {
   
   // Years
   return diffYears === 1 ? '1 year ago' : `${diffYears} years ago`;
+}
+
+/**
+ * Strips HTML tags from a string and returns plain text
+ * @param {string} html - The HTML string to strip
+ * @returns {string} Plain text without HTML tags
+ */
+export function stripHtmlTags(html) {
+  if (!html || typeof html !== 'string') return html || '';
+  
+  // Create a temporary div element to parse HTML
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = html;
+  
+  // Get text content (this automatically strips all HTML tags)
+  return tempDiv.textContent || tempDiv.innerText || '';
 } 

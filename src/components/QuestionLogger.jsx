@@ -16,7 +16,7 @@ import { useDarkMode } from '../contexts/DarkModeContext';
 import { awardPoints, incrementEditCounter, handleHighScore, POINTS_CONFIG } from '../lib/userPoints';
 import PointsAnimation from './PointsAnimation';
 import Fuse from 'fuse.js/dist/fuse.esm.js';
-import { formatRelativeTime } from '../lib/utils';
+import { formatRelativeTime, stripHtmlTags } from '../lib/utils';
 import { exportQuestionsAsPDF } from '../utils/pdfExport';
 import ImageModal from './ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
@@ -403,7 +403,7 @@ const QuestionLogger = ({
         correctAnswer: 'A',
         explanation: '',
         explanationImage: null,
-        difficulty: DIFFICULTY_LEVELS.MEDIUM
+        difficulty: formData.difficulty // Keep the current difficulty level
       });
     }
   };
@@ -668,8 +668,9 @@ const QuestionLogger = ({
   // Prepare questions for AnimatedList - use useMemo for performance and currentTime dependency
   const questionItems = useMemo(() => {
     return filteredQuestions.map(question => {
-      // Get first 5 words from passage text
-      const passageWords = (question.passageText || '').trim().split(/\s+/);
+      // Get first 5 words from passage text (strip HTML tags first)
+      const passageTextPlain = stripHtmlTags(question.passageText || '');
+      const passageWords = passageTextPlain.trim().split(/\s+/);
       const firstFiveWords = passageWords.slice(0, 5).join(' ');
       const passagePreview = firstFiveWords && firstFiveWords.length > 0 
         ? `${firstFiveWords}${passageWords.length > 5 ? '...' : ''}` 

@@ -98,6 +98,108 @@ const RichNotesEditor = ({ value, onChange, placeholder, className }) => {
     }
   };
 
+  const handlePaste = (e) => {
+    e.preventDefault();
+    
+    // Get pasted data
+    const clipboardData = e.clipboardData || window.clipboardData;
+    const htmlData = clipboardData.getData('text/html');
+    const plainTextData = clipboardData.getData('text/plain');
+    
+    // If there's HTML data, process it to remove background colors
+    if (htmlData) {
+      // Create a temporary div to process the HTML
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = htmlData;
+      
+      // Remove background colors and text colors from all elements
+      const removeColors = (element) => {
+        // Remove style attribute background-color, background, and color
+        if (element.style) {
+          element.style.backgroundColor = '';
+          element.style.background = '';
+          element.style.color = '';
+        }
+        
+        // Remove color-related styles from style attribute if it exists
+        if (element.getAttribute('style')) {
+          let style = element.getAttribute('style');
+          style = style.replace(/background-color\s*:\s*[^;]+;?/gi, '');
+          style = style.replace(/background\s*:\s*[^;]+;?/gi, '');
+          style = style.replace(/color\s*:\s*[^;]+;?/gi, '');
+          style = style.trim();
+          if (style && style !== ';') {
+            element.setAttribute('style', style);
+          } else {
+            element.removeAttribute('style');
+          }
+        }
+        
+        // Remove color attribute if it exists
+        if (element.hasAttribute('color')) {
+          element.removeAttribute('color');
+        }
+        
+        // Recursively process child elements
+        Array.from(element.children).forEach(child => {
+          removeColors(child);
+        });
+      };
+      
+      // Process all elements in the pasted content
+      removeColors(tempDiv);
+      
+      // Get the cleaned HTML
+      const cleanedHTML = tempDiv.innerHTML;
+      
+      // Insert the cleaned content
+      const selection = window.getSelection();
+      if (selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        
+        // Create a temporary container to insert the HTML
+        const container = document.createElement('div');
+        container.innerHTML = cleanedHTML;
+        
+        // Insert all nodes from the container
+        const fragment = document.createDocumentFragment();
+        while (container.firstChild) {
+          fragment.appendChild(container.firstChild);
+        }
+        
+        range.insertNode(fragment);
+        
+        // Move cursor to end of inserted content
+        range.setStartAfter(fragment.lastChild || range.startContainer);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      } else {
+        // Fallback: use execCommand
+        document.execCommand('insertHTML', false, cleanedHTML);
+      }
+    } else if (plainTextData) {
+      // For plain text, just insert it directly
+      const selection = window.getSelection();
+      if (selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        const textNode = document.createTextNode(plainTextData);
+        range.insertNode(textNode);
+        range.setStartAfter(textNode);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      } else {
+        document.execCommand('insertText', false, plainTextData);
+      }
+    }
+    
+    // Trigger input event to update the value
+    handleInput();
+  };
+
   useEffect(() => {
     if (editorRef.current && value !== editorRef.current.innerHTML) {
       editorRef.current.innerHTML = value || '';
@@ -376,6 +478,7 @@ const RichNotesEditor = ({ value, onChange, placeholder, className }) => {
         onInput={handleInput}
         onKeyDown={handleKeyDown}
         onClick={handleClick}
+        onPaste={handlePaste}
         onFocus={() => {
           setIsFocused(true);
           updateActiveFormats();

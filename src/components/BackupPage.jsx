@@ -22,6 +22,7 @@ const BackupPage = () => {
   const [backups, setBackups] = useState([]);
   const [backupsLoading, setBackupsLoading] = useState(false);
   const [backupsError, setBackupsError] = useState('');
+  const [progressInfo, setProgressInfo] = useState({ show: false, current: 0, total: 0, message: '' });
 
   // Load backups when component mounts
   useEffect(() => {
@@ -122,20 +123,459 @@ const BackupPage = () => {
   const createRestorableBackup = useCallback(async () => {
     try {
       setBackupsLoading(true);
-      const { error } = await supabase.rpc('snapshot_entire_backups_table_simple');
-      if (error) throw error;
+      setProgressInfo({ show: true, current: 0, total: 3, message: 'Starting backup creation...' });
+      
+      // Step 1: Get count of backups to snapshot
+      setProgressInfo({ show: true, current: 1, total: 3, message: 'Counting records...' });
+      const { count, error: countError } = await supabase
+        .from('backups')
+        .select('*', { count: 'exact', head: true });
+      
+      if (countError) throw countError;
+      
+      if (!count || count === 0) {
+        throw new Error('No data found in backups table to snapshot');
+      }
+      
+      setProgressInfo({ show: true, current: 2, total: 3, message: `Creating snapshot of ${count} record(s)...` });
+      
+      // Step 2: Create the snapshot using the RPC function
+      const { error: snapshotError } = await supabase.rpc('snapshot_entire_backups_table_simple');
+      if (snapshotError) throw snapshotError;
+      
+      // Step 3: Refresh the backup list
+      setProgressInfo({ show: true, current: 3, total: 3, message: 'Refreshing backup list...' });
       const { data: refreshed } = await supabase
         .from('backup_history')
         .select('id, user_id, data_type, backup_time, row_count, checksum, source_table')
-        .order('backup_time', { ascending: false });
+        .order('backup_time', { ascending: false })
+        .limit(500);
       setBackups(Array.isArray(refreshed) ? refreshed : []);
-      alert('Full data backup created successfully');
+      
+      setProgressInfo({ show: true, current: 3, total: 3, message: `✓ Success! Created snapshot with ${count} record(s)` });
+      
+      // Keep success message visible for 3 seconds
+      setTimeout(() => {
+        setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+      }, 3000);
     } catch(e) {
-      alert(`Full backup failed: ${e?.message || e}`);
+      setProgressInfo({ show: true, current: 0, total: 1, message: `✗ Error: ${e?.message || e}` });
+      setTimeout(() => {
+        setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+      }, 5000);
     } finally {
       setBackupsLoading(false);
     }
   }, []);
+
+  // Download all System Snapshot backups from the past 24 hours
+  const downloadLast24HoursBackups = useCallback(async () => {
+    try {
+      setBackupsLoading(true);
+      setProgressInfo({ show: true, current: 0, total: 1, message: 'Searching for backups...' });
+      
+      // Calculate 24 hours ago
+      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      
+      // First, get just the IDs and metadata (lightweight query)
+      const { data: backupMetadata, error: metaError } = await supabase
+        .from('backup_history')
+        .select('id, backup_time, row_count, checksum')
+        .eq('source_table', 'backups')
+        .gte('backup_time', twentyFourHoursAgo)
+        .order('backup_time', { ascending: false });
+      
+      if (metaError) throw metaError;
+      
+      if (!backupMetadata || backupMetadata.length === 0) {
+        setProgressInfo({ show: true, current: 0, total: 1, message: '✗ No System Snapshot backups found in the past 24 hours' });
+        setTimeout(() => {
+          setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+        }, 3000);
+        return;
+      }
+      
+      setProgressInfo({ show: true, current: 0, total: backupMetadata.length, message: `Found ${backupMetadata.length} backup(s). Opening folder picker...` });
+      
+      // Check if File System Access API is supported
+      const supportsFileSystemAPI = 'showDirectoryPicker' in window;
+      
+      let dirHandle = null;
+      if (supportsFileSystemAPI) {
+        try {
+          // Try to get stored directory handle from previous session
+          const savedDirHandle = localStorage.getItem('satlog:backupDirHandle');
+          
+          // Ask user to select the folder once at the beginning
+          dirHandle = await window.showDirectoryPicker({
+            mode: 'readwrite',
+            startIn: 'desktop',
+            id: 'backup-downloads' // Remembers last location per browser
+          });
+          
+        } catch (fsError) {
+          if (fsError.name === 'AbortError') {
+            setProgressInfo({ show: true, current: 0, total: 1, message: '✗ Folder selection cancelled' });
+            setTimeout(() => {
+              setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+            }, 2000);
+            setBackupsLoading(false);
+            return;
+          }
+          throw fsError;
+        }
+      }
+      
+      // Fetch and save each backup individually to avoid timeout
+      let successCount = 0;
+      let failCount = 0;
+      let skippedCount = 0;
+      
+      for (let i = 0; i < backupMetadata.length; i++) {
+        let retryCount = 0;
+        const maxRetries = 3;
+        let success = false;
+        
+        while (!success && retryCount < maxRetries) {
+          try {
+            const meta = backupMetadata[i];
+            
+            setProgressInfo({ 
+              show: true, 
+              current: i + 1, 
+              total: backupMetadata.length, 
+              message: `Saving backup ${i + 1}/${backupMetadata.length}${retryCount > 0 ? ` (retry ${retryCount})` : ''}...` 
+            });
+            
+            // Fetch full backup data one at a time with timeout handling
+            const { data: fullBackup, error: fetchError } = await supabase
+              .from('backup_history')
+              .select('*')
+              .eq('id', meta.id)
+              .single();
+            
+            if (fetchError) {
+              throw fetchError;
+            }
+            
+            // Format: backup_H-MMam/pm_DD_MonthName_YYYY.json
+            const backupDate = new Date(fullBackup.backup_time);
+            let hours = backupDate.getHours();
+            const minutes = String(backupDate.getMinutes()).padStart(2, '0');
+            const ampm = hours >= 12 ? 'pm' : 'am';
+            hours = hours % 12;
+            hours = hours ? hours : 12; // the hour '0' should be '12'
+            const day = String(backupDate.getDate()).padStart(2, '0');
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                               'July', 'August', 'September', 'October', 'November', 'December'];
+            const month = monthNames[backupDate.getMonth()];
+            const year = backupDate.getFullYear();
+            
+            const filename = `backup_${hours}-${minutes}${ampm}_${day}_${month}_${year}.json`;
+            
+            if (dirHandle) {
+              // Check if file already exists
+              let fileExists = false;
+              try {
+                await dirHandle.getFileHandle(filename, { create: false });
+                fileExists = true;
+              } catch (e) {
+                // File doesn't exist, which is fine
+              }
+              
+              if (fileExists) {
+                // Skip existing file to keep old backups
+                skippedCount++;
+                success = true;
+                break;
+              }
+              
+              // Save to selected folder (only if file doesn't exist)
+              const fileHandle = await dirHandle.getFileHandle(filename, { create: true });
+              const writable = await fileHandle.createWritable();
+              await writable.write(JSON.stringify(fullBackup, null, 2));
+              await writable.close();
+              
+              // Extra delay for last file to ensure it completes
+              if (i === backupMetadata.length - 1) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+              }
+            } else {
+              // Download to default location
+              const blob = new Blob([JSON.stringify(fullBackup, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = filename;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              
+              // Extra delay for last file
+              if (i === backupMetadata.length - 1) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+              }
+              
+              URL.revokeObjectURL(url);
+              
+              // Small delay between downloads to prevent browser from blocking
+              await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            
+            successCount++;
+            success = true;
+            
+          } catch (backupError) {
+            retryCount++;
+            console.error(`Failed to download backup ${i} (attempt ${retryCount}):`, backupError);
+            
+            if (retryCount >= maxRetries) {
+              console.error(`Gave up on backup ${i} after ${maxRetries} attempts`);
+              failCount++;
+            } else {
+              // Wait before retry
+              await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+          }
+        }
+      }
+      
+      const resultMessage = `✓ Saved ${successCount} new backup(s)${skippedCount > 0 ? `, skipped ${skippedCount} existing` : ''}${failCount > 0 ? `, ${failCount} failed` : ''}`;
+      setProgressInfo({ show: true, current: backupMetadata.length, total: backupMetadata.length, message: resultMessage });
+      
+      setTimeout(() => {
+        setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+      }, 5000);
+      
+    } catch (e) {
+      setProgressInfo({ show: true, current: 0, total: 1, message: `✗ Error: ${e?.message || e}` });
+      setTimeout(() => {
+        setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+      }, 5000);
+    } finally {
+      setBackupsLoading(false);
+    }
+  }, []);
+
+  // Upload and restore from local backup file
+  const uploadAndRestoreBackup = useCallback(async () => {
+    try {
+      // Create file input element
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = '.json';
+      fileInput.multiple = true; // Allow multiple file selection
+      
+      fileInput.onchange = async (e) => {
+        const files = e.target.files;
+        if (!files || files.length === 0) return;
+        
+        try {
+          setBackupsLoading(true);
+          setProgressInfo({ show: true, current: 0, total: files.length, message: 'Reading backup files...' });
+          
+          // Read all files
+          const backupObjects = [];
+          for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            setProgressInfo({ show: true, current: i + 1, total: files.length, message: `Reading file ${i + 1}/${files.length}...` });
+            
+            const fileText = await file.text();
+            const parsedData = JSON.parse(fileText);
+            
+            // Check if it's a single backup object or wrapped in an array/structure
+            if (parsedData.backups && Array.isArray(parsedData.backups)) {
+              // Old format with backups array
+              backupObjects.push(...parsedData.backups);
+            } else if (parsedData.id && parsedData.backup_time && parsedData.data) {
+              // Single backup object (new format)
+              backupObjects.push(parsedData);
+            } else {
+              console.warn(`Skipping file ${file.name}: unrecognized format`);
+            }
+          }
+          
+          if (backupObjects.length === 0) {
+            throw new Error('No valid backup objects found in selected file(s)');
+          }
+          
+          setProgressInfo({ show: true, current: 0, total: 1, message: `Found ${backupObjects.length} backup(s). Select one to restore...` });
+          
+          // Show selection UI if multiple backups
+          if (backupObjects.length > 1) {
+            const selection = prompt(
+              `Found ${backupObjects.length} backup(s).\n\n` +
+              backupObjects.map((b, i) => 
+                `[${i}] ${b.source_table === 'backups' ? 'System Snapshot' : (b.data_type || 'Unknown')} - ${new Date(b.backup_time).toLocaleString()} (${b.row_count || 0} rows)`
+              ).join('\n') +
+              '\n\nEnter the number of the backup to restore (or "cancel" to abort):'
+            );
+            
+            if (!selection || selection.toLowerCase() === 'cancel') {
+              setProgressInfo({ show: true, current: 0, total: 1, message: '✗ Restore cancelled' });
+              setTimeout(() => {
+                setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+              }, 2000);
+              setBackupsLoading(false);
+              return;
+            }
+            
+            const index = parseInt(selection);
+            if (isNaN(index) || index < 0 || index >= backupObjects.length) {
+              throw new Error('Invalid selection');
+            }
+            
+            const selectedBackup = backupObjects[index];
+            await restoreSingleBackup(selectedBackup);
+          } else if (backupObjects.length === 1) {
+            await restoreSingleBackup(backupObjects[0]);
+          }
+          
+        } catch (e) {
+          setProgressInfo({ show: true, current: 0, total: 1, message: `✗ Error: ${e?.message || e}` });
+          setTimeout(() => {
+            setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+          }, 5000);
+          setBackupsLoading(false);
+        }
+      };
+      
+      fileInput.click();
+    } catch (e) {
+      setProgressInfo({ show: true, current: 0, total: 1, message: `✗ Error: ${e?.message || e}` });
+      setTimeout(() => {
+        setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+      }, 5000);
+    }
+  }, []);
+
+  // Helper function to restore a single backup object
+  const restoreSingleBackup = async (backupObject) => {
+    try {
+      if (!backupObject.data) {
+        throw new Error('Backup object is missing "data" field');
+      }
+      
+      const backupType = backupObject.source_table === 'backups' ? 'System Snapshot' : 
+                         (backupObject.data_type || 'Unknown Data');
+      
+      if (!confirm(
+        `Restore this backup?\n\n` +
+        `Type: ${backupType}\n` +
+        `Timestamp: ${new Date(backupObject.backup_time).toLocaleString()}\n` +
+        `Rows: ${backupObject.row_count || 0}\n\n` +
+        `This will restore ${backupType === 'System Snapshot' ? 'the entire backups table to this exact state' : 'this data'}. Continue?`
+      )) {
+        setProgressInfo({ show: true, current: 0, total: 1, message: '✗ Restore cancelled' });
+        setTimeout(() => {
+          setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+        }, 2000);
+        setBackupsLoading(false);
+        return;
+      }
+      
+            // For System Snapshots, directly restore to backups table without inserting into history first
+            if (backupObject.source_table === 'backups') {
+              setProgressInfo({ show: true, current: 1, total: 3, message: 'Preparing restore...' });
+              
+              if (!Array.isArray(backupObject.data)) {
+                throw new Error('Invalid backup data format - expected array');
+              }
+              
+              setProgressInfo({ show: true, current: 2, total: 3, message: `Restoring ${backupObject.row_count || 0} record(s) directly to backups table...` });
+              
+              // Truncate the backups table first
+              const { error: truncateError } = await supabase
+                .from('backups')
+                .delete()
+                .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+              
+              if (truncateError && !truncateError.message?.includes('No rows found')) {
+                throw truncateError;
+              }
+              
+              // Restore data ONE record at a time to avoid timeout (each record can have huge JSONB data)
+              const totalRecords = backupObject.data.length;
+              
+              for (let i = 0; i < backupObject.data.length; i++) {
+                const record = backupObject.data[i];
+                
+                setProgressInfo({ 
+                  show: true, 
+                  current: 2, 
+                  total: 3, 
+                  message: `Restoring record ${i + 1}/${totalRecords}...` 
+                });
+                
+                // Insert one record at a time
+                const { error: insertError } = await supabase
+                  .from('backups')
+                  .insert([record]);
+                
+                if (insertError) throw insertError;
+                
+                // Small delay between records to avoid overwhelming the database
+                if (i < backupObject.data.length - 1) {
+                  await new Promise(resolve => setTimeout(resolve, 100));
+                }
+              }
+              
+              setProgressInfo({ show: true, current: 3, total: 3, message: '✓ System Snapshot restored successfully!' });
+      } else {
+        setProgressInfo({ show: true, current: 1, total: 3, message: 'Inserting backup into history...' });
+        
+        // For other data types, use restore_from_backup_history
+        const { data: insertedBackup, error: insertError } = await supabase
+          .from('backup_history')
+          .insert({
+            source_table: backupObject.source_table || 'user_data',
+            backup_time: backupObject.backup_time || new Date().toISOString(),
+            row_count: backupObject.row_count || 0,
+            checksum: backupObject.checksum || '',
+            data: backupObject.data,
+            user_id: backupObject.user_id || null,
+            data_type: backupObject.data_type || null
+          })
+          .select()
+          .single();
+        
+        if (insertError) throw insertError;
+        
+        setProgressInfo({ show: true, current: 2, total: 3, message: 'Restoring data...' });
+        
+        const { error: restoreError } = await supabase.rpc('restore_from_backup_history', {
+          p_backup_id: insertedBackup.id,
+          p_user_id: backupObject.user_id || null,
+          p_data_type: backupObject.data_type,
+          p_target_table: null,
+          p_truncate: true
+        });
+        
+        if (restoreError) throw restoreError;
+        
+        setProgressInfo({ show: true, current: 3, total: 3, message: '✓ Data restored successfully!' });
+      }
+      
+      // Refresh the backup list
+      const { data: refreshed } = await supabase
+        .from('backup_history')
+        .select('id, user_id, data_type, backup_time, row_count, checksum, source_table')
+        .order('backup_time', { ascending: false })
+        .limit(500);
+      setBackups(Array.isArray(refreshed) ? refreshed : []);
+      
+      // Keep success message visible for 4 seconds
+      setTimeout(() => {
+        setProgressInfo({ show: false, current: 0, total: 0, message: '' });
+      }, 4000);
+      
+    } catch (e) {
+      throw e;
+    } finally {
+      setBackupsLoading(false);
+    }
+  };
 
 
 
@@ -143,6 +583,41 @@ const BackupPage = () => {
     <div className="h-full bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-900 dark:to-slate-800">
       <div className="h-full flex flex-col">
         <div className="flex-1 overflow-auto p-8">
+          {/* Progress Indicator */}
+          {progressInfo.show && (
+            <div className="fixed top-4 right-4 z-50 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-6 min-w-[400px] max-w-md">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                  <RefreshCw className="w-6 h-6 text-white animate-spin" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Processing...</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-300 mb-4 break-words">{progressInfo.message}</p>
+                  
+                  {/* Progress Bar */}
+                  <div className="relative">
+                    <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 mb-2">
+                      <span>Progress</span>
+                      <span className="font-semibold">{progressInfo.current} / {progressInfo.total}</span>
+                    </div>
+                    <div className="w-full bg-gray-200 dark:bg-slate-700 rounded-full h-3 overflow-hidden">
+                      <div 
+                        className="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full transition-all duration-300 ease-out"
+                        style={{ width: `${progressInfo.total > 0 ? (progressInfo.current / progressInfo.total) * 100 : 0}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      <span>{progressInfo.total > 0 ? Math.round((progressInfo.current / progressInfo.total) * 100) : 0}%</span>
+                      <span className="text-blue-600 dark:text-blue-400 font-medium">
+                        {progressInfo.current === progressInfo.total && progressInfo.total > 0 ? 'Completing...' : 'In Progress'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          
           {backupsError && (
             <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 flex items-center gap-2 mb-8">
               <AlertCircle className="w-5 h-5" />
@@ -197,6 +672,72 @@ const BackupPage = () => {
                 <>
                   <Database className="w-4 h-4" />
                   Create Backup
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Download 24h System Snapshots */}
+          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 hover:shadow-xl transition-all duration-300 group">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <Download className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h4 className="font-bold text-gray-900 dark:text-white text-lg">Download 24h Snapshots</h4>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Export recent system backups</p>
+              </div>
+            </div>
+            <p className="text-sm text-gray-600 dark:text-gray-300 mb-6 leading-relaxed">
+              Download all System Snapshot backups from the past 24 hours. Each backup saves as a separate file directly to your chosen folder.
+            </p>
+            <button 
+              onClick={downloadLast24HoursBackups}
+              className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white py-3 px-4 rounded-xl text-sm font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg hover:shadow-xl" 
+              disabled={backupsLoading}
+            >
+              {backupsLoading ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  Downloading...
+                </>
+              ) : (
+                <>
+                  <Download className="w-4 h-4" />
+                  Download Snapshots
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Upload & Restore */}
+          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 border border-slate-200 dark:border-slate-700 hover:shadow-xl transition-all duration-300 group">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-violet-500 to-fuchsia-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-300">
+                <Upload className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h4 className="font-bold text-gray-900 dark:text-white text-lg">Upload & Restore</h4>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Import local backup</p>
+              </div>
+            </div>
+            <p className="text-sm text-gray-600 dark:text-gray-300 mb-6 leading-relaxed">
+              Upload a backup file from your computer and restore it to your database.
+            </p>
+            <button 
+              onClick={uploadAndRestoreBackup}
+              className="w-full bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white py-3 px-4 rounded-xl text-sm font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg hover:shadow-xl" 
+              disabled={backupsLoading}
+            >
+              {backupsLoading ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4" />
+                  Upload
                 </>
               )}
             </button>

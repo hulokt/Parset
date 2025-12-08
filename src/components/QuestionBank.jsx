@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import Fuse from 'fuse.js/dist/fuse.esm.js';
+import { stripHtmlTags } from '../lib/utils';
 
 const QuestionBank = () => {
   // Helper function to clean answer choices that start with letter prefixes
@@ -116,7 +117,11 @@ const QuestionBank = () => {
             {filtered.map(q => (
               <li key={q.id} className="p-3 border rounded bg-white dark:bg-gray-800 dark:border-gray-700">
                 <div className="text-xs text-gray-500 dark:text-gray-400">{q.section} • {q.domain} • {q.questionType} • {q.difficulty}</div>
-                <div className="font-medium text-gray-900 dark:text-white mt-1">{q.questionText || (q.passageText?.slice(0,120) + '...')}</div>
+                <div className="font-medium text-gray-900 dark:text-white mt-1">
+                  {q.questionText 
+                    ? stripHtmlTags(q.questionText) 
+                    : (stripHtmlTags(q.passageText || '').slice(0, 120) + (q.passageText && stripHtmlTags(q.passageText).length > 120 ? '...' : ''))}
+                </div>
                 <div className="mt-2 grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
                   {['A','B','C','D'].map(letter => (
                     q.answerChoices?.[letter] ? (

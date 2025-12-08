@@ -39,8 +39,10 @@ import MembershipSection from "./MembershipSection";
 import QASection from "./QASection";
 import CallToAction from "./CallToAction";
 import Navbar from "./Navbar";
+import { useDarkMode } from "../contexts/DarkModeContext";
 
 const Homepage = ({ onGetStarted, onLogin }) => {
+  const { isDarkMode } = useDarkMode();
   const [activeCard, setActiveCard] = React.useState(0);
   const [userInteracted, setUserInteracted] = React.useState(false);
   const [autoHoveredStat, setAutoHoveredStat] = React.useState(0);
@@ -259,7 +261,7 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                     </svg>
                   </div>
                   <div>
-                    <div className="text-2xl font-black text-gray-900 dark:text-white">10K+</div>
+                    <div className="text-2xl font-black text-gray-900 dark:text-white">1K+</div>
                     <div className="text-sm text-gray-600 dark:text-gray-400 font-medium">Students</div>
                   </div>
                 </div>
@@ -442,8 +444,10 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                               <div key={i} 
                                 className={`flex items-center justify-between p-4 rounded-xl group/stat ${!isMobile ? 'transition-all duration-300' : ''} ${
                                   isAutoHovered 
-                                    ? 'bg-gray-100 dark:bg-gray-750 scale-[1.02] shadow-lg' 
-                                    : `bg-gray-50 dark:bg-gray-800 ${!isMobile ? 'hover:bg-gray-100 dark:hover:bg-gray-750 hover:scale-[1.02] hover:shadow-lg' : ''}`
+                                    ? isDarkMode 
+                                      ? 'bg-gray-700 scale-[1.02] shadow-lg' 
+                                      : 'bg-gray-100 scale-[1.02] shadow-lg'
+                                    : `bg-gray-50 dark:bg-gray-800 ${!isMobile ? 'hover:bg-gray-100 dark:hover:bg-gray-700 hover:scale-[1.02] hover:shadow-lg' : ''}`
                                 }`}
                                 style={{
                                   animation: !isMobile && isActive ? `slide-in-stat 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) ${i * 0.1}s both` : 'none',
@@ -451,7 +455,7 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                                 }}
                                 onMouseEnter={!isMobile ? handleUserInteraction : undefined}
                               >
-                                <span className={`text-gray-700 dark:text-gray-300 font-medium ${!isMobile ? 'transition-transform duration-300' : ''} ${
+                                <span className={`${isAutoHovered && isDarkMode ? 'text-gray-200' : isAutoHovered ? 'text-gray-700' : 'text-gray-700 dark:text-gray-300'} font-medium ${!isMobile ? 'transition-transform duration-300' : ''} ${
                                   isAutoHovered ? 'translate-x-1' : (!isMobile ? 'group-hover/stat:translate-x-1' : '')
                                 }`}>{stat.label}</span>
                                 <span className={`text-xl font-black bg-gradient-to-r ${card.gradient} ${card.darkGradient} bg-clip-text text-transparent ${!isMobile ? 'transition-transform duration-300' : ''} ${
