@@ -39,9 +39,9 @@ export default defineConfig(({ mode }) => ({
     minify: 'terser',
     terserOptions: {
       compress: {
-        drop_console: true, // Remove console.logs
+        drop_console: false, // TEMPORARILY DISABLED - keeping console logs for debugging auth issues
         drop_debugger: true,
-        pure_funcs: ['console.log', 'console.info', 'console.debug']
+        // pure_funcs: ['console.log', 'console.info', 'console.debug'] // DISABLED for debugging
       }
     }
   },

@@ -6,13 +6,43 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ||
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 
                        import.meta.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
+// Debug logging for Supabase initialization
+console.log(`[SUPABASE ${new Date().toISOString()}] 🔧 Initializing Supabase Client`, {
+  hasUrl: !!supabaseUrl,
+  urlPreview: supabaseUrl ? supabaseUrl.substring(0, 30) + '...' : 'MISSING',
+  hasAnonKey: !!supabaseAnonKey,
+  currentOrigin: typeof window !== 'undefined' ? window.location.origin : 'SSR',
+  currentPath: typeof window !== 'undefined' ? window.location.pathname : 'SSR',
+  storageKey: 'satlog-auth'
+})
+
 if (!supabaseUrl || !supabaseAnonKey) {
-  
+  console.error('[SUPABASE] ❌ Missing environment variables!')
   throw new Error(`Missing Supabase environment variables. 
   
 Please create a .env.local file with:
 VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key`)
+}
+
+// Check if localStorage has existing auth data
+if (typeof window !== 'undefined') {
+  const existingAuth = localStorage.getItem('satlog-auth')
+  console.log(`[SUPABASE] 💾 Existing auth in localStorage:`, existingAuth ? 'YES (length: ' + existingAuth.length + ')' : 'NO')
+  if (existingAuth) {
+    try {
+      const parsed = JSON.parse(existingAuth)
+      console.log(`[SUPABASE] 📋 Stored session info:`, {
+        hasAccessToken: !!parsed?.access_token,
+        hasRefreshToken: !!parsed?.refresh_token,
+        expiresAt: parsed?.expires_at,
+        userId: parsed?.user?.id,
+        userEmail: parsed?.user?.email
+      })
+    } catch (e) {
+      console.log(`[SUPABASE] ⚠️ Could not parse stored auth data`)
+    }
+  }
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
@@ -22,8 +52,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: true,
     // Use a project-specific storage key to avoid collisions with other apps
     storageKey: 'satlog-auth',
-    // Disable debug mode to reduce console spam
-    debug: false,
+    // TEMPORARILY ENABLED for debugging auth issues
+    debug: true,
     flowType: 'pkce'
   },
   realtime: {

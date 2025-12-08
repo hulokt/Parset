@@ -230,8 +230,17 @@ function AuthCallback() {
 // Protected Route Component
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
+  
+  console.log(`[PROTECTED ${new Date().toISOString()}] Route: ${location.pathname}`, {
+    loading,
+    hasUser: !!user,
+    userId: user?.id,
+    userEmail: user?.email
+  });
   
   if (loading) {
+    console.log(`[PROTECTED] ⏳ Still loading, showing spinner...`);
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100">
         <div className="text-center">
@@ -242,14 +251,28 @@ function ProtectedRoute({ children }) {
     );
   }
   
-  return user ? children : <Navigate to="/login" replace />;
+  if (!user) {
+    console.log(`[PROTECTED] ❌ No user found, redirecting to /login`);
+    return <Navigate to="/login" replace />;
+  }
+  
+  console.log(`[PROTECTED] ✅ User authenticated, rendering protected content`);
+  return children;
 }
 
 // Public Route Component (allows both authenticated and unauthenticated users)
 function PublicRoute({ children }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
+  
+  console.log(`[PUBLIC ${new Date().toISOString()}] Route: ${location.pathname}`, {
+    loading,
+    hasUser: !!user,
+    userId: user?.id
+  });
   
   if (loading) {
+    console.log(`[PUBLIC] ⏳ Still loading, showing spinner...`);
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100">
         <div className="text-center">
@@ -260,6 +283,7 @@ function PublicRoute({ children }) {
     );
   }
   
+  console.log(`[PUBLIC] ✅ Rendering public content`, { hasUser: !!user });
   // Allow both authenticated and unauthenticated users to access public routes
   return children;
 }
