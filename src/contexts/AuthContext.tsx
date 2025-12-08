@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useState, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import type { User, Session, AuthError } from '@supabase/supabase-js'
 
@@ -31,10 +31,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
+  const initialLoadCompleteRef = useRef(false)
 
   useEffect(() => {
-    // Set up the auth state listener FIRST before getting session
-    // This ensures we don't miss any auth events
+    // Set up the auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, nextSession) => {
         // Handle different auth events appropriately
@@ -42,17 +42,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           case 'SIGNED_OUT':
             setSession(null)
             setUser(null)
+            // Only set loading false if initial load is complete
+            if (initialLoadCompleteRef.current) {
+              setLoading(false)
+            }
             break
           case 'SIGNED_IN':
           case 'TOKEN_REFRESHED':
           case 'USER_UPDATED':
             setSession(nextSession)
             setUser(nextSession?.user ?? null)
+            setLoading(false)
             break
           case 'INITIAL_SESSION':
-            // This event fires when the page loads with an existing session
-            setSession(nextSession)
-            setUser(nextSession?.user ?? null)
+            // This event fires when the page loads - let initializeAuth handle loading state
+            // Only update session/user if we have a valid session
+            if (nextSession) {
+              setSession(nextSession)
+              setUser(nextSession.user)
+            }
+            // Don't set loading to false here - let initializeAuth do it
             break
           default:
             // For any other events, update session if available
@@ -61,21 +70,23 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               setUser(nextSession?.user ?? null)
             }
         }
-        setLoading(false)
       }
     )
 
     const initializeAuth = async () => {
       try {
+        // Small delay to ensure localStorage is ready (helps with some browsers/environments)
+        await new Promise(resolve => setTimeout(resolve, 50))
+        
         // Get initial session from storage
         const { data: { session: initialSession }, error: sessionError } = await supabase.auth.getSession()
 
         // If there's an error getting session, just log it but don't sign out
-        // The session might still be valid in storage
         if (sessionError) {
           console.warn('Error getting session:', sessionError.message)
         }
 
+        // Set session and user from the getSession result
         setSession(initialSession ?? null)
         setUser(initialSession?.user ?? null)
 
@@ -106,11 +117,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
       } catch (error) {
         // Only log the error, don't sign out the user
-        // The session might still be valid and recoverable
         console.warn('Auth initialization error:', error)
         setSession(null)
         setUser(null)
       } finally {
+        // Mark initial load as complete and stop loading
+        initialLoadCompleteRef.current = true
         setLoading(false)
       }
     }
@@ -118,6 +130,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     initializeAuth()
 
     return () => subscription.unsubscribe()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const signUp = async (email: string, password: string, options?: { data?: any }) => {
