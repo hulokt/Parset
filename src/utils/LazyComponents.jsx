@@ -1,12 +1,10 @@
 import React, { Suspense, lazy } from 'react';
+import NewtonsCradle from '../components/ui/NewtonsCradle';
 
 // Loading fallback component
 const LoadingFallback = ({ text = "Loading..." }) => (
   <div className="flex items-center justify-center h-64 homepage-bg">
-    <div className="text-center">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-      <p className="homepage-text-secondary">{text}</p>
-    </div>
+    <NewtonsCradle size="md" text={text} />
   </div>
 );
 

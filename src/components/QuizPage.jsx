@@ -7,6 +7,7 @@ import { awardPoints, handleHighScore } from '../lib/userPoints';
 import PointsAnimation from './PointsAnimation';
 import ImageModal from './ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
+import NewtonsCradle from './ui/NewtonsCradle';
 
 // Import sound files
 import onclickV2 from '../assets/onclickV2.mp3';
@@ -846,7 +847,7 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   if (!quizData || !quizData.questions || !currentQuestion) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-gray-500">Loading quiz...</div>
+        <NewtonsCradle size="md" text="Loading quiz..." />
       </div>
     );
   }

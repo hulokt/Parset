@@ -16,6 +16,7 @@ import {
   CalendarPage 
 } from './utils/LazyComponents';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import NewtonsCradle from './components/ui/NewtonsCradle';
 import { DarkModeProvider } from './contexts/DarkModeContext';
 import { UndoProvider, useUndo } from './contexts/UndoContext';
 import { SoundSettingsProvider } from './contexts/SoundSettingsContext';
@@ -102,7 +103,7 @@ function App() {
         <DarkModeProvider>
           <SoundSettingsProvider>
             <UndoProvider>
-              <Suspense fallback={<div>Loading...</div>}>
+              <Suspense fallback={<div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-slate-900"><NewtonsCradle size="lg" text="Loading..." /></div>}>
                 <AppContent />
               </Suspense>
             </UndoProvider>
@@ -238,11 +239,8 @@ function ProtectedRoute({ children }) {
   if (loading) {
     console.error('[PROTECTED_DEBUG] Showing loading spinner...')
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-100">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-lg text-gray-600">Loading...</p>
-        </div>
+      <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-slate-900">
+        <NewtonsCradle size="lg" text="Loading..." />
       </div>
     );
   }
@@ -262,11 +260,8 @@ function PublicRoute({ children }) {
   
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-100">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-lg text-gray-600">Loading...</p>
-        </div>
+      <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-slate-900">
+        <NewtonsCradle size="lg" text="Loading..." />
       </div>
     );
   }
@@ -881,10 +876,7 @@ function AppContent() {
               {((questionsLoading && (!questionsArray || questionsArray.length === 0)) ||
                 (allQuizzesLoading && !inProgressQuizzes)) ? (
                 <div className="flex items-center justify-center h-full min-h-0">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-                    <p className="text-lg text-gray-600">Loading questions...</p>
-                  </div>
+                  <NewtonsCradle size="lg" text="Loading questions..." />
                 </div>
               ) : (
                 <QuestionLogger
@@ -916,10 +908,7 @@ function AppContent() {
                  (allQuizzesLoading && !inProgressQuizzes) ||
                  (catalogLoading && (!catalog || catalog.length === 0)))) ? (
                 <div className="flex items-center justify-center h-full min-h-0">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-                    <p className="text-lg text-gray-600">Loading questions...</p>
-                  </div>
+                  <NewtonsCradle size="lg" text="Loading questions..." />
                 </div>
               ) : (
                 (() => {
@@ -970,10 +959,7 @@ function AppContent() {
               {((questionsLoading && (!questionsArray || questionsArray.length === 0)) ||
                 (allQuizzesLoading && !inProgressQuizzes)) ? (
                 <div className="flex items-center justify-center h-full min-h-0">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-                    <p className="text-lg text-gray-600">Loading...</p>
-                  </div>
+                  <NewtonsCradle size="lg" text="Loading..." />
                 </div>
               ) : (
                 <QuizHistory
@@ -998,10 +984,7 @@ function AppContent() {
               {(((questionsLoading && (!questionsArray || questionsArray.length === 0)) ||
                  (catalogLoading && (!catalog || catalog.length === 0)))) ? (
                 <div className="flex items-center justify-center h-full min-h-0">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-                    <p className="text-lg text-gray-600">Loading...</p>
-                  </div>
+                  <NewtonsCradle size="lg" text="Loading..." />
                 </div>
               ) : (
                 (() => {

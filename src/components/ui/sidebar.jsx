@@ -2,7 +2,6 @@
 import { cn } from "../../lib/utils";
 import React, { useState, createContext, useContext, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import logoImage from "/logo.png";
 import logoDarkModeImage from "/logoDarkMode.png";
 import { useDarkMode } from "../../contexts/DarkModeContext";
 
@@ -111,7 +110,7 @@ export const MobileSidebar = ({ className, children, ...props }) => {
       >
         {/* Logo for mobile */}
         <div className="flex items-center space-x-2">
-          <img src={isDarkMode ? logoDarkModeImage : logoImage} alt="Thinklytics Logo" className="w-8 h-8 rounded-lg object-cover" />
+          <img src={logoDarkModeImage} alt="Thinklytics Logo" className="w-8 h-8 rounded-lg object-cover" />
           <span className="ml-2 text-lg font-bold text-white">Thinklytics</span>
         </div>
         

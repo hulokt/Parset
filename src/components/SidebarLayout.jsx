@@ -7,7 +7,6 @@ import { useAuth } from '../contexts/AuthContext';
 import DarkModeToggle from './ui/DarkModeToggle';
 import { useDarkMode } from '../contexts/DarkModeContext';
 
-import logoImage from "/logo.png";
 import logoDarkModeImage from "/logoDarkMode.png";
 
 // Custom Sidebar Icons - Premium & Meaningful
@@ -487,7 +486,7 @@ export const Logo = ({ onHomeClick, closeSidebar }) => {
     >
       <div className="relative">
         <img
-          src={isDarkMode ? logoDarkModeImage : logoImage}
+          src={logoDarkModeImage}
           alt="Thinklytics Logo"
           className={cn(
             "rounded-lg object-cover transition-transform duration-200 peer",
@@ -532,7 +531,7 @@ export const LogoIcon = ({ onHomeClick, closeSidebar }) => {
     >
       <div className="relative">
         <img
-          src={isDarkMode ? logoDarkModeImage : logoImage}
+          src={logoDarkModeImage}
           alt="Thinklytics Logo"
           className={cn(
             "rounded-lg object-cover transition-transform duration-200 peer",

@@ -21,6 +21,7 @@ import { exportQuestionsAsPDF } from '../utils/pdfExport';
 import ImageModal from './ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import RichNotesEditor from './ui/RichNotesEditor';
+import NewtonsCradle from './ui/NewtonsCradle';
 
 // Import sound files
 import addedOrEditedNewQuestionSound from '../assets/addedOrEditedNewQuestion.wav';
@@ -3079,8 +3080,7 @@ Reading and Writing,Standard English Conventions,Boundaries`}
             <div className="p-3 sm:p-4 flex-1 lg:overflow-hidden">
               {loading ? (
                 <div className="text-center py-8">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-                  <h3 className="text-base font-medium text-gray-900 dark:text-white mb-1 transition-colors duration-300">Loading questions...</h3>
+                  <NewtonsCradle size="lg" text="Loading questions..." className="mx-auto" />
                 </div>
               ) : filteredQuestions.length === 0 ? (
                 <div className="text-center py-8">

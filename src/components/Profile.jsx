@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import CountUp from './ui/CountUp';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import rankingLoadedSound from '../assets/rankingLoadedPage.wav';
+import NewtonsCradle from './ui/NewtonsCradle';
 
 // Custom refined icons
 const QuestionsIcon = () => (
@@ -178,10 +179,7 @@ const Profile = () => {
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <div className="text-center">
-          <div className="w-12 h-12 border-2 border-blue-200 dark:border-blue-800 border-t-blue-500 rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-600 dark:text-slate-400">Loading your stats...</p>
-        </div>
+        <NewtonsCradle size="lg" text="Loading your stats..." />
       </div>
     );
   }

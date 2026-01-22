@@ -10,8 +10,7 @@ import { useLocation } from 'react-router-dom';
 import ImageModal from './ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { getQuestionTypeOptionsByDomain, SAT_SECTIONS } from '../data';
-
-
+import NewtonsCradle from './ui/NewtonsCradle';
 
 // Import sound files
 import quizFinishedSound from '../assets/quizFinishedSound.wav';
@@ -1912,15 +1911,8 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
           {(allQuizzesLoading || isInitialLoading) ? (
             <div className="flex-1 flex items-center justify-center">
               <div className="text-center space-y-4">
-                <div className="relative">
-                  <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-500 mx-auto"></div>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <svg className="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </div>
-                </div>
-                <div className="space-y-2">
+                <NewtonsCradle size="lg" />
+                <div className="space-y-2 mt-4">
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Loading Quiz History...</h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400">
                     Retrieving your completed and in-progress quizzes

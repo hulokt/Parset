@@ -3,6 +3,7 @@ import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import Fuse from 'fuse.js/dist/fuse.esm.js';
 import { stripHtmlTags } from '../lib/utils';
+import NewtonsCradle from './ui/NewtonsCradle';
 
 const QuestionBank = () => {
   // Helper function to clean answer choices that start with letter prefixes
@@ -109,7 +110,9 @@ const QuestionBank = () => {
       </div>
       <div className="flex-1 overflow-auto p-3">
         {loading ? (
-          <div>Loading...</div>
+          <div className="flex items-center justify-center py-8">
+            <NewtonsCradle size="md" text="Loading..." />
+          </div>
         ) : filtered.length === 0 ? (
           <div className="text-gray-600 dark:text-gray-400">No questions match your filters.</div>
         ) : (

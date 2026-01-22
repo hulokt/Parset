@@ -48,6 +48,15 @@ html {
       transform: translate(calc(-50% - 0.5rem)); /* 0.5rem is half the gap */
     }
   }
+
+  @keyframes arrow-bob {
+    0%, 100% {
+      transform: translateX(0);
+    }
+    50% {
+      transform: translateX(6px);
+    }
+  }
   
   /* Hero Floating Animations */
   .animate-float {
@@ -62,6 +71,11 @@ html {
   .animate-float-slow {
     animation: float 10s ease-in-out infinite;
     animation-delay: 4s;
+  }
+
+  .bg-grid-soft {
+    background-image: radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.08) 1px, transparent 0);
+    background-size: 48px 48px;
   }
   
   @keyframes float {
@@ -874,4 +888,86 @@ input:-webkit-autofill:active {
   caret-color: #fff !important;
   border: 1px solid #28A0FF !important;
   transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Newton's Cradle Loading Animation */
+.newtons-cradle {
+  --uib-size: 50px;
+  --uib-speed: 1.2s;
+  --uib-color: #3b82f6;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--uib-size);
+  height: var(--uib-size);
+}
+
+.newtons-cradle--lg {
+  --uib-size: 80px;
+}
+
+.newtons-cradle--sm {
+  --uib-size: 40px;
+}
+
+.newtons-cradle__dot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  width: 25%;
+  transform-origin: center top;
+}
+
+.newtons-cradle__dot::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 25%;
+  border-radius: 50%;
+  background-color: var(--uib-color);
+}
+
+.newtons-cradle__dot:first-child {
+  animation: swing var(--uib-speed) linear infinite;
+}
+
+.newtons-cradle__dot:last-child {
+  animation: swing2 var(--uib-speed) linear infinite;
+}
+
+@keyframes swing {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  25% {
+    transform: rotate(70deg);
+    animation-timing-function: ease-in;
+  }
+  50% {
+    transform: rotate(0deg);
+    animation-timing-function: linear;
+  }
+}
+
+@keyframes swing2 {
+  0% {
+    transform: rotate(0deg);
+    animation-timing-function: linear;
+  }
+  50% {
+    transform: rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  75% {
+    transform: rotate(-70deg);
+    animation-timing-function: ease-in;
+  }
+}
+
+/* Dark mode color adjustment for Newton's Cradle */
+.dark .newtons-cradle {
+  --uib-color: #60a5fa;
 } 

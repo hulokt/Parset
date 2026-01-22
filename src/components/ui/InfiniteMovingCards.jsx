@@ -1,5 +1,3 @@
-"use client";
-
 import { cn } from "../../lib/utils";
 import React, { useEffect, useState, useRef } from "react";
 import { Star } from "lucide-react";
@@ -89,11 +87,11 @@ export const InfiniteMovingCards = ({
           if (isString) {
             return (
               <li
-                className="w-auto max-w-full relative rounded-2xl border-b-0 flex-shrink-0 px-8 py-6"
+                className="w-auto max-w-full relative rounded-2xl border-b-0 flex-shrink-0 px-6 py-3"
                 key={key}
               >
                 <blockquote className="flex items-center justify-center h-full">
-                  <span className="relative z-20 text-lg sm:text-xl leading-[1.6] text-gray-400 dark:text-slate-500 font-bold tracking-wider">
+                  <span className="relative z-20 text-sm sm:text-base leading-[1.4] text-gray-400 dark:text-slate-500 font-semibold tracking-wide">
                     {item}
                   </span>
                 </blockquote>
@@ -122,7 +120,7 @@ export const InfiniteMovingCards = ({
                     {item.quote}
                   </span>
                   <div className="relative z-20 mt-8 flex flex-row items-center">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-base">
+                    <div className="w-12 h-12 rounded-full bg-slate-900 flex items-center justify-center text-white font-bold text-base">
                       {item.avatar}
                     </div>
                     <span className="flex flex-col gap-1 ml-4">
