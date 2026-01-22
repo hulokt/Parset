@@ -161,7 +161,7 @@ const Homepage = ({ onGetStarted, onLogin }) => {
               <div className="rounded-[28px] border border-slate-200 bg-white/90 p-5 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.4)] backdrop-blur">
                 <div className="overflow-hidden rounded-2xl bg-slate-50">
                   <img
-                    src="../../dist/assets/heroImg.png"
+                    src="/anlyEx.png"
                     alt="Thinklytics Analytics Dashboard"
                     className="h-full w-full object-cover"
                   />
@@ -239,7 +239,7 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                 }
               >
                 <img
-                  src="../../dist/anlyEx.png"
+                  src="/anlyEx.png"
                   alt="Thinklytics Analytics Dashboard"
                   className="mx-auto rounded-2xl w-full h-full object-contain"
                   draggable={false}

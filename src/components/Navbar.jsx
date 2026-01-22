@@ -86,7 +86,15 @@ export default function Navbar({ onGetStarted, onLogin }) {
                 alt="Thinklytics"
                 className="h-8 w-auto sm:h-9 brightness-0"
               />
-              <span className="text-2xl sm:text-3xl font-light italic tracking-tight text-slate-900">
+              <span 
+                className="text-2xl sm:text-3xl text-slate-900"
+                style={{
+                  fontFamily: 'var(--font-sans)',
+                  fontStyle: 'normal',
+                  fontWeight: 600,
+                  letterSpacing: '-0.02em'
+                }}
+              >
                 Thinklytics
               </span>
             </button>

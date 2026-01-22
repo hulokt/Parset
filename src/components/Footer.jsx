@@ -15,7 +15,6 @@ import {
   Award,
   TrendingUp
 } from "lucide-react";
-import logoDarkModeImage from "/logoDarkMode.png";
 
 const Footer = () => {
   const footerLinks = {
@@ -68,8 +67,7 @@ const Footer = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div>
               <h3 className="text-3xl font-semibold text-slate-900 mb-4">
-                Stay Updated with SAT 
-                <span className="bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 bg-clip-text text-transparent"> Success Tips</span>
+                Stay Updated with SAT Success Tips
               </h3>
               <p className="text-slate-600 text-lg leading-relaxed">
                 Get weekly study strategies, test-taking tips, and exclusive content delivered to your inbox. 
@@ -119,9 +117,21 @@ const Footer = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8">
             {/* Brand Section */}
             <div className="lg:col-span-2">
-              <div className="flex items-center space-x-2 mb-6">
-                <img src={logoDarkModeImage} alt="Thinklytics Logo" className="w-10 h-10 rounded-lg object-cover" />
-                <span className="text-slate-900 text-2xl font-semibold">
+              <div className="flex items-center gap-3 mb-6">
+                <img
+                  src="/logoDarkMode.png"
+                  alt="Thinklytics"
+                  className="h-8 w-auto sm:h-9 brightness-0"
+                />
+                <span 
+                  className="text-2xl sm:text-3xl text-slate-900"
+                  style={{
+                    fontFamily: 'var(--font-sans)',
+                    fontStyle: 'normal',
+                    fontWeight: 600,
+                    letterSpacing: '-0.02em'
+                  }}
+                >
                   Thinklytics
                 </span>
               </div>
