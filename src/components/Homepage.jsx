@@ -71,10 +71,35 @@ const AnimatedSection = ({ children, className = "", delay = 0, direction = "up"
 
 const Homepage = ({ onGetStarted, onLogin }) => {
   useEffect(() => {
+    // Force light mode on homepage - save the previous state
     const wasDark = document.documentElement.classList.contains("dark");
-    if (wasDark) document.documentElement.classList.remove("dark");
+    
+    // Always remove dark mode on homepage
+    document.documentElement.classList.remove("dark");
+    
+    // Create a MutationObserver to prevent dark mode from being re-applied
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+          if (document.documentElement.classList.contains('dark')) {
+            document.documentElement.classList.remove('dark');
+          }
+        }
+      });
+    });
+    
+    // Start observing the document element for class changes
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+    
+    // Cleanup: restore dark mode if it was enabled before, and disconnect observer
     return () => {
-      if (wasDark) document.documentElement.classList.add("dark");
+      observer.disconnect();
+      if (wasDark) {
+        document.documentElement.classList.add("dark");
+      }
     };
   }, []);
 

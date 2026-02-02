@@ -24,9 +24,9 @@ export const DarkModeProvider = ({ children }) => {
       }
       return darkMode;
     } else {
-      // Default to dark mode
-      document.documentElement.classList.add('dark');
-      return true;
+      // Default to light mode
+      document.documentElement.classList.remove('dark');
+      return false;
     }
   });
 
@@ -44,7 +44,7 @@ export const DarkModeProvider = ({ children }) => {
     // Update favicon based on dark mode
     const faviconLink = document.querySelector("link[rel='icon']");
     const appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']");
-    const newFavicon = '/faviconNEW.svg';
+    const newFavicon = '/Tfavicon.png';
     
     if (faviconLink) {
       faviconLink.href = newFavicon;
