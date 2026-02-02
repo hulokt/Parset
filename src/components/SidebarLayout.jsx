@@ -7,7 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import DarkModeToggle from './ui/DarkModeToggle';
 import { useDarkMode } from '../contexts/DarkModeContext';
 
-import logoDarkModeImage from "/logoDarkMode.png";
+import logoImage from "/NEWLOGO.png";
 
 // Custom Sidebar Icons - Premium & Meaningful
 const QuestionBankIcon = ({ className }) => (
@@ -478,33 +478,24 @@ export const Logo = ({ onHomeClick, closeSidebar }) => {
     <button
       onClick={handleClick}
       className={cn(
-        "relative z-20 flex items-center gap-3 py-3 px-3 w-full text-left rounded-xl",
+        "relative z-20 flex items-center justify-center py-1 px-1 w-full rounded-xl",
         "transition-all duration-200 group",
         "hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-purple-500/10",
         "border border-transparent hover:border-blue-500/20"
       )}
     >
-      <div className="relative">
+      <div className="relative flex items-center justify-center w-full">
         <img
-          src={logoDarkModeImage}
+          src={logoImage}
           alt="Thinklytics Logo"
           className={cn(
-            "rounded-lg object-cover transition-transform duration-200 peer",
-            open ? "w-10 h-10" : "w-8 h-8",
+            "rounded-lg object-contain transition-transform duration-200 peer brightness-0 invert",
+            open ? "h-20 w-auto" : "h-16 w-auto",
             "hover:scale-110"
           )}
         />
-        <div className="absolute inset-0 bg-blue-500/20 rounded-lg blur-xl opacity-0 peer-hover:opacity-100 transition-opacity duration-200" />
+        <div className="absolute inset-0 bg-blue-500/20 rounded-lg blur-xl opacity-0 peer-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
       </div>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="flex flex-col"
-      >
-        <span className="text-xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent group-hover:from-blue-200 group-hover:to-purple-200 transition-all duration-200">
-          Thinklytics
-        </span>
-      </motion.div>
     </button>
   );
 };
@@ -523,23 +514,23 @@ export const LogoIcon = ({ onHomeClick, closeSidebar }) => {
     <button
       onClick={handleClick}
       className={cn(
-        "relative z-20 flex items-center justify-center py-3 px-3 w-full rounded-xl group",
+        "relative z-20 flex items-center justify-center py-5 px-4 w-full rounded-xl min-h-[80px] group",
         "transition-all duration-200",
         "hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-purple-500/10",
         "border border-transparent hover:border-blue-500/20"
       )}
     >
-      <div className="relative">
+      <div className="relative flex items-center justify-center w-full">
         <img
-          src={logoDarkModeImage}
+          src={logoImage}
           alt="Thinklytics Logo"
           className={cn(
-            "rounded-lg object-cover transition-transform duration-200 peer",
-            open ? "w-10 h-10" : "w-8 h-8",
+            "rounded-lg object-contain transition-transform duration-200 peer brightness-0 invert",
+            "h-16 w-auto",
             "hover:scale-125"
           )}
         />
-        <div className="absolute inset-0 bg-blue-500/30 rounded-lg blur-xl opacity-0 peer-hover:opacity-100 transition-opacity duration-200" />
+        <div className="absolute inset-0 bg-blue-500/30 rounded-lg blur-xl opacity-0 peer-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
       </div>
     </button>
   );

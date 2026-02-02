@@ -20,7 +20,7 @@ const BlogPage = ({ onBack }) => {
     date: "2024-12-10",
     category: "Strategy",
     readTime: "8 min read",
-    image: "/logo.png"
+    image: "/NEWLOGO.png"
   };
 
   const posts = [
@@ -32,7 +32,7 @@ const BlogPage = ({ onBack }) => {
       date: "2024-12-08",
       category: "tips",
       readTime: "12 min read",
-      image: "/logo.png"
+      image: "/NEWLOGO.png"
     },
     {
       id: 3,
@@ -42,7 +42,7 @@ const BlogPage = ({ onBack }) => {
       date: "2024-12-05",
       category: "tips",
       readTime: "10 min read",
-      image: "/logo.png"
+      image: "/NEWLOGO.png"
     },
     {
       id: 4,
@@ -52,7 +52,7 @@ const BlogPage = ({ onBack }) => {
       date: "2024-12-03",
       category: "tips",
       readTime: "6 min read",
-      image: "/logo.png"
+      image: "/NEWLOGO.png"
     },
     {
       id: 5,
@@ -62,7 +62,7 @@ const BlogPage = ({ onBack }) => {
       date: "2024-12-01",
       category: "updates",
       readTime: "4 min read",
-      image: "/logo.png"
+      image: "/NEWLOGO.png"
     },
     {
       id: 6,
@@ -72,7 +72,7 @@ const BlogPage = ({ onBack }) => {
       date: "2024-11-28",
       category: "strategy",
       readTime: "7 min read",
-      image: "/logo.png"
+      image: "/NEWLOGO.png"
     }
   ];
 

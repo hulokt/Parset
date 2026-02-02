@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf';
-import logoImage from "/logo.png";
+import logoImage from "/NEWLOGO.png";
 
 // HTML to text converter - converts HTML to formatted plain text for PDF
 const htmlToText = (html) => {

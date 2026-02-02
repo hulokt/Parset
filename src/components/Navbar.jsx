@@ -79,24 +79,20 @@ export default function Navbar({ onGetStarted, onLogin }) {
               : "mt-0 rounded-none border-transparent bg-white/70 shadow-sm backdrop-blur",
           ].join(" ")}
         >
-          <div className="flex items-center justify-between px-4 py-4 sm:px-6">
-            <button onClick={handleLogoClick} className="flex items-center gap-3">
-              <img
-                src="/logoDarkMode.png"
-                alt="Thinklytics"
-                className="h-8 w-auto sm:h-9 brightness-0"
-              />
-              <span 
-                className="text-2xl sm:text-3xl text-slate-900"
-                style={{
-                  fontFamily: 'var(--font-sans)',
-                  fontStyle: 'normal',
-                  fontWeight: 600,
-                  letterSpacing: '-0.02em'
-                }}
-              >
-                Thinklytics
-              </span>
+          <div className="flex items-center justify-between px-4 py-3 sm:px-6">
+            <button onClick={handleLogoClick} className="flex items-center h-full">
+              <div className="flex items-center" style={{ minWidth: '200px' }}>
+                <img
+                  src="/NEWLOGO.png"
+                  alt="Thinklytics"
+                  className="block h-12 w-auto sm:h-14 pt-1"
+                  style={{ 
+                    transform: 'scale(1.6)', 
+                    transformOrigin: 'left center',
+                    maxHeight: '100%'
+                  }}
+                />
+              </div>
             </button>
 
             <nav className="hidden items-center gap-2 sm:flex">
@@ -114,7 +110,7 @@ export default function Navbar({ onGetStarted, onLogin }) {
             <div className="hidden items-center gap-2 sm:flex">
               <button
                 onClick={onGetStarted}
-                className="group inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-[12px] font-semibold text-white shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] transition hover:bg-slate-800"
+                className="mr-4 group inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-[12px] font-semibold text-white shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] transition hover:bg-slate-800"
               >
                 Start now
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1 motion-safe:animate-[arrow-bob_1.4s_ease-in-out_infinite]" />

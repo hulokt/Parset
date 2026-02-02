@@ -119,21 +119,10 @@ const Footer = () => {
             <div className="lg:col-span-2">
               <div className="flex items-center gap-3 mb-6">
                 <img
-                  src="/logoDarkMode.png"
+                  src="/NEWLOGO.png"
                   alt="Thinklytics"
-                  className="h-8 w-auto sm:h-9 brightness-0"
+                  className="h-20 w-auto sm:h-24"
                 />
-                <span 
-                  className="text-2xl sm:text-3xl text-slate-900"
-                  style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontStyle: 'normal',
-                    fontWeight: 600,
-                    letterSpacing: '-0.02em'
-                  }}
-                >
-                  Thinklytics
-                </span>
               </div>
               <p className="text-slate-600 mb-6 leading-relaxed">
                 Empowering students to achieve their SAT goals through intelligent analytics and personalized study strategies.
