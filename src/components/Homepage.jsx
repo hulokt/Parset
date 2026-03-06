@@ -108,128 +108,158 @@ const Homepage = ({ onGetStarted, onLogin }) => {
       {/* Navigation */}
       <Navbar onGetStarted={onGetStarted} onLogin={onLogin} />
 
-      {/* Hero Section - Modern 2026 Aesthetic */}
+      {/* Hero Section */}
       <div className="w-full px-4 sm:px-6 lg:px-8">
-        <AuroraBackground className="w-full overflow-hidden pt-40 pb-20 h-auto min-h-[90vh] items-stretch justify-start bg-white relative rounded-[40px] sm:rounded-[50px]">
-          <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-white via-white/80 to-transparent pointer-events-none rounded-t-[40px] sm:rounded-t-[50px] z-20" style={{ height: '25%' }}></div>
-          <div className="absolute inset-0 bg-gradient-to-b from-blue-100/60 via-transparent to-blue-100/60 pointer-events-none rounded-[40px] sm:rounded-[50px]"></div>
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-100/50 via-transparent to-indigo-100/50 pointer-events-none rounded-[40px] sm:rounded-[50px]"></div>
-          <div className="relative z-10 mx-auto w-full max-w-6xl px-6 sm:px-8 lg:px-10">
-          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
-            <div className="space-y-8">
-              <div className="space-y-4">
-                <h1>
-                  <TextGenerateEffect 
-                    words="Transform Your SAT Scores With Data"
-                    className="text-4xl sm:text-5xl lg:text-6xl font-semibold leading-tight text-slate-900"
-                    duration={1.2}
-                    filter={true}
-                  />
-                </h1>
-                <p className="text-lg text-slate-600">
-                  The intelligent platform that turns your mistakes into mastery. Track, analyze, and conquer the SAT with
-                  AI-powered insights.
-                </p>
-              </div>
+        <AuroraBackground className="w-full overflow-hidden pt-36 pb-24 h-auto min-h-[92vh] items-stretch justify-start bg-white relative rounded-[40px] sm:rounded-[50px]">
+          <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-white via-white/70 to-transparent pointer-events-none rounded-t-[40px] sm:rounded-t-[50px] z-10" style={{ height: '22%' }}></div>
 
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white/80 p-3 shadow-[0_20px_60px_-40px_rgba(15,23,42,0.35)] backdrop-blur sm:flex-row sm:items-center">
-                  <input
-                    type="text"
-                    placeholder="Search topics, mistakes, or quizzes..."
-                    className="flex-1 bg-transparent px-3 py-2 text-sm text-slate-700 outline-none placeholder:text-slate-400"
-                  />
+          <div className="relative z-20 mx-auto w-full max-w-7xl px-6 sm:px-8 lg:px-12">
+            <div className="grid items-center gap-14 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+
+              {/* Left Column */}
+              <div className="space-y-9">
+
+                
+                {/* Headline with word-reveal animation */}
+                <div className="space-y-8">
+                  <h1 className="text-[2.6rem] sm:text-5xl lg:text-[3.6rem] xl:text-[4rem] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900">
+                    <TextGenerateEffect
+                      words="Raise Your SAT Score"
+                      className="text-[2.6rem] sm:text-5xl lg:text-[3.6rem] xl:text-[4rem] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900"
+                      duration={0.8}
+                      filter={true}
+                    />
+                    <span className="block mt-1">
+                      <TextGenerateEffect
+                        words="With Smarter Practice"
+                        className="text-[2.6rem] sm:text-5xl lg:text-[3.6rem] xl:text-[4rem] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900"
+                        duration={0.8}
+                        filter={true}
+                      />
+                    </span>
+                  </h1>
+                  <p className="text-base sm:text-lg text-slate-500 leading-relaxed max-w-[480px] pt-1">
+                    Thinklytics pinpoints exactly where you lose points, what to fix next, and how to improve faster — with data-driven SAT analytics.
+                  </p>
+                </div>
+
+                {/* CTAs */}
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                   <button
                     onClick={onGetStarted}
-                    className="group inline-flex items-center justify-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_18px_40px_-28px_rgba(15,23,42,0.6)] transition hover:bg-slate-800"
+                    className="group inline-flex items-center justify-center gap-2.5 rounded-xl bg-slate-900 px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_4px_16px_rgba(15,23,42,0.18)] transition-all duration-200 hover:bg-slate-800 hover:shadow-[0_8px_24px_rgba(15,23,42,0.22)] active:scale-[0.98]"
                   >
-                    Get Started
-                    <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1 motion-safe:animate-[arrow-bob_1.4s_ease-in-out_infinite]" />
+                    Get Started Free
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                   </button>
                   <button
-                    onClick={onLogin}
-                    className="inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-300"
+                    onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-6 py-3.5 text-[15px] font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-white"
                   >
-                    Sign In
+                    See How It Works
                   </button>
                 </div>
-              </div>
 
-              <div className="flex items-center gap-6 pt-2">
-                <div className="flex -space-x-3">
-                  {["S", "M", "J", "A"].map((initial, i) => (
-                    <div
-                      key={initial}
-                      className="h-11 w-11 rounded-full border-2 border-white bg-gradient-to-br from-slate-900 via-slate-700 to-slate-500 text-white shadow-lg flex items-center justify-center text-xs font-bold"
-                      style={{ transform: `translateX(${i * 2}px)` }}
-                    >
-                      {initial}
+                {/* Trust proof */}
+                <div className="pt-2 border-t border-slate-100">
+                  <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+                    <div>
+                      <div className="text-[1.6rem] font-bold text-slate-900 leading-none">1,000+</div>
+                      <div className="text-sm text-slate-500 mt-1">Active students</div>
                     </div>
-                  ))}
-                  <div className="h-11 w-11 rounded-full border-2 border-white bg-white text-slate-600 shadow-lg flex items-center justify-center text-xs font-bold">
-                    +99
+                    <div>
+                      <div className="text-[1.6rem] font-bold text-slate-900 leading-none">15K+</div>
+                      <div className="text-sm text-slate-500 mt-1">Questions logged</div>
+                    </div>
+                    <div>
+                      <div className="text-[1.6rem] font-bold text-slate-900 leading-none">+150 pts</div>
+                      <div className="text-sm text-slate-500 mt-1">Avg. score increase</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2.5 mt-5">
+                    <div className="flex items-center gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                        <svg key={i} className="w-4 h-4 fill-amber-400" viewBox="0 0 20 20">
+                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/>
+                        </svg>
+                      ))}
+                    </div>
+                    <span className="text-sm text-slate-500 font-medium">4.9 · Loved by students</span>
                   </div>
                 </div>
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-1 text-amber-400">
-                    {[...Array(5)].map((_, i) => (
-                      <span key={i}>★</span>
+              </div>
+
+              {/* Right Column — Product Mockup */}
+              <div className="relative">
+                {/* Soft ambient glow, not loud */}
+                <div className="absolute inset-0 translate-y-8 scale-90 bg-blue-100/60 rounded-3xl blur-2xl pointer-events-none"></div>
+
+                {/* Main card */}
+                <div className="relative rounded-3xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_4px_rgba(15,23,42,0.04),0_12px_40px_rgba(15,23,42,0.1)]">
+                  <div className="overflow-hidden rounded-2xl ring-1 ring-slate-900/5 bg-slate-50">
+                    <img
+                      src="/anlyEx.png"
+                      alt="Thinklytics Analytics Dashboard"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+
+                {/* Floating card — Focus Areas (left) */}
+                <div className="absolute -left-7 top-[22%] w-[178px] rounded-2xl border border-slate-100 bg-white p-3.5 shadow-[0_4px_24px_rgba(15,23,42,0.12)]">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[11px] font-semibold text-slate-500">Focus Areas</span>
+                    <span className="text-[10px] font-medium text-orange-500 bg-orange-50 rounded-full px-2 py-0.5">2 weak</span>
+                  </div>
+                  <div className="space-y-2.5">
+                    {[
+                      { label: "Geometry", pct: 52, color: "bg-orange-400" },
+                      { label: "Grammar", pct: 68, color: "bg-blue-500" },
+                      { label: "Algebra", pct: 81, color: "bg-emerald-500" },
+                    ].map(({ label, pct, color }) => (
+                      <div key={label}>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-[12px] text-slate-700 font-medium">{label}</span>
+                          <span className="text-[11px] text-slate-400 font-medium">{pct}%</span>
+                        </div>
+                        <div className="h-1 w-full rounded-full bg-slate-100">
+                          <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }}></div>
+                        </div>
+                      </div>
                     ))}
                   </div>
-                  <span className="text-sm text-slate-600">Loved by students nationwide</span>
+                </div>
+
+                {/* Floating card — Score (right) */}
+                <div className="absolute -right-7 bottom-[18%] w-[164px] rounded-2xl border border-slate-100 bg-white p-3.5 shadow-[0_4px_24px_rgba(15,23,42,0.12)]">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[11px] font-semibold text-slate-500">SAT Score</span>
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-600 bg-emerald-50 rounded-full px-2 py-0.5">
+                      <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
+                      </svg>
+                      +90
+                    </span>
+                  </div>
+                  <div className="text-[2rem] font-bold text-slate-900 leading-none mt-2">1,450</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">from 1,360 last month</div>
+                  {/* Sparkline */}
+                  <div className="mt-3 flex items-end gap-[3px] h-8">
+                    {[38, 50, 44, 58, 62, 75, 88, 100].map((h, i) => (
+                      <div
+                        key={i}
+                        className="flex-1 rounded-sm bg-slate-900"
+                        style={{ height: `${h}%`, opacity: 0.12 + i * 0.12 }}
+                      ></div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-            </div>
-
-            <div className="relative">
-              <div className="rounded-[28px] border border-slate-200 bg-white/90 p-5 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.4)] backdrop-blur">
-                <div className="overflow-hidden rounded-2xl bg-slate-50">
-                  <img
-                    src="/anlyEx.png"
-                    alt="Thinklytics Analytics Dashboard"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                  {[
-                    { title: "Smart Analytics", value: "Real-time insights" },
-                    { title: "AI Insights", value: "Personalized focus" },
-                    { title: "Practice Quizzes", value: "Targeted drills" },
-                  ].map((card) => (
-                    <div key={card.title} className="rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs text-slate-600 shadow-sm">
-                      <div className="font-semibold text-slate-900">{card.title}</div>
-                      <div className="text-[11px]">{card.value}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </div>
           </div>
-        </div>
         </AuroraBackground>
       </div>
-
-      {/* Trusted by Universities Section */}
-      <section className="relative z-10 py-4 bg-white">
-        <div className="mx-auto max-w-2xl px-6">
-          <p className="text-center text-[8px] font-medium uppercase tracking-[0.12em] text-slate-400 mb-1">
-            Trusted by students at top universities
-          </p>
-          <div className="mt-4 relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_20%,black_80%,transparent)]">
-            <div
-              className="flex w-max items-center gap-8 pr-8 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400 animate-scroll"
-              style={{ "--animation-duration": "60s", "--animation-direction": "forwards" }}
-            >
-              {marqueeLogos.map((logo, index) => (
-                <span key={`${logo}-${index}`} className="whitespace-nowrap">
-                  {logo}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
 
 
 

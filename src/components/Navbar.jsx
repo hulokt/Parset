@@ -79,7 +79,7 @@ export default function Navbar({ onGetStarted, onLogin }) {
               : "mt-0 rounded-none border-transparent bg-white/70 shadow-sm backdrop-blur",
           ].join(" ")}
         >
-          <div className="flex items-center justify-between px-4 py-3 sm:px-6">
+          <div className="flex items-center justify-between px-4 py-3.5 sm:px-6">
             <button onClick={handleLogoClick} className="flex items-center h-full">
               <div className="flex items-center" style={{ minWidth: '200px' }}>
                 <img
@@ -95,25 +95,31 @@ export default function Navbar({ onGetStarted, onLogin }) {
               </div>
             </button>
 
-            <nav className="hidden items-center gap-2 sm:flex">
+            <nav className="hidden items-center gap-1 sm:flex">
               {navItems.map((item) => (
                 <button
                   key={item.href}
                   onClick={() => handleNavClick(item)}
-                  className="rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+                  className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
                 >
                   {item.label}
                 </button>
               ))}
             </nav>
 
-            <div className="hidden items-center gap-2 sm:flex">
+            <div className="hidden items-center gap-3 sm:flex">
+              <button
+                onClick={onLogin}
+                className="text-sm font-medium text-slate-600 transition hover:text-slate-900"
+              >
+                Sign In
+              </button>
               <button
                 onClick={onGetStarted}
-                className="mr-4 group inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-[12px] font-semibold text-white shadow-[0_18px_45px_-30px_rgba(15,23,42,0.7)] transition hover:bg-slate-800"
+                className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-slate-900 to-slate-800 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(15,23,42,0.2)] transition-all hover:shadow-[0_12px_32px_rgba(15,23,42,0.25)] hover:scale-[1.02]"
               >
-                Start now
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1 motion-safe:animate-[arrow-bob_1.4s_ease-in-out_infinite]" />
+                Get Started
+                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
               </button>
             </div>
 
@@ -145,13 +151,23 @@ export default function Navbar({ onGetStarted, onLogin }) {
 
                   <button
                     onClick={() => {
+                      onLogin();
+                      setOpen(false);
+                    }}
+                    className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 shadow-sm"
+                  >
+                    Sign In
+                  </button>
+
+                  <button
+                    onClick={() => {
                       onGetStarted();
                       setOpen(false);
                     }}
-                    className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-[13px] font-semibold text-white"
+                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-[13px] font-semibold text-white"
                   >
-                    Start now
-                    <ArrowRight className="h-4 w-4 motion-safe:animate-[arrow-bob_1.4s_ease-in-out_infinite]" />
+                    Get Started
+                    <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               </div>
