@@ -1,10 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Target,
-  BarChart,
-  ArrowRight,
-} from "lucide-react";
-import { ContainerTextFlip } from "./ui/container-text-flip";
+import { ArrowRight } from "lucide-react";
 
 import { InfiniteMovingCards } from "./ui/InfiniteMovingCards";
 import { AuroraBackground } from "./ui/aurora-background";

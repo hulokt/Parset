@@ -4,7 +4,6 @@ import { Sidebar, SidebarBody, SidebarProvider, useSidebar } from "./ui/sidebar"
 import { motion } from "framer-motion";
 import { cn } from "../lib/utils";
 import { useAuth } from '../contexts/AuthContext';
-import DarkModeToggle from './ui/DarkModeToggle';
 import { useDarkMode } from '../contexts/DarkModeContext';
 
 import logoImage from "/NEWLOGO.png";

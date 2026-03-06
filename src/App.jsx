@@ -92,7 +92,6 @@ function ScrollToTop() {
 
 // Main App Component wrapped with Auth Provider and Dark Mode Provider
 function App() {
-  const isProd = import.meta.env.PROD;
   const basename = "/";
   
 
@@ -272,7 +271,7 @@ function PublicRoute({ children }) {
 
 // App Content Component that uses Auth Context
 function AppContent() {
-  const { user, loading: authLoading, signIn, signUp, signOut } = useAuth();
+  const { user, signIn, signUp, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [currentQuiz, setCurrentQuiz] = useState(null);
@@ -383,7 +382,7 @@ function AppContent() {
       const email = formData?.email || 'demo@thinklytics.com';
       const password = formData?.password || 'demo123';
       
-      const { user: loggedInUser, error } = await signIn(email, password);
+      const { error } = await signIn(email, password);
       
       if (error) {
 

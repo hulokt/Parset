@@ -2136,8 +2136,8 @@ const QuestionLogger = ({
   };
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col transition-colors duration-300">
-      {/* Enhanced Background with Geometric Shapes */}
+    <div className="relative h-full overflow-hidden flex flex-col transition-colors duration-300 bg-[#f6f8fb] dark:bg-[#0b1120]">
+      {/* REMOVED decorative background - replaced with clean canvas */}
       <div className="absolute inset-0 pointer-events-none">
         {/* Base gradient */}
         <div className={`absolute inset-0 ${
@@ -2297,10 +2297,9 @@ const QuestionLogger = ({
         }`}></div>
       </div>
 
-      {/* Header - Modern Design */}
-      <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50 px-6 py-4 flex-shrink-0 relative overflow-hidden shadow-lg transition-colors duration-300 z-10">
+      {/* Header */}
+      <div className="bg-white dark:bg-[#0e1729] border-b border-gray-200/70 dark:border-white/8 px-6 py-4 flex-shrink-0 z-10">
 
-        
         {/* Responsive header and button group */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
           <div>
@@ -2541,11 +2540,11 @@ Reading and Writing,Standard English Conventions,Boundaries`}
       )}
 
       <div className="flex-1 overflow-auto relative z-10">
-        <div className="w-full px-3 sm:px-6 py-4 lg:h-full pb-20 sm:pb-6">
+          <div className="w-full px-4 sm:px-6 py-4 lg:h-full pb-20 sm:pb-6">
           <div className="max-w-7xl mx-auto lg:h-full">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:h-full">
           {/* Form Section - Modern Design */}
-          <div className="lg:col-span-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-200/50 dark:border-gray-700/50 flex flex-col lg:h-full overflow-hidden hover:shadow-xl transition-all duration-300 relative min-h-[400px] md:min-h-[500px]">
+          <div className="lg:col-span-2 bg-white dark:bg-[#0e1729] rounded-2xl border border-gray-200/70 dark:border-white/8 flex flex-col lg:h-full overflow-hidden transition-colors duration-300 relative min-h-[400px] md:min-h-[500px]">
 
             
             <div className="p-4 sm:p-6 border-b border-gray-200/50 dark:border-gray-700/50 flex-shrink-0 transition-colors duration-300">
@@ -3237,3 +3236,6 @@ Reading and Writing,Standard English Conventions,Boundaries`}
 };
 
 export default QuestionLogger; 
+
+
+
