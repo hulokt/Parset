@@ -49,6 +49,7 @@ import FeaturesPage from './pages/FeaturesPage';
 import PricingPage from './pages/PricingPage';
 import AdminPage from './components/AdminPage';
 import BackupPage from './components/BackupPage';
+import SystemTestLab from './components/SystemTestLab';
 
 // Simple Coming Soon placeholder
 const ComingSoonPage = ({ title }) => (
@@ -1108,6 +1109,20 @@ function AppContent() {
               onHomeClick={handleLogoClick}
             >
               <BackupPage />
+            </SidebarLayout>
+          </ProtectedRoute>
+        } />
+        <Route path="/system-test-lab" element={
+          <ProtectedRoute>
+            <SidebarLayout 
+              currentPage="system-test-lab" 
+              onPageChange={handlePageChange} 
+              onLogout={handleLogout}
+              onAccountClick={() => navigateWithScroll('/account')}
+              onProfileClick={() => navigateWithScroll('/profile')}
+              onHomeClick={handleLogoClick}
+            >
+              <SystemTestLab />
             </SidebarLayout>
           </ProtectedRoute>
         } />

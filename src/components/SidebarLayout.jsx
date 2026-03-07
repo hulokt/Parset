@@ -75,6 +75,15 @@ const BackupIcon = ({ className }) => (
   </svg>
 );
 
+const TestLabIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className}>
+    <path d="M9 3v6m0 0l3-3m-3 3L6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M15 21v-6m0 0l3 3m-3-3l3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M3 12h2m14 0h2M12 3v2m0 14v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.5"/>
+  </svg>
+);
+
 const SunIcon = ({ className }) => (
   <svg viewBox="0 0 24 24" fill="none" className={className}>
     <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.5"/>
@@ -233,6 +242,12 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
       label: "Backup System",
       href: "/backups",
       icon: BackupIcon,
+      isAdmin: true,
+    },
+    {
+      label: "System Test Lab",
+      href: "/system-test-lab",
+      icon: TestLabIcon,
       isAdmin: true,
     },
   ] : [];
