@@ -11,6 +11,7 @@ import Footer from "./Footer";
 import QASection from "./QASection";
 import CallToAction from "./CallToAction";
 import Navbar from "./Navbar";
+import CustomCursor from "./ui/CustomCursor";
 
 // Scroll Animation Hook
 const useScrollAnimation = (options = {}) => {
@@ -100,6 +101,9 @@ const Homepage = ({ onGetStarted, onLogin }) => {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-white text-slate-900 transition-colors duration-300">
+      {/* Section-aware custom cursor */}
+      <CustomCursor />
+
       {/* Navigation */}
       <Navbar onGetStarted={onGetStarted} onLogin={onLogin} />
 
@@ -108,7 +112,7 @@ const Homepage = ({ onGetStarted, onLogin }) => {
         <AuroraBackground className="w-full overflow-hidden pt-36 pb-24 h-auto min-h-[92vh] items-stretch justify-start bg-white relative rounded-[40px] sm:rounded-[50px]">
           <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-white via-white/70 to-transparent pointer-events-none rounded-t-[40px] sm:rounded-t-[50px] z-10" style={{ height: '22%' }}></div>
 
-          <div className="relative z-20 mx-auto w-full max-w-7xl px-6 sm:px-8 lg:px-12">
+          <div className="relative z-20 mx-auto w-full max-w-7xl px-6 sm:px-8 lg:px-12 mt-10">
             <div className="grid items-center gap-14 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
 
               {/* Left Column */}
@@ -256,18 +260,35 @@ const Homepage = ({ onGetStarted, onLogin }) => {
         </AuroraBackground>
       </div>
 
-
-
+      {/* Gradient bridge from the hero into the body */}
+      <div className="pointer-events-none h-16 bg-gradient-to-b from-white to-[#F9FAFB]" aria-hidden="true" />
 
       {/* Unified Background Container - From Social Proof to End */}
       <div className="relative overflow-x-hidden overflow-y-visible">
-        {/* Background Effects - Applied to entire lower section */}
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute inset-0 bg-white"></div>
+
+        {/* ── Layered background system ── */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+          {/* Base — just off pure white so the gradient orbs read against it */}
+          <div className="absolute inset-0 bg-[#F9FAFB]" />
+
+          {/* Large ambient gradient orbs — these create the "modern SaaS" depth */}
+          <div className="absolute -top-32 left-[8%]  h-[700px] w-[700px] rounded-full bg-blue-100/40   blur-[140px]" />
+          <div className="absolute top-[20%] right-[5%] h-[600px] w-[600px] rounded-full bg-indigo-100/30 blur-[130px]" />
+          <div className="absolute top-[48%] left-[2%]  h-[500px] w-[500px] rounded-full bg-violet-100/25 blur-[120px]" />
+          <div className="absolute top-[65%] right-[15%] h-[550px] w-[550px] rounded-full bg-blue-100/30   blur-[130px]" />
+          <div className="absolute top-[82%] left-[30%]  h-[400px] w-[400px] rounded-full bg-sky-100/30    blur-[110px]" />
+
+          {/* Very subtle dot grid that sits on top of the gradient layer */}
+          <div className="absolute inset-0 opacity-[0.35] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
         </div>
 
         {/* Features Section - Modern Dashboard Showcase */}
         <section id="features" className="relative z-10 py-20 overflow-visible">
+          {/* Section atmosphere — blue top-right focal glow */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <div className="absolute -top-20 right-0 h-[500px] w-[500px] rounded-full bg-blue-100/35 blur-[120px]" />
+            <div className="absolute top-1/2 left-0 h-80 w-80 rounded-full bg-cyan-100/25 blur-[100px]" />
+          </div>
           <div className="mx-auto max-w-[1200px] px-6 overflow-visible">
             <div className="flex flex-col overflow-visible">
               <ContainerScroll
@@ -297,48 +318,34 @@ const Homepage = ({ onGetStarted, onLogin }) => {
               </ContainerScroll>
             </div>
 
-            <div id="about" className="relative mt-10">
-              <div className="pointer-events-none absolute inset-0">
-                <div className="absolute inset-0 opacity-40 [background-image:radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:18px_18px]"></div>
-                <div className="absolute left-24 top-1/2 h-40 w-40 -translate-y-1/2 rounded-full bg-indigo-200/35 blur-[70px]"></div>
-              </div>
+            <div id="about" className="relative mt-10 mb-8">
               <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-slate-400">About</p>
-                  <h3 className="mt-3 text-2xl font-semibold leading-tight text-slate-900 sm:text-3xl">
-                    <span className="block">
-                      <TextGenerateEffect 
-                        words="What You Can"
-                        className="text-2xl sm:text-3xl font-semibold leading-tight text-slate-900"
-                        duration={0.5}
-                        filter={true}
-                        triggerOnScroll={true}
-                      />
-                    </span>
-                    <span className="block">
-                      <TextGenerateEffect 
-                        words="Do on Thinklytics"
-                        className="text-2xl sm:text-3xl font-semibold leading-tight text-slate-900"
-                        duration={1}
-                        filter={true}
-                        triggerOnScroll={true}
-                      />
-                    </span>
+
+                {/* Left — eyebrow + two-line heading stacked cleanly */}
+                <div className="flex-shrink-0 max-w-[340px]">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-400 mb-3">
+                    Platform features
+                  </p>
+                  <h3 className="text-[1.65rem] sm:text-[2rem] font-semibold tracking-[-0.025em] leading-[1.18]">
+                    <span className="block text-slate-900">One workflow.</span>
+                    <span className="block text-slate-500">Every SAT tool.</span>
                   </h3>
                 </div>
-                <div className="flex flex-col items-end text-right">
-                  <p className="text-sm text-slate-600 max-w-[380px]">
-                    Connect your question bank, wrong-log insights, and analytics into one focused SAT workflow. Build quizzes,
-                    review explanations, and track real progress with a clean dashboard that keeps your study plan on track.
+
+                {/* Right — description + CTA, aligned to top of heading */}
+                <div className="flex flex-col items-start gap-4 md:max-w-[320px]">
+                  <p className="text-[13px] leading-[1.7] text-slate-500">
+                    Question bank, wrong log, timed quizzes, performance analytics, and calendar planning — all connected. Every feature feeds the next.
                   </p>
                   <button
                     onClick={onGetStarted}
-                    className="mt-4 inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-[0_10px_20px_-12px_rgba(15,23,42,0.6)] transition hover:bg-slate-800"
+                    className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(15,23,42,0.14)] transition-all duration-200 hover:bg-slate-800 hover:shadow-[0_6px_18px_rgba(15,23,42,0.2)] active:scale-[0.98]"
                   >
-                    Get Started
-                    <ArrowRight className="h-4 w-4" />
+                    Get started free
+                    <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
+
               </div>
             </div>
 
@@ -360,8 +367,20 @@ const Homepage = ({ onGetStarted, onLogin }) => {
           </div>
         </section>
 
+      {/* Section divider */}
+      <div className="pointer-events-none relative z-10 mx-auto max-w-5xl px-6" aria-hidden="true">
+        <div className="h-px bg-gradient-to-r from-transparent via-slate-200/70 to-transparent" />
+      </div>
+
       {/* How It Works - 5 Steps */}
       <section id="how-it-works" className="relative z-10 py-24">
+        {/* Section atmosphere — subtle line grid + indigo edge glow */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div className="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(#6366f1_1px,transparent_1px),linear-gradient(90deg,#6366f1_1px,transparent_1px)] [background-size:38px_38px]" />
+          <div className="absolute right-0 top-1/4 h-96 w-96 rounded-full bg-indigo-200/30 blur-[100px]" />
+          <div className="absolute left-0  top-3/4 h-64 w-64 rounded-full bg-purple-200/25 blur-[80px]" />
+        </div>
+
         <div className="mx-auto max-w-6xl px-6">
           <div className="text-center mb-12">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">Process</p>
@@ -486,8 +505,20 @@ const Homepage = ({ onGetStarted, onLogin }) => {
         </div>
       </section>
 
+      {/* Section divider */}
+      <div className="pointer-events-none relative z-10 mx-auto max-w-5xl px-6" aria-hidden="true">
+        <div className="h-px bg-gradient-to-r from-transparent via-indigo-200/50 to-transparent" />
+      </div>
+
       {/* Testimonials */}
       <section id="testimonials" className="relative z-10 py-24">
+        {/* Section atmosphere — warm amber tint + corner glow */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-50/40 via-transparent to-orange-50/20" />
+          <div className="absolute left-1/4 top-0    h-80 w-80 rounded-full bg-amber-100/35 blur-[100px]" />
+          <div className="absolute right-0 bottom-0 h-64 w-64 rounded-full bg-orange-100/25 blur-[80px]" />
+        </div>
+
         <div className="mx-auto max-w-6xl px-6">
           <AnimatedSection className="text-center mb-12">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">Testimonials</p>
@@ -513,6 +544,11 @@ const Homepage = ({ onGetStarted, onLogin }) => {
           </AnimatedSection>
         </div>
       </section>
+
+      {/* Section divider */}
+      <div className="pointer-events-none relative z-10 mx-auto max-w-5xl px-6" aria-hidden="true">
+        <div className="h-px bg-gradient-to-r from-transparent via-amber-200/50 to-transparent" />
+      </div>
 
       {/* FAQ Accordion */}
       <div id="faq" className="relative z-10">

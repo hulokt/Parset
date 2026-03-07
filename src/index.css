@@ -37,7 +37,18 @@
 
 html {
   scroll-behavior: smooth;
-  
+}
+
+/* When custom cursor is active (homepage), hide native pointer so custom cursor takes over */
+[data-custom-cursor] button,
+[data-custom-cursor] a,
+[data-custom-cursor] [role="button"],
+[data-custom-cursor] input,
+[data-custom-cursor] textarea,
+[data-custom-cursor] select,
+[data-custom-cursor] label,
+[data-custom-cursor] .cursor-pointer {
+  cursor: none !important;
 }
 
 @layer utilities {

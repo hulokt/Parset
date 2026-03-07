@@ -1,230 +1,307 @@
-import React from 'react';
-import { Button } from "./ui/button";
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Twitter, 
-  Facebook, 
-  Instagram, 
-  Linkedin, 
-  Mail, 
-  Phone, 
-  MapPin,
-  ArrowRight,
-  BarChart3,
-  Users,
-  Award,
-  TrendingUp
-} from "lucide-react";
+import { ArrowRight, Mail, MapPin, Twitter, Linkedin, Instagram, Check } from 'lucide-react';
+import { supabase } from '../lib/supabaseClient';
 
-const Footer = () => {
-  const footerLinks = {
-    product: [
-      { name: "Dashboard", to: "/coming-soon/dashboard" },
-      { name: "Analytics", to: "/coming-soon/analytics" },
-      { name: "Study Plans", to: "/coming-soon/study-plans" },
-      { name: "Practice Tests", to: "/coming-soon/practice-tests" },
-      { name: "Mobile App", to: "/coming-soon/mobile" }
-    ],
-    company: [
-      { name: "About Us", to: "/about" },
-      { name: "Careers", to: "/careers" },
-      { name: "Press", to: "/press" },
-      { name: "Blog", to: "/blog" },
-      { name: "Contact", to: "/contact" }
-    ],
-    support: [
-      { name: "Help Center", to: "/help" },
-      { name: "Community", to: "/community" },
-      { name: "Tutorials", to: "/tutorials" },
-      { name: "API Docs", to: "/api-docs" },
-      { name: "Status", to: "/status" }
-    ],
-    legal: [
-      { name: "Privacy Policy", to: "/privacy-policy" },
-      { name: "Terms of Service", to: "/terms" },
-      { name: "Cookie Policy", to: "/cookies" },
-      { name: "GDPR", to: "/gdpr" }
-    ]
+// ─── FooterCTA ────────────────────────────────────────────────────────────────
+const FooterCTA = () => {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'success'
+  const [error, setError] = useState(null);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || status !== 'idle') return;
+
+    setStatus('submitting');
+    setError(null);
+
+    const { error: insertError } = await supabase
+      .from('newsletter_subscribers')
+      .insert({ email: trimmed });
+
+    if (insertError) {
+      if (insertError.code === '23505') {
+        setEmail('');
+        setStatus('success');
+        setTimeout(() => setStatus('idle'), 4000);
+      } else {
+        setStatus('idle');
+        setError(insertError.message || 'Something went wrong. Try again.');
+      }
+      return;
+    }
+
+    setEmail('');
+    setStatus('success');
+    setTimeout(() => setStatus('idle'), 4000);
   };
 
-  const stats = [
-    { icon: BarChart3, value: "50K+", label: "Questions Analyzed" },
-    { icon: Users, value: "1K+", label: "Active Students" },
-    { icon: Award, value: "89%", label: "Average Improvement" },
-    { icon: TrendingUp, value: "1400+", label: "Average Score Increase" }
-  ];
-
   return (
-    <footer className="relative w-full px-4 sm:px-6 lg:px-8 pb-16">
-      <div className="relative mx-auto max-w-[1700px] overflow-hidden rounded-[40px] border border-slate-200 bg-white/85 backdrop-blur-xl shadow-[0_30px_80px_-60px_rgba(15,23,42,0.25)]">
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute inset-0 bg-gradient-to-b from-blue-100/40 via-white to-blue-100/40"></div>
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-100/30 via-transparent to-indigo-100/30"></div>
+    <div className="rounded-[20px] border border-[rgba(15,23,42,0.08)] bg-white px-8 py-8 shadow-[0_10px_30px_rgba(15,23,42,0.05)] md:px-12">
+      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        {/* Copy */}
+        <div className="max-w-sm">
+          <h3 className="text-[1.1rem] font-semibold leading-snug text-slate-900">
+            Weekly SAT insights, without the spam
+          </h3>
+          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
+            Study strategies and score-boosting tips, once a week. Nothing more.
+          </p>
         </div>
-      {/* Newsletter Section */}
-      <div className="relative py-16 px-6 border-b border-slate-200">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h3 className="text-3xl font-semibold text-slate-900 mb-4">
-                Stay Updated with SAT Success Tips
-              </h3>
-              <p className="text-slate-600 text-lg leading-relaxed">
-                Get weekly study strategies, test-taking tips, and exclusive content delivered to your inbox. 
-                Join thousands of students who've improved their scores with our insights.
-              </p>
-            </div>
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row gap-4">
-                <input
-                  type="email"
-                  placeholder="Enter your email address"
-                  className="flex-1 px-4 py-3 rounded-lg bg-white/80 border border-slate-200 text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent h-12 backdrop-blur"
-                />
-                <Button className="bg-slate-900 hover:bg-slate-800 px-8 h-12 text-white shadow-[0_18px_40px_-28px_rgba(15,23,42,0.6)]">
-                  Subscribe
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
+
+        {/* Form / Success state */}
+        <div className="md:flex-shrink-0">
+          <div
+            className="relative overflow-hidden"
+            style={{ minHeight: '44px', minWidth: '320px' }}
+          >
+            {/* ── Idle / submitting form ── */}
+            {error && (
+              <p className="text-sm text-rose-600 mb-1" role="alert">{error}</p>
+            )}
+            <form
+              onSubmit={handleSubmit}
+              className={`flex flex-col gap-3 sm:flex-row sm:items-center transition-all duration-500 ${
+                status === 'success'
+                  ? 'opacity-0 translate-y-2 pointer-events-none absolute inset-0'
+                  : 'opacity-100 translate-y-0'
+              }`}
+            >
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => { setEmail(e.target.value); setError(null); }}
+                placeholder="Your email address"
+                required
+                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-700 placeholder-slate-400 outline-none transition-colors duration-150 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8 sm:w-60"
+              />
+              <button
+                type="submit"
+                disabled={status === 'submitting'}
+                className="group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white shadow-[0_4px_16px_rgba(15,23,42,0.18)] transition-all duration-200 hover:bg-slate-800 hover:shadow-[0_8px_24px_rgba(15,23,42,0.22)] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {status === 'submitting' ? (
+                  <>
+                    <span
+                      className="h-3.5 w-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin"
+                    />
+                    Sending…
+                  </>
+                ) : (
+                  <>
+                    Get Updates
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </>
+                )}
+              </button>
+            </form>
+
+            {/* ── Success confirmation ── */}
+            <div
+              className={`flex items-center gap-3 transition-all duration-500 ${
+                status === 'success'
+                  ? 'opacity-100 translate-y-0'
+                  : 'opacity-0 translate-y-2 pointer-events-none absolute inset-0'
+              }`}
+            >
+              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-emerald-50 ring-1 ring-emerald-200">
+                <Check className="h-4 w-4 text-emerald-600" strokeWidth={2.5} />
               </div>
-              <p className="text-sm text-slate-500">
-                We respect your privacy. Unsubscribe at any time.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Stats Section */}
-      <div className="relative py-12 px-6 border-b border-slate-200">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {stats.map((stat, index) => (
-              <div key={index} className="text-center group">
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-slate-900/5 mb-4 group-hover:scale-110 transition-transform duration-300">
-                  <stat.icon className="w-6 h-6 text-slate-900" />
-                </div>
-                <div className="text-2xl font-semibold text-slate-900 mb-1">{stat.value}</div>
-                <div className="text-sm text-slate-500">{stat.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Main Footer Content */}
-      <div className="relative py-16 px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8">
-            {/* Brand Section */}
-            <div className="lg:col-span-2">
-              <div className="flex items-center gap-3 mb-6">
-                <img
-                  src="/NEWLOGO.png"
-                  alt="Thinklytics"
-                  className="h-20 w-auto sm:h-24"
-                />
-              </div>
-              <p className="text-slate-600 mb-6 leading-relaxed">
-                Empowering students to achieve their SAT goals through intelligent analytics and personalized study strategies.
-              </p>
-              <div className="space-y-3">
-                <div className="flex items-center space-x-3 text-slate-600">
-                  <Mail className="w-5 h-5 text-slate-900" />
-                  <span>support@thinklytics.com</span>
-                </div>
-                <div className="flex items-center space-x-3 text-slate-600">
-                  <Phone className="w-5 h-5 text-slate-900" />
-                  <span>+1 (813) 934-1859</span>
-                </div>
-                <div className="flex items-center space-x-3 text-slate-600">
-                  <MapPin className="w-5 h-5 text-slate-900" />
-                  <span>Tampa, Florida</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Product Links */}
-            <div>
-              <h4 className="text-slate-900 font-semibold mb-6">Product</h4>
-              <ul className="space-y-3">
-                <li><Link to="/dashboard" className="text-slate-600 hover:text-slate-900 transition-colors duration-200">Dashboard</Link></li>
-                <li><Link to="/study-plans" className="text-slate-600 hover:text-slate-900 transition-colors duration-200">Study Plans</Link></li>
-                <li><Link to="/practice-tests" className="text-slate-600 hover:text-slate-900 transition-colors duration-200">Practice Tests</Link></li>
-                <li><Link to="/mobile" className="text-slate-600 hover:text-slate-900 transition-colors duration-200">Mobile App</Link></li>
-              </ul>
-            </div>
-
-            {/* Company Links */}
-            <div>
-              <h4 className="text-slate-900 font-semibold mb-6">Company</h4>
-              <ul className="space-y-3">
-                {footerLinks.company.map((link) => (
-                  <li key={link.name}>
-                    <Link to={link.to} className="text-slate-600 hover:text-slate-900 transition-colors duration-200">
-                      {link.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Support Links */}
-            <div>
-              <h4 className="text-slate-900 font-semibold mb-6">Support</h4>
-              <ul className="space-y-3">
-                {footerLinks.support.map((link) => (
-                  <li key={link.name}>
-                    <Link to={link.to} className="text-slate-600 hover:text-slate-900 transition-colors duration-200">
-                      {link.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Legal Links */}
-            <div>
-              <h4 className="text-slate-900 font-semibold mb-6">Legal</h4>
-              <ul className="space-y-3">
-                {footerLinks.legal.map((link) => (
-                  <li key={link.name}>
-                    <Link to={link.to} className="text-slate-600 hover:text-slate-900 transition-colors duration-200">
-                      {link.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Section */}
-      <div className="relative py-8 px-6 border-t border-slate-200">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col md:flex-row items-center justify-between">
-            <div className="text-slate-500 text-sm mb-4 md:mb-0">
-              © 2024 Thinklytics. All rights reserved.
-            </div>
-            <div className="flex items-center space-x-6">
-              <div className="flex space-x-4">
-                {[Twitter, Facebook, Instagram, Linkedin].map((Icon, index) => (
-                  <a
-                    key={index}
-                    href="#"
-                    className="w-10 h-10 rounded-full bg-slate-900/5 flex items-center justify-center text-slate-500 hover:text-white hover:bg-slate-900 transition-all duration-300 hover:scale-110"
-                  >
-                    <Icon className="w-5 h-5" />
-                  </a>
-                ))}
+              <div>
+                <p className="text-sm font-semibold text-slate-900">You're in.</p>
+                <p className="text-xs text-slate-500">Check your inbox — first email is on its way.</p>
               </div>
             </div>
           </div>
         </div>
       </div>
-      </div>
-    </footer>
+
+      <p className="mt-5 text-xs text-slate-400">No marketing noise. Unsubscribe any time.</p>
+    </div>
   );
 };
 
-export default Footer; 
+// ─── FooterLinks ──────────────────────────────────────────────────────────────
+const FooterLinks = () => {
+  const columns = [
+    {
+      heading: 'Product',
+      links: [
+        { name: 'Dashboard', to: '/dashboard' },
+        { name: 'Practice Tests', to: '/practice-tests' },
+        { name: 'Study Plans', to: '/study-plans' },
+        { name: 'Analytics', to: '/analytics' },
+        { name: 'Mobile App', to: '/mobile' },
+      ],
+    },
+    {
+      heading: 'Company',
+      links: [
+        { name: 'About', to: '/about' },
+        { name: 'Features', to: '/features' },
+        { name: 'Pricing', to: '/pricing' },
+        { name: 'Careers', to: '/careers' },
+        { name: 'Contact', to: '/contact' },
+      ],
+    },
+    {
+      heading: 'Support',
+      links: [
+        { name: 'Help Center', to: '/help' },
+        { name: 'Blog', to: '/blog' },
+        { name: 'Tutorials', to: '/tutorials' },
+        { name: 'Community', to: '/community' },
+        { name: 'Status', to: '/status' },
+      ],
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+      {/* ── Brand column ── */}
+      <div className="space-y-5">
+        <img
+          src="/NEWLOGO.png"
+          alt="Thinklytics"
+          className="h-14 w-auto sm:h-16"
+        />
+
+        <p className="max-w-[260px] text-sm leading-relaxed text-slate-500">
+          SAT analytics that show you exactly where you lose points — and what to fix next.
+        </p>
+
+        <div className="space-y-2.5 pt-1">
+          <a
+            href="mailto:support@thinklytics.com"
+            className="group flex items-center gap-2.5 text-sm text-slate-500 transition-colors duration-150 hover:text-slate-900"
+          >
+            <Mail className="h-4 w-4 flex-shrink-0 text-slate-400 transition-colors duration-150 group-hover:text-slate-600" />
+            support@thinklytics.com
+          </a>
+          <div className="flex items-center gap-2.5 text-sm text-slate-500">
+            <MapPin className="h-4 w-4 flex-shrink-0 text-slate-400" />
+            Tampa, Florida
+          </div>
+        </div>
+
+        <p className="text-xs text-slate-400">Trusted by 1,000+ students</p>
+      </div>
+
+      {/* ── Link columns ── */}
+      {columns.map((col) => (
+        <div key={col.heading}>
+          <h4 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+            {col.heading}
+          </h4>
+          <ul className="space-y-3">
+            {col.links.map((link) => (
+              <li key={link.name}>
+                <Link
+                  to={link.to}
+                  className="inline-block text-[14px] text-slate-600 transition-all duration-150 hover:translate-x-[2px] hover:text-slate-900"
+                >
+                  {link.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ─── FooterBottom ─────────────────────────────────────────────────────────────
+const FooterBottom = () => {
+  const year = new Date().getFullYear();
+
+  const socials = [
+    { Icon: Twitter, href: '#', label: 'Twitter' },
+    { Icon: Linkedin, href: '#', label: 'LinkedIn' },
+    { Icon: Instagram, href: '#', label: 'Instagram' },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs text-slate-400">
+        © {year} Thinklytics. All rights reserved.
+      </p>
+
+      <div className="flex flex-wrap items-center gap-5">
+        <Link
+          to="/privacy-policy"
+          className="text-xs text-slate-400 transition-colors duration-150 hover:text-slate-600"
+        >
+          Privacy
+        </Link>
+        <Link
+          to="/terms"
+          className="text-xs text-slate-400 transition-colors duration-150 hover:text-slate-600"
+        >
+          Terms
+        </Link>
+        <Link
+          to="/cookies"
+          className="text-xs text-slate-400 transition-colors duration-150 hover:text-slate-600"
+        >
+          Cookies
+        </Link>
+        <Link
+          to="/gdpr"
+          className="text-xs text-slate-400 transition-colors duration-150 hover:text-slate-600"
+        >
+          GDPR
+        </Link>
+
+        {/* Separator */}
+        <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
+
+        {/* Social icons — small, monochrome */}
+        <div className="flex items-center gap-3.5">
+          {socials.map(({ Icon, href, label }) => (
+            <a
+              key={label}
+              href={href}
+              aria-label={label}
+              className="text-slate-400 transition-colors duration-150 hover:text-slate-700"
+            >
+              <Icon className="h-[15px] w-[15px]" />
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─── Footer ───────────────────────────────────────────────────────────────────
+const Footer = () => (
+  <footer className="relative w-full border-t border-slate-100 bg-[#FCFDFF]">
+    {/* Barely-visible ambient glow — echoes the hero's background atmosphere */}
+    <div className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden" aria-hidden="true">
+      <div className="mx-auto h-[500px] w-[900px] -translate-y-1/2 rounded-full bg-blue-50/50 blur-[130px]" />
+    </div>
+
+    <div className="relative mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
+      {/* CTA strip */}
+      <div className="pt-20 pb-14">
+        <FooterCTA />
+      </div>
+
+      {/* Main link grid */}
+      <FooterLinks />
+
+      {/* Divider */}
+      <div className="mt-14 border-t border-slate-100" />
+
+      {/* Bottom row */}
+      <div className="py-7">
+        <FooterBottom />
+      </div>
+    </div>
+  </footer>
+);
+
+export default Footer;

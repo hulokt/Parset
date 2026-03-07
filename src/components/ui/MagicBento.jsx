@@ -1,106 +1,380 @@
-import { useRef, useEffect, useCallback, useState } from 'react';
+import { useRef, useEffect, useCallback, useState, createContext, useContext } from 'react';
 import { gsap } from 'gsap';
 import './MagicBento.css';
 
+const SectionVisibleContext = createContext(false);
+
 const DEFAULT_PARTICLE_COUNT = 12;
 const DEFAULT_SPOTLIGHT_RADIUS = 300;
-const DEFAULT_GLOW_COLOR = '59, 130, 246'; // Blue for light mode
+const DEFAULT_GLOW_COLOR = '59, 130, 246';
 const MOBILE_BREAKPOINT = 768;
 
-const QuestionBankIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
-    <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
-    <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M14 16h6M14 19h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+// ── Custom line icons — unified thin-stroke system ───────────────────────────
+// All icons share the same stroke weight (1.4), the same viewBox, and
+// the same visual complexity. They read as a coherent set.
+
+const QuestionBankIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+    <rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.5" stroke="#94a3b8" strokeWidth="1.4" />
+    <rect x="11" y="2.5" width="6.5" height="6.5" rx="1.5" stroke="#94a3b8" strokeWidth="1.4" />
+    <rect x="2.5" y="11" width="6.5" height="6.5" rx="1.5" stroke="#94a3b8" strokeWidth="1.4" />
+    <path d="M11.5 14.25h5M11.5 17h3.5" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 );
 
-const WrongLogIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M6 4h8l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M14 4v4h4" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M8 13l2 2 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+const WrongLogIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+    <path d="M5 2.5h6.5l4 4V17a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5z" stroke="#94a3b8" strokeWidth="1.4" />
+    <path d="M11.5 2.5v4.5H16" stroke="#94a3b8" strokeWidth="1.4" />
+    <path d="M7 11.5l2 2L13.5 8" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
-const QuizIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    <path d="M7 17l2-2M17 7l-2 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+const QuizIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+    <circle cx="10" cy="10" r="7.5" stroke="#94a3b8" strokeWidth="1.4" />
+    <path d="M10 6.5V10.75L12.5 12" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 );
 
-const AnalyticsIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M4 19h16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    <path d="M7 19v-6M12 19v-9M17 19v-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    <circle cx="17" cy="8" r="2" stroke="currentColor" strokeWidth="1.6" />
+const AnalyticsIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+    <path d="M3 16.5h14" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M6 16.5V11M10 16.5V7.5M14 16.5v-5" stroke="#94a3b8" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M3.5 11l4-3.5 3 2.5 4-5.5" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
-const HistoryIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M4 12a8 8 0 1 0 3-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    <path d="M4 6v4h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    <path d="M12 8v5l3 2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+const HistoryIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+    <path d="M3.5 10a6.5 6.5 0 1 0 2.1-4.8" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M3.5 5.5v4h4" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M10 7.5v3l2 1.5" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 );
 
-const CalendarIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M3 9h18" stroke="currentColor" strokeWidth="1.6" />
-    <path d="M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    <rect x="7" y="12" width="3" height="3" rx="0.5" fill="currentColor" />
-    <rect x="12" y="12" width="3" height="3" rx="0.5" fill="currentColor" opacity="0.6" />
+const CalendarIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+    <rect x="2.5" y="4" width="15" height="13.5" rx="2" stroke="#94a3b8" strokeWidth="1.4" />
+    <path d="M2.5 8.5h15" stroke="#94a3b8" strokeWidth="1.4" />
+    <path d="M6.5 2.5v3M13.5 2.5v3" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
+    <rect x="5.5" y="11" width="2.5" height="2.5" rx="0.5" fill="#94a3b8" />
+    <rect x="10" y="11" width="2.5" height="2.5" rx="0.5" fill="#94a3b8" opacity="0.4" />
+    <rect x="14.5" y="11" width="2.5" height="2.5" rx="0.5" fill="#94a3b8" opacity="0.2" />
   </svg>
 );
+
+// ── Animated value components (GSAP) ─────────────────────────────────────────
+
+const AnimatedValue = ({ value, suffix = '', prefix = '', duration = 0.8, delay = 0, className = '', decimals = 0, format }) => {
+  const elRef = useRef(null);
+  const visible = useContext(SectionVisibleContext);
+  const hasAnimated = useRef(false);
+
+  useEffect(() => {
+    if (!visible || !elRef.current || hasAnimated.current) return;
+    hasAnimated.current = true;
+
+    const numeric = typeof value === 'string' ? parseFloat(value.replace(/[^0-9.-]/g, '')) || 0 : value;
+    const obj = { v: 0 };
+    gsap.to(obj, {
+      v: numeric,
+      duration,
+      delay,
+      ease: 'power2.out',
+      onUpdate: () => {
+        const n = decimals ? obj.v.toFixed(decimals) : Math.round(obj.v);
+        elRef.current.textContent = prefix + (format ? format(n) : n) + suffix;
+      }
+    });
+  }, [visible, value, suffix, prefix, duration, delay, decimals, format]);
+
+  const display = format ? format(value) : (decimals ? Number(value).toFixed(decimals) : value);
+  return <span ref={elRef} className={className}>{prefix}{display}{suffix}</span>;
+};
+
+// ── Product micro-UI previews ────────────────────────────────────────────────
+// Professional design system: navy primary, slate secondary, brand blue accent.
+
+const QuestionBankPreview = () => (
+  <div className="bento-preview">
+    {/* Filter strip — navy for active, neutral for rest */}
+    <div className="bento-filter-row">
+      {['All', 'Math', 'Algebra', 'Hard'].map((label, i) => (
+        <span key={label} className={`bento-pill ${i === 1 || i === 2 ? 'bento-pill--active' : ''}`}>
+          {label}
+        </span>
+      ))}
+    </div>
+    {/* Question rows — all neutral, difficulty as tiny dot-tag */}
+    <div className="bento-rows">
+      {[
+        { id: 'Q 142', domain: 'Geometry',    diff: 'Hard',   dot: 'bento-dot--strong' },
+        { id: 'Q 089', domain: 'Algebra',     diff: 'Medium', dot: 'bento-dot--mid'    },
+      ].map(r => (
+        <div key={r.id} className="bento-row">
+          <span className="bento-row__id">{r.id}</span>
+          <span className="bento-row__tag">{r.domain}</span>
+          <span className={`bento-diff-dot ${r.dot}`} title={r.diff} />
+          <span className="bento-row__diff">{r.diff}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const WrongLogPreview = () => (
+  <div className="bento-preview">
+    {/* Log entries */}
+    <div className="bento-rows">
+      {[
+        { id: 'Q 34', domain: 'Reading · Detail',    logged: true },
+        { id: 'Q 71', domain: 'Math · Systems',       logged: true },
+        { id: 'Q 22', domain: 'Writing · Transition', logged: false },
+      ].map((r, i) => (
+        <div key={i} className="bento-row">
+          <span className="bento-row__id">{r.id}</span>
+          <span className="bento-row__tag">{r.domain}</span>
+          {r.logged
+            ? <span className="bento-status bento-status--logged">Logged</span>
+            : <span className="bento-status bento-status--pending">Draft</span>
+          }
+        </div>
+      ))}
+    </div>
+    {/* Export actions — plain text links, no competing chip colors */}
+    <div className="bento-actions-row">
+      <span className="bento-action">Export CSV</span>
+      <span className="bento-action-sep">·</span>
+      <span className="bento-action">Export PDF</span>
+      <span className="bento-action-sep">·</span>
+      <span className="bento-action bento-action--primary">Import</span>
+    </div>
+  </div>
+);
+
+const QuizPreview = () => {
+  const timerRef = useRef(null);
+  const progressRef = useRef(null);
+  const visible = useContext(SectionVisibleContext);
+
+  useEffect(() => {
+    if (!visible || !timerRef.current || !progressRef.current) return;
+    gsap.fromTo(timerRef.current, { scale: 0.95, opacity: 0.8 }, {
+      scale: 1,
+      opacity: 1,
+      duration: 0.5,
+      ease: 'power2.out'
+    });
+    gsap.fromTo(progressRef.current, { scaleX: 0 }, {
+      scaleX: 1,
+      duration: 1,
+      delay: 0.3,
+      ease: 'power3.out',
+      transformOrigin: 'left'
+    });
+  }, [visible]);
+
+  return (
+  <div className="bento-preview bento-preview--quiz">
+    <div className="bento-quiz-header">
+      <div className="bento-quiz-timer" ref={timerRef}>
+        <svg width="12" height="12" viewBox="0 0 20 20" fill="none" className="bento-quiz-timer__icon">
+          <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.5"/>
+          <path d="M10 6.5v4l2.5 1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+        </svg>
+        <span className="bento-quiz-timer__display">12:45</span>
+      </div>
+      <span className="bento-quiz-counter">4 of 10</span>
+    </div>
+    <div className="bento-progress-track">
+      <div className="bento-progress-fill" ref={progressRef} style={{ width: '40%' }} />
+    </div>
+    {/* Question stub */}
+    <div className="bento-question-stub">
+      <p className="bento-question-text">If 3<em>x</em> + 7 = 22, what is the value of 6<em>x</em>?</p>
+    </div>
+    <div className="bento-choices">
+      {[['A', '5'], ['B', '10'], ['C', '30'], ['D', '45']].map(([letter, val], i) => (
+        <div key={i} className={`bento-choice ${i === 2 ? 'bento-choice--selected' : ''}`}>
+          <span className="bento-choice__letter">{letter}</span>
+          <span className="bento-choice__val">{val}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+  );
+};
+
+const AnalyticsPreview = () => {
+  const chartBarsRef = useRef([]);
+  const visible = useContext(SectionVisibleContext);
+
+  useEffect(() => {
+    if (!visible || !chartBarsRef.current.length) return;
+    chartBarsRef.current.forEach((el, i) => {
+      if (!el) return;
+      gsap.fromTo(el, { scaleY: 0 }, {
+        scaleY: 1,
+        duration: 0.55,
+        delay: 0.08 * i,
+        ease: 'power3.out',
+        transformOrigin: 'bottom'
+      });
+    });
+  }, [visible]);
+
+  return (
+  <div className="bento-preview bento-preview--analytics">
+    <div className="bento-stats-row">
+      <div className="bento-stat">
+        <div className="bento-stat__val"><AnimatedValue value={84} suffix="%" duration={0.7} delay={0.1} /></div>
+        <div className="bento-stat__label">Accuracy</div>
+      </div>
+      <div className="bento-stat">
+        <div className="bento-stat__val"><AnimatedValue value={1420} duration={0.8} delay={0.15} format={(n) => Number(n).toLocaleString()} /></div>
+        <div className="bento-stat__label">Est. score</div>
+      </div>
+      <div className="bento-stat bento-stat--gain">
+        <div className="bento-stat__val"><AnimatedValue value={90} prefix="+ " suffix=" pts" duration={0.9} delay={0.25} /></div>
+        <div className="bento-stat__label">30-day gain</div>
+      </div>
+    </div>
+    <div className="bento-chart">
+      {[52, 61, 58, 70, 68, 79, 84].map((h, i) => (
+        <div key={i} className="bento-chart__bar-wrap">
+          <div
+            ref={(el) => { chartBarsRef.current[i] = el; }}
+            className={`bento-chart__bar ${i >= 5 ? 'bento-chart__bar--highlight' : ''} ${i === 4 ? 'bento-chart__bar--mid' : ''}`}
+            style={{ height: `${h}%` }}
+          />
+        </div>
+      ))}
+    </div>
+    <div className="bento-domains">
+      {[
+        { name: 'Algebra',  pct: 88 },
+        { name: 'Geometry', pct: 54 },
+        { name: 'Reading',  pct: 76 },
+        { name: 'Writing',  pct: 81 },
+      ].map(d => (
+        <div key={d.name} className="bento-domain-row">
+          <span className="bento-domain-row__name">{d.name}</span>
+          <div className="bento-domain-row__track">
+            <div
+              className="bento-domain-row__fill"
+              style={{ width: `${d.pct}%` }}
+            />
+          </div>
+          <span className="bento-domain-row__pct">{d.pct}%</span>
+        </div>
+      ))}
+    </div>
+  </div>
+  );
+};
+
+const HistoryPreview = () => (
+  <div className="bento-preview">
+    <div className="bento-sessions">
+      {[
+        { name: 'Quiz #14', score: 1420, done: true,  date: 'Mar 5'  },
+        { name: 'Quiz #13', score: 1380, done: true,  date: 'Mar 2'  },
+        { name: 'Quiz #12', score: null, done: false, date: 'Feb 28' },
+      ].map((s, i) => (
+        <div key={i} className="bento-session-row">
+          <div className="bento-session-row__left">
+            <span className="bento-session-row__name">{s.name}</span>
+            <span className="bento-session-row__date">{s.date}</span>
+          </div>
+          <div className="bento-session-row__right">
+            {s.score && <span className="bento-session-row__score">{s.score}</span>}
+            <span className={`bento-session-dot ${s.done ? 'bento-session-dot--done' : 'bento-session-dot--wip'}`} />
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const CalendarPreview = () => {
+  const days  = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const dates = [3, 4, 5, 6, 7, 8];
+  const active = new Set([1, 3, 4]);
+  return (
+    <div className="bento-preview">
+      <div className="bento-week">
+        {days.map((d, i) => (
+          <div key={i} className="bento-week__day">
+            <div className="bento-week__label">{d}</div>
+            <div className={`bento-week__cell ${active.has(i) ? 'bento-week__cell--active' : ''}`}>
+              {dates[i]}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="bento-cal-sessions">
+        {[
+          { label: 'Math drill', duration: '45 min' },
+          { label: 'Reading review', duration: '30 min' },
+          { label: 'Full practice quiz', duration: '2 hr' },
+        ].map((item, i) => (
+          <div key={i} className="bento-cal-item">
+            <span className="bento-cal-dot" />
+            <span className="bento-cal-item__label">{item.label}</span>
+            <span className="bento-cal-item__dur">{item.duration}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// ── Card data ────────────────────────────────────────────────────────────────
 
 const cardData = [
   {
-    color: '#ffffff',
-    title: 'Question Bank Filters',
-    description: 'Browse the SAT catalog with section, domain, question-type, and difficulty filters plus fast fuzzy search.',
     label: 'Question Bank',
-    icon: <QuestionBankIcon className="w-6 h-6" />
+    title: 'Browse & Filter',
+    description: 'Narrow the full SAT catalog by section, domain, type, and difficulty — with instant fuzzy search.',
+    icon: <QuestionBankIcon />,
+    preview: <QuestionBankPreview />,
   },
   {
-    color: '#ffffff',
-    title: 'Wrong Log + Import',
-    description: 'Log mistakes manually or bulk import CSVs, then export your wrong log as PDF or CSV anytime.',
     label: 'Wrong Log',
-    icon: <WrongLogIcon className="w-6 h-6" />
+    title: 'Log & Import Mistakes',
+    description: 'Capture errors manually or bulk-import CSVs. Export your log as PDF or CSV any time.',
+    icon: <WrongLogIcon />,
+    preview: <WrongLogPreview />,
   },
   {
-    color: '#ffffff',
-    title: 'Timed Practice Quizzes',
-    description: 'Run full-length or focused quizzes with built-in timers and elimination mode, then flag tough questions as you go. After finishing, review each item with its explanation, see which answers you chose, and mark questions you want to revisit later. The quiz flow supports pausing, resuming, and saving progress so you never lose work mid-session. Your results feed directly into your analytics and wrong log, so missed concepts are automatically captured. This turns every quiz into a structured feedback loop: attempt, review, flag, and correct. It is designed to mirror real SAT pacing while still giving you a safe space to slow down when you need deeper review.',
     label: 'Practice',
-    icon: <QuizIcon className="w-6 h-6" />
+    title: 'Timed Practice Quizzes',
+    description: 'Focused or full-length sessions with timers, elimination mode, and per-question flagging. Results flow straight into your analytics and wrong log.',
+    icon: <QuizIcon />,
+    preview: <QuizPreview />,
   },
   {
-    color: '#ffffff',
-    title: 'Performance Analytics',
-    description: 'Visualize results with charts that break performance down by section, domain, difficulty, and question type, so you can see exactly where points are being lost. Analytics pull from your completed quizzes and attempted catalog questions, then show trends over time with adjustable time ranges. You can compare recent work to older sessions, spot weak domains, and track improvements in accuracy and pacing. The dashboard includes totals like quizzes completed, questions answered, average score, and study time, giving a clear weekly or monthly picture of progress. It turns raw practice data into actionable insights so you always know the next topic to target.',
     label: 'Analytics',
-    icon: <AnalyticsIcon className="w-6 h-6" />
+    title: 'Performance Analytics',
+    description: 'Results broken down by section, domain, difficulty, and question type. Adjustable time ranges to track improvement week over week.',
+    icon: <AnalyticsIcon />,
+    preview: <AnalyticsPreview />,
   },
   {
-    color: '#ffffff',
-    title: 'Quiz History Review',
-    description: 'Track in-progress and completed quizzes, edit answers, and filter results by status and score.',
     label: 'History',
-    icon: <HistoryIcon className="w-6 h-6" />
+    title: 'Quiz History',
+    description: 'Track completed and in-progress quizzes, filter by score or status, and revisit any question.',
+    icon: <HistoryIcon />,
+    preview: <HistoryPreview />,
   },
   {
-    color: '#ffffff',
-    title: 'Study Calendar & Notes',
-    description: 'Plan sessions on the calendar, attach daily notes, and keep your prep schedule organized.',
     label: 'Planning',
-    icon: <CalendarIcon className="w-6 h-6" />
-  }
+    title: 'Study Calendar',
+    description: 'Schedule sessions, attach daily notes, and maintain a consistent study rhythm week to week.',
+    icon: <CalendarIcon />,
+    preview: <CalendarPreview />,
+  },
 ];
 
 const createParticleElement = (x, y, color = DEFAULT_GLOW_COLOR) => {
@@ -506,11 +780,32 @@ const GlobalSpotlight = ({
   return null;
 };
 
-const BentoCardGrid = ({ children, gridRef }) => (
-  <div className="card-grid bento-section" ref={gridRef}>
-    {children}
-  </div>
-);
+const BentoCardGrid = ({ children, gridRef }) => {
+  const [visible, setVisible] = useState(false);
+
+  const setRef = useCallback((node) => {
+    // Assign to the parent's gridRef so GlobalSpotlight can still query it
+    if (gridRef) gridRef.current = node;
+    if (!node) return;
+
+    const obs = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setVisible(true); obs.disconnect(); } },
+      { threshold: 0.06 }
+    );
+    obs.observe(node);
+  }, [gridRef]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <SectionVisibleContext.Provider value={visible}>
+      <div
+        ref={setRef}
+        className={`card-grid bento-section${visible ? ' bento-section--visible' : ''}`}
+      >
+        {children}
+      </div>
+    </SectionVisibleContext.Provider>
+  );
+};
 
 const useMobileDetection = () => {
   const [isMobile, setIsMobile] = useState(false);
@@ -558,13 +853,10 @@ const MagicBento = ({
 
       <BentoCardGrid gridRef={gridRef}>
         {cardData.map((card, index) => {
-          const baseClassName = `magic-bento-card ${textAutoHide ? 'magic-bento-card--text-autohide' : ''} ${enableBorderGlow ? 'magic-bento-card--border-glow' : ''}`;
+          const baseClassName = `magic-bento-card ${enableBorderGlow ? 'magic-bento-card--border-glow' : ''}`;
           const cardProps = {
             className: baseClassName,
-            style: {
-              backgroundColor: card.color,
-              '--glow-color': glowColor
-            }
+            style: { '--glow-color': glowColor }
           };
 
           if (enableStars) {
@@ -579,14 +871,20 @@ const MagicBento = ({
                 clickEffect={clickEffect}
                 enableMagnetism={enableMagnetism}
               >
-                <div className="magic-bento-card__header">
-                  <div className="magic-bento-card__icon">{card.icon}</div>
-                  <div className="magic-bento-card__label">{card.label}</div>
+                {/* Top row: label chip + small icon accent */}
+                <div className="magic-bento-card__top">
+                  <span className="magic-bento-card__label">{card.label}</span>
+                  <div className="magic-bento-card__icon-sm">{card.icon}</div>
                 </div>
-                <div className="magic-bento-card__content">
+
+                {/* Feature title + one-line description */}
+                <div className="magic-bento-card__body">
                   <h3 className="magic-bento-card__title">{card.title}</h3>
                   <p className="magic-bento-card__description">{card.description}</p>
                 </div>
+
+                {/* Product micro-UI preview */}
+                {card.preview}
               </ParticleCard>
             );
           }
