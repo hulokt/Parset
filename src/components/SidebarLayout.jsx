@@ -240,13 +240,13 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
   return (
     <div
       className={cn(
-        "mx-auto flex w-full max-w-full flex-1 flex-col overflow-hidden bg-gray-50 dark:bg-gray-900 transition-colors duration-300 md:flex-row",
+        "mx-auto flex w-full max-w-full flex-1 flex-col overflow-hidden bg-[#f8fafc] dark:bg-slate-900 transition-colors duration-200 md:flex-row",
         "h-screen min-h-screen fixed inset-0"
       )}
     >
       <SidebarProvider open={open} setOpen={setOpen}>
         <Sidebar open={open} setOpen={setOpen}>
-          <SidebarBody className="justify-between gap-10 bg-[#030a14] border-r border-gray-700 transition-colors duration-300">
+          <SidebarBody className="justify-between gap-10 bg-[#0c1120] border-r border-white/[0.06] transition-colors duration-300">
             <div className="flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
               {open ? (
                 <Logo onHomeClick={onHomeClick} closeSidebar={() => {
@@ -259,13 +259,13 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
               )}
               
               {/* Study Section */}
-              <div className="mt-8">
+              <div className="mt-6">
                 {open && (
-                  <div className="px-3 mb-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Study</span>
+                  <div className="px-3 mb-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">Study</span>
                   </div>
                 )}
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-0.5">
                   {studyLinks.map((link, idx) => (
                     <button
                       key={idx}
@@ -273,17 +273,17 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
                         navigate(link.href);
                         if (window.innerWidth < 768) setOpen(false);
                       }}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-xl transition-all duration-200 group ${
+                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all duration-150 group ${
                         location.pathname === link.href
-                          ? 'bg-gradient-to-r from-blue-500/20 to-indigo-500/10 text-white border-l-2 border-blue-400'
-                          : 'text-gray-400 hover:text-white hover:bg-white/5'
+                          ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
                       }`}
                     >
-                      <link.icon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
-                        location.pathname === link.href ? 'text-blue-400' : 'group-hover:text-blue-400'
+                      <link.icon className={`h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
+                        location.pathname === link.href ? 'text-blue-400' : 'group-hover:text-slate-200'
                       }`} />
                       <span className={cn(
-                        "text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300",
+                        "text-[13.5px] font-medium whitespace-nowrap overflow-hidden transition-all duration-200",
                         open ? "opacity-100 w-auto" : "opacity-0 w-0"
                       )}>
                         {link.label}
@@ -294,16 +294,16 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
               </div>
 
               {/* Divider */}
-              <div className={cn("my-4 mx-3 h-px bg-gradient-to-r from-transparent via-gray-700 to-transparent", !open && "mx-2")} />
+              <div className={cn("my-3 mx-3 h-px bg-white/[0.06]", !open && "mx-2")} />
 
               {/* Progress Section */}
               <div>
                 {open && (
-                  <div className="px-3 mb-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Progress</span>
+                  <div className="px-3 mb-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">Progress</span>
                   </div>
                 )}
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-0.5">
                   {progressLinks.map((link, idx) => (
                     <button
                       key={idx}
@@ -311,17 +311,17 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
                         navigate(link.href);
                         if (window.innerWidth < 768) setOpen(false);
                       }}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-xl transition-all duration-200 group ${
+                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all duration-150 group ${
                         location.pathname === link.href
-                          ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/10 text-white border-l-2 border-emerald-400'
-                          : 'text-gray-400 hover:text-white hover:bg-white/5'
+                          ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
                       }`}
                     >
-                      <link.icon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
-                        location.pathname === link.href ? 'text-emerald-400' : 'group-hover:text-emerald-400'
+                      <link.icon className={`h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
+                        location.pathname === link.href ? 'text-blue-400' : 'group-hover:text-slate-200'
                       }`} />
                       <span className={cn(
-                        "text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300",
+                        "text-[13.5px] font-medium whitespace-nowrap overflow-hidden transition-all duration-200",
                         open ? "opacity-100 w-auto" : "opacity-0 w-0"
                       )}>
                         {link.label}
@@ -334,14 +334,14 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
               {/* Admin Section */}
               {adminLinks.length > 0 && (
                 <>
-                  <div className={cn("my-4 mx-3 h-px bg-gradient-to-r from-transparent via-purple-700/50 to-transparent", !open && "mx-2")} />
+                  <div className={cn("my-3 mx-3 h-px bg-white/[0.06]", !open && "mx-2")} />
                   <div>
                     {open && (
-                      <div className="px-3 mb-2">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-purple-400">Admin</span>
+                      <div className="px-3 mb-1.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">Admin</span>
                       </div>
                     )}
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-0.5">
                       {adminLinks.map((link, idx) => (
                         <button
                           key={idx}
@@ -349,17 +349,17 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
                             navigate(link.href);
                             if (window.innerWidth < 768) setOpen(false);
                           }}
-                          className={`flex items-center gap-3 py-2.5 px-3 rounded-xl transition-all duration-200 group ${
+                          className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all duration-150 group ${
                             location.pathname === link.href
-                              ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/10 text-white border-l-2 border-purple-400'
-                              : 'text-gray-400 hover:text-white hover:bg-white/5'
+                              ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
+                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
                           }`}
                         >
-                          <link.icon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
-                            location.pathname === link.href ? 'text-purple-400' : 'group-hover:text-purple-400'
+                          <link.icon className={`h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
+                            location.pathname === link.href ? 'text-blue-400' : 'group-hover:text-slate-200'
                           }`} />
                           <span className={cn(
-                            "text-sm font-medium whitespace-nowrap overflow-hidden transition-all duration-300",
+                            "text-[13.5px] font-medium whitespace-nowrap overflow-hidden transition-all duration-200",
                             open ? "opacity-100 w-auto" : "opacity-0 w-0"
                           )}>
                             {link.label}
@@ -371,19 +371,19 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
                 </>
               )}
             </div>
-            <div className="flex flex-col gap-1 pt-4 border-t border-gray-800">
+            <div className="flex flex-col gap-0.5 pt-3 border-t border-white/[0.06]">
               {/* Dark Mode Toggle */}
               <button
                 onClick={toggleDarkMode}
-                className="flex items-center gap-3 py-2.5 px-3 rounded-xl w-full transition-all duration-200 text-gray-400 hover:text-white hover:bg-white/5 group"
+                className="flex items-center gap-3 py-2.5 px-3 rounded-lg w-full transition-all duration-150 text-slate-400 hover:text-slate-100 hover:bg-white/[0.045] group"
               >
                 {isDarkMode ? (
-                  <MoonIcon className="w-5 h-5 text-blue-400 group-hover:text-blue-300" />
+                  <MoonIcon className="w-[18px] h-[18px] text-slate-400 group-hover:text-slate-200" />
                 ) : (
-                  <SunIcon className="w-5 h-5 text-amber-400 group-hover:text-amber-300" />
+                  <SunIcon className="w-[18px] h-[18px] text-slate-400 group-hover:text-slate-200" />
                 )}
                 <span className={cn(
-                  "text-sm font-medium whitespace-nowrap transition-all duration-300",
+                  "text-[13.5px] font-medium whitespace-nowrap transition-all duration-200",
                   open ? "opacity-100 w-auto" : "opacity-0 w-0"
                 )}>
                   {isDarkMode ? 'Dark Mode' : 'Light Mode'}
@@ -396,21 +396,21 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
                   navigate('/profile');
                   if (window.innerWidth < 768) setOpen(false);
                 }}
-                className={`flex items-center gap-3 py-2.5 px-3 rounded-xl w-full transition-all duration-200 group ${
+                className={`flex items-center gap-3 py-2.5 px-3 rounded-lg w-full transition-all duration-150 group ${
                   location.pathname === '/profile'
-                    ? 'bg-gradient-to-r from-amber-500/20 to-yellow-500/10 text-white border-l-2 border-amber-400'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
                 }`}
               >
-                <RankIcon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
-                  location.pathname === '/profile' ? 'text-amber-400' : 'text-amber-500 group-hover:text-amber-400'
+                <RankIcon className={`h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
+                  location.pathname === '/profile' ? 'text-blue-400' : 'group-hover:text-slate-200'
                 }`} />
                 <div className={cn(
-                  "flex flex-col items-start transition-all duration-300",
+                  "flex flex-col items-start transition-all duration-200",
                   open ? "opacity-100 w-auto" : "opacity-0 w-0"
                 )}>
-                  <span className="text-sm font-medium text-white">My Rank</span>
-                  <span className="text-[10px] text-gray-500">Points & Stats</span>
+                  <span className="text-[13.5px] font-medium leading-tight">My Rank</span>
+                  <span className="text-[10.5px] text-slate-600 leading-tight">Points & Stats</span>
                 </div>
               </button>
               
@@ -420,21 +420,24 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
                   navigate('/account');
                   if (window.innerWidth < 768) setOpen(false);
                 }}
-                className={`flex items-center gap-3 py-2.5 px-3 rounded-xl w-full transition-all duration-200 group ${
+                className={`flex items-center gap-3 py-2.5 px-3 rounded-lg w-full transition-all duration-150 group ${
                   location.pathname === '/account'
-                    ? 'bg-gradient-to-r from-blue-500/20 to-indigo-500/10 text-white border-l-2 border-blue-400'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
                 }`}
               >
-                <UserIcon className={`h-5 w-5 shrink-0 transition-all duration-200 ${
-                  location.pathname === '/account' ? 'text-blue-400' : 'group-hover:text-blue-400'
-                }`} />
+                {/* Avatar circle */}
+                <div className={`h-[18px] w-[18px] rounded-full bg-slate-600 flex items-center justify-center flex-shrink-0 text-[9px] font-bold text-white ${
+                  location.pathname === '/account' ? 'bg-blue-500/60' : ''
+                }`}>
+                  {userData.name?.charAt(0)?.toUpperCase() || 'U'}
+                </div>
                 <div className={cn(
-                  "flex flex-col items-start overflow-hidden transition-all duration-300",
+                  "flex flex-col items-start overflow-hidden transition-all duration-200",
                   open ? "opacity-100 w-auto" : "opacity-0 w-0"
                 )}>
-                  <span className="text-sm font-medium text-white truncate max-w-[140px]">{userData.name}</span>
-                  <span className="text-[10px] text-gray-500 truncate max-w-[140px]">{userData.email}</span>
+                  <span className="text-[13.5px] font-medium truncate max-w-[140px] leading-tight">{userData.name}</span>
+                  <span className="text-[10.5px] text-slate-600 truncate max-w-[140px] leading-tight">{userData.email}</span>
                 </div>
               </button>
 
@@ -444,11 +447,11 @@ export function SidebarLayout({ children, currentPage, onPageChange, onLogout, o
                   onLogout();
                   if (window.innerWidth < 768) setOpen(false);
                 }}
-                className="flex items-center gap-3 py-2.5 px-3 rounded-xl w-full transition-all duration-200 text-gray-400 hover:text-red-400 hover:bg-red-500/10 group mt-2"
+                className="flex items-center gap-3 py-2.5 px-3 rounded-lg w-full transition-all duration-150 text-slate-500 hover:text-red-400 hover:bg-red-500/[0.08] group mt-1"
               >
-                <LogoutIcon className="h-5 w-5 shrink-0 group-hover:text-red-400 transition-colors duration-200" />
+                <LogoutIcon className="h-[18px] w-[18px] shrink-0 transition-colors duration-150" />
                 <span className={cn(
-                  "text-sm font-medium whitespace-nowrap transition-all duration-300",
+                  "text-[13.5px] font-medium whitespace-nowrap transition-all duration-200",
                   open ? "opacity-100 w-auto" : "opacity-0 w-0"
                 )}>
                   Sign Out
@@ -476,25 +479,16 @@ export const Logo = ({ onHomeClick, closeSidebar }) => {
   return (
     <button
       onClick={handleClick}
-      className={cn(
-        "relative z-20 flex items-center justify-center py-1 px-1 w-full rounded-xl",
-        "transition-all duration-200 group",
-        "hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-purple-500/10",
-        "border border-transparent hover:border-blue-500/20"
-      )}
+      className="relative z-20 flex items-center justify-center py-5 px-3 w-full transition-opacity duration-150 hover:opacity-80"
     >
-      <div className="relative flex items-center justify-center w-full">
-        <img
-          src={logoImage}
-          alt="Thinklytics Logo"
-          className={cn(
-            "rounded-lg object-contain transition-transform duration-200 peer brightness-0 invert",
-            open ? "h-20 w-auto" : "h-16 w-auto",
-            "hover:scale-110"
-          )}
-        />
-        <div className="absolute inset-0 bg-blue-500/20 rounded-lg blur-xl opacity-0 peer-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
-      </div>
+      <img
+        src={logoImage}
+        alt="Thinklytics Logo"
+        className={cn(
+          "object-contain brightness-0 invert opacity-85",
+          open ? "h-10 w-auto" : "h-9 w-auto"
+        )}
+      />
     </button>
   );
 };
@@ -512,25 +506,13 @@ export const LogoIcon = ({ onHomeClick, closeSidebar }) => {
   return (
     <button
       onClick={handleClick}
-      className={cn(
-        "relative z-20 flex items-center justify-center py-5 px-4 w-full rounded-xl min-h-[80px] group",
-        "transition-all duration-200",
-        "hover:bg-gradient-to-r hover:from-blue-500/10 hover:to-purple-500/10",
-        "border border-transparent hover:border-blue-500/20"
-      )}
+      className="relative z-20 flex items-center justify-center py-5 px-3 w-full min-h-[64px] transition-opacity duration-150 hover:opacity-80"
     >
-      <div className="relative flex items-center justify-center w-full">
-        <img
-          src={logoImage}
-          alt="Thinklytics Logo"
-          className={cn(
-            "rounded-lg object-contain transition-transform duration-200 peer brightness-0 invert",
-            "h-16 w-auto",
-            "hover:scale-125"
-          )}
-        />
-        <div className="absolute inset-0 bg-blue-500/30 rounded-lg blur-xl opacity-0 peer-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
-      </div>
+      <img
+        src={logoImage}
+        alt="Thinklytics Logo"
+        className="h-10 w-auto object-contain brightness-0 invert opacity-85"
+      />
     </button>
   );
 };
@@ -539,8 +521,8 @@ export const LogoIcon = ({ onHomeClick, closeSidebar }) => {
 const Dashboard = ({ children }) => {
   return (
     <div className="flex flex-1 h-full overflow-hidden">
-      <div className="flex h-full w-full flex-1 flex-col bg-gray-50 dark:bg-gray-900 transition-colors duration-300 overflow-hidden">
-        <div className="flex-1 h-full bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-blue-900 overflow-hidden">
+      <div className="flex h-full w-full flex-1 flex-col bg-[#f8fafc] dark:bg-slate-900 transition-colors duration-200 overflow-hidden">
+        <div className="flex-1 h-full overflow-hidden">
           {children}
         </div>
       </div>

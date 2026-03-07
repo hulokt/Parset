@@ -126,13 +126,13 @@ const Profile = () => {
   }, [user, rankingAudio, soundEnabled]);
 
   const getLevelInfo = (level) => {
-    if (level >= 50) return { title: 'Legend', color: 'from-amber-500 to-orange-600', text: 'text-amber-600 dark:text-amber-400' };
-    if (level >= 40) return { title: 'Master', color: 'from-violet-500 to-purple-600', text: 'text-violet-600 dark:text-violet-400' };
-    if (level >= 30) return { title: 'Expert', color: 'from-cyan-500 to-blue-600', text: 'text-cyan-600 dark:text-cyan-400' };
-    if (level >= 20) return { title: 'Advanced', color: 'from-emerald-500 to-teal-600', text: 'text-emerald-600 dark:text-emerald-400' };
-    if (level >= 10) return { title: 'Intermediate', color: 'from-blue-500 to-indigo-600', text: 'text-blue-600 dark:text-blue-400' };
-    if (level >= 5) return { title: 'Beginner', color: 'from-indigo-500 to-purple-600', text: 'text-indigo-600 dark:text-indigo-400' };
-    return { title: 'Rookie', color: 'from-slate-500 to-slate-600', text: 'text-slate-600 dark:text-slate-400' };
+    if (level >= 50) return { title: 'Legend' };
+    if (level >= 40) return { title: 'Master' };
+    if (level >= 30) return { title: 'Expert' };
+    if (level >= 20) return { title: 'Advanced' };
+    if (level >= 10) return { title: 'Intermediate' };
+    if (level >= 5) return { title: 'Beginner' };
+    return { title: 'Rookie' };
   };
 
   const levelInfo = getLevelInfo(userStats?.rank_position || 1);
@@ -143,236 +143,245 @@ const Profile = () => {
       value: userStats?.questions_added || 0,
       icon: QuestionsIcon,
       description: 'In your question bank',
-      iconColor: 'text-blue-500',
-      bgColor: 'bg-blue-50 dark:bg-blue-500/10',
-      borderColor: 'border-blue-100 dark:border-blue-500/20'
     },
     {
       label: 'Quizzes Completed',
       value: userStats?.quizzes_completed || 0,
       icon: QuizIcon,
       description: 'Practice sessions done',
-      iconColor: 'text-emerald-500',
-      bgColor: 'bg-emerald-50 dark:bg-emerald-500/10',
-      borderColor: 'border-emerald-100 dark:border-emerald-500/20'
     },
     {
       label: 'High Scores',
       value: userStats?.high_scores || 0,
       icon: TrophyIcon,
       description: 'Personal bests achieved',
-      iconColor: 'text-amber-500',
-      bgColor: 'bg-amber-50 dark:bg-amber-500/10',
-      borderColor: 'border-amber-100 dark:border-amber-500/20'
     },
     {
       label: 'Edits Made',
       value: userStats?.edits || 0,
       icon: EditIcon,
       description: 'Questions improved',
-      iconColor: 'text-violet-500',
-      bgColor: 'bg-violet-50 dark:bg-violet-500/10',
-      borderColor: 'border-violet-100 dark:border-violet-500/20'
     }
   ];
 
   if (loading) {
     return (
-      <div className="h-full flex items-center justify-center bg-slate-50 dark:bg-slate-900">
-        <NewtonsCradle size="lg" text="Loading your stats..." />
+      <div className="relative h-full flex items-center justify-center">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+          <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
+          {!isDarkMode && (
+            <>
+              <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
+              <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
+            </>
+          )}
+          {isDarkMode ? (
+            <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+          ) : (
+            <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
+          )}
+        </div>
+        <div className="relative z-10 flex items-center justify-center w-full h-full">
+          <NewtonsCradle size="lg" text="Loading your stats..." />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="h-full overflow-hidden flex flex-col bg-slate-50 dark:bg-slate-900">
+    <div className="relative h-full overflow-hidden flex flex-col">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
+        {!isDarkMode && (
+          <>
+            <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
+            <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
+            <div className="absolute top-[70%] left-[5%] h-[400px] w-[400px] rounded-full bg-sky-100/35 blur-[100px]" />
+          </>
+        )}
+        {isDarkMode ? (
+          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+        ) : (
+          <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
+        )}
+      </div>
+      <div className="relative z-10 h-full overflow-hidden flex flex-col">
       {/* Header */}
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="px-4 sm:px-8 py-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
-      >
-        <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
+      <div className="px-6 sm:px-8 py-5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 app-fade-up">
+        <h1 className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">
           My Rank
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           Track your progress and achievements
         </p>
-      </motion.div>
+      </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-8">
-        <div className="max-w-5xl mx-auto space-y-6">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className="max-w-4xl mx-auto space-y-4">
           
-          {/* Profile Hero Card */}
+          {/* Profile Identity Card */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm"
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl shadow-sm overflow-hidden"
           >
-            {/* Gradient accent bar */}
-            <div className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${levelInfo.color}`}></div>
+            {/* Thin top accent — single blue only */}
+            <div className="h-px bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" />
             
-            <div className="p-6 sm:p-8">
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
-                {/* Avatar */}
-                <motion.div 
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                  className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-br ${levelInfo.color} flex items-center justify-center flex-shrink-0 shadow-lg`}
-                >
-                  <span className="text-3xl sm:text-4xl font-bold text-white">
+            <div className="p-6 sm:p-7">
+              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                {/* Avatar — neutral, clean */}
+                <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center flex-shrink-0">
+                  <span className="text-2xl sm:text-3xl font-bold text-slate-700 dark:text-slate-200">
                     {userStats?.avatar}
                   </span>
-                </motion.div>
+                </div>
 
                 {/* User Info */}
                 <div className="flex-1 text-center sm:text-left">
-                  <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mb-3">
+                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mb-2">
                     {userStats?.name}
                   </h2>
                   <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
                       Level {userStats?.rank_position || 1}
                     </span>
-                    <span className={`inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-semibold bg-gradient-to-r ${levelInfo.color} text-white shadow-sm`}>
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-500/25">
                       {levelInfo.title}
                     </span>
                   </div>
                 </div>
 
-                {/* Points Display */}
+                {/* Points — clean, blue accent */}
                 <div className="text-center sm:text-right">
-                  <div className={`text-4xl sm:text-5xl font-bold bg-gradient-to-r ${levelInfo.color} bg-clip-text text-transparent`}>
+                  <div className="text-4xl sm:text-5xl font-bold text-blue-600 dark:text-blue-400 tabular-nums tracking-tight">
                     <CountUp 
                       from={0} 
                       to={userStats?.points || 0} 
                       duration={1.5} 
-                      delay={0.5}
+                      delay={0.3}
                       startWhen={animationStarted}
                     />
                   </div>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">Total Points</p>
+                  <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1">Total Points</p>
                 </div>
               </div>
 
-              {/* Level Progress */}
-              <div className="mt-8">
+              {/* Progress bar */}
+              <div className="mt-6">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                  <span className="text-[13px] text-slate-500 dark:text-slate-400">
                     Progress to Level {(userStats?.rank_position || 1) + 1}
                   </span>
-                  <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="text-[13px] font-medium text-slate-700 dark:text-slate-300">
                     {userStats?.points || 0} / {userStats?.nextRankPoints || 100}
                   </span>
                 </div>
-                <div className="h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
                   <motion.div 
                     initial={{ width: 0 }}
                     animate={{ width: `${Math.min(userStats?.progressToNext || 0, 100)}%` }}
-                    transition={{ duration: 1, delay: 0.8, ease: "easeOut" }}
-                    className={`h-full bg-gradient-to-r ${levelInfo.color} rounded-full`}
+                    transition={{ duration: 1, delay: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                    className="h-full bg-blue-500 rounded-full"
                   />
                 </div>
               </div>
             </div>
           </motion.div>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Stats Grid — neutral cards, consistent */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {stats.map((stat, index) => (
               <motion.div
                 key={stat.label}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + index * 0.1 }}
-                className={`rounded-2xl p-5 ${stat.bgColor} border ${stat.borderColor}`}
+                transition={{ delay: 0.1 + index * 0.06, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5"
               >
-                <div className={`${stat.iconColor} mb-4`}>
+                <div className="text-slate-400 dark:text-slate-500 mb-3">
                   <stat.icon />
                 </div>
-                <div className="text-3xl font-bold text-slate-900 dark:text-white mb-1">
+                <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums tracking-tight mb-0.5">
                   <CountUp 
                     from={0} 
                     to={stat.value} 
                     duration={1.2} 
-                    delay={0.5 + index * 0.1}
+                    delay={0.4 + index * 0.08}
                     startWhen={animationStarted}
                   />
                 </div>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{stat.label}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{stat.description}</p>
+                <p className="text-[13px] font-medium text-slate-700 dark:text-slate-300 leading-tight">{stat.label}</p>
+                <p className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-0.5">{stat.description}</p>
               </motion.div>
             ))}
           </div>
 
-          {/* Activity & Streak */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Daily Activity */}
+          {/* Activity & Streak — consistent neutral cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6 }}
-              className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6"
+              transition={{ delay: 0.35, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5"
             >
-              <div className="flex items-center gap-3 mb-5">
-                <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-500">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400">
                   <CalendarIcon />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-slate-900 dark:text-white">Daily Activity</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Total days active</p>
+                  <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Daily Activity</h3>
+                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">Total days active</p>
                 </div>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-5xl font-bold text-slate-900 dark:text-white">
+                <span className="text-4xl font-bold text-slate-900 dark:text-white tabular-nums">
                   <CountUp 
                     from={0} 
                     to={userStats?.daily_logins || 0} 
                     duration={1.2} 
-                    delay={0.8}
+                    delay={0.6}
                     startWhen={animationStarted}
                   />
                 </span>
-                <span className="text-lg text-slate-500 dark:text-slate-400 font-medium">days</span>
+                <span className="text-[15px] text-slate-400 dark:text-slate-500 font-medium">days</span>
               </div>
             </motion.div>
 
-            {/* Current Streak */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7 }}
-              className="rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-500/10 dark:to-amber-500/10 border border-orange-100 dark:border-orange-500/20 p-6"
+              transition={{ delay: 0.4, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5"
             >
-              <div className="flex items-center gap-3 mb-5">
-                <div className="w-11 h-11 rounded-xl bg-orange-100 dark:bg-orange-500/20 flex items-center justify-center text-orange-500">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400">
                   <FlameIcon />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-slate-900 dark:text-white">Current Streak</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Consecutive days</p>
+                  <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Current Streak</h3>
+                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">Consecutive days</p>
                 </div>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-5xl font-bold text-orange-600 dark:text-orange-400">
+                <span className="text-4xl font-bold text-slate-900 dark:text-white tabular-nums">
                   <CountUp 
                     from={0} 
                     to={userStats?.streak_days || 0} 
                     duration={1.2} 
-                    delay={0.9}
+                    delay={0.7}
                     startWhen={animationStarted}
                   />
                 </span>
-                <span className="text-lg text-orange-500/70 dark:text-orange-400/70 font-medium">
+                <span className="text-[15px] text-slate-400 dark:text-slate-500 font-medium">
                   {userStats?.streak_days === 1 ? 'day' : 'days'}
                 </span>
               </div>
               {(userStats?.streak_days || 0) > 0 && (
-                <p className="mt-3 text-sm text-orange-600 dark:text-orange-400 font-medium">
-                  🔥 Keep the momentum going!
+                <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
+                  Keep the momentum going
                 </p>
               )}
             </motion.div>
@@ -380,45 +389,46 @@ const Profile = () => {
 
           {/* How Points Work */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8 }}
-            className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6"
+            transition={{ delay: 0.45, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5"
           >
-            <h3 className="font-semibold text-slate-900 dark:text-white mb-5">How to Earn Points</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-4">How to Earn Points</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
-                { action: 'Log a question', points: '+5', color: 'from-blue-500 to-blue-600' },
-                { action: 'Complete a quiz', points: '+10', color: 'from-emerald-500 to-emerald-600' },
-                { action: 'Get a high score', points: '+15', color: 'from-amber-500 to-amber-600' },
-                { action: 'Edit a question', points: '+2', color: 'from-violet-500 to-violet-600' }
+                { action: 'Log a question', points: '+5' },
+                { action: 'Complete a quiz', points: '+10' },
+                { action: 'Get a high score', points: '+15' },
+                { action: 'Edit a question', points: '+2' }
               ].map((item, index) => (
                 <div 
                   key={index}
-                  className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-700/50"
+                  className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-700/40 border border-slate-100 dark:border-slate-700/60"
                 >
-                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center flex-shrink-0 shadow-sm`}>
-                    <span className="text-sm font-bold text-white">{item.points}</span>
+                  <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20 flex items-center justify-center flex-shrink-0">
+                    <span className="text-[12px] font-bold text-blue-600 dark:text-blue-400">{item.points}</span>
                   </div>
-                  <p className="font-medium text-slate-700 dark:text-slate-300 text-sm">{item.action}</p>
+                  <p className="text-[13px] font-medium text-slate-700 dark:text-slate-300">{item.action}</p>
                 </div>
               ))}
             </div>
           </motion.div>
 
-          {/* Live Stats Notice */}
+          {/* Live stats note */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.9 }}
-            className="flex items-center gap-3 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20"
+            transition={{ delay: 0.5, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60"
           >
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
-            <p className="text-sm text-emerald-700 dark:text-emerald-400 font-medium">
-              Stats are calculated in real-time from your question bank and quiz history
+            <div className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0"></div>
+            <p className="text-[13px] text-slate-500 dark:text-slate-400">
+              Stats update in real-time from your question bank and quiz history
             </p>
           </motion.div>
         </div>
+      </div>
       </div>
     </div>
   );

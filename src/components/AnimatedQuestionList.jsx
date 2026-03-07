@@ -168,14 +168,16 @@ const AnimatedQuestionList = ({
         }}
       >
         <div className={`
-          p-2 rounded-md border transition-colors duration-75 ease-out cursor-pointer group will-change-transform
-          ${selectedIndex === index 
-            ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-300 dark:border-blue-600 shadow-sm' 
-            : 'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
+          px-3 py-2.5 rounded-xl border transition-all duration-100 ease-out cursor-pointer group
+          ${isSelected
+            ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700/60 shadow-sm'
+            : selectedIndex === index
+            ? 'bg-slate-50 dark:bg-slate-700/40 border-slate-200 dark:border-slate-600/60'
+            : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/50 hover:bg-slate-50/80 dark:hover:bg-slate-700/40 hover:border-slate-300 dark:hover:border-slate-600/80 hover:shadow-sm'
           }
-          ${isSelected ? 'ring-1 ring-blue-400 dark:ring-blue-500' : ''}
         `}>
-          <div className="flex items-center justify-between mb-1">
+          {/* Row top: checkbox · number · section · [flag] | difficulty */}
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <input
                 type="checkbox"
@@ -185,85 +187,79 @@ const AnimatedQuestionList = ({
                   onQuestionToggle && onQuestionToggle(question.id);
                 }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-3 h-3 text-blue-600 border-gray-300 rounded focus:ring-blue-500 flex-shrink-0"
+                className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 dark:border-slate-600 focus:ring-blue-500/30 flex-shrink-0 cursor-pointer"
               />
-              {/* Question Number */}
-              <span className={`text-xs font-bold px-1.5 py-0.5 rounded min-w-[20px] text-center flex-shrink-0 ${
-                (question.origin === 'catalog')
-                  ? 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white'
-                  : 'bg-gradient-to-r from-amber-500 to-orange-500 text-white'
-              }`}>
+              {/* Number badge — soft neutral, not eye-catching */}
+              <span className="text-[11px] font-semibold w-[22px] h-[18px] flex items-center justify-center rounded-md bg-slate-100 dark:bg-slate-700/80 text-slate-500 dark:text-slate-400 flex-shrink-0 leading-none">
                 {index + 1}
               </span>
-              <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 flex-1 min-w-0 transition-colors duration-75 ease-out">
-                <span className="font-medium truncate text-xs">{question.section}</span>
-                {flagged && <span className="text-yellow-500 text-xs">🚩</span>}
-              </div>
+              <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300 truncate">
+                {question.section}
+              </span>
+              {flagged && <span className="text-amber-500 text-[11px] flex-shrink-0">🚩</span>}
             </div>
-            <div className="flex items-center gap-1 flex-shrink-0">
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               {onCopyId && (
                 <button
                   onClick={(e) => onCopyId(question.id, e)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                  title="Copy Question ID"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  title="Copy ID"
                 >
                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                   </svg>
                 </button>
               )}
-              <span className={`text-xs px-2 py-0.5 rounded font-medium w-16 text-center transition-colors duration-75 ease-out ${
-                question.difficulty === 'Easy' ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' :
-                question.difficulty === 'Medium' ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300' :
-                'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300'
+              <span className={`text-[11px] px-2 py-0.5 rounded-md font-medium flex-shrink-0 ${
+                question.difficulty === 'Easy'
+                  ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                  : question.difficulty === 'Medium'
+                  ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-500'
+                  : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
               }`}>
                 {question.difficulty}
               </span>
             </div>
           </div>
-          
-          <div className="pl-5">
-                          <p className="text-gray-800 dark:text-gray-200 text-xs leading-tight line-clamp-2 mb-1 transition-colors duration-150">
-                {(() => {
-                  const passageTextPlain = stripHtmlTags(question.passageText || '');
-                  if (!passageTextPlain || passageTextPlain.trim().length === 0) {
-                    return 'No passage text';
-                  }
-                  const words = passageTextPlain.trim().split(/\s+/).slice(0, 10);
-                  return `${words.join(' ')}${passageTextPlain.split(/\s+/).length > 10 ? '...' : ''}`;
-                })()}
-              </p>
-            
-            <div className="flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400 transition-colors duration-300">
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <span className="truncate">{question.questionType}</span>
-                {question.origin === 'catalog' ? (
-                  <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
-                    Catalog
-                  </span>
-                ) : (
-                  <span className="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-                    Wrong Log
-                  </span>
-                )}
+
+          {/* Row body */}
+          <div className="mt-1.5 pl-[38px]">
+            <p className="text-[12px] text-slate-700 dark:text-slate-300 leading-snug line-clamp-2 mb-1.5">
+              {(() => {
+                const plain = stripHtmlTags(question.passageText || '');
+                if (!plain.trim()) return <span className="text-slate-400 italic">No passage text</span>;
+                const words = plain.trim().split(/\s+/).slice(0, 12);
+                return `${words.join(' ')}${plain.split(/\s+/).length > 12 ? '…' : ''}`;
+              })()}
+            </p>
+
+            {/* Metadata row */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 flex-1 min-w-0 flex-wrap">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{question.questionType}</span>
+                {/* Source pill — neutral, no purple/amber gradients */}
+                <span className={`inline-flex items-center px-1.5 py-px rounded text-[10px] font-medium flex-shrink-0 ${
+                  question.origin === 'catalog'
+                    ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                    : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                }`}>
+                  {question.origin === 'catalog' ? 'Catalog' : 'Wrong Log'}
+                </span>
                 {status && (
                   <>
-                    <span className="text-gray-400 dark:text-gray-500">•</span>
-                    <span className={`font-medium ${
-                      status === 'correct' 
-                        ? 'text-green-600' 
-                        : status === 'incorrect' 
-                        ? 'text-red-600'
-                        : status === 'mixed'
-                        ? 'text-yellow-600'
-                        : 'text-gray-500'
+                    <span className="text-slate-300 dark:text-slate-600">·</span>
+                    <span className={`text-[11px] font-medium ${
+                      status === 'correct' ? 'text-emerald-600 dark:text-emerald-400'
+                      : status === 'incorrect' ? 'text-red-500 dark:text-red-400'
+                      : status === 'mixed' ? 'text-amber-600 dark:text-amber-500'
+                      : 'text-slate-400 dark:text-slate-500'
                     }`}>
                       {status === 'correct' ? 'Correct' : status === 'incorrect' ? 'Wrong' : status === 'mixed' ? 'Mixed' : 'New'}
                     </span>
                   </>
                 )}
               </div>
-              <span className="text-gray-400 dark:text-gray-500 font-medium flex-shrink-0">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 flex-shrink-0">
                 {formatRelativeTime(question.createdAt || question.lastUpdated)}
               </span>
             </div>

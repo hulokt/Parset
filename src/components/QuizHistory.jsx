@@ -30,6 +30,8 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [expandedExplanations, setExpandedExplanations] = useState(new Set());
+  const [overviewRevealed, setOverviewRevealed] = useState(false);
   const [isDeletingQuiz, setIsDeletingQuiz] = useState(false);
   const [isDeletingAllQuizzes, setIsDeletingAllQuizzes] = useState(false);
   const [isResettingNumbers, setIsResettingNumbers] = useState(false);
@@ -390,6 +392,17 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     }
   }, [allQuizzesLoading, inProgressQuizzesRaw, completedQuizzesRaw]);
 
+  // Quiz view: delay bar reveal by 1s for a clean entrance
+  useEffect(() => {
+    if (!editingQuiz?.id) {
+      setOverviewRevealed(false);
+      return;
+    }
+    setOverviewRevealed(false);
+    const t = setTimeout(() => setOverviewRevealed(true), 50);
+    return () => clearTimeout(t);
+  }, [editingQuiz?.id]);
+
   // Debug: Track all component re-renders
   const renderCountRef = useRef(0);
   renderCountRef.current++;
@@ -478,6 +491,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     setEditingQuiz(quiz);
     setEditingAnswers(initialEditingAnswers);
     setSelectedQuestionIndex(0);
+    setExpandedExplanations(new Set());
   };
 
 
@@ -1062,641 +1076,460 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     const newScore = Math.round((correctCount / updatedQuestions.length) * 100);
     
     return (
-      <div className="h-full overflow-hidden flex flex-col bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-blue-900 transition-colors duration-300">
-        {/* Header - EXACT copy from view page */}
-        <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50 px-6 py-4 flex-shrink-0 relative overflow-hidden shadow-lg transition-colors duration-300">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Quiz Details</h1>
-              <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-                Review your performance and answers for this quiz.
+      <div className="relative h-full overflow-hidden flex flex-col">
+        {/* Background */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+          <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
+          {!isDarkMode && (
+            <>
+              <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
+              <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
+            </>
+          )}
+          {isDarkMode ? (
+            <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+          ) : (
+            <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
+          )}
+        </div>
+
+        <style>{`
+          .qv-bar { transition: width 2s cubic-bezier(0.22,1,0.36,1); }
+          @keyframes qv-fadeup { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+          .qv-card { animation: qv-fadeup 0.3s ease-out both; }
+          .qh-html-content ul { list-style-type: disc; margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+          .qh-html-content ol { list-style-type: decimal; margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+          .qh-html-content li { margin-bottom: 0.25rem; }
+          .qh-html-content p { margin-bottom: 0.5rem; }
+          .qh-html-content strong { font-weight: 600; }
+          .qh-html-content em { font-style: italic; }
+          .qh-html-content u { text-decoration: underline; }
+        `}</style>
+
+        {/* Compact sticky header */}
+        <div className="relative z-10 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-5 py-3.5 flex-shrink-0">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-[15px] font-bold text-slate-900 dark:text-white">
+                  Quiz #{getQuizDisplayNumber(editingQuiz)}
+                </h1>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[12px] font-semibold tabular-nums ${
+                  newScore >= 70 ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/50'
+                  : newScore >= 40 ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-700/50'
+                  : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-700/50'
+                }`}>{newScore}%</span>
+              </div>
+              <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">
+                {formatDate(editingQuiz.date)} · {editingQuiz.questions.length} questions
               </p>
+            </div>
+            <div className="flex gap-2 flex-shrink-0">
+              <button onClick={() => { setEditingQuiz(null); setEditingAnswers({}); }} className="app-btn-secondary h-9 text-[13px] px-4">
+                ← Back
+              </button>
+              <button onClick={handleSaveChanges} disabled={isSaving} className="app-btn-primary h-9 text-[13px] px-4 disabled:opacity-50">
+                {isSaving ? 'Saving…' : 'Save Changes'}
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
-          <div className="w-full px-3 sm:px-6 py-4 sm:py-6 h-full">
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-4 sm:p-6 mb-4 sm:mb-6 transition-colors duration-300">
-              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 gap-3">
-                <h3 className="text-gray-900 dark:text-white text-lg font-bold transition-colors duration-300">
-                  Quiz from {formatDate(editingQuiz.date)}
-                </h3>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => {
-                      setEditingQuiz(null);
-                      setEditingAnswers({});
-                    }}
-                    className="bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-200 dark:hover:bg-gray-500 transition-colors duration-300 w-full sm:w-auto"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleSaveChanges}
-                    disabled={isSaving}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-300 w-full sm:w-auto ${
-                      isSaving 
-                        ? 'bg-gray-400 text-gray-200 cursor-not-allowed' 
-                        : 'bg-blue-600 hover:bg-blue-700 text-white'
-                    }`}
-                  >
-                    {isSaving ? (
-                      <div className="flex items-center justify-center space-x-2">
-                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        <span>Saving...</span>
-                      </div>
-                    ) : (
-                      'Save Changes'
-                    )}
-                  </button>
+        {/* Scrollable content */}
+        <div className="relative z-10 flex-1 overflow-auto">
+          <div className="w-full px-4 sm:px-6 py-4 max-w-4xl mx-auto space-y-4">
+
+            {/* Compact 4-stat row */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {/* Score */}
+              <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl px-4 py-3 shadow-sm flex flex-col">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 flex-shrink-0">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                  </div>
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Overall Score</p>
+                </div>
+                <div className="flex items-baseline gap-1.5 mb-1">
+                  <span className={`text-[28px] font-bold tabular-nums leading-none ${
+                    newScore >= 70 ? 'text-emerald-600 dark:text-emerald-400'
+                    : newScore >= 40 ? 'text-amber-600 dark:text-amber-500'
+                    : 'text-red-600 dark:text-red-400'
+                  }`}>{newScore}<span className="text-sm font-normal ml-0.5 opacity-60">%</span></span>
+                </div>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-3">Your total quiz performance score</p>
+                <div className="mt-auto h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div className={`h-full rounded-full qv-bar ${newScore >= 70 ? 'bg-emerald-500' : newScore >= 40 ? 'bg-amber-500' : 'bg-red-500'}`} style={{ width: overviewRevealed ? `${newScore}%` : '0%', transitionDelay: '0s' }} />
                 </div>
               </div>
-
-              {/* Modern Analytics Overview */}
-              <div className="mb-8">
-                {/* Key Metrics Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-                  {/* Overall Score Card */}
-                  <div className="group relative overflow-hidden bg-white dark:bg-gray-700/50 rounded-2xl border border-gray-200 dark:border-gray-600 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02]">
-                    <div className="absolute inset-0 bg-gradient-to-r from-gray-50/50 to-gray-100/50 dark:from-gray-700/30 dark:to-gray-600/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <div className="relative p-6">
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-bold text-gray-900 dark:text-white">Overall Score</h3>
-                        <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-                          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                          </svg>
-                        </div>
-                      </div>
-                      <div className="flex items-baseline gap-2 mb-3">
-                        <p className="text-4xl font-black text-gray-900 dark:text-white">{newScore}</p>
-                        <span className="text-xl font-bold text-gray-600 dark:text-gray-300">%</span>
-                      </div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Your total quiz performance score</p>
-                      <div className="mt-4 w-full bg-gray-200/60 dark:bg-gray-600/40 rounded-full h-2">
-                        <div 
-                          className="bg-gradient-to-r from-blue-500 to-indigo-600 h-2 rounded-full transition-all duration-500 ease-out"
-                          style={{ width: `${newScore}%` }}
-                        ></div>
-                      </div>
-                    </div>
+              {/* Correct */}
+              <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl px-4 py-3 shadow-sm flex flex-col">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 flex-shrink-0">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
                   </div>
-                  
-                  {/* Correct Answers Card */}
-                  <div className="group relative overflow-hidden bg-white dark:bg-gray-700/50 rounded-2xl border border-gray-200 dark:border-gray-600 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02]">
-                    <div className="absolute inset-0 bg-gradient-to-r from-gray-50/50 to-gray-100/50 dark:from-gray-700/30 dark:to-gray-600/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <div className="relative p-6">
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-bold text-gray-900 dark:text-white">Correct Answers</h3>
-                        <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center shadow-lg">
-                          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                          </svg>
-                        </div>
-                      </div>
-                      <div className="flex items-baseline gap-2 mb-3">
-                        <p className="text-4xl font-black text-gray-900 dark:text-white">{correctCount}</p>
-                        <span className="text-lg font-semibold text-gray-600 dark:text-gray-300">correct</span>
-                      </div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Questions answered correctly</p>
-                      <div className="mt-4 flex items-center gap-2">
-                        <div className="flex-1 bg-gray-200/60 dark:bg-gray-600/40 rounded-full h-2">
-                          <div 
-                            className="bg-gradient-to-r from-green-500 to-emerald-600 h-2 rounded-full transition-all duration-500 ease-out"
-                            style={{ width: `${(correctCount / updatedQuestions.length) * 100}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-xs font-bold text-gray-600 dark:text-gray-400">
-                          {Math.round((correctCount / updatedQuestions.length) * 100)}%
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Incorrect Answers Card */}
-                  <div className="group relative overflow-hidden bg-white dark:bg-gray-700/50 rounded-2xl border border-gray-200 dark:border-gray-600 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02]">
-                    <div className="absolute inset-0 bg-gradient-to-r from-gray-50/50 to-gray-100/50 dark:from-gray-700/30 dark:to-gray-600/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <div className="relative p-6">
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-bold text-gray-900 dark:text-white">Incorrect Answers</h3>
-                        <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-rose-600 rounded-xl flex items-center justify-center shadow-lg">
-                          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                          </svg>
-                        </div>
-                      </div>
-                      <div className="flex items-baseline gap-2 mb-3">
-                        <p className="text-4xl font-black text-gray-900 dark:text-white">{updatedQuestions.length - correctCount}</p>
-                        <span className="text-lg font-semibold text-gray-600 dark:text-gray-300">incorrect</span>
-                      </div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Questions that need review</p>
-                      <div className="mt-4 flex items-center gap-2">
-                        <div className="flex-1 bg-gray-200/60 dark:bg-gray-600/40 rounded-full h-2">
-                          <div 
-                            className="bg-gradient-to-r from-red-500 to-rose-600 h-2 rounded-full transition-all duration-500 ease-out"
-                            style={{ width: `${((updatedQuestions.length - correctCount) / updatedQuestions.length) * 100}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-xs font-bold text-gray-600 dark:text-gray-400">
-                          {Math.round(((updatedQuestions.length - correctCount) / updatedQuestions.length) * 100)}%
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Time Spent Card */}
-                  <div className="group relative overflow-hidden bg-white dark:bg-gray-700/50 rounded-2xl border border-gray-200 dark:border-gray-600 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.02]">
-                    <div className="absolute inset-0 bg-gradient-to-r from-gray-50/50 to-gray-100/50 dark:from-gray-700/30 dark:to-gray-600/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <div className="relative p-6">
-                      <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-bold text-gray-900 dark:text-white">Time Spent</h3>
-                        <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-violet-600 rounded-xl flex items-center justify-center shadow-lg">
-                          <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                          </svg>
-                        </div>
-                      </div>
-                      <div className="flex items-baseline gap-2 mb-3">
-                        <p className="text-4xl font-black text-gray-900 dark:text-white">{formatTime(editingQuiz.timeSpent)}</p>
-                      </div>
-                      <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total time taken for quiz</p>
-                      <div className="mt-4 flex items-center gap-2">
-                        <div className="flex-1 bg-gray-200/60 dark:bg-gray-600/40 rounded-full h-2">
-                          <div className="bg-gradient-to-r from-purple-500 to-violet-600 h-2 rounded-full animate-pulse"></div>
-                        </div>
-                        <div className="w-2 h-2 bg-purple-500 rounded-full animate-ping"></div>
-                      </div>
-                    </div>
-                  </div>
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Correct Answers</p>
                 </div>
+                <div className="flex items-baseline gap-1.5 mb-1">
+                  <span className="text-[28px] font-bold text-slate-900 dark:text-white tabular-nums leading-none">{correctCount}</span>
+                  <span className="text-[13px] font-normal text-slate-400 dark:text-slate-500 opacity-80">correct</span>
+                </div>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-3">Questions answered correctly</p>
+                <div className="mt-auto h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div className="h-full rounded-full qv-bar bg-emerald-500" style={{ width: overviewRevealed ? `${Math.round((correctCount / updatedQuestions.length) * 100)}%` : '0%', transitionDelay: '0.08s' }} />
+                </div>
+              </div>
+              {/* Incorrect */}
+              <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl px-4 py-3 shadow-sm flex flex-col">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 flex-shrink-0">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                  </div>
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Incorrect Answers</p>
+                </div>
+                <div className="flex items-baseline gap-1.5 mb-1">
+                  <span className="text-[28px] font-bold text-slate-900 dark:text-white tabular-nums leading-none">{updatedQuestions.length - correctCount}</span>
+                  <span className="text-[13px] font-normal text-slate-400 dark:text-slate-500 opacity-80">incorrect</span>
+                </div>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-3">Questions that need review</p>
+                <div className="mt-auto h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div className="h-full rounded-full qv-bar bg-red-500" style={{ width: overviewRevealed ? `${Math.round(((updatedQuestions.length - correctCount) / updatedQuestions.length) * 100)}%` : '0%', transitionDelay: '0.16s' }} />
+                </div>
+              </div>
+              {/* Time — no bar, matches card height via flex */}
+              <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl px-4 py-3 shadow-sm flex flex-col">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 flex-shrink-0">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                  </div>
+                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Time Spent</p>
+                </div>
+                <div className="flex items-baseline gap-1.5 mb-1">
+                  <span className="text-[28px] font-bold text-slate-900 dark:text-white tabular-nums leading-none">{formatTime(editingQuiz.timeSpent)}</span>
+                </div>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-3">Total time taken for quiz</p>
+                <div className="mt-auto h-1.5 bg-transparent rounded-full" />
+              </div>
+            </div>
 
-                {/* Domain & Question Type Accuracy Breakdown */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                  {/* Domain Accuracy Breakdown */}
-                  <div className="bg-white dark:bg-gray-700/50 rounded-xl p-6 border border-gray-200 dark:border-gray-600 shadow-sm">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Domain Accuracy</h3>
-                    <div className="space-y-3">
-                      {(() => {
-                        const domainStats = {};
-                        updatedQuestions.forEach(question => {
-                          // Use domain field if available, otherwise try to extract from section or use a mapping
-                          let domain = question.domain;
-                          if (!domain) {
-                            // Try to extract domain from section or use section as fallback
-                            const section = question.section || '';
-                            if (section.toLowerCase().includes('math')) {
-                              domain = 'Mathematics';
-                            } else if (section.toLowerCase().includes('reading') || section.toLowerCase().includes('english')) {
-                              domain = 'Reading & Writing';
-                            } else if (section.toLowerCase().includes('science')) {
-                              domain = 'Science';
-                            } else if (section.toLowerCase().includes('history') || section.toLowerCase().includes('social')) {
-                              domain = 'History & Social Studies';
-                            } else {
-                              domain = section || 'Other';
-                            }
-                          }
-                          
-                          if (!domainStats[domain]) {
-                            domainStats[domain] = { correct: 0, total: 0 };
-                          }
-                          domainStats[domain].total++;
-                          if (question.isCorrect) domainStats[domain].correct++;
-                        });
-
-                        return Object.entries(domainStats).map(([domain, stats]) => {
-                          const accuracy = Math.round((stats.correct / stats.total) * 100);
-                          return (
-                            <div key={domain} className="flex items-center justify-between">
-                              <div className="flex-1">
-                                <div className="flex justify-between items-center mb-1">
-                                  <span className="font-medium text-gray-900 dark:text-white">{domain}</span>
-                                  <span className={`px-2 py-1 rounded text-sm font-medium ${
-                                    accuracy >= 80 ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' :
-                                    accuracy >= 60 ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300' :
-                                    'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
-                                  }`}>
-                                    {accuracy}%
-                                  </span>
-                                </div>
-                                <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                                  {stats.correct} correct out of {stats.total} questions
-                                </div>
-                                <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                                  <div 
-                                    className={`h-2 rounded-full transition-all duration-300 ${
-                                      accuracy >= 80 ? 'bg-green-500' :
-                                      accuracy >= 60 ? 'bg-yellow-500' :
-                                      'bg-red-500'
-                                    }`}
-                                    style={{ width: `${accuracy}%` }}
-                                  ></div>
-                                </div>
-                              </div>
+            {/* Analytics panels */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {/* Domain Accuracy */}
+              <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
+                <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">Domain Accuracy</p>
+                <div className="space-y-3">
+                  {(() => {
+                    const domainStats = {};
+                    updatedQuestions.forEach(question => {
+                      let domain = question.domain;
+                      if (!domain) {
+                        const s = question.section || '';
+                        if (s.toLowerCase().includes('math')) domain = 'Mathematics';
+                        else if (s.toLowerCase().includes('reading') || s.toLowerCase().includes('english')) domain = 'Reading & Writing';
+                        else if (s.toLowerCase().includes('science')) domain = 'Science';
+                        else if (s.toLowerCase().includes('history') || s.toLowerCase().includes('social')) domain = 'History & Social Studies';
+                        else domain = s || 'Other';
+                      }
+                      if (!domainStats[domain]) domainStats[domain] = { correct: 0, total: 0 };
+                      domainStats[domain].total++;
+                      if (question.isCorrect) domainStats[domain].correct++;
+                    });
+                    return Object.entries(domainStats).map(([domain, stats], i) => {
+                      const pct = Math.round((stats.correct / stats.total) * 100);
+                      const barColor = pct >= 70 ? 'bg-emerald-500' : pct >= 40 ? 'bg-amber-500' : 'bg-red-500';
+                      const textColor = pct >= 70 ? 'text-emerald-600 dark:text-emerald-400' : pct >= 40 ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400';
+                      return (
+                        <div key={domain}>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[12px] font-medium text-slate-700 dark:text-slate-300 truncate pr-2">{domain}</span>
+                            <span className={`text-[12px] font-semibold tabular-nums flex-shrink-0 ${textColor}`}>{pct}%</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full qv-bar ${barColor}`} style={{ width: overviewRevealed ? `${pct}%` : '0%', transitionDelay: `${Math.min(i * 0.06, 0.3)}s` }} />
                             </div>
-                          );
-                        });
-                      })()}
-                    </div>
-                  </div>
-
-                  {/* Question Type Accuracy Breakdown */}
-                  <div className="bg-white dark:bg-gray-700/50 rounded-xl p-6 border border-gray-200 dark:border-gray-600 shadow-sm">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Question Type Accuracy</h3>
-                    <div className="space-y-3">
-                      {(() => {
-                        const typeStats = {};
-                        updatedQuestions.forEach(question => {
-                          const type = question.questionType || 'Unknown';
-                          if (!typeStats[type]) {
-                            typeStats[type] = { correct: 0, total: 0 };
-                          }
-                          typeStats[type].total++;
-                          if (question.isCorrect) typeStats[type].correct++;
-                        });
-
-                        return Object.entries(typeStats).map(([type, stats]) => {
-                          const accuracy = Math.round((stats.correct / stats.total) * 100);
-                          return (
-                            <div key={type} className="flex items-center justify-between">
-                              <div className="flex-1">
-                                <div className="flex justify-between items-center mb-1">
-                                  <span className="font-medium text-gray-900 dark:text-white">{type}</span>
-                                  <span className={`px-2 py-1 rounded text-sm font-medium ${
-                                    accuracy >= 80 ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' :
-                                    accuracy >= 60 ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300' :
-                                    'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
-                                  }`}>
-                                    {accuracy}%
-                                  </span>
-                                </div>
-                                <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                                  {stats.correct} correct out of {stats.total} questions
-                                </div>
-                                <div className="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
-                                  <div 
-                                    className={`h-2 rounded-full transition-all duration-300 ${
-                                      accuracy >= 80 ? 'bg-green-500' :
-                                      accuracy >= 60 ? 'bg-yellow-500' :
-                                      'bg-red-500'
-                                    }`}
-                                    style={{ width: `${accuracy}%` }}
-                                  ></div>
-                                </div>
-                              </div>
+                            <span className="text-[10px] text-slate-400 flex-shrink-0 tabular-nums">{stats.correct}/{stats.total}</span>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              </div>
+              {/* Question Type Accuracy */}
+              <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
+                <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">Question Type Accuracy</p>
+                <div className="space-y-3">
+                  {(() => {
+                    const typeStats = {};
+                    updatedQuestions.forEach(question => {
+                      const type = question.questionType || 'Unknown';
+                      if (!typeStats[type]) typeStats[type] = { correct: 0, total: 0 };
+                      typeStats[type].total++;
+                      if (question.isCorrect) typeStats[type].correct++;
+                    });
+                    return Object.entries(typeStats).map(([type, stats], i) => {
+                      const pct = Math.round((stats.correct / stats.total) * 100);
+                      const barColor = pct >= 70 ? 'bg-emerald-500' : pct >= 40 ? 'bg-amber-500' : 'bg-red-500';
+                      const textColor = pct >= 70 ? 'text-emerald-600 dark:text-emerald-400' : pct >= 40 ? 'text-amber-600 dark:text-amber-400' : 'text-red-500 dark:text-red-400';
+                      return (
+                        <div key={type}>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[12px] font-medium text-slate-700 dark:text-slate-300 truncate pr-2">{type}</span>
+                            <span className={`text-[12px] font-semibold tabular-nums flex-shrink-0 ${textColor}`}>{pct}%</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                              <div className={`h-full rounded-full qv-bar ${barColor}`} style={{ width: overviewRevealed ? `${pct}%` : '0%', transitionDelay: `${Math.min(i * 0.06, 0.3)}s` }} />
                             </div>
-                          );
-                        });
-                      })()}
-                    </div>
-                  </div>
+                            <span className="text-[10px] text-slate-400 flex-shrink-0 tabular-nums">{stats.correct}/{stats.total}</span>
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
-
-
               </div>
+            </div>
 
-              {/* Modern Filter Section for Quiz Questions */}
-              <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl border border-gray-200/50 dark:border-gray-700/50 p-4 sm:p-6 mb-6 shadow-lg transition-all duration-300">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center shadow-lg">
-                      <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.207A1 1 0 013 6.5V4z" />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-gray-900 dark:text-white">Filter Questions</h3>
-                      <p className="text-sm text-gray-600 dark:text-gray-400">Focus on specific question types or performance</p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setShowQuizFilters(!showQuizFilters)}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-600 text-white rounded-xl font-medium hover:from-purple-600 hover:to-pink-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.207A1 1 0 013 6.5V4z" />
-                    </svg>
-                    {showQuizFilters ? 'Hide Filters' : 'Show Filters'}
-                  </button>
-                </div>
-
-                {showQuizFilters && (
-                  <div className="space-y-6">
-                    {/* Filter Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                      {/* Status Filter */}
-                      <div className="space-y-2">
-                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Question Status</label>
-                        <select
-                          value={quizFilters.status}
-                          onChange={(e) => setQuizFilters(prev => ({ ...prev, status: e.target.value }))}
-                          className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 text-gray-900 dark:text-white"
-                        >
-                          <option value="all">All Questions</option>
-                          <option value="correct">Correct Answers</option>
-                          <option value="incorrect">Incorrect Answers</option>
-                          <option value="flagged">Flagged Questions</option>
-                        </select>
-                      </div>
-
-                      {/* Domain Filter */}
-                      <div className="space-y-2">
-                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Domain</label>
-                        <select
-                          value={quizFilters.domain}
-                          onChange={(e) => setQuizFilters(prev => ({ 
-                            ...prev, 
-                            domain: e.target.value,
-                            questionType: 'all' // Reset question type when domain changes
-                          }))}
-                          className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 text-gray-900 dark:text-white"
-                        >
-                          <option value="all">All Domains</option>
-                          {(() => {
-                            const uniqueDomains = [...new Set(updatedQuestions.map(q => q.domain).filter(Boolean))];
-                            return uniqueDomains.map(domain => (
-                              <option key={domain} value={domain}>{domain}</option>
-                            ));
-                          })()}
-                        </select>
-                      </div>
-
-                      {/* Question Type Filter */}
-                      <div className="space-y-2">
-                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Question Type</label>
-                        <select
-                          value={quizFilters.questionType}
-                          onChange={(e) => setQuizFilters(prev => ({ ...prev, questionType: e.target.value }))}
-                          className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 text-gray-900 dark:text-white"
-                        >
-                          <option value="all">All Types</option>
-                          {(() => {
-                            // If a specific domain is selected, show only types for that domain
-                            if (quizFilters.domain !== 'all') {
-                              // Determine section based on domain
-                              const isMathDomain = ['Algebra', 'Advanced Math', 'Problem Solving and Data Analysis', 'Geometry and Trigonometry'].includes(quizFilters.domain);
-                              const section = isMathDomain ? SAT_SECTIONS.MATH : SAT_SECTIONS.READING_WRITING;
-                              
-                              // Get domain-specific question types
-                              const domainTypes = getQuestionTypeOptionsByDomain(section, quizFilters.domain);
-                              
-                              // Filter to only show types that exist in the current quiz
-                              const availableTypes = domainTypes.filter(type => 
-                                updatedQuestions.some(q => q.questionType === type)
-                              );
-                              
-                              return availableTypes.map(type => (
-                                <option key={type} value={type}>{type}</option>
-                              ));
-                            } else {
-                              // If no domain is selected, show all types that exist in the quiz
-                              const uniqueTypes = [...new Set(updatedQuestions.map(q => q.questionType).filter(Boolean))];
-                              return uniqueTypes.map(type => (
-                                <option key={type} value={type}>{type}</option>
-                              ));
-                            }
-                          })()}
-                        </select>
-                      </div>
-
-                      {/* Difficulty Filter */}
-                      <div className="space-y-2">
-                        <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">Difficulty</label>
-                        <select
-                          value={quizFilters.difficulty}
-                          onChange={(e) => setQuizFilters(prev => ({ ...prev, difficulty: e.target.value }))}
-                          className="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-300 text-gray-900 dark:text-white"
-                        >
-                          <option value="all">All Difficulties</option>
-                          {(() => {
-                            const uniqueDifficulties = [...new Set(updatedQuestions.map(q => q.difficulty).filter(Boolean))];
-                            return uniqueDifficulties.map(difficulty => (
-                              <option key={difficulty} value={difficulty}>{difficulty}</option>
-                            ));
-                          })()}
-                        </select>
-                      </div>
-                    </div>
-
-                    {/* Filter Actions */}
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-gray-600 dark:text-gray-400">
-                          Showing {(() => {
-                            const filteredQuestions = updatedQuestions.filter(q => {
-                              if (quizFilters.status !== 'all') {
-                                if (quizFilters.status === 'correct' && !q.isCorrect) return false;
-                                if (quizFilters.status === 'incorrect' && q.isCorrect) return false;
-                                if (quizFilters.status === 'flagged' && !editingQuiz.flaggedQuestions?.includes(q.id)) return false;
-                              }
-                              if (quizFilters.domain !== 'all' && q.domain !== quizFilters.domain) return false;
-                              if (quizFilters.questionType !== 'all' && q.questionType !== quizFilters.questionType) return false;
-                              if (quizFilters.difficulty !== 'all' && q.difficulty !== quizFilters.difficulty) return false;
-                              return true;
-                            });
-                            return filteredQuestions.length;
-                          })()} of {updatedQuestions.length} questions
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => setQuizFilters({
-                          status: 'all',
-                          domain: 'all',
-                          questionType: 'all',
-                          difficulty: 'all'
-                        })}
-                        className="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors duration-300"
-                      >
-                        Clear All Filters
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Questions - EXACT copy from view page but with clickable options */}
-              <div className="space-y-4">
-                {(() => {
-                  // Apply filters to questions
-                  const filteredQuestions = updatedQuestions.filter(q => {
-                    if (quizFilters.status !== 'all') {
+            {/* Compact filter panel */}
+            <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl overflow-hidden">
+              <div className="px-4 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-[13px] font-semibold text-slate-800 dark:text-white">Questions</span>
+                  <span className="text-[12px] text-slate-400 dark:text-slate-500 tabular-nums">
+                    {(() => updatedQuestions.filter(q => {
                       if (quizFilters.status === 'correct' && !q.isCorrect) return false;
                       if (quizFilters.status === 'incorrect' && q.isCorrect) return false;
                       if (quizFilters.status === 'flagged' && !editingQuiz.flaggedQuestions?.includes(q.id)) return false;
-                    }
-                    if (quizFilters.domain !== 'all' && q.domain !== quizFilters.domain) return false;
-                    if (quizFilters.questionType !== 'all' && q.questionType !== quizFilters.questionType) return false;
-                    if (quizFilters.difficulty !== 'all' && q.difficulty !== quizFilters.difficulty) return false;
-                    return true;
-                  });
+                      if (quizFilters.domain !== 'all' && q.domain !== quizFilters.domain) return false;
+                      if (quizFilters.questionType !== 'all' && q.questionType !== quizFilters.questionType) return false;
+                      if (quizFilters.difficulty !== 'all' && q.difficulty !== quizFilters.difficulty) return false;
+                      return true;
+                    }).length)()}/{updatedQuestions.length}
+                  </span>
+                  {Object.values(quizFilters).some(v => v !== 'all') && (
+                    <button onClick={() => setQuizFilters({ status: 'all', domain: 'all', questionType: 'all', difficulty: 'all' })} className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline">Clear</button>
+                  )}
+                </div>
+                <button onClick={() => setShowQuizFilters(!showQuizFilters)} className="app-btn-ghost h-7 text-[11px] px-2.5 flex-shrink-0">
+                  {showQuizFilters ? 'Hide' : 'Filter'}
+                </button>
+              </div>
+              {showQuizFilters && (
+                <div className="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-slate-700/50">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Status</label>
+                      <select value={quizFilters.status} onChange={(e) => setQuizFilters(prev => ({ ...prev, status: e.target.value }))} className="app-select w-full">
+                        <option value="all">All</option>
+                        <option value="correct">Correct</option>
+                        <option value="incorrect">Incorrect</option>
+                        <option value="flagged">Flagged</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Domain</label>
+                      <select value={quizFilters.domain} onChange={(e) => setQuizFilters(prev => ({ ...prev, domain: e.target.value, questionType: 'all' }))} className="app-select w-full">
+                        <option value="all">All</option>
+                        {[...new Set(updatedQuestions.map(q => q.domain).filter(Boolean))].map(d => <option key={d} value={d}>{d}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Type</label>
+                      <select value={quizFilters.questionType} onChange={(e) => setQuizFilters(prev => ({ ...prev, questionType: e.target.value }))} className="app-select w-full">
+                        <option value="all">All</option>
+                        {(() => {
+                          if (quizFilters.domain !== 'all') {
+                            const isMath = ['Algebra', 'Advanced Math', 'Problem Solving and Data Analysis', 'Geometry and Trigonometry'].includes(quizFilters.domain);
+                            return getQuestionTypeOptionsByDomain(isMath ? SAT_SECTIONS.MATH : SAT_SECTIONS.READING_WRITING, quizFilters.domain)
+                              .filter(t => updatedQuestions.some(q => q.questionType === t))
+                              .map(t => <option key={t} value={t}>{t}</option>);
+                          }
+                          return [...new Set(updatedQuestions.map(q => q.questionType).filter(Boolean))].map(t => <option key={t} value={t}>{t}</option>);
+                        })()}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Difficulty</label>
+                      <select value={quizFilters.difficulty} onChange={(e) => setQuizFilters(prev => ({ ...prev, difficulty: e.target.value }))} className="app-select w-full">
+                        <option value="all">All</option>
+                        {[...new Set(updatedQuestions.map(q => q.difficulty).filter(Boolean))].map(d => <option key={d} value={d}>{d}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
-                  return filteredQuestions.map((question, index) => {
-                  // Get current answer, converting from text to letter format if needed
+            {/* Question cards */}
+            <div className="space-y-3">
+              {(() => {
+                const filteredQuestions = updatedQuestions.filter(q => {
+                  if (quizFilters.status === 'correct' && !q.isCorrect) return false;
+                  if (quizFilters.status === 'incorrect' && q.isCorrect) return false;
+                  if (quizFilters.status === 'flagged' && !editingQuiz.flaggedQuestions?.includes(q.id)) return false;
+                  if (quizFilters.domain !== 'all' && q.domain !== quizFilters.domain) return false;
+                  if (quizFilters.questionType !== 'all' && q.questionType !== quizFilters.questionType) return false;
+                  if (quizFilters.difficulty !== 'all' && q.difficulty !== quizFilters.difficulty) return false;
+                  return true;
+                });
+
+                if (filteredQuestions.length === 0) {
+                  return (
+                    <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-8 text-center">
+                      <p className="text-[13px] text-slate-500 dark:text-slate-400">No questions match the current filters.</p>
+                      <button onClick={() => setQuizFilters({ status: 'all', domain: 'all', questionType: 'all', difficulty: 'all' })} className="mt-2 text-[12px] text-blue-600 dark:text-blue-400 hover:underline">Clear filters</button>
+                    </div>
+                  );
+                }
+
+                return filteredQuestions.map((question, index) => {
                   let currentAnswer = editingAnswers[question.id];
-                  
                   if (currentAnswer === undefined) {
-                    // Convert original user answer to letter format
                     currentAnswer = question.userAnswer;
                     if (currentAnswer && !['A', 'B', 'C', 'D'].includes(currentAnswer)) {
                       const choices = question.answerChoices || {};
                       for (const [letter, text] of Object.entries(choices)) {
-                        if (text === currentAnswer) {
-                          currentAnswer = letter;
-                          break;
-                        }
+                        if (text === currentAnswer) { currentAnswer = letter; break; }
                       }
-                      
-                      // Fallback: check options array
                       if (!['A', 'B', 'C', 'D'].includes(currentAnswer) && question.options) {
-                        const answerIndex = question.options.findIndex(option => option === currentAnswer);
-                        if (answerIndex !== -1) {
-                          currentAnswer = ['A', 'B', 'C', 'D'][answerIndex];
-                        }
+                        const idx = question.options.findIndex(o => o === currentAnswer);
+                        if (idx !== -1) currentAnswer = ['A', 'B', 'C', 'D'][idx];
                       }
                     }
                   }
-                  
+                  const isQuestionCorrect = currentAnswer === getCorrectAnswerLetter(question);
+                  const isFlagged = editingQuiz.flaggedQuestions?.includes(question.id);
+
                   return (
-                    <div key={question.id} className="border border-gray-200 dark:border-gray-600 rounded-lg p-3 sm:p-4 transition-colors duration-300 group">
-                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-3 gap-2">
-                        <div className="flex flex-col gap-2">
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-gray-900 dark:text-white font-medium transition-colors duration-300">Question {index + 1}</h4>
-                            <button
-                              onClick={(e) => handleCopyId(question.id, e)}
-                              className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                              title="Copy Question ID"
-                            >
-                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                              </svg>
-                            </button>
-                          </div>
-                          {/* Question Type Badge */}
+                    <div
+                      key={question.id}
+                      className={`bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 border-l-4 rounded-2xl overflow-hidden group qv-card ${
+                        isQuestionCorrect ? 'border-l-emerald-400' : 'border-l-red-400'
+                      }`}
+                      style={{ animationDelay: `${Math.min(index * 40, 320)}ms` }}
+                    >
+                      {/* Card header row */}
+                      <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700/40 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[12px] font-semibold text-slate-400 dark:text-slate-500 w-5 flex-shrink-0">Q{index + 1}</span>
                           {question.questionType && (
-                            <div className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-sm">
-                              {question.questionType}
-                            </div>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">{question.questionType}</span>
                           )}
+                          {question.difficulty && (
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium ${
+                              question.difficulty === 'Easy' ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                              : question.difficulty === 'Medium' ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-500'
+                              : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
+                            }`}>{question.difficulty}</span>
+                          )}
+                          <button
+                            onClick={(e) => handleCopyId(question.id, e)}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-400"
+                            title="Copy ID"
+                          >
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                          </button>
                         </div>
-                        <div className="flex gap-2">
-                          {currentAnswer === getCorrectAnswerLetter(question) ? (
-                            <span className="text-green-600 text-sm font-medium">✓ Correct</span>
-                          ) : (
-                            <span className="text-red-600 text-sm font-medium">✗ Incorrect</span>
-                          )}
-                          {editingQuiz.flaggedQuestions?.includes(question.id) && (
-                            <span className="text-yellow-600 text-sm font-medium">🚩 Flagged</span>
-                          )}
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                          {isFlagged && <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-700/40">Flagged</span>}
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                            isQuestionCorrect
+                              ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
+                              : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
+                          }`}>
+                            {isQuestionCorrect ? '✓ Correct' : '✗ Incorrect'}
+                          </span>
                         </div>
                       </div>
-                      {/* Passage image and/or text - show image first if present */}
-                      {question.passageImage && (
-                        <img
-                          src={question.passageImage}
-                          alt="Passage"
-                          className="max-h-60 sm:max-h-80 rounded shadow border mb-2 mx-auto w-full object-contain"
-                        />
-                      )}
-                      {question.passageText && (
-                        <div 
-                          className="text-gray-700 dark:text-gray-300 mb-3 transition-colors duration-300"
-                          dangerouslySetInnerHTML={{ __html: question.passageText }}
-                        />
-                      )}
-                      <div 
-                        className="text-gray-900 dark:text-white mb-3 transition-colors duration-300"
-                        dangerouslySetInnerHTML={{ __html: question.questionText }}
-                      />
-                      
-                      <div className="space-y-2 mb-3">
-                        {['A', 'B', 'C', 'D'].map((choice, optionIndex) => {
-                          const answerText = question.answerChoices ? question.answerChoices[choice] : (question.options && question.options[optionIndex]);
-                          const cleanedAnswerText = cleanAnswerChoice(answerText);
-                          const correctLetter = getCorrectAnswerLetter(question);
-                          const isCorrectAnswer = choice === correctLetter;
-                          const isUserAnswer = choice === currentAnswer;
-                          
-                          // Dynamic highlighting: green if correct answer is selected, red if wrong answer is selected
-                          let bgColor, borderColor, textColor;
-                          if (isUserAnswer && isCorrectAnswer) {
-                            // User selected the correct answer - GREEN
-                            bgColor = 'bg-green-100 dark:bg-green-900/30';
-                            borderColor = 'border-green-300 dark:border-green-600';
-                            textColor = 'text-green-800 dark:text-green-300';
-                          } else if (isUserAnswer && !isCorrectAnswer) {
-                            // User selected wrong answer - RED
-                            bgColor = 'bg-red-100 dark:bg-red-900/30';
-                            borderColor = 'border-red-300 dark:border-red-600';
-                            textColor = 'text-red-800 dark:text-red-300';
-                          } else {
-                            // Not selected - GRAY
-                            bgColor = 'bg-gray-50 dark:bg-gray-700';
-                            borderColor = 'border-gray-200 dark:border-gray-600';
-                            textColor = 'text-gray-900 dark:text-white';
-                          }
-                          
-                          return (
-                            <label
-                              key={choice}
-                              className={`block p-3 rounded-lg border cursor-pointer transition-all hover:bg-gray-100 dark:hover:bg-gray-600 ${bgColor} ${borderColor} ${textColor}`}
-                            >
-                              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+
+                      {/* Card body */}
+                      <div className="px-4 py-4 space-y-3">
+                        {question.passageImage && (
+                          <img src={question.passageImage} alt="Passage" className="max-h-60 sm:max-h-72 rounded-xl border border-slate-200 dark:border-slate-600 w-full object-contain" />
+                        )}
+                        {question.passageText && (
+                          <div className="qh-html-content text-[13px] text-slate-600 dark:text-slate-400 leading-relaxed pb-3 border-b border-slate-100 dark:border-slate-700/40" dangerouslySetInnerHTML={{ __html: question.passageText }} />
+                        )}
+                        <div className="qh-html-content text-[13.5px] font-medium text-slate-900 dark:text-white leading-relaxed" dangerouslySetInnerHTML={{ __html: question.questionText }} />
+
+                        {/* Answer choices */}
+                        <div className="space-y-1.5">
+                          {['A', 'B', 'C', 'D'].map((choice, optionIndex) => {
+                            const answerText = question.answerChoices ? question.answerChoices[choice] : (question.options && question.options[optionIndex]);
+                            const cleanedAnswerText = cleanAnswerChoice(answerText);
+                            const correctLetter = getCorrectAnswerLetter(question);
+                            const isCorrectAnswer = choice === correctLetter;
+                            const isUserAnswer = choice === currentAnswer;
+
+                            let rowCls = 'bg-slate-50 dark:bg-slate-700/30 border-slate-200 dark:border-slate-600/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50';
+                            let letterCls = 'bg-white dark:bg-slate-700 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-600';
+                            let badge = null;
+
+                            if (isUserAnswer && isCorrectAnswer) {
+                              rowCls = 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-300 dark:border-emerald-600/50 text-emerald-900 dark:text-emerald-100';
+                              letterCls = 'bg-emerald-500 text-white border-transparent';
+                              badge = <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex-shrink-0">Your answer · Correct</span>;
+                            } else if (isUserAnswer && !isCorrectAnswer) {
+                              rowCls = 'bg-red-50 dark:bg-red-900/20 border-red-300 dark:border-red-600/50 text-red-900 dark:text-red-100';
+                              letterCls = 'bg-red-500 text-white border-transparent';
+                              badge = <span className="text-[10px] font-semibold text-red-500 dark:text-red-400 flex-shrink-0">Your answer</span>;
+                            } else if (isCorrectAnswer) {
+                              badge = <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex-shrink-0">Correct</span>;
+                            }
+
+                            return (
+                              <label key={choice} className={`flex items-center justify-between px-3 py-2.5 rounded-xl border cursor-pointer transition-colors ${rowCls}`}>
                                 <div className="flex items-center gap-3">
-                                  <input
-                                    type="radio"
-                                    name={`question-${question.id}`}
-                                    value={choice}
-                                    checked={currentAnswer === choice}
-                                    onChange={() => handleAnswerChange(question.id, choice)}
-                                    className="h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                                  />
-                                  <span><strong>{choice}:</strong> {cleanedAnswerText}</span>
+                                  <input type="radio" name={`question-${question.id}`} value={choice} checked={currentAnswer === choice} onChange={() => handleAnswerChange(question.id, choice)} className="sr-only" />
+                                  <span className={`w-6 h-6 flex-shrink-0 flex items-center justify-center rounded-lg text-[11px] font-bold border ${letterCls}`}>{choice}</span>
+                                  <span className="text-[13px]">{cleanedAnswerText}</span>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                  {isUserAnswer && (
-                                    <span className="text-blue-600 font-medium text-sm">Your Answer</span>
-                                  )}
-                                  {isCorrectAnswer && !isUserAnswer && (
-                                    <span className="text-green-600 font-medium text-sm">Correct Answer</span>
-                                  )}
-                                </div>
+                                {badge && <div className="ml-3">{badge}</div>}
+                              </label>
+                            );
+                          })}
+                        </div>
+
+                        {/* Explanation — collapsed by default */}
+                        {(question.explanation || question.explanationImage) && (
+                          <div className="rounded-xl border border-slate-200 dark:border-slate-700/50 overflow-hidden">
+                            <button
+                              onClick={() => setExpandedExplanations(prev => {
+                                const next = new Set(prev);
+                                if (next.has(question.id)) next.delete(question.id); else next.add(question.id);
+                                return next;
+                              })}
+                              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-700/40 flex items-center justify-between gap-2 text-left hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors"
+                            >
+                              <div className="flex items-center gap-2">
+                                <svg className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Explanation</span>
                               </div>
-                            </label>
-                          );
-                        })}
-                      </div>
-                      
-                      {(question.explanation || question.explanationImage) && (
-                        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-600 rounded-lg p-3 transition-colors duration-300">
-                          <div className="text-blue-800 dark:text-blue-300 text-sm transition-colors duration-300">
-                            <strong>Explanation:</strong>
-                                                         {question.explanationImage && (
-                               <div className="mt-2">
-                                 <img 
-                                   src={question.explanationImage} 
-                                   alt="Explanation" 
-                                   className="max-h-48 w-auto rounded shadow-sm border border-blue-200 dark:border-blue-600 cursor-pointer hover:opacity-90 transition-opacity duration-200" 
-                                   onClick={() => handleImageClick(question.explanationImage, 'Explanation')}
-                                 />
-                               </div>
-                             )}
-                            {question.explanation && (
-                              <div 
-                                className="mt-2"
-                                dangerouslySetInnerHTML={{ __html: question.explanation }}
-                              />
+                              <svg
+                                className={`w-3.5 h-3.5 text-slate-400 flex-shrink-0 transition-transform duration-200 ${expandedExplanations.has(question.id) ? 'rotate-180' : ''}`}
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                              ><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                            {expandedExplanations.has(question.id) && (
+                              <div className="px-3.5 py-3 bg-white dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700/40">
+                                {question.explanationImage && (
+                                  <img src={question.explanationImage} alt="Explanation" className="max-h-48 w-auto rounded-lg mb-2.5 border border-slate-200 dark:border-slate-600 cursor-pointer hover:opacity-90 transition-opacity" onClick={() => handleImageClick(question.explanationImage, 'Explanation')} />
+                                )}
+                                {question.explanation && (
+                                  <div className="qh-html-content text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed" dangerouslySetInnerHTML={{ __html: question.explanation }} />
+                                )}
+                              </div>
                             )}
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   );
                 });
               })()}
-              </div>
             </div>
+
           </div>
         </div>
       </div>
@@ -1704,209 +1537,44 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
   }
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col transition-colors duration-300">
-      <style>{`
-        /* HTML content styling for passages, questions, and explanations in quiz history */
-        .text-gray-700 ul, .text-gray-900 ul, .text-blue-800 ul,
-        .dark\\:text-gray-300 ul, .dark\\:text-white ul, .dark\\:text-blue-300 ul {
-          list-style-type: disc;
-          margin-left: 1.5rem;
-          margin-top: 0.5rem;
-          margin-bottom: 0.5rem;
-        }
-        .text-gray-700 ol, .text-gray-900 ol, .text-blue-800 ol,
-        .dark\\:text-gray-300 ol, .dark\\:text-white ol, .dark\\:text-blue-300 ol {
-          list-style-type: decimal;
-          margin-left: 1.5rem;
-          margin-top: 0.5rem;
-          margin-bottom: 0.5rem;
-        }
-        .text-gray-700 li, .text-gray-900 li, .text-blue-800 li,
-        .dark\\:text-gray-300 li, .dark\\:text-white li, .dark\\:text-blue-300 li {
-          margin-bottom: 0.25rem;
-        }
-        .text-gray-700 p, .text-gray-900 p, .text-blue-800 p,
-        .dark\\:text-gray-300 p, .dark\\:text-white p, .dark\\:text-blue-300 p {
-          margin-bottom: 0.5rem;
-        }
-        .text-gray-700 strong, .text-gray-900 strong, .text-blue-800 strong,
-        .dark\\:text-gray-300 strong, .dark\\:text-white strong, .dark\\:text-blue-300 strong {
-          font-weight: 600;
-        }
-        .text-gray-700 em, .text-gray-900 em, .text-blue-800 em,
-        .dark\\:text-gray-300 em, .dark\\:text-white em, .dark\\:text-blue-300 em {
-          font-style: italic;
-        }
-        .text-gray-700 u, .text-gray-900 u, .text-blue-800 u,
-        .dark\\:text-gray-300 u, .dark\\:text-white u, .dark\\:text-blue-300 u {
-          text-decoration: underline;
-        }
-      `}</style>
-      {/* Enhanced Background with Geometric Shapes */}
-      <div className="absolute inset-0 pointer-events-none">
-        {/* Base gradient */}
-        <div className={`absolute inset-0 ${
-          isDarkMode 
-            ? 'bg-gradient-to-br from-blue-950/20 via-indigo-950/10 to-purple-950/20' 
-            : 'bg-gradient-to-br from-blue-100/60 via-indigo-100/40 to-purple-100/60'
-        }`}></div>
-        
-        {/* Main Floating Orbs */}
-        <div className={`absolute top-1/4 left-1/4 w-96 h-96 rounded-full blur-3xl animate-pulse ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20' 
-            : 'bg-gradient-to-r from-blue-500/15 to-cyan-500/15'
-        }`}></div>
-        <div className={`absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full blur-3xl animate-pulse delay-1000 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20' 
-            : 'bg-gradient-to-r from-indigo-500/15 to-purple-500/15'
-        }`}></div>
-        
-        {/* Additional Floating Elements */}
-        <div className={`absolute top-1/3 right-1/3 w-64 h-64 rounded-full blur-3xl animate-pulse delay-500 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-purple-500/15 to-pink-500/15' 
-            : 'bg-gradient-to-r from-purple-500/12 to-pink-500/12'
-        }`}></div>
-        <div className={`absolute bottom-1/3 left-1/4 w-48 h-48 rounded-full blur-3xl animate-pulse delay-1500 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-cyan-500/15 to-blue-500/15' 
-            : 'bg-gradient-to-r from-cyan-500/12 to-blue-500/12'
-        }`}></div>
-        
-        {/* Geometric Shapes */}
-        <div className={`absolute top-20 left-10 w-32 h-32 border-2 rounded-2xl rotate-12 animate-float ${
-          isDarkMode 
-            ? 'border-blue-400/30 bg-transparent' 
-            : 'border-blue-400/25 bg-white/10'
-        } backdrop-blur-sm`}></div>
-        <div className={`absolute top-40 right-20 w-24 h-24 rounded-full animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-gradient-to-br from-blue-500/20 to-indigo-500/20' 
-            : 'bg-gradient-to-br from-blue-500/15 to-indigo-500/15'
-        }`}></div>
-        <div className={`absolute bottom-32 left-20 w-20 h-20 border-2 rounded-lg rotate-45 animate-float-slow ${
-          isDarkMode 
-            ? 'border-purple-400/30 bg-transparent' 
-            : 'border-purple-400/25 bg-white/10'
-        } backdrop-blur-sm`}></div>
-        
-        {/* Modern Abstract Shapes */}
-        <div className={`absolute top-1/3 left-16 w-24 h-32 rounded-tl-3xl rounded-br-3xl animate-float delay-800 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-blue-400/20 to-cyan-400/20' 
-            : 'bg-gradient-to-r from-blue-400/15 to-cyan-400/15'
-        }`}></div>
-        <div className={`absolute bottom-1/3 right-16 w-32 h-24 rounded-tr-3xl rounded-bl-3xl animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-purple-400/20 to-indigo-400/20' 
-            : 'bg-gradient-to-r from-purple-400/15 to-indigo-400/15'
-        }`}></div>
-        
-        {/* Star-like Shapes */}
-        <div className={`absolute top-1/3 right-1/6 w-8 h-8 transform rotate-45 animate-float delay-900 ${
-          isDarkMode 
-            ? 'bg-amber-400/25' 
-            : 'bg-amber-400/20'
-        }`} style={{clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)'}}></div>
-        <div className={`absolute bottom-2/5 left-1/8 w-6 h-6 transform -rotate-15 animate-float-slow delay-1100 ${
-          isDarkMode 
-            ? 'bg-lime-400/25' 
-            : 'bg-lime-400/20'
-        }`} style={{clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)'}}></div>
-        
-        {/* Triangle Accents */}
-        <div className={`absolute top-1/4 right-1/4 w-8 h-8 transform rotate-45 animate-float delay-1000 ${
-          isDarkMode 
-            ? 'bg-cyan-400/20' 
-            : 'bg-cyan-400/15'
-        }`} style={{clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)'}}></div>
-        <div className={`absolute bottom-1/4 left-1/3 w-12 h-12 transform -rotate-30 animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-rose-400/20' 
-            : 'bg-rose-400/15'
-        }`} style={{clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)'}}></div>
-        
-        {/* Shining Light Effects */}
-        <div className={`absolute top-1/5 right-1/4 w-2 h-2 rounded-full animate-ping delay-500 ${
-          isDarkMode ? 'bg-white/60' : 'bg-blue-300/70'
-        }`}></div>
-        <div className={`absolute bottom-1/5 left-1/4 w-1 h-1 rounded-full animate-ping delay-1200 ${
-          isDarkMode ? 'bg-yellow-300/80' : 'bg-yellow-300/70'
-        }`}></div>
-        <div className={`absolute top-2/5 left-3/4 w-1.5 h-1.5 rounded-full animate-ping delay-800 ${
-          isDarkMode ? 'bg-cyan-300/70' : 'bg-cyan-300/60'
-        }`}></div>
-        <div className={`absolute bottom-2/5 right-3/4 w-2.5 h-2.5 rounded-full animate-ping delay-1800 ${
-          isDarkMode ? 'bg-pink-300/60' : 'bg-pink-300/50'
-        }`}></div>
-        
-        {/* Particle Effect */}
-        <div className="absolute inset-0">
-          {particleEffect.map((particle) => (
-            <div
-              key={`particle-${particle.id}`}
-              className={`absolute rounded-full animate-ping ${
-                isDarkMode ? 'bg-blue-500/40' : 'bg-blue-500/30'
-              }`}
-              style={{
-                left: particle.left,
-                top: particle.top,
-                width: particle.size,
-                height: particle.size,
-                animationDelay: particle.delay,
-                animationDuration: particle.duration
-              }}
-            ></div>
-          ))}
-        </div>
-        
-        {/* Subtle Grid Pattern */}
-        <div className={`absolute inset-0 opacity-[0.03] dark:opacity-[0.05]`}>
-          <div className="absolute inset-0" style={{
-            backgroundImage: `radial-gradient(circle at 25% 25%, #3b82f6 1px, transparent 1px), 
-                             radial-gradient(circle at 75% 75%, #6366f1 1px, transparent 1px)`,
-            backgroundSize: '60px 60px',
-            backgroundPosition: '0 0, 30px 30px'
-          }}></div>
-        </div>
-        
-        {/* Floating Lines */}
-        <div className={`absolute top-1/4 left-0 w-32 h-px bg-gradient-to-r from-transparent via-blue-400/30 to-transparent transform rotate-45 animate-pulse delay-1000`}></div>
-        <div className={`absolute bottom-1/3 right-0 w-40 h-px bg-gradient-to-r from-transparent via-purple-400/30 to-transparent transform -rotate-45 animate-pulse delay-2000`}></div>
-        <div className={`absolute top-2/3 left-0 w-24 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent transform rotate-12 animate-pulse delay-500`}></div>
-        
-        {/* Corner Accents */}
-        <div className={`absolute top-0 left-0 w-20 h-20 border-l-2 border-t-2 rounded-tl-3xl ${
-          isDarkMode ? 'border-blue-400/20' : 'border-blue-400/15'
-        }`}></div>
-        <div className={`absolute top-0 right-0 w-20 h-20 border-r-2 border-t-2 rounded-tr-3xl ${
-          isDarkMode ? 'border-purple-400/20' : 'border-purple-400/15'
-        }`}></div>
-        <div className={`absolute bottom-0 left-0 w-20 h-20 border-l-2 border-b-2 rounded-bl-3xl ${
-          isDarkMode ? 'border-cyan-400/20' : 'border-cyan-400/15'
-        }`}></div>
-        <div className={`absolute bottom-0 right-0 w-20 h-20 border-r-2 border-b-2 rounded-br-3xl ${
-          isDarkMode ? 'border-indigo-400/20' : 'border-indigo-400/15'
-        }`}></div>
+    <div className="relative h-full overflow-hidden flex flex-col">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
+        {!isDarkMode && (
+          <>
+            <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
+            <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
+            <div className="absolute top-[70%] left-[5%] h-[400px] w-[400px] rounded-full bg-sky-100/35 blur-[100px]" />
+          </>
+        )}
+        {isDarkMode ? (
+          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+        ) : (
+          <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
+        )}
       </div>
+      <div className="relative z-10 h-full overflow-hidden flex flex-col">
+      <style>{`
+        .qh-html-content ul { list-style-type: disc; margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+        .qh-html-content ol { list-style-type: decimal; margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+        .qh-html-content li { margin-bottom: 0.25rem; }
+        .qh-html-content p { margin-bottom: 0.5rem; }
+        .qh-html-content strong { font-weight: 600; }
+        .qh-html-content em { font-style: italic; }
+        .qh-html-content u { text-decoration: underline; }
+      `}</style>
 
-      {/* Header - Modern Design */}
-      <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50 px-6 py-4 flex-shrink-0 relative overflow-hidden shadow-lg transition-colors duration-300 z-10">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Quiz History</h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-              Review your quiz results and track your progress over time.
-            </p>
-          </div>
-        </div>
+      {/* Header */}
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-5 flex-shrink-0">
+        <h1 className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">Quiz History</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          Review your quiz results and track your progress over time.
+        </p>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-auto relative z-10">
-        <div className="h-full px-3 sm:px-6 py-4 sm:py-6 pb-20 sm:pb-6 overflow-y-auto">
+      <div className="flex-1 overflow-auto">
+        <div className="h-full px-4 sm:px-6 py-5 pb-20 sm:pb-6 overflow-y-auto">
           <div className="max-w-7xl mx-auto h-full flex flex-col min-h-0">
           {(allQuizzesLoading || isInitialLoading) ? (
             <div className="flex-1 flex items-center justify-center">
@@ -1938,58 +1606,39 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
               {inProgressQuizzesGrouped.length > 0 && (
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <div className="w-1 h-6 bg-yellow-500 rounded-full"></div>
-                    <h2 className="text-gray-900 dark:text-white text-lg font-semibold transition-colors duration-300">In Progress Quizzes</h2>
-                    <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 px-2 py-1 rounded text-xs font-medium transition-colors duration-300 w-fit">
-                      {inProgressQuizzesSorted.length}
-                    </span>
+                    <h2 className="text-[15px] font-semibold text-slate-900 dark:text-white">In Progress</h2>
+                    <span className="app-badge app-badge-warning">{inProgressQuizzesSorted.length}</span>
                   </div>
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     {inProgressQuizzesGrouped.map((group) => (
                       <div key={`ip-${group.date}`} className="space-y-2">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
-                          <h3 className="text-gray-700 dark:text-gray-300 text-sm font-medium transition-colors duration-300">
-                            {group.date}
-                          </h3>
-                          <span className="bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded text-xs transition-colors duration-300">
-                            {group.quizzes.length} quiz{group.quizzes.length !== 1 ? 'zes' : ''}
-                          </span>
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <span className="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0" aria-hidden />
+                          <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">{group.date}</span>
+                          <span className="text-[11px] text-emerald-600 dark:text-emerald-400">{group.quizzes.length} quiz{group.quizzes.length !== 1 ? 'zes' : ''}</span>
                         </div>
-                        <div className="space-y-2 ml-4">
+                        <div className="space-y-2">
                           {group.quizzes.map((quiz) => (
-                            <div key={`ip-${String(quiz.id)}`} className="bg-white dark:bg-gray-800 rounded border-l-4 border-yellow-400 shadow-sm hover:shadow transition-shadow transition-colors duration-300">
-                              <div className="p-3 sm:p-4">
+                            <div key={`ip-${String(quiz.id)}`} className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 border-l-4 border-l-amber-400 rounded-xl hover:shadow-sm transition-shadow overflow-hidden">
+                              <div className="p-4">
                                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
                                   <div className="flex-1">
-                                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
-                                      <h3 className="text-gray-900 dark:text-white font-medium transition-colors duration-300">
-                                        Quiz #{getQuizDisplayNumber(quiz)} - {formatDate(quiz.lastUpdated || quiz.date)}
+                                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                                      <h3 className="text-[14px] font-medium text-slate-900 dark:text-white">
+                                        Quiz #{getQuizDisplayNumber(quiz)} · {formatDate(quiz.lastUpdated || quiz.date)}
                                       </h3>
-                                      <span className="bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300 px-2 py-1 rounded text-xs transition-colors duration-300 w-fit">
-                                        In Progress
-                                      </span>
+                                      <span className="app-badge app-badge-warning">In Progress</span>
                                     </div>
-                                    <p className="text-gray-600 dark:text-gray-400 text-sm mb-2 transition-colors duration-300">
-                                      {quiz.questions.length} questions • Progress: {Object.keys(quiz.userAnswers || {}).length}/{quiz.questions.length} answered
+                                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                                      {quiz.questions.length} questions · {Object.keys(quiz.userAnswers || {}).length}/{quiz.questions.length} answered
                                     </p>
-                                    <p className="text-gray-500 dark:text-gray-500 text-xs transition-colors duration-300">
-                                      Last updated: {new Date(quiz.lastUpdated || quiz.date).toLocaleString()}
+                                    <p className="text-[12px] text-slate-400 dark:text-slate-500 mt-0.5">
+                                      Last updated {new Date(quiz.lastUpdated || quiz.date).toLocaleString()}
                                     </p>
                                   </div>
                                   <div className="flex gap-2 sm:ml-4">
-                                    <button
-                                      onClick={() => onResumeQuiz(quiz)}
-                                      className="bg-green-600 text-white px-3 py-1 rounded text-xs font-medium hover:bg-green-700 transition-colors flex-1 sm:flex-none"
-                                    >
-                                      Resume
-                                    </button>
-                                    <button
-                                      onClick={() => handleDeleteQuiz(quiz)}
-                                      className="bg-red-600 text-white px-3 py-1 rounded text-xs font-medium hover:bg-red-700 transition-colors flex-1 sm:flex-none"
-                                    >
-                                      Delete
-                                    </button>
+                                    <button onClick={() => onResumeQuiz(quiz)} className="app-btn-primary h-8 text-[12px] px-3">Resume</button>
+                                    <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger h-8 text-[12px] px-3">Delete</button>
                                   </div>
                                 </div>
                               </div>
@@ -2006,69 +1655,44 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
               {completedQuizzesGrouped.length > 0 && (
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <div className="w-1 h-6 bg-green-500 rounded-full"></div>
-                    <h2 className="text-gray-900 dark:text-white text-lg font-semibold transition-colors duration-300">Completed Quizzes</h2>
-                    <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 px-2 py-1 rounded text-xs font-medium transition-colors duration-300">
-                      {completedQuizzesSorted.length}
-                    </span>
+                    <h2 className="text-[15px] font-semibold text-slate-900 dark:text-white">Completed</h2>
+                    <span className="app-badge app-badge-blue">{completedQuizzesSorted.length}</span>
                   </div>
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     {completedQuizzesGrouped.map((group) => (
                       <div key={`comp-${group.date}`} className="space-y-2">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                          <h3 className="text-gray-700 dark:text-gray-300 text-sm font-medium transition-colors duration-300">
-                            {group.date}
-                          </h3>
-                          <span className="bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded text-xs transition-colors duration-300">
-                            {group.quizzes.length} quiz{group.quizzes.length !== 1 ? 'zes' : ''}
-                          </span>
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" aria-hidden />
+                          <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">{group.date}</span>
+                          <span className="text-[11px] text-emerald-600 dark:text-emerald-400">{group.quizzes.length} quiz{group.quizzes.length !== 1 ? 'zes' : ''}</span>
                         </div>
-                        <div className="space-y-2 ml-4">
+                        <div className="space-y-2">
                           {group.quizzes.map((quiz) => (
-                            <div
-                              key={`comp-${String(quiz.id)}`}
-                              className="bg-white dark:bg-gray-800 rounded border-l-4 border-green-400 shadow-sm transition-colors duration-300"
-                            >
-                              <div className="p-3 sm:p-4">
+                            <div key={`comp-${String(quiz.id)}`} className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 border-l-4 border-l-emerald-500 rounded-xl hover:shadow-sm transition-shadow overflow-hidden">
+                              <div className="p-4">
                                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
                                   <div className="flex-1">
-                                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
-                                      <h3 className="text-gray-900 dark:text-white font-medium transition-colors duration-300">
-                                        Quiz #{getQuizDisplayNumber(quiz)} - {formatDate(quiz.date)}
+                                    <div className="flex flex-wrap items-center gap-2 mb-1">
+                                      <h3 className="text-[14px] font-medium text-slate-900 dark:text-white">
+                                        Quiz #{getQuizDisplayNumber(quiz)} · {formatDate(quiz.date)}
                                       </h3>
-                                      <span className={`px-2 py-1 rounded text-xs font-medium transition-colors duration-300 w-fit ${
-                                        quiz.score >= 80 
-                                          ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' 
-                                          : quiz.score >= 60 
-                                          ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300'
-                                          : 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300'
-                                      }`}>
-                                        {quiz.score}%
-                                      </span>
+                                      <span className={`app-badge ${
+                                        quiz.score >= 80 ? 'app-badge-success' : 
+                                        quiz.score >= 60 ? 'app-badge-warning' : 'app-badge-danger'
+                                      }`}>{quiz.score}%</span>
                                     </div>
-                                    <p className="text-gray-600 dark:text-gray-400 text-sm mb-2 transition-colors duration-300">
-                                      {quiz.questions.length} questions • 
+                                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
+                                      {quiz.questions.length} questions ·{' '}
                                       {quiz.questions.filter(q => {
                                         const correctAnswer = getCorrectAnswerLetter(q);
                                         return q.userAnswer === correctAnswer;
-                                      }).length} correct • 
+                                      }).length} correct ·{' '}
                                       {quiz.timeSpent ? formatTime(quiz.timeSpent) : 'No time recorded'}
                                     </p>
                                   </div>
                                   <div className="flex gap-2 sm:ml-4">
-                                    <button
-                                      onClick={() => handleEditQuiz(quiz)}
-                                      className="bg-blue-600 text-white px-3 py-1 rounded text-xs font-medium hover:bg-blue-700 transition-colors flex-1 sm:flex-none"
-                                    >
-                                      View
-                                    </button>
-                                    <button
-                                      onClick={() => handleDeleteQuiz(quiz)}
-                                      className="bg-red-600 text-white px-3 py-1 rounded text-xs font-medium hover:bg-red-700 transition-colors flex-1 sm:flex-none"
-                                    >
-                                      Delete
-                                    </button>
+                                    <button onClick={() => handleEditQuiz(quiz)} className="app-btn-secondary h-8 text-[12px] px-3">View</button>
+                                    <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger h-8 text-[12px] px-3">Delete</button>
                                   </div>
                                 </div>
                               </div>
@@ -2118,91 +1742,24 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
           />
           
           {/* Modal Content */}
-          <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-w-md w-full transform transition-all duration-300 scale-100">
-            {/* Header */}
-            <div className="bg-gradient-to-r from-orange-500 to-red-600 px-6 py-4 text-white relative rounded-t-2xl">
-              <div className="absolute inset-0 bg-gradient-to-r from-orange-500/90 to-red-600/90 rounded-t-2xl"></div>
-              <div className="relative z-10 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
-                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold">Reset Quiz Numbers</h3>
-                    <p className="text-sm text-orange-100">This action cannot be undone</p>
-                  </div>
-                </div>
-                <button
-                  onClick={cancelResetNumbers}
-                  className="p-2 rounded-full hover:bg-white/20 transition-colors duration-200"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
+          <div className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 max-w-md w-full">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Reset Quiz Numbers</h3>
+              <button onClick={cancelResetNumbers} className="app-btn-ghost w-8 h-8 p-0">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-[13.5px] text-slate-600 dark:text-slate-400">The next quiz you create will be numbered 1. Existing quiz numbers remain unchanged.</p>
+              <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-lg p-3.5">
+                <p className="text-[13px] text-amber-800 dark:text-amber-300">This resets the numbering sequence for future quizzes only.</p>
               </div>
             </div>
-            
-            {/* Content */}
-            <div className="p-6">
-              <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-xl flex items-center justify-center">
-                    <svg className="w-5 h-5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-gray-900 dark:text-white">Reset Numbering System</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Next quiz will start from 1</p>
-                  </div>
-                </div>
-                
-                <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4">
-                  <div className="flex items-start gap-3">
-                    <svg className="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                    <div className="text-sm text-yellow-800 dark:text-yellow-200">
-                      <p className="font-medium mb-1">Warning:</p>
-                      <ul className="space-y-1 text-xs">
-                        <li>• Existing quiz numbers will remain unchanged</li>
-                        <li>• The next quiz you create will be numbered 1</li>
-                        <li>• This resets the numbering sequence for future quizzes</li>
-                        <li>• The change affects only new quizzes, not existing ones</li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
-            {/* Footer */}
-            <div className="px-6 py-4 bg-gray-50 dark:bg-gray-700/50 border-t border-gray-200 dark:border-gray-600 rounded-b-2xl">
-              <div className="flex gap-3">
-                <button
-                  onClick={cancelResetNumbers}
-                  className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors duration-200 font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmResetNumbers}
-                  disabled={isResettingNumbers}
-                  className="flex-1 px-4 py-2 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-lg transition-all duration-200 font-medium shadow-lg hover:shadow-xl transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isResettingNumbers ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      Resetting...
-                    </>
-                  ) : (
-                    'Reset Numbers'
-                  )}
-                </button>
-              </div>
+            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex gap-3">
+              <button onClick={cancelResetNumbers} className="app-btn-secondary flex-1 justify-center">Cancel</button>
+              <button onClick={confirmResetNumbers} disabled={isResettingNumbers} className="app-btn-primary flex-1 justify-center bg-amber-600 hover:bg-amber-700 disabled:opacity-50">
+                {isResettingNumbers ? 'Resetting…' : 'Reset Numbers'}
+              </button>
             </div>
           </div>
         </div>
@@ -2212,35 +1769,20 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
       {showDeleteAllConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={cancelDeleteAllQuizzes} />
-          <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-w-md w-full transform transition-all duration-300">
-            <div className="px-6 py-4 bg-red-600 text-white rounded-t-2xl">
-              <h3 className="font-semibold">Delete ALL quizzes</h3>
+          <div className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 max-w-md w-full">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
+              <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Delete All Quizzes</h3>
             </div>
-            <div className="p-6 text-sm text-gray-700 dark:text-gray-300 space-y-2">
-              <p>This will permanently remove every quiz, including in-progress and completed ones.</p>
-              <p>This action cannot be undone.</p>
+            <div className="p-6 space-y-3">
+              <p className="text-[13.5px] text-slate-600 dark:text-slate-400">This will permanently remove every quiz, including in-progress and completed ones.</p>
+              <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-lg p-3.5">
+                <p className="text-[13px] text-red-700 dark:text-red-400">This action cannot be undone.</p>
+              </div>
             </div>
-            <div className="px-6 py-4 bg-gray-50 dark:bg-gray-700/50 rounded-b-2xl flex gap-3">
-              <button 
-                onClick={cancelDeleteAllQuizzes} 
-                disabled={isDeletingAllQuizzes}
-                className="flex-1 border border-gray-300 dark:border-gray-600 rounded-lg py-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={confirmDeleteAllQuizzes} 
-                disabled={isDeletingAllQuizzes}
-                className="flex-1 bg-red-600 text-white rounded-lg py-2 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {isDeletingAllQuizzes ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    Deleting...
-                  </>
-                ) : (
-                  'Delete All'
-                )}
+            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex gap-3">
+              <button onClick={cancelDeleteAllQuizzes} disabled={isDeletingAllQuizzes} className="app-btn-secondary flex-1 justify-center disabled:opacity-50">Cancel</button>
+              <button onClick={confirmDeleteAllQuizzes} disabled={isDeletingAllQuizzes} className="app-btn-primary flex-1 justify-center bg-red-600 hover:bg-red-700 disabled:opacity-50">
+                {isDeletingAllQuizzes ? 'Deleting…' : 'Delete All'}
               </button>
             </div>
           </div>
@@ -2250,107 +1792,53 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
       {/* Delete Quiz Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={cancelDeleteQuiz}
-          />
-          
-          {/* Modal Content */}
-          <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 max-w-md w-full transform transition-all duration-300 scale-100">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={cancelDeleteQuiz} />
+          <div className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 max-w-sm w-full">
             {/* Header */}
-            <div className="bg-gradient-to-r from-red-500 to-red-600 px-6 py-4 text-white relative rounded-t-2xl">
-              <div className="absolute inset-0 bg-gradient-to-r from-red-500/90 to-red-600/90 rounded-t-2xl"></div>
-              <div className="relative z-10 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-white/20 rounded-lg flex items-center justify-center backdrop-blur-sm">
-                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold">Delete Quiz</h3>
-                    <p className="text-sm text-red-100">This action cannot be undone</p>
-                  </div>
+            <div className="px-6 pt-6 pb-4 flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800/50 flex items-center justify-center flex-shrink-0">
+                  <svg className="w-[17px] h-[17px] text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                 </div>
-                <button
-                  onClick={cancelDeleteQuiz}
-                  className="p-2 rounded-full hover:bg-white/20 transition-colors duration-200"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
+                <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">
+                  {showDeleteConfirm.isInProgress ? 'Delete In-Progress Quiz' : 'Delete Quiz'}
+                </h3>
+              </div>
+              <button
+                onClick={cancelDeleteQuiz}
+                className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-slate-300 dark:focus:ring-slate-600"
+              >
+                <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            {/* Body */}
+            <div className="px-6 pb-5 space-y-3">
+              <p className="text-[13.5px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                {showDeleteConfirm.isInProgress
+                  ? 'All your progress on this quiz will be permanently lost.'
+                  : 'This quiz and all its recorded answers will be permanently removed.'
+                }
+              </p>
+              <div className="flex items-start gap-2.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 rounded-xl px-3.5 py-3">
+                <svg className="w-4 h-4 text-red-500 dark:text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                <p className="text-[12.5px] text-red-700 dark:text-red-300">This action cannot be undone.</p>
               </div>
             </div>
-            
-            {/* Content */}
-            <div className="p-6">
-              <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center">
-                    <svg className="w-5 h-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-gray-900 dark:text-white">
-                      {showDeleteConfirm.isInProgress ? "Delete In-Progress Quiz" : "Delete Completed Quiz"}
-                    </h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">
-                      {showDeleteConfirm.isInProgress ? "Your progress will be lost" : "Question statuses will be reset"}
-                    </p>
-                  </div>
-                </div>
-                
-                <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded-lg p-4">
-                  <div className="flex items-start gap-3">
-                    <svg className="w-5 h-5 text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                    <div className="text-sm text-red-800 dark:text-red-200">
-                      <p className="font-medium mb-1">Warning:</p>
-                      <p>
-                        {showDeleteConfirm.isInProgress 
-                          ? "Are you sure you want to delete this in-progress quiz? All your progress will be permanently lost and cannot be recovered."
-                          : "Are you sure you want to delete this quiz? This will reset the question statuses for all questions in this quiz and cannot be undone."
-                        }
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            
             {/* Footer */}
-            <div className="px-6 py-4 bg-gray-50 dark:bg-gray-700/50 border-t border-gray-200 dark:border-gray-600 rounded-b-2xl">
-              <div className="flex gap-3">
-                <button
-                  onClick={cancelDeleteQuiz}
-                  disabled={isDeletingQuiz}
-                  className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDeleteQuiz}
-                  disabled={isDeletingQuiz}
-                  className="flex-1 px-4 py-2 bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white rounded-lg transition-all duration-200 font-medium shadow-lg hover:shadow-xl transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                >
-                  {isDeletingQuiz ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                      Deleting...
-                    </>
-                  ) : (
-                    'Delete Quiz'
-                  )}
-                </button>
-              </div>
+            <div className="px-6 pb-6 flex gap-2.5">
+              <button onClick={cancelDeleteQuiz} disabled={isDeletingQuiz} className="app-btn-secondary flex-1 justify-center h-9 text-[13px] disabled:opacity-50">Cancel</button>
+              <button
+                onClick={confirmDeleteQuiz}
+                disabled={isDeletingQuiz}
+                className="flex-1 h-9 text-[13px] font-semibold rounded-xl px-4 flex items-center justify-center gap-2 transition-colors disabled:opacity-50 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1"
+              >
+                {isDeletingQuiz ? 'Deleting…' : 'Delete Quiz'}
+              </button>
             </div>
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

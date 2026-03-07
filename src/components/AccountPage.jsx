@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useDarkMode } from '../contexts/DarkModeContext';
 import { useQuestionAnswers } from '../hooks/useUserData';
 import { useQuizManager } from './QuizManager';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
@@ -37,6 +38,7 @@ import {
 
 const AccountPage = ({ onBack }) => {
   const { user, signOut } = useAuth();
+  const { isDarkMode } = useDarkMode();
   const { completedQuizzes } = useQuizManager();
   const { data: questionAnswers } = useQuestionAnswers();
   const { soundEnabled, toggleSound } = useSoundSettings();
@@ -843,8 +845,24 @@ const AccountPage = ({ onBack }) => {
 
   if (!userData.name) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <NewtonsCradle size="lg" text="Loading account information..." />
+      <div className="relative h-full flex items-center justify-center">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+          <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
+          {!isDarkMode && (
+            <>
+              <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
+              <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
+            </>
+          )}
+          {isDarkMode ? (
+            <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+          ) : (
+            <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
+          )}
+        </div>
+        <div className="relative z-10 flex items-center justify-center w-full h-full">
+          <NewtonsCradle size="lg" text="Loading account information..." />
+        </div>
       </div>
     );
   }
@@ -857,646 +875,447 @@ const AccountPage = ({ onBack }) => {
     { id: 'notifications', label: 'Notifications', icon: Bell }
   ];
 
+  // Shared toggle component
+  const Toggle = ({ checked, onChange }) => (
+    <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
+      <input type="checkbox" className="sr-only peer" checked={checked} onChange={onChange} />
+      <div className="w-10 h-[22px] bg-slate-200 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-[18px] peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-[18px] after:w-[18px] after:transition-all peer-checked:bg-blue-600 transition-colors"></div>
+    </label>
+  );
+
   return (
-    <div className="h-full overflow-auto">
-      <div className="max-w-7xl mx-auto p-6 space-y-6">
-      {/* Modern Header */}
-      <div className="bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-700 rounded-2xl p-8 text-white relative overflow-hidden">
-        <div className="absolute inset-0 bg-black/10"></div>
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-32 translate-x-32"></div>
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full translate-y-24 -translate-x-24"></div>
-        
-        <div className="relative z-10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-6">
-              <div className="w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center border border-white/30">
-                <User className="w-10 h-10 text-white" />
+    <div className="relative h-full overflow-auto">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
+        {!isDarkMode && (
+          <>
+            <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
+            <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
+            <div className="absolute top-[70%] left-[5%] h-[400px] w-[400px] rounded-full bg-sky-100/35 blur-[100px]" />
+          </>
+        )}
+        {isDarkMode ? (
+          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+        ) : (
+          <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
+        )}
+      </div>
+      <div className="relative z-10 h-full overflow-auto">
+      {/* Copy Toast */}
+      {showCopyToast && (
+        <div className="fixed top-4 right-4 z-50">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2.5 px-4 text-[13.5px] text-slate-700 dark:text-slate-200">
+            {copyToastText}
+          </div>
+        </div>
+      )}
+
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-4">
+        {/* Clean header — no gradient */}
+        <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 sm:p-6 app-fade-up">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center flex-shrink-0">
+                <span className="text-2xl font-bold text-slate-600 dark:text-slate-300">
+                  {userData.name?.charAt(0)?.toUpperCase() || 'U'}
+                </span>
               </div>
               <div>
-                <h1 className="text-3xl font-bold mb-2">{userData.name}</h1>
-                <p className="text-blue-100 text-lg">{userData.email}</p>
-                <div className="flex items-center space-x-4 mt-3">
-                  <span className="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-sm">
-                    <Shield className="w-4 h-4 inline mr-1" />
-                    Premium Member
-                  </span>
-                  <span className="text-blue-100 text-sm">
-                    Member since {formatDate(userData.joinDate)}
-                  </span>
-                </div>
+                <h1 className="text-[18px] font-bold text-slate-900 dark:text-white tracking-tight leading-tight">{userData.name}</h1>
+                <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">{userData.email}</p>
+                <p className="text-[12px] text-slate-400 dark:text-slate-500 mt-0.5">Member since {userData.joinDate}</p>
               </div>
             </div>
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center gap-2 flex-shrink-0">
               {!isEditing ? (
-                <button
-                  onClick={handleEdit}
-                  className="bg-white/20 backdrop-blur-sm border border-white/30 text-white px-6 py-3 rounded-xl hover:bg-white/30 transition-all duration-300 flex items-center space-x-2"
-                >
-                  <Edit2 className="w-4 h-4" />
-                  <span>Edit Profile</span>
+                <button onClick={handleEdit} className="app-btn-secondary h-9 text-[13px]">
+                  <Edit2 className="w-3.5 h-3.5" />
+                  Edit Profile
                 </button>
               ) : (
-                <div className="flex space-x-3">
-                  <button
-                    onClick={handleSave}
-                    className="bg-green-500 hover:bg-green-600 text-white px-5 py-3 rounded-xl transition-all duration-300 flex items-center space-x-2"
-                  >
-                    <Save className="w-4 h-4" />
-                    <span>Save</span>
+                <div className="flex gap-2">
+                  <button onClick={handleSave} className="app-btn-primary h-9 text-[13px]">
+                    <Save className="w-3.5 h-3.5" />
+                    Save
                   </button>
-                  <button
-                    onClick={handleCancel}
-                    className="bg-white/20 backdrop-blur-sm border border-white/30 text-white px-5 py-3 rounded-xl hover:bg-white/30 transition-all duration-300 flex items-center space-x-2"
-                  >
-                    <X className="w-4 h-4" />
-                    <span>Cancel</span>
+                  <button onClick={handleCancel} className="app-btn-secondary h-9 text-[13px]">
+                    <X className="w-3.5 h-3.5" />
+                    Cancel
                   </button>
                 </div>
               )}
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Tab Navigation */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div className="flex border-b border-gray-200 dark:border-gray-700">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 flex items-center justify-center space-x-2 py-4 px-6 transition-all duration-300 ${
-                  activeTab === tab.id
-                    ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 border-b-2 border-blue-600'
-                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="font-medium">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Tab Navigation */}
+        <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl overflow-hidden app-fade-up app-fade-up-1">
+          <div className="flex border-b border-slate-200 dark:border-slate-700/60 overflow-x-auto">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 py-3.5 px-5 text-[13.5px] font-medium whitespace-nowrap transition-all duration-150 border-b-2 ${
+                    activeTab === tab.id
+                      ? 'border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-500/[0.07]'
+                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Tab Content */}
-        <div className="p-8">
-          {/* Copy Toast */}
-          {showCopyToast && (
-            <div className="fixed top-4 right-4 z-50">
-              <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-gray-200 dark:border-gray-700 p-3 px-4 text-sm text-gray-800 dark:text-gray-100 transform transition-all duration-300">
-                {copyToastText}
-              </div>
-            </div>
-          )}
-          {activeTab === 'overview' && (
-            <div className="space-y-8">
-              {/* Key Metrics */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 text-white">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-blue-100 text-sm">Total Questions</p>
-                      <p className="text-3xl font-bold">{stats.questionsLogged}</p>
+          {/* Tab Content */}
+          <div className="p-5 sm:p-6">
+            {activeTab === 'overview' && (
+              <div className="space-y-5">
+                {/* Key Metrics — neutral cards */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {[
+                    { label: 'Total Questions', value: stats.questionsLogged, Icon: FileText },
+                    { label: 'Quizzes Done', value: stats.quizzesCompleted, Icon: CheckCircle },
+                    { label: 'Avg Score', value: `${stats.averageScore}%`, Icon: Target },
+                    { label: 'Study Time', value: formatTime(stats.totalStudyTime), Icon: Clock },
+                  ].map(({ label, value, Icon: Ic }) => (
+                    <div key={label} className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[12px] text-slate-500 dark:text-slate-400 font-medium">{label}</span>
+                        <Ic className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                      </div>
+                      <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums tracking-tight">{value}</p>
                     </div>
-                    <FileText className="w-8 h-8 text-blue-200" />
-                  </div>
-                </div>
-                
-                <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl p-6 text-white">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-green-100 text-sm">Quizzes Completed</p>
-                      <p className="text-3xl font-bold">{stats.quizzesCompleted}</p>
-                    </div>
-                    <CheckCircle className="w-8 h-8 text-green-200" />
-                  </div>
-                </div>
-                
-                <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-6 text-white">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-purple-100 text-sm">Average Score</p>
-                      <p className="text-3xl font-bold">{stats.averageScore}%</p>
-                    </div>
-                    <Target className="w-8 h-8 text-purple-200" />
-                  </div>
-                </div>
-                
-                <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl p-6 text-white">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-orange-100 text-sm">Study Time</p>
-                      <p className="text-3xl font-bold">{formatTime(stats.totalStudyTime)}</p>
-                    </div>
-                    <Clock className="w-8 h-8 text-orange-200" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Performance Insights */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div className="bg-gray-50 dark:bg-gray-700 rounded-2xl p-6">
-                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-                    <TrendingUp className="w-5 h-5 mr-2 text-green-500" />
-                    Performance Insights
-                  </h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-600 rounded-lg">
-                      <span className="text-gray-700 dark:text-gray-300">Accuracy Rate</span>
-                      <span className="font-semibold text-green-600">{stats.accuracyRate}%</span>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-600 rounded-lg">
-                      <span className="text-gray-700 dark:text-gray-300">Improvement Rate</span>
-                      <span className={`font-semibold ${stats.improvementRate >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                        {stats.improvementRate >= 0 ? '+' : ''}{stats.improvementRate}%
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-600 rounded-lg">
-                      <span className="text-gray-700 dark:text-gray-300">Current Streak</span>
-                      <span className="font-semibold text-blue-600">{stats.currentStreak} days</span>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-600 rounded-lg">
-                      <span className="text-gray-700 dark:text-gray-300">Best Streak</span>
-                      <span className="font-semibold text-purple-600">{stats.bestStreak} days</span>
-                    </div>
-                  </div>
+                  ))}
                 </div>
 
-                <div className="bg-gray-50 dark:bg-gray-700 rounded-2xl p-6">
-                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-                    <Award className="w-5 h-5 mr-2 text-yellow-500" />
-                    Recent Achievements
-                  </h3>
-                  <div className="space-y-3">
-                    {getRealAchievements().map((achievement, index) => {
-                      const Icon = achievement.icon;
-                      const getColorClasses = (color) => {
-                        switch (color) {
-                          case 'green':
-                            return 'bg-green-100 dark:bg-green-900 text-green-600 dark:text-green-400';
-                          case 'blue':
-                            return 'bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-400';
-                          case 'purple':
-                            return 'bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-400';
-                          case 'gray':
-                            return 'bg-gray-100 dark:bg-gray-600 text-gray-600 dark:text-gray-400';
-                          default:
-                            return 'bg-gray-100 dark:bg-gray-600 text-gray-600 dark:text-gray-400';
-                        }
-                      };
-                      
-                      return (
-                        <div key={achievement.id} className={`flex items-center space-x-3 p-3 bg-white dark:bg-gray-600 rounded-lg ${!achievement.unlocked ? 'opacity-60' : ''}`}>
-                          <div className={`w-8 h-8 ${getColorClasses(achievement.color)} rounded-full flex items-center justify-center`}>
-                            <Icon className="w-4 h-4" />
-                          </div>
-                          <div>
-                            <p className={`font-medium text-gray-900 dark:text-white ${!achievement.unlocked ? 'text-gray-500 dark:text-gray-400' : ''}`}>
-                              {achievement.title}
-                            </p>
-                            <p className={`text-sm ${achievement.unlocked ? 'text-gray-500 dark:text-gray-400' : 'text-gray-400 dark:text-gray-500'}`}>
-                              {achievement.description}
-                            </p>
-                          </div>
-                          {achievement.unlocked && (
-                            <div className="ml-auto">
-                              <CheckCircle className="w-4 h-4 text-green-500" />
-                            </div>
-                          )}
+                {/* Performance + Achievements */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
+                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-slate-400" />
+                      Performance
+                    </h3>
+                    <div className="space-y-2.5">
+                      {[
+                        { label: 'Accuracy Rate', value: `${stats.accuracyRate}%`, positive: true },
+                        { label: 'Improvement', value: `${stats.improvementRate >= 0 ? '+' : ''}${stats.improvementRate}%`, positive: stats.improvementRate >= 0 },
+                        { label: 'Current Streak', value: `${stats.currentStreak} days`, neutral: true },
+                        { label: 'Best Streak', value: `${stats.bestStreak} days`, neutral: true },
+                      ].map(({ label, value, positive, neutral }) => (
+                        <div key={label} className="flex items-center justify-between py-2.5 border-b border-slate-200 dark:border-slate-700/60 last:border-0">
+                          <span className="text-[13px] text-slate-600 dark:text-slate-400">{label}</span>
+                          <span className={`text-[13px] font-semibold ${
+                            neutral ? 'text-slate-700 dark:text-slate-300' :
+                            positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+                          }`}>{value}</span>
                         </div>
-                      );
-                    })}
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
+                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                      <Award className="w-4 h-4 text-slate-400" />
+                      Achievements
+                    </h3>
+                    <div className="space-y-2">
+                      {getRealAchievements().map((achievement) => {
+                        const Icon = achievement.icon;
+                        return (
+                          <div key={achievement.id} className={`flex items-center gap-3 p-3 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg ${!achievement.unlocked ? 'opacity-50' : ''}`}>
+                            <div className="w-8 h-8 bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                              <Icon className="w-4 h-4 text-blue-500 dark:text-blue-400" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[13px] font-medium text-slate-900 dark:text-white leading-tight">{achievement.title}</p>
+                              <p className="text-[11.5px] text-slate-500 dark:text-slate-400">{achievement.description}</p>
+                            </div>
+                            {achievement.unlocked && <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {activeTab === 'settings' && (
-            <div className="space-y-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {/* Profile Settings */}
-                <div className="space-y-6">
-                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Profile Information</h3>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Display Name</label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={tempData.name || ''}
-                        onChange={(e) => setTempData({ ...tempData, name: e.target.value })}
-                        className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                        placeholder="Enter your display name"
-                      />
-                    ) : (
-                      <div className="px-4 py-3 bg-gray-50 dark:bg-gray-700 rounded-xl text-gray-900 dark:text-white">
-                        {userData.name}
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email Address</label>
-                    <div className="px-4 py-3 bg-gray-50 dark:bg-gray-700 rounded-xl text-gray-600 dark:text-gray-400">
-                      {userData.email}
-                    </div>
-                    <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">Email cannot be changed</p>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Timezone</label>
-                    <select
-                      value={userData.timezone}
-                      onChange={(e) => setUserData({ ...userData, timezone: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                    >
-                      <option value="America/New_York">Eastern Time (ET)</option>
-                      <option value="America/Chicago">Central Time (CT)</option>
-                      <option value="America/Denver">Mountain Time (MT)</option>
-                      <option value="America/Los_Angeles">Pacific Time (PT)</option>
-                      <option value="Europe/London">London (GMT)</option>
-                      <option value="Europe/Paris">Paris (CET)</option>
-                      <option value="Asia/Tokyo">Tokyo (JST)</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Language</label>
-                    <select
-                      value={userData.language}
-                      onChange={(e) => setUserData({ ...userData, language: e.target.value })}
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                    >
-                      <option value="en">English</option>
-                      <option value="es">Español</option>
-                      <option value="fr">Français</option>
-                      <option value="de">Deutsch</option>
-                      <option value="zh">中文</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Sound Effects</label>
-                    <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-xl border border-gray-200 dark:border-gray-600">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white text-sm">Enable Sound Effects</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Play sounds for correct answers, notifications, and interactions</p>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input 
-                          type="checkbox" 
-                          className="sr-only peer" 
-                          checked={soundEnabled}
-                          onChange={toggleSound}
+            {activeTab === 'settings' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Profile Settings */}
+                  <div className="space-y-4">
+                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Profile Information</h3>
+                    
+                    <div>
+                      <label className="app-label">Display Name</label>
+                      {isEditing ? (
+                        <input
+                          type="text"
+                          value={tempData.name || ''}
+                          onChange={(e) => setTempData({ ...tempData, name: e.target.value })}
+                          className="app-input"
+                          placeholder="Enter your display name"
                         />
-                        <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                      </label>
+                      ) : (
+                        <div className="h-11 px-3.5 bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 rounded-lg flex items-center text-[14px] text-slate-700 dark:text-slate-300">
+                          {userData.name}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="app-label">Email Address</label>
+                      <div className="h-11 px-3.5 bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 rounded-lg flex items-center text-[14px] text-slate-500 dark:text-slate-400">
+                        {userData.email}
+                      </div>
+                      <p className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-1">Email address cannot be changed</p>
+                    </div>
+
+                    <div>
+                      <label className="app-label">Timezone</label>
+                      <select value={userData.timezone} onChange={(e) => setUserData({ ...userData, timezone: e.target.value })} className="app-select w-full">
+                        <option value="America/New_York">Eastern Time (ET)</option>
+                        <option value="America/Chicago">Central Time (CT)</option>
+                        <option value="America/Denver">Mountain Time (MT)</option>
+                        <option value="America/Los_Angeles">Pacific Time (PT)</option>
+                        <option value="Europe/London">London (GMT)</option>
+                        <option value="Europe/Paris">Paris (CET)</option>
+                        <option value="Asia/Tokyo">Tokyo (JST)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="app-label">Language</label>
+                      <select value={userData.language} onChange={(e) => setUserData({ ...userData, language: e.target.value })} className="app-select w-full">
+                        <option value="en">English</option>
+                        <option value="es">Español</option>
+                        <option value="fr">Français</option>
+                        <option value="de">Deutsch</option>
+                        <option value="zh">中文</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="app-label">Sound Effects</label>
+                      <div className="flex items-center justify-between p-3.5 bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 rounded-lg">
+                        <div>
+                          <p className="text-[13.5px] font-medium text-slate-800 dark:text-slate-200">Enable Sound Effects</p>
+                          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">Plays sounds on interactions</p>
+                        </div>
+                        <Toggle checked={soundEnabled} onChange={toggleSound} />
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Security Settings */}
-                <div className="space-y-6">
-                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Security & Privacy</h3>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Password</label>
-                    <div className="relative">
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        className="w-full px-4 py-3 pr-12 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                        placeholder="Enter current password"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-5 w-5 text-gray-400" />
-                        ) : (
-                          <Eye className="h-5 w-5 text-gray-400" />
-                        )}
-                      </button>
+                  {/* Security */}
+                  <div className="space-y-4">
+                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Security</h3>
+                    
+                    <div>
+                      <label className="app-label">Current Password</label>
+                      <div className="relative">
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          className="app-input pr-11"
+                          placeholder="Enter current password"
+                        />
+                        <button type="button" onClick={() => setShowPassword(!showPassword)}
+                          className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors">
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
                     </div>
-                  </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">New Password</label>
-                    <input
-                      type="password"
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                      placeholder="Enter new password"
-                    />
-                  </div>
+                    <div>
+                      <label className="app-label">New Password</label>
+                      <input type="password" className="app-input" placeholder="Enter new password" />
+                    </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Confirm New Password</label>
-                    <input
-                      type="password"
-                      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                      placeholder="Confirm new password"
-                    />
-                  </div>
+                    <div>
+                      <label className="app-label">Confirm New Password</label>
+                      <input type="password" className="app-input" placeholder="Confirm new password" />
+                    </div>
 
-                  <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-xl transition-colors duration-300 flex items-center justify-center space-x-2">
-                    <Lock className="w-4 h-4" />
-                    <span>Update Password</span>
-                  </button>
+                    <button className="app-btn-primary w-full justify-center h-10 text-[13.5px]">
+                      <Lock className="w-3.5 h-3.5" />
+                      Update Password
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {activeTab === 'backups' && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white">Backups</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Automatic snapshots every hour for quick copy/restore.</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Backups are automatically updated every hour. Next update in {formatDuration(globalNextMs)}.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
+            {activeTab === 'backups' && (
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Backups</h3>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">Automatic snapshots every hour. Next update in {formatDuration(globalNextMs)}.</p>
+                  </div>
                   <button
                     onClick={() => {
                       if (!user?.id) return;
                       try { localStorage.removeItem(`backups_${user.id}`); } catch {}
                       loadBackups(false, false);
                     }}
-                    className={`bg-gray-600 hover:bg-gray-700 text-white py-2 px-4 rounded-xl text-sm transition-all duration-200 ${backupsLoading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
                     disabled={backupsLoading}
+                    className="app-btn-secondary h-8 text-[13px] flex-shrink-0"
                   >
-                    {backupsLoading ? 'Refreshing...' : 'Refresh'}
+                    {backupsLoading ? 'Refreshing…' : 'Refresh'}
                   </button>
                 </div>
-              </div>
-              {backupsError && (
-                <div className="text-sm text-red-600 dark:text-red-400">{backupsError}</div>
-              )}
-              <div className="space-y-4">
-                {backupTypes.map((type) => {
-                  const entry = backups[type] || { json: '', updatedAt: null };
-                  const filename = `${type}_${new Date(entry.updatedAt || Date.now()).toISOString().slice(0,10)}.json`;
-                  return (
-                    <div key={type} className="bg-gray-50 dark:bg-gray-700 rounded-2xl p-5 border border-gray-200 dark:border-gray-600 relative">
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <h4 className="font-semibold text-gray-900 dark:text-white text-sm">{type}</h4>
-                          <>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">Last backed up on {entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : '—'}</p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">Next automatic update in {formatDuration(getTimeToNextUpdateMs(entry.updatedAt))}</p>
-                          </>
-                        </div>
-                        <div className="flex items-center gap-2 relative">
-                                                      <button
+                {backupsError && <p className="text-[13px] text-red-600 dark:text-red-400">{backupsError}</p>}
+                <div className="space-y-2.5">
+                  {backupTypes.map((type) => {
+                    const entry = backups[type] || { json: '', updatedAt: null };
+                    const filename = `${type}_${new Date(entry.updatedAt || Date.now()).toISOString().slice(0,10)}.json`;
+                    const hasData = entry.json && entry.json.length > 0;
+                    return (
+                      <div key={type} className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
+                        <div className="flex items-start justify-between gap-3 mb-3">
+                          <div>
+                            <h4 className="text-[13.5px] font-medium text-slate-800 dark:text-slate-200">{type}</h4>
+                            <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
+                              {entry.updatedAt ? `Backed up ${new Date(entry.updatedAt).toLocaleString()}` : 'Not yet backed up'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <button
                               onClick={() => handleCopy(type, entry.json)}
-                              disabled={!entry.json || entry.json.length === 0}
-                              className={`py-1.5 px-3 rounded-lg text-xs transition-all duration-150 active:scale-95 ${!entry.json || entry.json.length === 0 ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} ${copied[type] ? 'bg-green-600 text-white' : 'bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-100 hover:shadow-sm'}`}
+                              disabled={!hasData}
+                              className={`h-7 px-2.5 rounded-md text-[12px] font-medium border transition-colors ${!hasData ? 'opacity-40 cursor-not-allowed' : ''} ${copied[type] ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:border-slate-300'}`}
                             >{copied[type] ? 'Copied' : 'Copy'}</button>
                             <button
                               onClick={() => downloadJson(filename, entry.json)}
-                              disabled={!entry.json || entry.json.length === 0}
-                              className={`py-1.5 px-3 rounded-lg text-xs transition-colors duration-150 ${!entry.json || entry.json.length === 0 ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} bg-green-600 hover:bg-green-700 text-white`}
+                              disabled={!hasData}
+                              className={`app-btn-secondary h-7 px-2.5 text-[12px] ${!hasData ? 'opacity-40 cursor-not-allowed' : ''}`}
                             >Download</button>
                             <button
                               onClick={() => syncFromBackup(type)}
-                              disabled={syncing[type] || (type === 'catalog_questions_table' && !isAdmin) || !entry.json || entry.json.length === 0}
-                              className={`py-1.5 px-3 rounded-lg text-xs transition-colors duration-150 ${!entry.json || entry.json.length === 0 ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} ${syncing[type] ? 'bg-amber-400 text-white' : ((type === 'catalog_questions_table' && !isAdmin) ? 'bg-gray-400 text-white' : 'bg-amber-600 hover:bg-amber-700 text-white')}`}
-                            >{syncing[type] ? 'Syncing…' : 'Sync from backup'}</button>
-                          {copied[type] && (
-                            <span className="absolute -bottom-7 right-0 bg-green-600 text-white text-[10px] px-2 py-1 rounded-md shadow-md animate-bounce-once">
-                              Copied!
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {/* Hidden JSON data - only used for copy/download/sync operations */}
-                      <div className="hidden">
-                        <pre>{entry.json || ''}</pre>
-                      </div>
-                      
-                      {/* Summary info instead of full JSON */}
-                      <div className="bg-white dark:bg-gray-800 rounded-xl p-3 border border-gray-200 dark:border-gray-600 relative">
-                        {backupsTableLoading && (!entry.json || entry.json.length === 0) && (
-                          <div className="absolute inset-0 bg-white/80 dark:bg-gray-800/80 rounded-xl flex items-center justify-center z-10">
-                            <div className="flex items-center gap-2">
-                              <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                              <span className="text-xs text-gray-600 dark:text-gray-400">Loading...</span>
-                            </div>
+                              disabled={syncing[type] || (type === 'catalog_questions_table' && !isAdmin) || !hasData}
+                              className={`app-btn-secondary h-7 px-2.5 text-[12px] ${(!hasData || (type === 'catalog_questions_table' && !isAdmin)) ? 'opacity-40 cursor-not-allowed' : ''}`}
+                            >{syncing[type] ? 'Syncing…' : 'Restore'}</button>
                           </div>
-                        )}
-                        <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
-                          <span>
-                            <span className="font-semibold">Data Size:</span> {entry.json ? `${Math.round(entry.json.length / 1024)} KB` : '0 KB'}
-                          </span>
-                          <span>
-                            <span className="font-semibold">Type:</span> {type}
-                          </span>
                         </div>
-                        <div className="mt-2 text-xs text-gray-500 dark:text-gray-500">
-                          Use the buttons above to copy, download, or sync this backup data.
+                        <div className="hidden"><pre>{entry.json || ''}</pre></div>
+                        <div className="bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg p-2.5 relative">
+                          {backupsTableLoading && !hasData && (
+                            <div className="absolute inset-0 bg-white/80 dark:bg-slate-800/80 rounded-lg flex items-center justify-center z-10">
+                              <div className="flex items-center gap-2">
+                                <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                                <span className="text-[12px] text-slate-500">Loading...</span>
+                              </div>
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between text-[12px] text-slate-500 dark:text-slate-400">
+                            <span>{entry.json ? `${Math.round(entry.json.length / 1024)} KB` : '0 KB'}</span>
+                            <span className="text-slate-400 dark:text-slate-500">Next update in {formatDuration(getTimeToNextUpdateMs(entry.updatedAt))}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {activeTab === 'data' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Data Export */}
-                <div className="bg-gray-50 dark:bg-gray-700 rounded-2xl p-5">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center">
-                    <Download className="w-5 h-5 mr-2 text-blue-500" />
-                    Export Your Data
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm">
-                    Download all your study data, including questions, quiz results, and analytics.
-                  </p>
-                  <div className="space-y-2">
-                    <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-xl transition-colors duration-300 flex items-center justify-center space-x-2 text-sm">
-                      <Download className="w-4 h-4" />
-                      <span>Export All Data (JSON)</span>
-                    </button>
-                    <button className="w-full bg-green-600 hover:bg-green-700 text-white py-2.5 px-4 rounded-xl transition-colors duration-300 flex items-center justify-center space-x-2 text-sm">
-                      <FileText className="w-4 h-4" />
-                      <span>Export Questions (CSV)</span>
-                    </button>
-                    <button className="w-full bg-purple-600 hover:bg-purple-700 text-white py-2.5 px-4 rounded-xl transition-colors duration-300 flex items-center justify-center space-x-2 text-sm">
-                      <Database className="w-4 h-4" />
-                      <span>Export Analytics Report (PDF)</span>
-                    </button>
+            {activeTab === 'data' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
+                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
+                      <Download className="w-4 h-4 text-slate-400" />
+                      Export Your Data
+                    </h3>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">Download your questions, quiz results, and analytics.</p>
+                    <div className="space-y-2">
+                      <button className="app-btn-secondary w-full justify-center text-[13px]"><Download className="w-3.5 h-3.5" />Export All Data (JSON)</button>
+                      <button className="app-btn-secondary w-full justify-center text-[13px]"><FileText className="w-3.5 h-3.5" />Export Questions (CSV)</button>
+                      <button className="app-btn-secondary w-full justify-center text-[13px]"><Database className="w-3.5 h-3.5" />Export Analytics (PDF)</button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Data Import */}
-                <div className="bg-gray-50 dark:bg-gray-700 rounded-2xl p-5">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center">
-                    <Upload className="w-5 h-5 mr-2 text-green-500" />
-                    Import Data
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm">
-                    Import questions and data from other sources or backup files.
-                  </p>
-                  <div className="space-y-2">
-                    <button className="w-full bg-green-600 hover:bg-green-700 text-white py-2.5 px-4 rounded-xl transition-colors duration-300 flex items-center justify-center space-x-2 text-sm">
-                      <Upload className="w-4 h-4" />
-                      <span>Import Questions (CSV)</span>
-                    </button>
-                    <button className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-xl transition-colors duration-300 flex items-center justify-center space-x-2 text-sm">
-                      <Database className="w-4 h-4" />
-                      <span>Import Backup (JSON)</span>
-                    </button>
+                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
+                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
+                      <Upload className="w-4 h-4 text-slate-400" />
+                      Import Data
+                    </h3>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">Import questions and data from backup files.</p>
+                    <div className="space-y-2">
+                      <button className="app-btn-secondary w-full justify-center text-[13px]"><Upload className="w-3.5 h-3.5" />Import Questions (CSV)</button>
+                      <button className="app-btn-secondary w-full justify-center text-[13px]"><Database className="w-3.5 h-3.5" />Import Backup (JSON)</button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Data Management */}
-                <div className="bg-gray-50 dark:bg-gray-700 rounded-2xl p-5">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center">
-                    <Trash2 className="w-5 h-5 mr-2 text-red-500" />
-                    Data Management
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm">
-                    Manage and clean up your data. These actions cannot be undone.
-                  </p>
-                  <div className="space-y-2">
-                    <button className="w-full bg-red-600 hover:bg-red-700 text-white py-2.5 px-4 rounded-xl transition-colors duration-300 flex items-center justify-center space-x-2 text-sm">
+                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
+                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-slate-400" />
+                      Privacy Settings
+                    </h3>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">Control how your data is used.</p>
+                    <div className="space-y-2.5">
+                      {[
+                        { label: 'Data Analytics', desc: 'Allow anonymous usage analytics', defaultChecked: true },
+                        { label: 'Public Profile', desc: 'Show profile in leaderboards', defaultChecked: false },
+                      ].map(({ label, desc, defaultChecked }) => (
+                        <div key={label} className="flex items-center justify-between p-3 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg">
+                          <div>
+                            <p className="text-[13.5px] font-medium text-slate-800 dark:text-slate-200">{label}</p>
+                            <p className="text-[11.5px] text-slate-500 dark:text-slate-400">{desc}</p>
+                          </div>
+                          <Toggle checked={defaultChecked} onChange={() => {}} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Destructive actions — clearly isolated */}
+                  <div className="bg-red-50/50 dark:bg-red-500/[0.05] border border-red-100 dark:border-red-500/[0.15] rounded-xl p-4">
+                    <h3 className="text-[14px] font-semibold text-red-700 dark:text-red-400 mb-1 flex items-center gap-2">
                       <Trash2 className="w-4 h-4" />
-                      <span>Delete All Quiz History</span>
-                    </button>
-                    <button className="w-full bg-orange-600 hover:bg-orange-700 text-white py-2.5 px-4 rounded-xl transition-colors duration-300 flex items-center justify-center space-x-2 text-sm">
-                      <AlertCircle className="w-4 h-4" />
-                      <span>Delete Account</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Privacy Settings */}
-                <div className="bg-gray-50 dark:bg-gray-700 rounded-2xl p-5">
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center">
-                    <Shield className="w-5 h-5 mr-2 text-purple-500" />
-                    Privacy Settings
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-400 mb-4 text-sm">
-                    Control how your data is used and shared.
-                  </p>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-600 rounded-lg">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white text-sm">Data Analytics</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Allow anonymous usage analytics</p>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" defaultChecked />
-                        <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                      </label>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-white dark:bg-gray-600 rounded-lg">
-                      <div>
-                        <p className="font-medium text-gray-900 dark:text-white text-sm">Public Profile</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">Show profile in leaderboards</p>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" className="sr-only peer" />
-                        <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                      </label>
+                      Danger Zone
+                    </h3>
+                    <p className="text-[13px] text-red-600/70 dark:text-red-400/70 mb-3">These actions are permanent and cannot be undone.</p>
+                    <div className="space-y-2">
+                      <button className="app-btn-danger w-full justify-center text-[13px]"><Trash2 className="w-3.5 h-3.5" />Delete All Quiz History</button>
+                      <button className="app-btn-danger w-full justify-center text-[13px]"><AlertCircle className="w-3.5 h-3.5" />Delete Account</button>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {activeTab === 'notifications' && (
-            <div className="space-y-8">
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-2xl p-6">
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-                  <Bell className="w-5 h-5 mr-2 text-blue-500" />
-                  Notification Preferences
-                </h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-6">
-                  Choose which notifications you'd like to receive and how you'd like to receive them.
-                </p>
-                
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-white dark:bg-gray-600 rounded-xl">
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">Email Notifications</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Receive updates about your progress via email</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        className="sr-only peer" 
-                        checked={userData.notifications.email}
-                        onChange={() => handleNotificationToggle('email')}
-                      />
-                      <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                    </label>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-4 bg-white dark:bg-gray-600 rounded-xl">
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">Weekly Progress Reports</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Get weekly summaries of your study progress</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        className="sr-only peer" 
-                        checked={userData.notifications.weekly}
-                        onChange={() => handleNotificationToggle('weekly')}
-                      />
-                      <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                    </label>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-4 bg-white dark:bg-gray-600 rounded-xl">
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">Achievement Notifications</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Get notified when you unlock achievements</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        className="sr-only peer" 
-                        checked={userData.notifications.achievements}
-                        onChange={() => handleNotificationToggle('achievements')}
-                      />
-                      <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                    </label>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-4 bg-white dark:bg-gray-600 rounded-xl">
-                    <div>
-                      <p className="font-medium text-gray-900 dark:text-white">Study Reminders</p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Receive gentle reminders to study</p>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        className="sr-only peer" 
-                        checked={userData.notifications.reminders}
-                        onChange={() => handleNotificationToggle('reminders')}
-                      />
-                      <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-                    </label>
-                  </div>
+            {activeTab === 'notifications' && (
+              <div className="space-y-3">
+                <div className="mb-4">
+                  <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Notification Preferences</h3>
+                  <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">Choose which notifications you'd like to receive.</p>
                 </div>
+                {[
+                  { key: 'email', label: 'Email Notifications', desc: 'Receive updates about your progress via email' },
+                  { key: 'weekly', label: 'Weekly Progress Reports', desc: 'Get weekly summaries of your study progress' },
+                  { key: 'achievements', label: 'Achievement Notifications', desc: 'Get notified when you unlock achievements' },
+                  { key: 'reminders', label: 'Study Reminders', desc: 'Receive gentle reminders to study' },
+                ].map(({ key, label, desc }) => (
+                  <div key={key} className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl">
+                    <div>
+                      <p className="text-[14px] font-medium text-slate-800 dark:text-slate-200">{label}</p>
+                      <p className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-0.5">{desc}</p>
+                    </div>
+                    <Toggle checked={userData.notifications[key]} onChange={() => handleNotificationToggle(key)} />
+                  </div>
+                ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
 
+      </div>
       </div>
     </div>
   );

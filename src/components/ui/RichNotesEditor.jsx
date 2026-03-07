@@ -523,10 +523,11 @@ const RichNotesEditor = ({ value, onChange, placeholder, className }) => {
           pointer-events: none;
           position: absolute;
         }
-        /* Text selection style inside the editor */
-        .rich-notes-editor ::selection {
-          background-color: #D0E3FF;
-          color: #000;
+        /* Text selection — faint slate, no color invert */
+        .rich-notes-editor::selection,
+        .rich-notes-editor *::selection {
+          background-color: rgba(148, 163, 184, 0.35) !important;
+          color: inherit !important;
         }
         /* Make italic and emphasis more visibly distinct */
         .rich-notes-editor i, .rich-notes-editor em {

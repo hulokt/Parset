@@ -363,7 +363,7 @@ const CalendarPage = ({ onStartQuiz }) => {
           return <Play className="w-4 h-4 text-blue-500" />;
       }
     }
-    return <CalendarIcon className="w-4 h-4 text-violet-500" />;
+    return <CalendarIcon className="w-4 h-4 text-slate-400" />;
   };
 
   const getEventStatusColor = (event) => {
@@ -377,7 +377,7 @@ const CalendarPage = ({ onStartQuiz }) => {
           return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700';
       }
     }
-    return 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-700';
+    return 'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-700/40 dark:text-slate-300 dark:border-slate-600';
   };
 
   const getEventStatusText = (event) => {
@@ -450,38 +450,13 @@ const CalendarPage = ({ onStartQuiz }) => {
                       'July', 'August', 'September', 'October', 'November', 'December'];
 
   return (
-    <div className="h-full overflow-hidden flex flex-col relative">
-      {/* Subtle Background */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className={`absolute inset-0 ${
-          isDarkMode 
-            ? 'bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800' 
-            : 'bg-gradient-to-br from-slate-50 via-white to-slate-100'
-        }`}></div>
-        
-        {/* Subtle gradient orbs */}
-        <div className={`absolute -top-40 -right-40 w-80 h-80 rounded-full blur-3xl ${
-          isDarkMode ? 'bg-blue-500/5' : 'bg-blue-500/10'
-        }`}></div>
-        <div className={`absolute -bottom-40 -left-40 w-80 h-80 rounded-full blur-3xl ${
-          isDarkMode ? 'bg-violet-500/5' : 'bg-violet-500/10'
-        }`}></div>
-      </div>
-
+    <div className="h-full overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-slate-900">
       {/* Header */}
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative z-10 px-4 sm:px-8 py-6 border-b border-slate-200/50 dark:border-slate-700/50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl"
-      >
+      <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-shrink-0">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
-              Calendar
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Plan your study sessions and track progress
-            </p>
+            <h1 className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">Calendar</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Plan your study sessions and track progress</p>
           </div>
           
           {/* Legend */}
@@ -499,15 +474,15 @@ const CalendarPage = ({ onStartQuiz }) => {
               <span className="text-slate-600 dark:text-slate-400">Planned</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-violet-500"></div>
+              <div className="w-2 h-2 rounded-full bg-slate-400"></div>
               <span className="text-slate-600 dark:text-slate-400">Custom</span>
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-hidden relative z-10">
+      <div className="flex-1 overflow-hidden">
         <div className="h-full flex flex-col lg:flex-row gap-6 p-4 sm:p-6 overflow-auto">
           
           {/* Calendar Section */}
@@ -517,7 +492,7 @@ const CalendarPage = ({ onStartQuiz }) => {
             transition={{ delay: 0.1 }}
             className="lg:w-3/5 xl:w-2/3"
           >
-            <div className="bg-white dark:bg-slate-800/50 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-slate-900/50 border border-slate-200/50 dark:border-slate-700/50 overflow-hidden backdrop-blur-xl">
+            <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 overflow-hidden">
               
               {/* Calendar Header */}
               <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-700/50">
@@ -649,7 +624,7 @@ const CalendarPage = ({ onStartQuiz }) => {
             className="lg:w-2/5 xl:w-1/3 flex flex-col gap-6"
           >
             {/* Selected Date Card */}
-            <div className="bg-white dark:bg-slate-800/50 rounded-2xl shadow-sm border border-slate-200/50 dark:border-slate-700/50 p-5">
+            <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <p className="text-sm text-slate-500 dark:text-slate-400 mb-0.5">
@@ -673,7 +648,7 @@ const CalendarPage = ({ onStartQuiz }) => {
             </div>
 
             {/* Notes Section */}
-            <div className="bg-white dark:bg-slate-800/50 rounded-2xl shadow-sm border border-slate-200/50 dark:border-slate-700/50 p-5">
+            <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5">
               <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Daily Notes</h3>
               
               <div className="h-40 sm:h-48 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-900/50">
@@ -692,7 +667,7 @@ const CalendarPage = ({ onStartQuiz }) => {
             </div>
 
             {/* Activities List */}
-            <div className="flex-1 bg-white dark:bg-slate-800/50 rounded-2xl shadow-sm border border-slate-200/50 dark:border-slate-700/50 p-5 overflow-hidden flex flex-col">
+            <div className="flex-1 bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5 overflow-hidden flex flex-col">
               <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Activities</h3>
 
               <div className="flex-1 overflow-y-auto -mx-2 px-2">
