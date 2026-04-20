@@ -4,7 +4,7 @@ import { useQuizManager, QUIZ_STATUS } from './QuizManager';
 import { useAuth } from '../contexts/AuthContext';
 import { useUndo } from '../contexts/UndoContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
-import { awardPoints, handleQuizEdit } from '../lib/userPoints';
+import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from './PointsAnimation';
 import { useLocation } from 'react-router-dom';
 import ImageModal from './ImageModal';
@@ -884,9 +884,6 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
       
       // Only do additional operations if there were actual changes (non-blocking)
       if (hasChanges) {
-        // Increment the local edit counter
-        handleQuizEdit();
-        
         // Run points animation non-blocking (don't await it)
         awardPointsAndAnimate('EDIT_ANSWER').catch(error => {
           // Points animation failed
@@ -1076,22 +1073,13 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     const newScore = Math.round((correctCount / updatedQuestions.length) * 100);
     
     return (
-      <div className="relative h-full overflow-hidden flex flex-col">
-        {/* Background */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
-          {!isDarkMode && (
-            <>
-              <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
-              <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
-            </>
-          )}
-          {isDarkMode ? (
-            <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-          ) : (
-            <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
-          )}
-        </div>
+      <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
+        {/* Editorial paper background — no blue orbs, no grid dots. */}
+        <div
+          className="absolute inset-0 overflow-hidden pointer-events-none"
+          aria-hidden="true"
+          style={{ background: 'var(--cream)' }}
+        />
 
         <style>{`
           .qv-bar { transition: width 2s cubic-bezier(0.22,1,0.36,1); }
@@ -1106,29 +1094,66 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
           .qh-html-content u { text-decoration: underline; }
         `}</style>
 
-        {/* Compact sticky header */}
-        <div className="relative z-10 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-5 py-3.5 flex-shrink-0">
+        {/* Compact sticky header — editorial */}
+        <div
+          className="relative z-10 flex-shrink-0"
+          style={{
+            background: 'var(--paper)',
+            borderBottom: '1px solid var(--line)',
+            padding: '14px clamp(20px, 3.6vw, 40px)',
+          }}
+        >
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-[15px] font-bold text-slate-900 dark:text-white">
-                  Quiz #{getQuizDisplayNumber(editingQuiz)}
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="app-eyebrow" style={{ color: 'var(--muted)' }}>Quiz Review</span>
+                <h1
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontWeight: 300,
+                    fontSize: 22,
+                    letterSpacing: '-0.01em',
+                    margin: 0,
+                    color: 'var(--ink)',
+                    lineHeight: 1.1,
+                  }}
+                >
+                  Quiz <em style={{ color: 'var(--accent)' }}>#{getQuizDisplayNumber(editingQuiz)}</em>
                 </h1>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[12px] font-semibold tabular-nums ${
-                  newScore >= 70 ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/50'
-                  : newScore >= 40 ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-700/50'
-                  : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-700/50'
-                }`}>{newScore}%</span>
+                <span
+                  className="app-badge"
+                  style={{
+                    fontFamily: 'var(--font-display)',
+                    fontWeight: 400,
+                    fontSize: 13,
+                    letterSpacing: 0,
+                    textTransform: 'none',
+                    color: newScore >= 70 ? '#3F5A2A' : newScore >= 40 ? 'var(--accent)' : '#8C2E1E',
+                    borderColor: 'var(--line)',
+                    background: 'var(--paper-warm)',
+                  }}
+                >
+                  {newScore}%
+                </span>
               </div>
-              <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p style={{ fontSize: 12, color: 'var(--muted)', margin: '4px 0 0', letterSpacing: '0.02em' }}>
                 {formatDate(editingQuiz.date)} · {editingQuiz.questions.length} questions
               </p>
             </div>
             <div className="flex gap-2 flex-shrink-0">
-              <button onClick={() => { setEditingQuiz(null); setEditingAnswers({}); }} className="app-btn-secondary h-9 text-[13px] px-4">
+              <button
+                onClick={() => { setEditingQuiz(null); setEditingAnswers({}); }}
+                className="app-btn-secondary"
+                style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
+              >
                 ← Back
               </button>
-              <button onClick={handleSaveChanges} disabled={isSaving} className="app-btn-primary h-9 text-[13px] px-4 disabled:opacity-50">
+              <button
+                onClick={handleSaveChanges}
+                disabled={isSaving}
+                className="app-btn-primary"
+                style={{ height: 34, padding: '0 14px', fontSize: 12.5, opacity: isSaving ? 0.6 : 1 }}
+              >
                 {isSaving ? 'Saving…' : 'Save Changes'}
               </button>
             </div>
@@ -1537,22 +1562,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
   }
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
-        {!isDarkMode && (
-          <>
-            <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
-            <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
-            <div className="absolute top-[70%] left-[5%] h-[400px] w-[400px] rounded-full bg-sky-100/35 blur-[100px]" />
-          </>
-        )}
-        {isDarkMode ? (
-          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-        ) : (
-          <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
-        )}
-      </div>
+    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
       <div className="relative z-10 h-full overflow-hidden flex flex-col">
       <style>{`
         .qh-html-content ul { list-style-type: disc; margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
@@ -1564,12 +1574,18 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
         .qh-html-content u { text-decoration: underline; }
       `}</style>
 
-      {/* Header */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-5 flex-shrink-0">
-        <h1 className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">Quiz History</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-          Review your quiz results and track your progress over time.
-        </p>
+      {/* Editorial page hero */}
+      <div className="page-hero" style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}>
+        <div>
+          <span className="eyebrow">Progress · Quiz history</span>
+          <h1 className="headline-lg" style={{ marginTop: 8 }}>
+            Every quiz, <em>kept on the record</em>.
+          </h1>
+          <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+            Review past attempts, resume anything still in progress, and
+            watch your accuracy bend over time.
+          </p>
+        </div>
       </div>
 
       {/* Main Content */}
@@ -1589,14 +1605,15 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
               </div>
             </div>
           ) : (allQuizData.length === 0) ? (
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-4 sm:p-6 text-center transition-colors duration-300">
-              <div className="w-16 h-16 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-4 transition-colors duration-300">
-                <svg className="w-8 h-8 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            <div className="app-empty-state">
+              <span className="app-empty-state__glyph" aria-hidden="true">
+                <svg style={{ width: 18, height: 18 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-              </div>
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2 transition-colors duration-300">No quiz history yet</h3>
-              <p className="text-gray-600 dark:text-gray-400 text-sm transition-colors duration-300">Complete your first quiz to see your results here.</p>
+              </span>
+              <span className="app-empty-state__eyebrow">The ledger is blank</span>
+              <h4>No quiz history <em>yet</em>.</h4>
+              <p>Start your first quiz and every attempt will be recorded here — dates, scores, and all.</p>
             </div>
           ) : (
             <div className="space-y-4 sm:space-y-6">
@@ -1605,41 +1622,43 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
               {/* In Progress Quizzes Section */}
               {inProgressQuizzesGrouped.length > 0 && (
                 <div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <h2 className="text-[15px] font-semibold text-slate-900 dark:text-white">In Progress</h2>
+                  <div className="flex items-center gap-3 mb-4" style={{ paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
+                    <span className="app-eyebrow" style={{ color: 'var(--ink)' }}>In Progress</span>
                     <span className="app-badge app-badge-warning">{inProgressQuizzesSorted.length}</span>
+                    <span style={{ flex: 1 }} />
+                    <span className="app-text-muted">Resume where you left off</span>
                   </div>
-                  <div className="space-y-3">
+                  <div className="space-y-5">
                     {inProgressQuizzesGrouped.map((group) => (
-                      <div key={`ip-${group.date}`} className="space-y-2">
-                        <div className="flex items-center gap-2 mb-1.5">
-                          <span className="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0" aria-hidden />
-                          <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">{group.date}</span>
-                          <span className="text-[11px] text-emerald-600 dark:text-emerald-400">{group.quizzes.length} quiz{group.quizzes.length !== 1 ? 'zes' : ''}</span>
+                      <div key={`ip-${group.date}`}>
+                        <div className="app-ledger-date">
+                          <span>{group.date}</span>
+                          <span style={{ color: 'var(--muted-soft)' }}>
+                            · {group.quizzes.length} quiz{group.quizzes.length !== 1 ? 'zes' : ''}
+                          </span>
                         </div>
                         <div className="space-y-2">
                           {group.quizzes.map((quiz) => (
-                            <div key={`ip-${String(quiz.id)}`} className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 border-l-4 border-l-amber-400 rounded-xl hover:shadow-sm transition-shadow overflow-hidden">
-                              <div className="p-4">
-                                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
-                                  <div className="flex-1">
-                                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                                      <h3 className="text-[14px] font-medium text-slate-900 dark:text-white">
-                                        Quiz #{getQuizDisplayNumber(quiz)} · {formatDate(quiz.lastUpdated || quiz.date)}
-                                      </h3>
-                                      <span className="app-badge app-badge-warning">In Progress</span>
-                                    </div>
-                                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
-                                      {quiz.questions.length} questions · {Object.keys(quiz.userAnswers || {}).length}/{quiz.questions.length} answered
-                                    </p>
-                                    <p className="text-[12px] text-slate-400 dark:text-slate-500 mt-0.5">
-                                      Last updated {new Date(quiz.lastUpdated || quiz.date).toLocaleString()}
-                                    </p>
+                            <div key={`ip-${String(quiz.id)}`} className="app-quiz-card app-quiz-card--in-progress">
+                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
+                                <div className="flex-1 min-w-0">
+                                  <div className="app-quiz-card__meta">
+                                    <span className="app-quiz-card__num">
+                                      Quiz <em>#{getQuizDisplayNumber(quiz)}</em>
+                                    </span>
+                                    <span className="app-text-muted">{formatDate(quiz.lastUpdated || quiz.date)}</span>
+                                    <span className="app-badge app-badge-warning">In Progress</span>
                                   </div>
-                                  <div className="flex gap-2 sm:ml-4">
-                                    <button onClick={() => onResumeQuiz(quiz)} className="app-btn-primary h-8 text-[12px] px-3">Resume</button>
-                                    <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger h-8 text-[12px] px-3">Delete</button>
-                                  </div>
+                                  <p className="app-quiz-card__sub" style={{ marginTop: 6 }}>
+                                    {quiz.questions.length} questions · {Object.keys(quiz.userAnswers || {}).length}/{quiz.questions.length} answered
+                                  </p>
+                                  <p className="app-text-muted" style={{ marginTop: 2 }}>
+                                    Last updated {new Date(quiz.lastUpdated || quiz.date).toLocaleString()}
+                                  </p>
+                                </div>
+                                <div className="flex gap-2 sm:ml-4 flex-shrink-0">
+                                  <button onClick={() => onResumeQuiz(quiz)} className="app-btn-primary" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>Resume</button>
+                                  <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>Delete</button>
                                 </div>
                               </div>
                             </div>
@@ -1654,46 +1673,48 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
               {/* Completed Quizzes Section */}
               {completedQuizzesGrouped.length > 0 && (
                 <div>
-                  <div className="flex items-center gap-2 mb-3">
-                    <h2 className="text-[15px] font-semibold text-slate-900 dark:text-white">Completed</h2>
-                    <span className="app-badge app-badge-blue">{completedQuizzesSorted.length}</span>
+                  <div className="flex items-center gap-3 mb-4" style={{ paddingBottom: 10, borderBottom: '1px solid var(--line)', marginTop: inProgressQuizzesGrouped.length > 0 ? 24 : 0 }}>
+                    <span className="app-eyebrow" style={{ color: 'var(--ink)' }}>Completed</span>
+                    <span className="app-badge">{completedQuizzesSorted.length}</span>
+                    <span style={{ flex: 1 }} />
+                    <span className="app-text-muted">Every attempt, kept on the record</span>
                   </div>
-                  <div className="space-y-3">
+                  <div className="space-y-5">
                     {completedQuizzesGrouped.map((group) => (
-                      <div key={`comp-${group.date}`} className="space-y-2">
-                        <div className="flex items-center gap-2 mb-1.5">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" aria-hidden />
-                          <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">{group.date}</span>
-                          <span className="text-[11px] text-emerald-600 dark:text-emerald-400">{group.quizzes.length} quiz{group.quizzes.length !== 1 ? 'zes' : ''}</span>
+                      <div key={`comp-${group.date}`}>
+                        <div className="app-ledger-date">
+                          <span>{group.date}</span>
+                          <span style={{ color: 'var(--muted-soft)' }}>
+                            · {group.quizzes.length} quiz{group.quizzes.length !== 1 ? 'zes' : ''}
+                          </span>
                         </div>
                         <div className="space-y-2">
                           {group.quizzes.map((quiz) => (
-                            <div key={`comp-${String(quiz.id)}`} className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 border-l-4 border-l-emerald-500 rounded-xl hover:shadow-sm transition-shadow overflow-hidden">
-                              <div className="p-4">
-                                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
-                                  <div className="flex-1">
-                                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                                      <h3 className="text-[14px] font-medium text-slate-900 dark:text-white">
-                                        Quiz #{getQuizDisplayNumber(quiz)} · {formatDate(quiz.date)}
-                                      </h3>
-                                      <span className={`app-badge ${
-                                        quiz.score >= 80 ? 'app-badge-success' : 
-                                        quiz.score >= 60 ? 'app-badge-warning' : 'app-badge-danger'
-                                      }`}>{quiz.score}%</span>
-                                    </div>
-                                    <p className="text-[13px] text-slate-500 dark:text-slate-400">
-                                      {quiz.questions.length} questions ·{' '}
-                                      {quiz.questions.filter(q => {
-                                        const correctAnswer = getCorrectAnswerLetter(q);
-                                        return q.userAnswer === correctAnswer;
-                                      }).length} correct ·{' '}
-                                      {quiz.timeSpent ? formatTime(quiz.timeSpent) : 'No time recorded'}
-                                    </p>
+                            <div key={`comp-${String(quiz.id)}`} className="app-quiz-card app-quiz-card--complete">
+                              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
+                                <div className="flex-1 min-w-0">
+                                  <div className="app-quiz-card__meta">
+                                    <span className="app-quiz-card__num">
+                                      Quiz <em>#{getQuizDisplayNumber(quiz)}</em>
+                                    </span>
+                                    <span className="app-text-muted">{formatDate(quiz.date)}</span>
+                                    <span className={`app-badge ${
+                                      quiz.score >= 80 ? 'app-badge-success' :
+                                      quiz.score >= 60 ? 'app-badge-warning' : 'app-badge-danger'
+                                    }`}>{quiz.score}%</span>
                                   </div>
-                                  <div className="flex gap-2 sm:ml-4">
-                                    <button onClick={() => handleEditQuiz(quiz)} className="app-btn-secondary h-8 text-[12px] px-3">View</button>
-                                    <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger h-8 text-[12px] px-3">Delete</button>
-                                  </div>
+                                  <p className="app-quiz-card__sub" style={{ marginTop: 6 }}>
+                                    {quiz.questions.length} questions ·{' '}
+                                    {quiz.questions.filter(q => {
+                                      const correctAnswer = getCorrectAnswerLetter(q);
+                                      return q.userAnswer === correctAnswer;
+                                    }).length} correct ·{' '}
+                                    {quiz.timeSpent ? formatTime(quiz.timeSpent) : 'No time recorded'}
+                                  </p>
+                                </div>
+                                <div className="flex gap-2 sm:ml-4 flex-shrink-0">
+                                  <button onClick={() => handleEditQuiz(quiz)} className="app-btn-secondary" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>View</button>
+                                  <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>Delete</button>
                                 </div>
                               </div>
                             </div>

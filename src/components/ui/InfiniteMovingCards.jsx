@@ -1,6 +1,5 @@
 import { cn } from "../../lib/utils";
 import React, { useEffect, useState, useRef } from "react";
-import { Star } from "lucide-react";
 
 export const InfiniteMovingCards = ({
   items,
@@ -66,35 +65,40 @@ export const InfiniteMovingCards = ({
   return (
     <div
       ref={containerRef}
-      className={cn(
-        "scroller relative z-20 max-w-7xl mx-auto overflow-hidden [mask-image:linear-gradient(to_right,transparent,white_10%,white_90%,transparent)]",
-        className
-      )}
+      className={cn("scroller relative z-20 mx-auto w-full", className)}
     >
       <ul
         ref={scrollerRef}
         className={cn(
-          "flex min-w-full shrink-0 gap-6 py-4 w-max flex-nowrap",
+          "flex w-max min-w-full shrink-0 flex-nowrap",
           start && "animate-scroll",
           pauseOnHover && "hover:[animation-play-state:paused]"
         )}
+        style={{ gap: 24, paddingBlock: 8 }}
       >
         {items.map((item, idx) => {
-          const isString = typeof item === 'string';
-          const isTestimonial = typeof item === 'object' && item.quote;
+          const isString = typeof item === "string";
+          const isTestimonial = typeof item === "object" && item.quote;
           const key = isString ? idx : item.name || idx;
 
           if (isString) {
             return (
               <li
-                className="w-auto max-w-full relative rounded-2xl border-b-0 flex-shrink-0 px-6 py-3"
+                className="relative flex-shrink-0"
+                style={{ padding: "12px 24px" }}
                 key={key}
               >
-                <blockquote className="flex items-center justify-center h-full">
-                  <span className="relative z-20 text-sm sm:text-base leading-[1.4] text-gray-400 dark:text-slate-500 font-semibold tracking-wide">
-                    {item}
-                  </span>
-                </blockquote>
+                <span
+                  className="uppercase"
+                  style={{
+                    fontSize: 12,
+                    letterSpacing: "0.18em",
+                    color: "var(--muted-soft)",
+                    fontWeight: 500
+                  }}
+                >
+                  {item}
+                </span>
               </li>
             );
           }
@@ -102,41 +106,112 @@ export const InfiniteMovingCards = ({
           if (isTestimonial) {
             return (
               <li
-                className="w-[400px] max-w-full relative rounded-2xl border border-b-0 flex-shrink-0 border-gray-200 dark:border-white/10 px-10 py-8 md:w-[500px] bg-white dark:bg-white/5 backdrop-blur-sm shadow-lg"
                 key={key}
+                className="relative flex-shrink-0"
+                style={{
+                  width: "clamp(300px, 34vw, 440px)",
+                  background: "var(--paper)",
+                  border: "1px solid var(--line)",
+                  padding: "clamp(22px, 2.2vw, 32px)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: 24
+                }}
               >
-                <blockquote>
-                  <div className="flex gap-1 mb-3">
-                    {Array(item.stars)
-                      .fill(0)
-                      .map((_, i) => (
-                        <Star
-                          key={i}
-                          className="w-5 h-5 text-amber-500 fill-amber-500"
-                        />
-                      ))}
+                <blockquote
+                  style={{ display: "flex", flexDirection: "column", gap: 18, margin: 0 }}
+                >
+                  {/* Editorial rating row — accent dot + serif numeral */}
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: 10 }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: "inline-block",
+                        height: 6,
+                        width: 6,
+                        borderRadius: 999,
+                        background: "var(--accent)"
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontFamily: "var(--font-display, 'Fraunces', serif)",
+                        fontWeight: 400,
+                        fontSize: 16,
+                        color: "var(--ink)",
+                        letterSpacing: "-0.01em"
+                      }}
+                    >
+                      {item.stars.toFixed(1)}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        flex: 1,
+                        height: 1,
+                        background: "var(--line)"
+                      }}
+                    />
                   </div>
-                  <span className="relative z-20 text-base leading-[1.7] text-gray-700 dark:text-gray-200 font-normal">
+
+                  <p
+                    style={{
+                      fontFamily: "var(--font-display, 'Fraunces', serif)",
+                      fontWeight: 300,
+                      fontSize: "clamp(16px, 1.2vw, 19px)",
+                      lineHeight: 1.55,
+                      color: "var(--ink)",
+                      letterSpacing: "-0.005em",
+                      margin: 0
+                    }}
+                  >
+                    <span style={{ color: "var(--accent)", marginRight: 4 }}>“</span>
                     {item.quote}
-                  </span>
-                  <div className="relative z-20 mt-8 flex flex-row items-center">
-                    <div className="w-12 h-12 rounded-full bg-slate-900 flex items-center justify-center text-white font-bold text-base">
-                      {item.avatar}
-                    </div>
-                    <span className="flex flex-col gap-1 ml-4">
-                      <span className="text-base leading-[1.6] text-gray-800 dark:text-gray-100 font-medium">
-                        {item.name}
-                      </span>
-                      <span className="text-sm leading-[1.6] text-gray-600 dark:text-gray-400 font-normal">
-                        {item.title}
-                      </span>
+                    <span style={{ color: "var(--accent)", marginLeft: 2 }}>”</span>
+                  </p>
+                </blockquote>
+
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 999,
+                      background: "var(--ink)",
+                      color: "var(--paper)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 13,
+                      fontWeight: 500,
+                      letterSpacing: "0.06em"
+                    }}
+                  >
+                    {item.avatar}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.3 }}>
+                    <span
+                      style={{
+                        fontSize: 14.5,
+                        color: "var(--ink)",
+                        fontWeight: 500
+                      }}
+                    >
+                      {item.name}
+                    </span>
+                    <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
+                      {item.title}
                     </span>
                   </div>
-                </blockquote>
+                </div>
               </li>
             );
           }
-          
+
           return null;
         })}
       </ul>

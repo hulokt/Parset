@@ -95,41 +95,52 @@ export function buildAdminFeatureTests(userId, runId) {
 
     {
       id: 'adm_catalog_write_accessible',
-      name: 'Catalog write (upsert) accessible to authenticated users',
+      name: 'Catalog upsert + delete works when run as admin',
       category: CATEGORIES.ADMIN,
       featureId: 'admin.catalog_write',
-      description: 'Upserts a test catalog entry and deletes it. Catalog_questions has open RLS for all authenticated users.',
+      description:
+        'Upserts a test catalog entry and deletes it. ' +
+        'IMPORTANT: After the 2026-03 security refactor, catalog writes are admin-only. ' +
+        'If the current user is an admin, this test verifies the full write+delete cycle. ' +
+        'If the current user is NOT an admin, the test is skipped (see sec_catalog_write_rls_enforced ' +
+        'in security.tests.js for the non-admin blocking verification).',
       tags: ['admin', 'catalog', 'write', 'medium'],
       type: TEST_TYPES.WRITE,
       level: LEVELS.MEDIUM,
       assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
-      verifies: ['catalog upsert works for authenticated user', 'catalog delete works'],
-      doesNotVerify: ['admin-specific catalog operations'],
+      verifies: ['catalog upsert works for admin user', 'catalog delete works for admin user'],
+      doesNotVerify: ['non-admin RLS blocking (tested in sec_catalog_write_rls_enforced)'],
       execution: async (ctx) => {
         if (!userId) { ctx.skip('No userId'); return; }
-        const testId = `__test_lab_adm_cat_${runId}`;
 
+        // Check admin status — non-admin will get RLS error so we skip gracefully
+        const { data: adminRow } = await supabase.from('admins').select('user_id').eq('user_id', userId).maybeSingle();
+        if (!adminRow) {
+          ctx.skip('Current user is not admin — catalog write test requires admin. See sec_catalog_write_rls_enforced for non-admin RLS verification.');
+          return;
+        }
+
+        const testId = `__test_lab_adm_cat_${runId}`;
         const { error: upsErr } = await supabase.from('catalog_questions').upsert([{
           id: testId,
           origin: 'catalog',
           section: 'Math',
           questiontext: `Admin catalog write test ${runId}`,
           correctanswer: 'A',
+          hidden: true,
         }], { onConflict: 'id' });
         ctx.recordSupabaseCall({ callType: 'upsert', method: 'upsert', resource: 'catalog_questions', response: null, error: upsErr, rowCount: upsErr ? 0 : 1 });
         if (upsErr) throw new Error(`Catalog upsert failed: ${upsErr.message}`);
 
-        // Verify
         const { data: readData, error: readErr } = await supabase.from('catalog_questions').select('id').eq('id', testId).maybeSingle();
         ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'catalog_questions', response: readData, error: readErr, rowCount: readData ? 1 : 0 });
         if (readErr) throw new Error(`Read-back failed: ${readErr.message}`);
-        if (!readData) throw new Error(`Catalog entry not found after upsert`);
+        if (!readData) throw new Error('Catalog entry not found after upsert');
 
-        // Delete
         const { data: delData, error: delErr } = await supabase.from('catalog_questions').delete().eq('id', testId).select('id');
         ctx.recordSupabaseCall({ callType: 'delete', method: 'delete', resource: 'catalog_questions', response: delData, error: delErr, rowCount: Array.isArray(delData) ? delData.length : 0 });
         if (delErr) throw new Error(`Catalog delete failed: ${delErr.message}`);
-        ctx.log('info', 'Catalog write + delete verified for authenticated user');
+        ctx.log('info', 'Admin catalog write + delete verified');
       },
     },
   ];

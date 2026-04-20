@@ -1,7 +1,22 @@
+/**
+ * useUserQuestions
+ *
+ * Single-source-of-truth hook for the user's personal question bank.
+ * All reads and writes go directly to the `user_questions` table.
+ *
+ * The previous JSONB fallback path (user_data.sat_master_log_questions)
+ * has been removed. The user_questions table has been the active storage
+ * path since deployment; the JSONB path was dead code triggered only on
+ * table errors. Removing it eliminates dual-write complexity, reduces
+ * storage duplication, and makes every operation predictable.
+ */
+
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { dbLogStart, dbLogSuccess, dbLogError } from '../lib/dbLogger'
 import { useAuth } from '../contexts/AuthContext'
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 interface UserQuestion {
   id: string
@@ -27,8 +42,8 @@ interface UseUserQuestionsResult {
   data: UserQuestion[] | null
   loading: boolean
   error: string | null
-  addQuestion: (question: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>) => Promise<boolean>
-  bulkAddQuestions: (questions: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>[]) => Promise<boolean>
+  addQuestion: (q: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>) => Promise<boolean>
+  bulkAddQuestions: (qs: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>[]) => Promise<boolean>
   updateQuestion: (id: string, updates: Partial<UserQuestion>) => Promise<boolean>
   deleteQuestion: (id: string) => Promise<boolean>
   bulkDeleteQuestions: (ids: string[]) => Promise<boolean>
@@ -36,86 +51,95 @@ interface UseUserQuestionsResult {
   refreshData: () => Promise<void>
 }
 
+// ─── DB <→ App field mapping ───────────────────────────────────────────────
+
+const SELECTED_COLUMNS =
+  'id, user_id, origin, section, domain, questiontype, passagetext, passageimage, ' +
+  'questiontext, answerchoices, correctanswer, explanation, explanationimage, ' +
+  'difficulty, hidden, createdat, lastupdated'
+
+const fromDb = (row: any): UserQuestion => ({
+  id: row.id,
+  user_id: row.user_id,
+  origin: row.origin,
+  section: row.section,
+  domain: row.domain,
+  questionType: row.questiontype,
+  passageText: row.passagetext,
+  passageImage: row.passageimage,
+  questionText: row.questiontext,
+  answerChoices: row.answerchoices,
+  correctAnswer: row.correctanswer,
+  explanation: row.explanation,
+  explanationImage: row.explanationimage,
+  difficulty: row.difficulty,
+  hidden: row.hidden,
+  createdAt: row.createdat,
+  lastUpdated: row.lastupdated,
+})
+
+const toDb = (q: UserQuestion) => ({
+  id: q.id,
+  user_id: q.user_id,
+  origin: q.origin ?? 'user',
+  section: q.section ?? null,
+  domain: q.domain ?? null,
+  questiontype: q.questionType ?? null,
+  passagetext: q.passageText ?? null,
+  passageimage: q.passageImage ?? null,
+  questiontext: q.questionText ?? null,
+  answerchoices: q.answerChoices ?? null,
+  correctanswer: q.correctAnswer ?? null,
+  explanation: q.explanation ?? null,
+  explanationimage: q.explanationImage ?? null,
+  difficulty: q.difficulty ?? null,
+  hidden: q.hidden ?? false,
+  createdat: q.createdAt ?? new Date().toISOString(),
+  lastupdated: q.lastUpdated ?? new Date().toISOString(),
+})
+
+const generateId = (index = 0) =>
+  `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}-${index}`
+
+// ─── Hook ─────────────────────────────────────────────────────────────────────
+
 export function useUserQuestions(): UseUserQuestionsResult {
   const { user } = useAuth()
   const userId = user?.id
+
   const [data, setData] = useState<UserQuestion[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  
-  const isLoadingRef = useRef(false)
-  // Feature-detect whether the project has the new user_questions table
-  const supportsTableRef = useRef(true)
-  
-  const loadData = useCallback(async () => {
-    if (!userId || isLoadingRef.current) {
-      return
-    }
 
+  const isLoadingRef = useRef(false)
+
+  // ── Load ────────────────────────────────────────────────────────────────
+
+  const loadData = useCallback(async () => {
+    if (!userId || isLoadingRef.current) return
     isLoadingRef.current = true
     setLoading(true)
     setError(null)
 
+    const logId = dbLogStart(
+      'useUserQuestions.loadData',
+      'user_questions: select',
+      { userId }
+    )
     try {
-      const startId = dbLogStart('useUserQuestions.loadData', supportsTableRef.current ? 'table: user_questions select' : 'rpc: get_user_data', { userId })
-      // Try to use the new table-based approach first (only if supported)
-      if (supportsTableRef.current) {
-        const { data: tableData, error: tableError } = await supabase
-          .from('user_questions')
-          .select('*')
-          .eq('user_id', userId)
-          .order('createdat', { ascending: false })
+      const { data: rows, error: err } = await supabase
+        .from('user_questions')
+        .select(SELECTED_COLUMNS)
+        .eq('user_id', userId)
+        .order('createdat', { ascending: false })
 
-        if (!tableError && tableData) {
-          dbLogSuccess('useUserQuestions.loadData', startId, { mode: 'table', count: tableData.length })
-          // Convert table data to the expected format
-          const questions = tableData.map((row: any) => ({
-            id: row.id,
-            user_id: row.user_id,
-            origin: row.origin,
-            section: row.section,
-            domain: row.domain,
-            questionType: row.questiontype,
-            passageText: row.passagetext,
-            passageImage: row.passageimage,
-            questionText: row.questiontext,
-            answerChoices: row.answerchoices,
-            correctAnswer: row.correctanswer,
-            explanation: row.explanation,
-            explanationImage: row.explanationimage,
-            difficulty: row.difficulty,
-            hidden: row.hidden,
-            createdAt: row.createdat,
-            lastUpdated: row.lastupdated
-          }))
-          setData(questions)
-          return
-        }
+      if (err) throw err
 
-        // If the table call errored, disable table path going forward
-        if (tableError) {
-          dbLogError('useUserQuestions.loadData', startId, tableError, { mode: 'table' })
-          supportsTableRef.current = false
-        }
-      }
-
-      // Fallback to JSONB approach
-      const { data: jsonbData, error: fetchError } = await supabase.rpc('get_user_data', {
-        p_user_id: userId,
-        p_data_type: 'sat_master_log_questions'
-      })
-
-      if (fetchError) {
-        dbLogError('useUserQuestions.loadData', startId, fetchError, { mode: 'jsonb' })
-        throw new Error(`Database error: ${fetchError.message}`)
-      }
-
-      dbLogSuccess('useUserQuestions.loadData', startId, { mode: 'jsonb', count: Array.isArray(jsonbData) ? jsonbData.length : null })
-      const questions = Array.isArray(jsonbData) ? jsonbData : []
+      const questions = (rows ?? []).map(fromDb)
       setData(questions)
-      
+      dbLogSuccess('useUserQuestions.loadData', logId, { count: questions.length })
     } catch (err: any) {
-      dbLogError('useUserQuestions.loadData', 'n/a', err)
+      dbLogError('useUserQuestions.loadData', logId, err)
       setError(`Failed to load questions: ${err.message}`)
       setData([])
     } finally {
@@ -124,453 +148,249 @@ export function useUserQuestions(): UseUserQuestionsResult {
     }
   }, [userId])
 
-  const addQuestion = useCallback(async (question: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>): Promise<boolean> => {
-    if (!userId) {
-      return false
-    }
+  // ── Add single question ─────────────────────────────────────────────────
 
-    const questionId = `${Date.now()}-${Math.floor(Math.random() * 1000000)}`
-    const now = new Date().toISOString()
-    
-    const newQuestion: UserQuestion = {
-      ...question,
-      id: questionId,
-      user_id: userId,
-      createdAt: now,
-      lastUpdated: now,
-    }
+  const addQuestion = useCallback(
+    async (
+      question: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>
+    ): Promise<boolean> => {
+      if (!userId) return false
 
-    try {
-      const startId = dbLogStart('useUserQuestions.addQuestion', supportsTableRef.current ? 'table: insert user_questions' : 'rpc: upsert_user_data', { userId })
-      // Optimistic update
-      setData(prev => prev ? [newQuestion, ...prev] : [newQuestion])
-      
-      // Use the new table-based approach for single questions when available
-      let insertError: any = null
-      if (supportsTableRef.current) {
-        const { error } = await supabase
-          .from('user_questions')
-          .insert([{
-            id: newQuestion.id,
-            user_id: newQuestion.user_id,
-            origin: newQuestion.origin || 'user',
-            section: newQuestion.section,
-            domain: newQuestion.domain,
-            questiontype: newQuestion.questionType,
-            passagetext: newQuestion.passageText,
-            passageimage: newQuestion.passageImage,
-            questiontext: newQuestion.questionText,
-            answerchoices: newQuestion.answerChoices,
-            correctanswer: newQuestion.correctAnswer,
-            explanation: newQuestion.explanation,
-            explanationimage: newQuestion.explanationImage,
-            difficulty: newQuestion.difficulty,
-            hidden: newQuestion.hidden || false,
-            createdat: newQuestion.createdAt,
-            lastupdated: newQuestion.lastUpdated
-          }])
-        insertError = error
-        if (insertError) {
-          supportsTableRef.current = false
-          dbLogError('useUserQuestions.addQuestion', startId, insertError, { mode: 'table' })
-        } else {
-          dbLogSuccess('useUserQuestions.addQuestion', startId, { mode: 'table' })
-        }
-      } else {
-        insertError = { message: 'table disabled' }
-      }
-
-      if (insertError) {
-        // Fallback to JSONB approach if table doesn't exist
-        const currentData = Array.isArray(data) ? data : []
-        const updatedData = [newQuestion, ...currentData]
-        const { error: upsertError } = await supabase
-          .from('user_data')
-          .upsert([
-            {
-              user_id: userId as string,
-              data_type: 'sat_master_log_questions',
-              data: updatedData,
-            } as any,
-          ], { onConflict: 'user_id,data_type' })
-        if (upsertError) {
-          dbLogError('useUserQuestions.addQuestion', startId, upsertError, { mode: 'jsonb' })
-          throw new Error(`Database upsert error: ${upsertError.message}`)
-        }
-        dbLogSuccess('useUserQuestions.addQuestion', startId, { mode: 'jsonb' })
-      }
-
-      return true
-      
-    } catch (err: any) {
-      dbLogError('useUserQuestions.addQuestion', 'n/a', err)
-      // Revert optimistic update on failure
-      setData(prev => prev ? prev.filter(q => q.id !== questionId) : [])
-      setError(`Failed to add question: ${err.message}`)
-      return false
-    }
-  }, [userId, data])
-
-  const updateQuestion = useCallback(async (id: string, updates: Partial<UserQuestion>): Promise<boolean> => {
-    if (!userId) return false
-
-    try {
-      const startId = dbLogStart('useUserQuestions.updateQuestion', supportsTableRef.current ? 'table: update user_questions' : 'rpc: upsert_user_data', { id, userId })
-      const updateData = {
-        ...updates,
-        lastUpdated: new Date().toISOString(),
-      }
-      
-      // Optimistic update
-      setData(prev => prev ? prev.map(q => 
-        q.id === id ? { ...q, ...updateData } : q
-      ) : [])
-      
-      // Use table-based update
-      let updateError: any = null
-      if (supportsTableRef.current) {
-        const { error } = await supabase
-          .from('user_questions')
-          .update({
-            origin: updateData.origin,
-            section: updateData.section,
-            domain: updateData.domain,
-            questiontype: updateData.questionType,
-            passagetext: updateData.passageText,
-            passageimage: updateData.passageImage,
-            questiontext: updateData.questionText,
-            answerchoices: updateData.answerChoices,
-            correctanswer: updateData.correctAnswer,
-            explanation: updateData.explanation,
-            explanationimage: updateData.explanationImage,
-            difficulty: updateData.difficulty,
-            hidden: updateData.hidden,
-            lastupdated: updateData.lastUpdated
-          })
-          .eq('id', id)
-          .eq('user_id', userId)
-        updateError = error
-        if (updateError) {
-          supportsTableRef.current = false
-          dbLogError('useUserQuestions.updateQuestion', startId, updateError, { mode: 'table' })
-        } else {
-          dbLogSuccess('useUserQuestions.updateQuestion', startId, { mode: 'table' })
-        }
-      } else {
-        updateError = { message: 'table disabled' }
-      }
-
-      if (updateError) {
-        // Fallback to JSONB approach
-        const currentData = Array.isArray(data) ? data : []
-        const updatedData = currentData.map(q => 
-          q.id === id ? { ...q, ...updateData } : q
-        )
-        const { error: upsertError } = await supabase
-          .from('user_data')
-          .upsert([
-            {
-              user_id: userId as string,
-              data_type: 'sat_master_log_questions',
-              data: updatedData,
-            } as any,
-          ], { onConflict: 'user_id,data_type' })
-        if (upsertError) {
-          dbLogError('useUserQuestions.updateQuestion', startId, upsertError, { mode: 'jsonb' })
-          throw new Error(`Database upsert error: ${upsertError.message}`)
-        }
-        dbLogSuccess('useUserQuestions.updateQuestion', startId, { mode: 'jsonb' })
-      }
-
-      return true
-      
-    } catch (err: any) {
-      dbLogError('useUserQuestions.updateQuestion', 'n/a', err)
-      // Reload data on failure to revert optimistic update
-      await loadData()
-      setError(`Failed to update question: ${err.message}`)
-      return false
-    }
-  }, [userId, loadData, data])
-
-  const deleteQuestion = useCallback(async (id: string): Promise<boolean> => {
-    if (!userId) return false
-
-    try {
-      const startId = dbLogStart('useUserQuestions.deleteQuestion', supportsTableRef.current ? 'table: delete user_questions by id' : 'rpc: upsert_user_data', { id, userId })
-      // Optimistic update
-      const prevData = Array.isArray(data) ? data : []
-      setData(prev => prev ? prev.filter(q => q.id !== id) : [])
-      
-      // Use table-based delete
-      let deleteError: any = null
-      if (supportsTableRef.current) {
-        const { error } = await supabase
-          .from('user_questions')
-          .delete()
-          .eq('id', id)
-          .eq('user_id', userId)
-        deleteError = error
-        if (deleteError) {
-          supportsTableRef.current = false
-          dbLogError('useUserQuestions.deleteQuestion', startId, deleteError, { mode: 'table' })
-        } else {
-          dbLogSuccess('useUserQuestions.deleteQuestion', startId, { mode: 'table' })
-        }
-      } else {
-        deleteError = { message: 'table disabled' }
-      }
-
-      if (deleteError) {
-        // Fallback to JSONB approach
-        const updatedData = prevData.filter(q => q.id !== id)
-        const { error: upsertError } = await supabase
-          .from('user_data')
-          .upsert([
-            {
-              user_id: userId as string,
-              data_type: 'sat_master_log_questions',
-              data: updatedData,
-            } as any,
-          ], { onConflict: 'user_id,data_type' })
-        if (upsertError) {
-          dbLogError('useUserQuestions.deleteQuestion', startId, upsertError, { mode: 'jsonb' })
-          throw new Error(`Database upsert error: ${upsertError.message}`)
-        }
-        dbLogSuccess('useUserQuestions.deleteQuestion', startId, { mode: 'jsonb' })
-      }
-
-      return true
-      
-    } catch (err: any) {
-      dbLogError('useUserQuestions.deleteQuestion', 'n/a', err)
-      // Revert optimistic update on failure
-      await loadData()
-      setError(`Failed to delete question: ${err.message}`)
-      return false
-    }
-  }, [userId, loadData, data])
-
-  const bulkDeleteQuestions = useCallback(async (ids: string[]): Promise<boolean> => {
-    if (!userId || ids.length === 0) return false
-
-    try {
-      const startId = dbLogStart('useUserQuestions.bulkDeleteQuestions', supportsTableRef.current ? 'table: delete.in ids user_questions' : 'rpc: upsert_user_data', { idsCount: ids.length, userId })
-      // Optimistic update
-      setData(prev => prev ? prev.filter(q => !ids.includes(q.id)) : [])
-      
-      // Use table-based bulk delete
-      let deleteError: any = null
-      if (supportsTableRef.current) {
-        const { error } = await supabase
-          .from('user_questions')
-          .delete()
-          .in('id', ids)
-          .eq('user_id', userId)
-        deleteError = error
-        if (deleteError) {
-          supportsTableRef.current = false
-          dbLogError('useUserQuestions.bulkDeleteQuestions', startId, deleteError, { mode: 'table' })
-        } else {
-          dbLogSuccess('useUserQuestions.bulkDeleteQuestions', startId, { mode: 'table' })
-        }
-      } else {
-        deleteError = { message: 'table disabled' }
-      }
-
-      if (deleteError) {
-        // Fallback to JSONB approach
-        const currentData = Array.isArray(data) ? data : []
-        const updatedData = currentData.filter(q => !ids.includes(q.id))
-        
-        const { error: upsertError } = await supabase
-          .from('user_data')
-          .upsert([
-            {
-              user_id: userId as string,
-              data_type: 'sat_master_log_questions',
-              data: updatedData,
-            } as any,
-          ], { onConflict: 'user_id,data_type' })
-
-        if (upsertError) {
-          dbLogError('useUserQuestions.bulkDeleteQuestions', startId, upsertError, { mode: 'jsonb' })
-          throw new Error(`Database upsert error: ${upsertError.message}`)
-        }
-        dbLogSuccess('useUserQuestions.bulkDeleteQuestions', startId, { mode: 'jsonb' })
-      }
-
-      return true
-      
-    } catch (err: any) {
-      dbLogError('useUserQuestions.bulkDeleteQuestions', 'n/a', err)
-      // Reload data on failure to revert optimistic update
-      await loadData()
-      setError(`Failed to delete questions: ${err.message}`)
-      return false
-    }
-  }, [userId, loadData, data])
-
-  const bulkAddQuestions = useCallback(async (questions: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>[]): Promise<boolean> => {
-    if (!userId || questions.length === 0) return false
-
-    try {
-      const startId = dbLogStart('useUserQuestions.bulkAddQuestions', supportsTableRef.current ? 'table: insert many user_questions' : 'rpc: upsert_user_data', { count: questions.length, userId })
       const now = new Date().toISOString()
-      const questionsWithIds = questions.map((question, index) => ({
+      const newQ: UserQuestion = {
         ...question,
-        id: `${Date.now()}-${Math.floor(Math.random() * 1000000)}-${index}`,
+        id: generateId(),
+        user_id: userId,
+        createdAt: now,
+        lastUpdated: now,
+      }
+
+      const logId = dbLogStart(
+        'useUserQuestions.addQuestion',
+        'user_questions: insert',
+        { userId }
+      )
+      // Optimistic update
+      setData(prev => (prev ? [newQ, ...prev] : [newQ]))
+
+      try {
+        const { error: err } = await supabase
+          .from('user_questions')
+          .insert([toDb(newQ)])
+        if (err) throw err
+        dbLogSuccess('useUserQuestions.addQuestion', logId)
+        return true
+      } catch (err: any) {
+        dbLogError('useUserQuestions.addQuestion', logId, err)
+        // Revert optimistic update
+        setData(prev => (prev ? prev.filter(q => q.id !== newQ.id) : []))
+        setError(`Failed to add question: ${err.message}`)
+        return false
+      }
+    },
+    [userId]
+  )
+
+  // ── Bulk add ────────────────────────────────────────────────────────────
+
+  const bulkAddQuestions = useCallback(
+    async (
+      questions: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>[]
+    ): Promise<boolean> => {
+      if (!userId || questions.length === 0) return false
+
+      const now = new Date().toISOString()
+      const newQs: UserQuestion[] = questions.map((q, i) => ({
+        ...q,
+        id: generateId(i),
         user_id: userId,
         createdAt: now,
         lastUpdated: now,
       }))
 
-      // Optimistic update
-      setData(prev => prev ? [...questionsWithIds, ...prev] : questionsWithIds)
-      
-      // Use table-based bulk insert
-      let insertError: any = null
-      if (supportsTableRef.current) {
-        const insertData = questionsWithIds.map(q => ({
-          id: q.id,
-          user_id: q.user_id,
-          origin: q.origin || 'user',
-          section: q.section,
-          domain: q.domain,
-          questiontype: q.questionType,
-          passagetext: q.passageText,
-          passageimage: q.passageImage,
-          questiontext: q.questionText,
-          answerchoices: q.answerChoices,
-          correctanswer: q.correctAnswer,
-          explanation: q.explanation,
-          explanationimage: q.explanationImage,
-          difficulty: q.difficulty,
-          hidden: q.hidden || false,
-          createdat: q.createdAt,
-          lastupdated: q.lastUpdated
-        }))
+      const logId = dbLogStart(
+        'useUserQuestions.bulkAddQuestions',
+        'user_questions: insert many',
+        { userId, count: newQs.length }
+      )
+      setData(prev => (prev ? [...newQs, ...prev] : newQs))
 
-        const { error } = await supabase
+      try {
+        const { error: err } = await supabase
           .from('user_questions')
-          .insert(insertData)
-        insertError = error
-        if (insertError) {
-          supportsTableRef.current = false
-          dbLogError('useUserQuestions.bulkAddQuestions', startId, insertError, { mode: 'table' })
-        } else {
-          dbLogSuccess('useUserQuestions.bulkAddQuestions', startId, { mode: 'table', inserted: insertData.length })
-        }
-      } else {
-        insertError = { message: 'table disabled' }
-      }
-
-      if (insertError) {
-        // Fallback to JSONB approach
-        const currentData = Array.isArray(data) ? data : []
-        const updatedData = [...questionsWithIds, ...currentData]
-        const { error: upsertError } = await supabase.rpc('upsert_user_data', {
-          p_user_id: userId,
-          p_data_type: 'sat_master_log_questions',
-          p_data: updatedData
+          .insert(newQs.map(toDb))
+        if (err) throw err
+        dbLogSuccess('useUserQuestions.bulkAddQuestions', logId, {
+          inserted: newQs.length,
         })
-        if (upsertError) {
-          dbLogError('useUserQuestions.bulkAddQuestions', startId, upsertError, { mode: 'jsonb' })
-          throw new Error(`Database upsert error: ${upsertError.message}`)
-        }
-        dbLogSuccess('useUserQuestions.bulkAddQuestions', startId, { mode: 'jsonb', total: updatedData.length })
+        return true
+      } catch (err: any) {
+        dbLogError('useUserQuestions.bulkAddQuestions', logId, err)
+        const inserted = new Set(newQs.map(q => q.id))
+        setData(prev => (prev ? prev.filter(q => !inserted.has(q.id)) : []))
+        setError(`Failed to add questions: ${err.message}`)
+        return false
       }
+    },
+    [userId]
+  )
 
-      return true
-      
-    } catch (err: any) {
-      dbLogError('useUserQuestions.bulkAddQuestions', 'n/a', err)
-      // Revert optimistic update on failure
-      await loadData()
-      setError(`Failed to add questions: ${err.message}`)
-      return false
-    }
-  }, [userId, loadData, data])
+  // ── Update ──────────────────────────────────────────────────────────────
+
+  const updateQuestion = useCallback(
+    async (id: string, updates: Partial<UserQuestion>): Promise<boolean> => {
+      if (!userId) return false
+
+      const now = new Date().toISOString()
+      const patch = { ...updates, lastUpdated: now }
+
+      const logId = dbLogStart(
+        'useUserQuestions.updateQuestion',
+        'user_questions: update',
+        { id, userId }
+      )
+      setData(prev => (prev ? prev.map(q => (q.id === id ? { ...q, ...patch } : q)) : []))
+
+      try {
+        const { error: err } = await supabase
+          .from('user_questions')
+          .update({
+            origin: updates.origin,
+            section: updates.section,
+            domain: updates.domain,
+            questiontype: updates.questionType,
+            passagetext: updates.passageText,
+            passageimage: updates.passageImage,
+            questiontext: updates.questionText,
+            answerchoices: updates.answerChoices,
+            correctanswer: updates.correctAnswer,
+            explanation: updates.explanation,
+            explanationimage: updates.explanationImage,
+            difficulty: updates.difficulty,
+            hidden: updates.hidden,
+            lastupdated: now,
+          })
+          .eq('id', id)
+          .eq('user_id', userId)
+        if (err) throw err
+        dbLogSuccess('useUserQuestions.updateQuestion', logId)
+        return true
+      } catch (err: any) {
+        dbLogError('useUserQuestions.updateQuestion', logId, err)
+        await loadData() // Revert optimistic update
+        setError(`Failed to update question: ${err.message}`)
+        return false
+      }
+    },
+    [userId, loadData]
+  )
+
+  // ── Delete single ───────────────────────────────────────────────────────
+
+  const deleteQuestion = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (!userId) return false
+
+      const logId = dbLogStart(
+        'useUserQuestions.deleteQuestion',
+        'user_questions: delete',
+        { id, userId }
+      )
+      setData(prev => (prev ? prev.filter(q => q.id !== id) : []))
+
+      try {
+        const { error: err } = await supabase
+          .from('user_questions')
+          .delete()
+          .eq('id', id)
+          .eq('user_id', userId)
+        if (err) throw err
+        dbLogSuccess('useUserQuestions.deleteQuestion', logId)
+        return true
+      } catch (err: any) {
+        dbLogError('useUserQuestions.deleteQuestion', logId, err)
+        await loadData()
+        setError(`Failed to delete question: ${err.message}`)
+        return false
+      }
+    },
+    [userId, loadData]
+  )
+
+  // ── Bulk delete ─────────────────────────────────────────────────────────
+
+  const bulkDeleteQuestions = useCallback(
+    async (ids: string[]): Promise<boolean> => {
+      if (!userId || ids.length === 0) return false
+
+      const logId = dbLogStart(
+        'useUserQuestions.bulkDeleteQuestions',
+        'user_questions: delete many',
+        { count: ids.length, userId }
+      )
+      setData(prev => (prev ? prev.filter(q => !ids.includes(q.id)) : []))
+
+      try {
+        const { error: err } = await supabase
+          .from('user_questions')
+          .delete()
+          .in('id', ids)
+          .eq('user_id', userId)
+        if (err) throw err
+        dbLogSuccess('useUserQuestions.bulkDeleteQuestions', logId, {
+          deleted: ids.length,
+        })
+        return true
+      } catch (err: any) {
+        dbLogError('useUserQuestions.bulkDeleteQuestions', logId, err)
+        await loadData()
+        setError(`Failed to delete questions: ${err.message}`)
+        return false
+      }
+    },
+    [userId, loadData]
+  )
+
+  // ── Delete all ──────────────────────────────────────────────────────────
 
   const deleteAllQuestions = useCallback(async (): Promise<boolean> => {
     if (!userId) return false
 
+    const logId = dbLogStart(
+      'useUserQuestions.deleteAllQuestions',
+      'user_questions: delete all',
+      { userId }
+    )
+    setData([])
+
     try {
-      const startId = dbLogStart('useUserQuestions.deleteAllQuestions', supportsTableRef.current ? 'table: delete all user_questions' : 'rpc: delete_user_data / upsert empty', { userId })
-      // Optimistic update
-      setData([])
-      
-      // Use table-based delete all
-      let deleteError: any = null
-      if (supportsTableRef.current) {
-        const { error } = await supabase
-          .from('user_questions')
-          .delete()
-          .eq('user_id', userId)
-        deleteError = error
-        if (deleteError) {
-          supportsTableRef.current = false
-          dbLogError('useUserQuestions.deleteAllQuestions', startId, deleteError, { mode: 'table' })
-        } else {
-          dbLogSuccess('useUserQuestions.deleteAllQuestions', startId, { mode: 'table' })
-        }
-      } else {
-        deleteError = { message: 'table disabled' }
-      }
-
-      if (deleteError) {
-        // Fallback to JSONB approach - try RPC first
-        const { error: deleteDataError } = await supabase
-          .from('user_data')
-          .delete()
-          .eq('user_id', userId as string)
-          .eq('data_type', 'sat_master_log_questions')
-        if (deleteDataError) {
-          // Final fallback: upsert empty array to effectively clear
-          const { error: clearError } = await supabase
-            .from('user_data')
-            .upsert([
-              {
-                user_id: userId as string,
-                data_type: 'sat_master_log_questions',
-                data: [],
-              } as any,
-            ], { onConflict: 'user_id,data_type' })
-          if (clearError) {
-            dbLogError('useUserQuestions.deleteAllQuestions', startId, clearError, { mode: 'jsonb', step: 'fallback upsert empty', deleteErr: deleteDataError?.message })
-            throw new Error(`Database delete error: ${deleteDataError.message}; fallback upsert error: ${clearError.message}`)
-          }
-        }
-        dbLogSuccess('useUserQuestions.deleteAllQuestions', startId, { mode: 'jsonb' })
-      }
-
+      const { error: err } = await supabase
+        .from('user_questions')
+        .delete()
+        .eq('user_id', userId)
+      if (err) throw err
+      dbLogSuccess('useUserQuestions.deleteAllQuestions', logId)
       return true
-      
     } catch (err: any) {
-      dbLogError('useUserQuestions.deleteAllQuestions', 'n/a', err)
-      // Revert optimistic update on failure
+      dbLogError('useUserQuestions.deleteAllQuestions', logId, err)
       await loadData()
       setError(`Failed to delete all questions: ${err.message}`)
       return false
     }
   }, [userId, loadData])
 
-  const migrateFromJsonb = useCallback(async (): Promise<boolean> => {
-    // Migration not needed since we only use the database
-    return true
-  }, [])
+  // ── Refresh ─────────────────────────────────────────────────────────────
 
-  const refreshData = useCallback(async (): Promise<void> => {
+  const refreshData = useCallback(async () => {
     await loadData()
   }, [loadData])
 
+  // ── Initial load ────────────────────────────────────────────────────────
+
   useEffect(() => {
     if (userId) {
-      // Avoid unnecessary loading flicker when tab regains focus by deferring to next tick
-      const timer = setTimeout(() => {
-        loadData()
-      }, 0)
-      return () => clearTimeout(timer)
+      const t = setTimeout(loadData, 0)
+      return () => clearTimeout(t)
     } else {
       setData(null)
       setLoading(false)
@@ -588,6 +408,6 @@ export function useUserQuestions(): UseUserQuestionsResult {
     deleteQuestion,
     bulkDeleteQuestions,
     deleteAllQuestions,
-    refreshData
+    refreshData,
   }
 }

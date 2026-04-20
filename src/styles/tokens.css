@@ -1,0 +1,2154 @@
+/* =========================================================================
+   STUDENTI EDITORIAL DESIGN SYSTEM — TOKENS, PRIMITIVES, GLOBAL OVERRIDES
+   -------------------------------------------------------------------------
+   This file is the single source of truth for the app's visual language.
+   It defines the editorial palette, typography, and a small set of
+   composable primitives (.btn, .input, .card, .eyebrow, .page-shell, …)
+   that every redesigned page reuses.
+
+   It also includes a focused "repaint" layer that re-skins legacy Tailwind
+   utility classes still used by larger dashboard pages. We only repaint
+   surfaces (backgrounds / borders / text / primary actions) — never layout.
+
+   IMPORTANT: do not change behavior here, only presentation.
+   ========================================================================= */
+
+/* ---------- 1. Tokens ---------------------------------------------------- */
+
+:root {
+  /* Editorial palette */
+  --ink: #0B0B0A;
+  --ink-soft: #1C1C1A;
+  --paper: #F5F2EA;
+  --paper-warm: #EDE8DB;
+  --cream: #FAF7EF;
+  --muted: #6C6A60;
+  --muted-soft: #9B998F;
+  --line: #D9D4C4;
+  --accent: #B1561F;
+
+  /* Typography */
+  --font-display: "Fraunces", "Times New Roman", Georgia, serif;
+  --font-ui: "Inter", "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  /* Sizing */
+  --radius-sm: 0; /* square corners by default */
+  --shell-pad-x: clamp(20px, 4vw, 56px);
+  --shell-pad-y: clamp(20px, 3vw, 40px);
+
+  /* Motion */
+  --t-fast: 120ms ease;
+  --t-base: 150ms ease;
+}
+
+/* ---------- 2. Base ------------------------------------------------------ */
+
+html,
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-feature-settings: "ss01", "cv11";
+}
+
+/* Drop dark-mode entirely for the redesigned surfaces */
+html.dark { color-scheme: light; }
+
+/* Default headlines use Fraunces, light, tight tracking */
+h1, h2, h3, h4, .display, .headline {
+  font-family: var(--font-display);
+  font-weight: 300;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+  line-height: 1.08;
+}
+h1, .headline-xl { font-size: clamp(36px, 5vw, 64px); }
+h2, .headline-lg { font-size: clamp(28px, 3.6vw, 44px); }
+h3, .headline-md { font-size: clamp(22px, 2.4vw, 28px); }
+h4, .headline-sm { font-size: clamp(18px, 1.8vw, 22px); }
+
+h1 em, h2 em, h3 em, h4 em,
+.display em, .headline em {
+  font-style: italic;
+  font-weight: 300;
+  color: var(--ink);
+}
+
+p { color: var(--ink-soft); }
+
+a { color: var(--ink); text-decoration: none; transition: color var(--t-base); }
+a:hover { color: var(--accent); }
+
+::selection { background: var(--ink); color: var(--cream); }
+
+*:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Form focus: keep editorial palette (no blue focus fill/ring) */
+input:focus,
+textarea:focus,
+select:focus {
+  box-shadow: none !important;
+  outline: none !important;
+  background-color: var(--cream) !important;
+  border-color: var(--ink) !important;
+
+  /* Neutralize Tailwind ring utilities */
+  --tw-ring-color: transparent !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-shadow-colored: 0 0 #0000 !important;
+}
+
+/* ---------- 3. Primitives ------------------------------------------------ */
+
+/* Eyebrows / labels */
+.eyebrow {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.eyebrow--ink { color: var(--ink); }
+.eyebrow--paper { color: var(--paper); }
+
+/* Wordmark */
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.wordmark em {
+  font-style: italic;
+  font-weight: 300;
+  color: var(--accent);
+}
+.wordmark--paper { color: var(--paper); }
+.wordmark--paper em { color: var(--paper); opacity: 0.85; }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background var(--t-base), color var(--t-base), border-color var(--t-base);
+  white-space: nowrap;
+}
+.btn:hover { background: var(--ink-soft); color: var(--cream); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background var(--t-base), border-color var(--t-base), color var(--t-base);
+}
+.btn-ghost:hover { background: var(--paper-warm); border-color: var(--ink); color: var(--ink); }
+.btn-ghost:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.btn-accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--cream);
+}
+.btn-accent:hover { background: #8e4519; border-color: #8e4519; }
+
+.btn-sm { height: 36px; padding: 0 16px; font-size: 13px; }
+.btn-lg { height: 52px; padding: 0 28px; font-size: 15px; }
+
+/* Inputs */
+.input,
+.textarea,
+.select {
+  display: block;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14.5px;
+  line-height: 1.5;
+  transition: border-color var(--t-base), background var(--t-base);
+}
+.textarea { height: auto; min-height: 120px; padding: 12px 14px; resize: vertical; }
+.select { padding-right: 36px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%236C6A60'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; }
+
+.input::placeholder,
+.textarea::placeholder { color: var(--muted-soft); }
+
+.input:hover, .textarea:hover, .select:hover { border-color: var(--muted); }
+.input:focus, .textarea:focus, .select:focus {
+  outline: none;
+  border-color: var(--ink);
+  background: var(--cream);
+  box-shadow: none !important;
+
+  /* Neutralize Tailwind ring utilities (blue focus glow) */
+  --tw-ring-color: transparent !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-shadow-colored: 0 0 #0000 !important;
+}
+.input--error, .textarea--error, .select--error {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.field-help { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.field-error { margin-top: 6px; font-size: 12.5px; color: var(--accent); font-weight: 500; }
+
+/* Cards */
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 28px;
+}
+.card--cream { background: var(--cream); }
+.card--ink { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.card--ink h1, .card--ink h2, .card--ink h3, .card--ink h4 { color: var(--paper); }
+.card--ink p { color: var(--muted-soft); }
+
+.card-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Page shell (used by every dashboard page) */
+.page-shell {
+  min-height: 100%;
+  background: var(--cream);
+  color: var(--ink);
+  padding: var(--shell-pad-y) var(--shell-pad-x);
+}
+.page-shell--paper { background: var(--paper); }
+
+.page-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 28px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--line);
+}
+.page-hero h1 { margin: 8px 0 0; }
+.page-hero p { margin: 12px 0 0; max-width: 56ch; color: var(--muted); }
+.page-hero__actions { display: inline-flex; gap: 10px; }
+
+/* Ledger lists / tables */
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: var(--ink);
+}
+.ledger th {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+.ledger td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.ledger tbody tr { transition: background var(--t-base); }
+.ledger tbody tr:hover { background: var(--paper-warm); }
+
+/* Divider */
+.divider { height: 1px; background: var(--line); border: 0; margin: 24px 0; }
+
+/* Avatars */
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--ink);
+}
+.avatar--paper { background: var(--paper); color: var(--ink); border-color: var(--line); }
+
+/* Status dots */
+.status-dot {
+  display: inline-block;
+  width: 8px; height: 8px; border-radius: 999px;
+  background: var(--muted-soft);
+  vertical-align: middle;
+}
+.status-dot--ink { background: var(--ink); }
+.status-dot--accent { background: var(--accent); }
+.status-dot--success { background: #2f7a3a; }
+.status-dot--warn { background: #b1561f; }
+.status-dot--danger { background: #a3261b; }
+
+/* Chip / pill */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  border-radius: 0;
+}
+.chip--ink { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+
+/* ---------- 4. Auth shell ----------------------------------------------- */
+
+.auth-grid {
+  height: 100vh;
+  height: 100dvh; /* mobile viewport-aware */
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  background: var(--cream);
+  overflow: hidden;
+}
+@media (min-width: 960px) {
+  .auth-grid { grid-template-columns: minmax(420px, 0.85fr) 1fr; }
+}
+
+.auth-brand {
+  display: none;
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(28px, 4vh, 48px) clamp(32px, 4vw, 56px);
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  min-height: 0;
+}
+.auth-brand::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 22% 18%, rgba(245,242,234,0.05), transparent 55%),
+              radial-gradient(circle at 80% 90%, rgba(177,86,31,0.18), transparent 50%);
+  pointer-events: none;
+}
+.auth-brand > * { position: relative; z-index: 1; }
+@media (min-width: 960px) { .auth-brand { display: flex; flex-direction: column; } }
+
+.auth-brand__top { display: flex; align-items: center; justify-content: space-between; }
+.auth-brand__mid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 56px 0;
+}
+.auth-brand__mid h2 {
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(34px, 4vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 22px 0 0;
+}
+.auth-brand__mid h2 em { font-style: italic; color: var(--paper); }
+.auth-brand__mid p {
+  margin-top: 20px;
+  max-width: 42ch;
+  color: var(--muted-soft);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.auth-brand__quote {
+  margin-top: auto;
+  padding-top: 28px;
+  border-top: 1px solid rgba(245,242,234,0.12);
+}
+.auth-brand__quote blockquote {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--paper);
+  letter-spacing: -0.01em;
+  margin: 0 0 14px;
+}
+.auth-brand__quote cite {
+  font-style: normal;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-soft);
+}
+.auth-brand__footer {
+  margin-top: 28px;
+  display: flex;
+  gap: 18px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-soft);
+}
+.auth-brand__footer a { color: var(--muted-soft); }
+.auth-brand__footer a:hover { color: var(--paper); }
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  padding: clamp(20px, 3vh, 40px) clamp(28px, 4vw, 56px);
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto; /* only scroll if absolutely needed */
+}
+.auth-form__top { display: flex; align-items: center; justify-content: space-between; margin-bottom: clamp(20px, 3vh, 40px); flex-shrink: 0; }
+.auth-form__body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: stretch; min-height: 0; }
+.auth-form__inner { width: 100%; max-width: 420px; margin: 0 auto; }
+.auth-form__bottom { margin-top: clamp(20px, 3vh, 40px); display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); flex-shrink: 0; }
+
+.auth-form__inner h1 {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(28px, 3.4vw, 42px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+}
+.auth-form__inner h1 em { font-style: italic; color: var(--accent); }
+.auth-form__inner > p { color: var(--muted); margin: 0 0 22px; max-width: 42ch; font-size: 14px; }
+
+/* Slightly tighter form-field spacing inside auth so 5–6 fields fit
+   comfortably above the fold on a 13" laptop. */
+.auth-form .input,
+.auth-form .select,
+.auth-form input[type="text"],
+.auth-form input[type="email"],
+.auth-form input[type="password"] { height: 42px !important; }
+
+/* ---------- 5. App shell ------------------------------------------------- */
+/*
+   The authenticated rail needs a distinct identity against cream content.
+   Direction: a richer warm paper rail, slightly darker than the page, with
+   a bronze active-marker, strong wordmark, layered group labels, and a
+   composed footer block that anchors the user identity. We layer:
+     paper-warm base + hairline right border + a 2px inset-right highlight
+   so the rail reads as anchored without going to a loud dark panel.
+*/
+.app-shell {
+  display: grid;
+  grid-template-columns: 272px 1fr;
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--ink);
+}
+@media (max-width: 900px) { .app-shell { grid-template-columns: 1fr; } }
+
+/* The authenticated rail now mirrors the left brand panel of the
+   login / sign-up pages: deep ink background, ivory typography, a soft
+   bronze radial glow in the lower corner, and low-opacity cream dividers.
+   This gives the app a strong, anchored identity that matches the marketing
+   pages when students cross from signup into the product. */
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  background: var(--ink);
+  color: var(--paper);
+  border-right: 1px solid rgba(11, 11, 10, 0.6);
+  padding: 28px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  overflow-y: auto;
+  box-shadow: 1px 0 0 rgba(11, 11, 10, 0.25);
+}
+/* Soft bronze glow in the lower area, matching the auth brand panel. */
+.app-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 22% 18%, rgba(245, 242, 234, 0.05), transparent 55%),
+    radial-gradient(circle at 80% 90%, rgba(177, 86, 31, 0.2), transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+.app-sidebar > * { position: relative; z-index: 1; }
+
+@media (max-width: 900px) {
+  .app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: 288px;
+    transform: translateX(-100%);
+    transition: transform 220ms ease;
+    box-shadow: 18px 0 36px -22px rgba(11, 11, 10, 0.5);
+  }
+  .app-sidebar--open { transform: translateX(0); }
+}
+
+.app-sidebar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 12px 16px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(245, 242, 234, 0.12);
+  position: relative;
+}
+.app-sidebar__brand::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  bottom: -1px;
+  width: 28px;
+  height: 1px;
+  background: var(--accent);
+}
+.app-sidebar__brand .wordmark {
+  font-size: 20px;
+  color: var(--paper);
+}
+.app-sidebar__brand .wordmark em {
+  color: var(--paper);
+}
+.app-sidebar__brand-mark {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted-soft);
+}
+
+.app-nav-group { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; }
+.app-nav-group__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px 8px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted-soft);
+}
+.app-nav-group__label::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 1px;
+  background: rgba(245, 242, 234, 0.15);
+}
+
+.app-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px 9px 16px;
+  color: rgba(245, 242, 234, 0.78);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background var(--t-base), color var(--t-base), border-color var(--t-base);
+  text-align: left;
+  width: 100%;
+}
+.app-nav-link svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: rgba(245, 242, 234, 0.5);
+  transition: color var(--t-base);
+}
+.app-nav-link:hover {
+  background: rgba(245, 242, 234, 0.06);
+  color: var(--paper);
+  border-color: rgba(245, 242, 234, 0.08);
+}
+.app-nav-link:hover svg { color: var(--paper); }
+
+.app-nav-link--active {
+  background: rgba(245, 242, 234, 0.09);
+  color: var(--paper);
+  border-color: rgba(245, 242, 234, 0.14);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.app-nav-link--active svg { color: var(--accent); }
+
+.app-sidebar__footer {
+  margin-top: auto;
+  border-top: 1px solid rgba(245, 242, 234, 0.12);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: relative;
+}
+
+.app-sidebar__footer .app-nav-link {
+  border-color: transparent;
+}
+.app-sidebar__footer .app-nav-link:hover {
+  background: rgba(245, 242, 234, 0.06);
+  border-color: rgba(245, 242, 234, 0.08);
+}
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  height: 100vh;
+  background: var(--cream);
+  overflow: hidden;
+}
+.app-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Top bar only appears on small screens for the hamburger toggle. The
+   in-page hero of each route handles its own header. */
+.app-topbar {
+  display: none;
+}
+.app-topbar--mobile {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  align-items: center;
+  gap: 12px;
+  padding: 12px clamp(16px, 4vw, 24px);
+  background: var(--cream);
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 900px) {
+  .app-topbar--mobile { display: flex; }
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px; height: 38px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background var(--t-base), border-color var(--t-base);
+}
+.icon-btn:hover { background: var(--paper-warm); border-color: var(--ink); }
+
+/* Mobile sidebar overlay */
+.app-sidebar__backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(11,11,10,0.32);
+  z-index: 40;
+}
+
+/* ---------- 6. Card grid for the dashboard ------------------------------ */
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.card-grid > * { background: var(--paper); padding: 26px; }
+
+/* ---------- 7. Repaint legacy Tailwind utilities ------------------------- */
+/*
+   Many older dashboard pages still use Tailwind utility classes for surfaces
+   (e.g. .bg-white, .bg-gray-50, .bg-slate-900, .bg-blue-600). Rather than
+   rewriting every page, we map those visible surfaces to the editorial
+   palette here. We only target things that affect appearance, never layout.
+*/
+
+/* Page / section backgrounds — soft gray-scales become cream */
+.bg-gray-50, .bg-gray-100,
+.bg-slate-50, .bg-slate-100,
+.bg-neutral-50, .bg-neutral-100,
+.bg-zinc-50, .bg-zinc-100,
+.bg-stone-50, .bg-stone-100,
+.bg-blue-50, .bg-indigo-50, .bg-sky-50,
+.bg-light,
+.bg-\[\#f8fafc\], .bg-\[\#f0f2f5\], .bg-\[\#fafafa\] {
+  background-color: var(--cream) !important;
+}
+
+/*
+   `.bg-white` is how nearly every authenticated card is built. We paint it
+   to the slightly darker PAPER tone so cards separate from the cream page
+   without introducing any other color. Combined with the thin border the
+   same rule re-colors below, the net effect is "paper card on cream page".
+*/
+.bg-white,
+.bg-slate-200,
+.bg-gray-200,
+.bg-paper {
+  background-color: var(--paper) !important;
+}
+
+.bg-gray-800, .bg-gray-900,
+.bg-slate-800, .bg-slate-900,
+.bg-neutral-800, .bg-neutral-900,
+.bg-zinc-800, .bg-zinc-900,
+.bg-stone-800, .bg-stone-900,
+.bg-black,
+.bg-dark,
+.bg-\[\#0c1120\], .bg-\[\#010811\], .bg-\[\#030d1c\], .bg-\[\#0b1423\] {
+  background-color: var(--ink) !important;
+  color: var(--paper);
+}
+
+/* Force gradients on dashboard backgrounds to a flat editorial cream */
+.bg-gradient-to-br.from-gray-50,
+.bg-gradient-to-br.from-blue-50,
+.bg-gradient-to-br.from-slate-50,
+.bg-gradient-to-br.from-gray-900,
+.bg-gradient-to-br.from-blue-900,
+.bg-gradient-to-br.from-slate-900 {
+  background-image: none !important;
+  background-color: var(--cream) !important;
+}
+
+/* Text colors */
+.text-gray-900, .text-slate-900, .text-neutral-900, .text-zinc-900, .text-stone-900,
+.text-black, .text-dark { color: var(--ink) !important; }
+
+.text-gray-800, .text-slate-800, .text-neutral-800, .text-zinc-800, .text-stone-800 { color: var(--ink-soft) !important; }
+
+.text-gray-700, .text-slate-700,
+.text-gray-600, .text-slate-600 { color: var(--ink-soft) !important; }
+
+.text-gray-500, .text-slate-500,
+.text-gray-400, .text-slate-400,
+.text-secondary { color: var(--muted) !important; }
+
+.text-gray-300, .text-slate-300 { color: var(--muted-soft) !important; }
+
+.text-white, .text-paper { color: var(--paper) !important; }
+
+/* Brand color utilities → accent */
+.text-blue-600, .text-blue-700, .text-blue-500,
+.text-indigo-600, .text-indigo-700,
+.text-sky-600, .text-sky-700,
+.text-primary { color: var(--accent) !important; }
+
+.bg-blue-600, .bg-blue-700, .bg-blue-500,
+.bg-indigo-600, .bg-indigo-700,
+.bg-sky-600, .bg-sky-700,
+.bg-primary {
+  background-color: var(--ink) !important;
+  color: var(--cream) !important;
+  border-color: var(--ink) !important;
+}
+.hover\:bg-blue-700:hover, .hover\:bg-blue-800:hover,
+.hover\:bg-indigo-700:hover, .hover\:bg-sky-700:hover,
+.hover\:bg-primary:hover { background-color: var(--ink-soft) !important; }
+
+/* Borders */
+.border-gray-100, .border-gray-200, .border-gray-300,
+.border-slate-100, .border-slate-200, .border-slate-300,
+.border-neutral-200, .border-neutral-300,
+.border-zinc-200, .border-zinc-300,
+.border-stone-200, .border-stone-300,
+.border-blue-100, .border-indigo-100, .border-sky-100,
+.border-border { border-color: var(--line) !important; }
+
+.border-gray-700, .border-gray-800, .border-gray-900,
+.border-slate-700, .border-slate-800, .border-slate-900 {
+  border-color: var(--ink) !important;
+}
+
+/* Kill heavy shadows on dashboard cards */
+.shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl,
+.drop-shadow, .drop-shadow-sm, .drop-shadow-md, .drop-shadow-lg, .drop-shadow-xl {
+  box-shadow: none !important;
+}
+
+/* Square the sharp edges on cards/inputs/primary buttons */
+.rounded-2xl, .rounded-xl, .rounded-lg, .rounded-md, .rounded-sm, .rounded {
+  border-radius: 0 !important;
+}
+/* …but keep circles for avatars and small dots */
+.rounded-full { border-radius: 999px !important; }
+
+/* Inputs (legacy) */
+input.bg-gray-50, input.bg-white, input.bg-gray-100,
+textarea.bg-gray-50, textarea.bg-white, textarea.bg-gray-100,
+select.bg-gray-50, select.bg-white, select.bg-gray-100 {
+  background-color: var(--cream) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--ink) !important;
+  background-color: var(--paper) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.14) !important;
+}
+
+/* Anything inside ink-coloured surfaces should read as paper */
+.bg-ink, .card--ink, .auth-brand, .app-sidebar.app-sidebar--ink {
+  color: var(--paper);
+}
+
+/* Override Tailwind's font-bold to a semantically lighter Fraunces look on display elements only */
+.headline,
+.headline-xl,
+.headline-lg,
+.headline-md,
+.headline-sm {
+  font-weight: 300 !important;
+}
+
+/* =========================================================================
+   8. Aggressive blue / chromatic neutralization (global repaint, pass 2)
+   -------------------------------------------------------------------------
+   Many legacy pages still use Tailwind utility classes that introduce blues,
+   indigos, gradients, color glows, and chart palettes that clash with the
+   editorial palette. We do *not* try to remove these from every JSX file —
+   instead we forcibly remap them at the CSS layer. Behavior, layout, and
+   element structure are untouched; only color and gradient surfaces flip
+   to the Studenti palette (ink / paper / cream / muted / accent).
+
+   Convention used below:
+   - Color hue saturated → ink / accent / muted depending on role
+     (background → ink or paper; text/icons → accent or ink-soft;
+      decorative blurs/orbs → hidden so the page reads as clean editorial).
+   - "/##" opacity variants are matched with [class*="…/"] selectors so we
+     don't have to enumerate every step Tailwind emits.
+   ========================================================================= */
+
+/* ---- 8a. Backgrounds: every blue / indigo / sky / cyan / violet / purple /
+            emerald / teal / amber / orange / pink / rose / fuchsia color,
+            including /## opacity variants → editorial neutrals -------- */
+
+/* Pale (50–200) chromatic backgrounds → cream */
+[class*="bg-blue-50"],     [class*="bg-blue-100"],   [class*="bg-blue-200"],
+[class*="bg-indigo-50"],   [class*="bg-indigo-100"], [class*="bg-indigo-200"],
+[class*="bg-sky-50"],      [class*="bg-sky-100"],    [class*="bg-sky-200"],
+[class*="bg-cyan-50"],     [class*="bg-cyan-100"],   [class*="bg-cyan-200"],
+[class*="bg-violet-50"],   [class*="bg-violet-100"], [class*="bg-violet-200"],
+[class*="bg-purple-50"],   [class*="bg-purple-100"], [class*="bg-purple-200"],
+[class*="bg-fuchsia-50"],  [class*="bg-fuchsia-100"],[class*="bg-fuchsia-200"],
+[class*="bg-pink-50"],     [class*="bg-pink-100"],   [class*="bg-pink-200"],
+[class*="bg-rose-50"],     [class*="bg-rose-100"],   [class*="bg-rose-200"],
+[class*="bg-teal-50"],     [class*="bg-teal-100"],   [class*="bg-teal-200"],
+[class*="bg-emerald-50"],  [class*="bg-emerald-100"],[class*="bg-emerald-200"],
+[class*="bg-green-50"],    [class*="bg-green-100"],
+[class*="bg-amber-50"],    [class*="bg-amber-100"],
+[class*="bg-orange-50"],   [class*="bg-orange-100"],
+[class*="bg-yellow-50"],   [class*="bg-yellow-100"] {
+  background-color: var(--paper-warm) !important;
+}
+
+/* Mid (300–500) → paper-warm */
+[class*="bg-blue-300"], [class*="bg-blue-400"], [class*="bg-blue-500"],
+[class*="bg-indigo-300"], [class*="bg-indigo-400"], [class*="bg-indigo-500"],
+[class*="bg-sky-300"], [class*="bg-sky-400"], [class*="bg-sky-500"],
+[class*="bg-cyan-300"], [class*="bg-cyan-400"], [class*="bg-cyan-500"],
+[class*="bg-violet-300"], [class*="bg-violet-400"], [class*="bg-violet-500"],
+[class*="bg-purple-300"], [class*="bg-purple-400"], [class*="bg-purple-500"],
+[class*="bg-pink-300"], [class*="bg-pink-400"], [class*="bg-pink-500"],
+[class*="bg-rose-300"], [class*="bg-rose-400"], [class*="bg-rose-500"],
+[class*="bg-teal-300"], [class*="bg-teal-400"], [class*="bg-teal-500"] {
+  background-color: var(--paper) !important;
+  color: var(--ink) !important;
+}
+
+/* Saturated (600–900) → ink */
+[class*="bg-blue-600"], [class*="bg-blue-700"], [class*="bg-blue-800"], [class*="bg-blue-900"], [class*="bg-blue-950"],
+[class*="bg-indigo-600"], [class*="bg-indigo-700"], [class*="bg-indigo-800"], [class*="bg-indigo-900"], [class*="bg-indigo-950"],
+[class*="bg-sky-600"], [class*="bg-sky-700"], [class*="bg-sky-800"], [class*="bg-sky-900"], [class*="bg-sky-950"],
+[class*="bg-cyan-600"], [class*="bg-cyan-700"], [class*="bg-cyan-800"], [class*="bg-cyan-900"], [class*="bg-cyan-950"],
+[class*="bg-violet-600"], [class*="bg-violet-700"], [class*="bg-violet-800"], [class*="bg-violet-900"], [class*="bg-violet-950"],
+[class*="bg-purple-600"], [class*="bg-purple-700"], [class*="bg-purple-800"], [class*="bg-purple-900"], [class*="bg-purple-950"] {
+  background-color: var(--ink) !important;
+  color: var(--cream) !important;
+  border-color: var(--ink) !important;
+}
+
+/* Accent-y warm scales → all funnel into the single editorial accent */
+[class*="bg-orange-300"], [class*="bg-orange-400"], [class*="bg-orange-500"], [class*="bg-orange-600"], [class*="bg-orange-700"],
+[class*="bg-amber-300"], [class*="bg-amber-400"], [class*="bg-amber-500"], [class*="bg-amber-600"], [class*="bg-amber-700"] {
+  background-color: var(--accent) !important;
+  color: var(--cream) !important;
+  border-color: var(--accent) !important;
+}
+
+/* Greens → kept ink-ish so "success" reads as ink (no rainbow on dashboards) */
+[class*="bg-emerald-300"], [class*="bg-emerald-400"], [class*="bg-emerald-500"], [class*="bg-emerald-600"], [class*="bg-emerald-700"],
+[class*="bg-green-300"], [class*="bg-green-400"], [class*="bg-green-500"], [class*="bg-green-600"], [class*="bg-green-700"] {
+  background-color: var(--ink) !important;
+  color: var(--cream) !important;
+  border-color: var(--ink) !important;
+}
+
+/* Reds for danger → keep them but tone down */
+[class*="bg-red-50"], [class*="bg-red-100"] { background-color: var(--paper-warm) !important; }
+[class*="bg-red-500"], [class*="bg-red-600"], [class*="bg-red-700"] {
+  background-color: #a3261b !important; color: var(--cream) !important; border-color: #a3261b !important;
+}
+
+/* ---- 8b. Text colors -------------------------------------------------- */
+
+/* Saturated brand text → accent (for emphasis) */
+[class*="text-blue-500"], [class*="text-blue-600"], [class*="text-blue-700"], [class*="text-blue-800"],
+[class*="text-indigo-500"], [class*="text-indigo-600"], [class*="text-indigo-700"], [class*="text-indigo-800"],
+[class*="text-sky-500"], [class*="text-sky-600"], [class*="text-sky-700"],
+[class*="text-cyan-500"], [class*="text-cyan-600"], [class*="text-cyan-700"],
+[class*="text-violet-500"], [class*="text-violet-600"], [class*="text-violet-700"],
+[class*="text-purple-500"], [class*="text-purple-600"], [class*="text-purple-700"],
+[class*="text-pink-500"], [class*="text-pink-600"], [class*="text-pink-700"],
+[class*="text-orange-500"], [class*="text-orange-600"], [class*="text-orange-700"],
+[class*="text-amber-500"], [class*="text-amber-600"], [class*="text-amber-700"],
+[class*="text-emerald-500"], [class*="text-emerald-600"], [class*="text-emerald-700"],
+[class*="text-green-500"], [class*="text-green-600"], [class*="text-green-700"] {
+  color: var(--accent) !important;
+}
+
+/* Lighter chromatic text → ink-soft (for body labels) */
+[class*="text-blue-300"], [class*="text-blue-400"],
+[class*="text-indigo-300"], [class*="text-indigo-400"],
+[class*="text-sky-300"], [class*="text-sky-400"],
+[class*="text-cyan-300"], [class*="text-cyan-400"],
+[class*="text-violet-300"], [class*="text-violet-400"],
+[class*="text-purple-300"], [class*="text-purple-400"],
+[class*="text-emerald-300"], [class*="text-emerald-400"],
+[class*="text-amber-300"], [class*="text-amber-400"],
+[class*="text-orange-300"], [class*="text-orange-400"] {
+  color: var(--muted) !important;
+}
+
+/* ---- 8c. Borders + rings + outlines ----------------------------------- */
+
+[class*="border-blue-"], [class*="border-indigo-"], [class*="border-sky-"],
+[class*="border-cyan-"], [class*="border-violet-"], [class*="border-purple-"],
+[class*="border-pink-"], [class*="border-rose-"], [class*="border-fuchsia-"],
+[class*="border-teal-"], [class*="border-emerald-"], [class*="border-green-"],
+[class*="border-amber-"], [class*="border-orange-"], [class*="border-yellow-"] {
+  border-color: var(--line) !important;
+}
+
+[class*="ring-blue-"], [class*="ring-indigo-"], [class*="ring-sky-"],
+[class*="ring-cyan-"], [class*="ring-violet-"], [class*="ring-purple-"],
+[class*="ring-pink-"], [class*="ring-amber-"], [class*="ring-orange-"],
+[class*="ring-emerald-"], [class*="ring-green-"], [class*="ring-teal-"],
+[class*="ring-rose-"], [class*="ring-fuchsia-"] {
+  --tw-ring-color: var(--line) !important;
+}
+
+/* ---- 8d. SVG fill / stroke utilities ---------------------------------- */
+
+[class*="fill-blue-"], [class*="fill-indigo-"], [class*="fill-sky-"],
+[class*="fill-cyan-"], [class*="fill-violet-"], [class*="fill-purple-"],
+[class*="fill-pink-"], [class*="fill-emerald-"], [class*="fill-green-"],
+[class*="fill-teal-"], [class*="fill-orange-"], [class*="fill-amber-"] {
+  fill: var(--ink) !important;
+}
+[class*="stroke-blue-"], [class*="stroke-indigo-"], [class*="stroke-sky-"],
+[class*="stroke-cyan-"], [class*="stroke-violet-"], [class*="stroke-purple-"],
+[class*="stroke-pink-"], [class*="stroke-emerald-"], [class*="stroke-green-"],
+[class*="stroke-teal-"], [class*="stroke-orange-"], [class*="stroke-amber-"] {
+  stroke: var(--ink) !important;
+}
+.fill-amber-400 { fill: var(--accent) !important; } /* star ratings, etc. */
+
+/* ---- 8e. Hover variants (the ones we see most) ------------------------ */
+
+[class*="hover\\:bg-blue-"]:hover,
+[class*="hover\\:bg-indigo-"]:hover,
+[class*="hover\\:bg-sky-"]:hover,
+[class*="hover\\:bg-cyan-"]:hover,
+[class*="hover\\:bg-violet-"]:hover,
+[class*="hover\\:bg-purple-"]:hover {
+  background-color: var(--ink-soft) !important;
+  color: var(--cream) !important;
+}
+[class*="hover\\:text-blue-"]:hover,
+[class*="hover\\:text-indigo-"]:hover,
+[class*="hover\\:text-sky-"]:hover,
+[class*="hover\\:text-cyan-"]:hover,
+[class*="hover\\:text-violet-"]:hover,
+[class*="hover\\:text-purple-"]:hover { color: var(--accent) !important; }
+
+[class*="hover\\:border-blue-"]:hover,
+[class*="hover\\:border-indigo-"]:hover,
+[class*="hover\\:border-sky-"]:hover,
+[class*="hover\\:border-cyan-"]:hover { border-color: var(--ink) !important; }
+
+/* Dark-mode variants (we are light-only, so neutralize) */
+[class*="dark\\:bg-blue-"], [class*="dark\\:bg-indigo-"],
+[class*="dark\\:bg-sky-"], [class*="dark\\:bg-cyan-"],
+[class*="dark\\:bg-violet-"], [class*="dark\\:bg-purple-"] { background-color: transparent !important; }
+[class*="dark\\:text-blue-"], [class*="dark\\:text-indigo-"],
+[class*="dark\\:text-sky-"], [class*="dark\\:text-cyan-"] { color: inherit !important; }
+
+/* ---- 8f. Gradients (the biggest source of "blue everywhere") ---------- */
+
+/*
+   Tailwind gradients are emitted via three utility classes:
+   bg-gradient-to-* + from-<color> + to-<color> (and optional via-<color>).
+   The gradient itself is built with CSS custom properties --tw-gradient-*.
+   We can either nuke the image or override the stops to neutral values.
+   We do BOTH: kill the image on common containers AND override the stops
+   so any computed gradient still resolves to a flat editorial cream.
+*/
+
+[class*="bg-gradient-to-"] {
+  background-image: none !important;
+}
+
+/* Belt-and-suspenders: if some inline component still applies the
+   gradient utility chain, force the stops to invisible so the linear
+   gradient collapses visually. */
+[class*="from-blue-"], [class*="from-indigo-"], [class*="from-sky-"],
+[class*="from-cyan-"], [class*="from-violet-"], [class*="from-purple-"],
+[class*="from-pink-"], [class*="from-rose-"], [class*="from-fuchsia-"],
+[class*="from-teal-"], [class*="from-emerald-"], [class*="from-green-"],
+[class*="from-amber-"], [class*="from-orange-"], [class*="from-yellow-"],
+[class*="from-slate-"], [class*="from-gray-"], [class*="from-neutral-"],
+[class*="from-zinc-"], [class*="from-stone-"] {
+  --tw-gradient-from: transparent !important;
+  --tw-gradient-to:   transparent !important;
+  --tw-gradient-stops: transparent, transparent !important;
+}
+[class*="via-blue-"], [class*="via-indigo-"], [class*="via-sky-"],
+[class*="via-cyan-"], [class*="via-violet-"], [class*="via-purple-"],
+[class*="via-pink-"], [class*="via-rose-"], [class*="via-fuchsia-"],
+[class*="via-teal-"], [class*="via-emerald-"], [class*="via-green-"],
+[class*="via-amber-"], [class*="via-orange-"], [class*="via-yellow-"] {
+  --tw-gradient-via: transparent !important;
+}
+[class*="to-blue-"], [class*="to-indigo-"], [class*="to-sky-"],
+[class*="to-cyan-"], [class*="to-violet-"], [class*="to-purple-"],
+[class*="to-pink-"], [class*="to-rose-"], [class*="to-fuchsia-"],
+[class*="to-teal-"], [class*="to-emerald-"], [class*="to-green-"],
+[class*="to-amber-"], [class*="to-orange-"], [class*="to-yellow-"] {
+  --tw-gradient-to: transparent !important;
+}
+
+/* ---- 8g. Decorative blurs / aurora orbs ------------------------------- */
+/*
+   The homepage and several dashboards layer giant blurred coloured
+   "orbs" (`bg-blue-100/40 blur-[120px]` etc.) for atmosphere. They are
+   pure decoration and the brief is "no blue anywhere". We hide every
+   blurred decorative div (blur-2xl, blur-3xl, arbitrary blur-[…px]).
+*/
+[class*="blur-2xl"],
+[class*="blur-3xl"],
+[class*="blur-\["] {
+  display: none !important;
+}
+
+/* Aurora background custom component (used in Homepage hero) */
+.aurora-background, .aurora, [class*="aurora"] { background: var(--cream) !important; }
+.aurora-background::before, .aurora-background::after,
+.aurora::before, .aurora::after { display: none !important; }
+
+/* ---- 8h. Form controls — kill any remaining blue ring/focus ----------- */
+
+input:focus, textarea:focus, select:focus,
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  --tw-ring-color: var(--ink) !important;
+  --tw-ring-shadow: 0 0 0 0 transparent !important;
+  --tw-ring-offset-shadow: 0 0 0 0 transparent !important;
+  box-shadow: none !important;
+  outline: 1px solid var(--ink) !important;
+  outline-offset: 0 !important;
+  border-color: var(--ink) !important;
+  background-color: #fff !important;
+  caret-color: var(--ink) !important;
+}
+
+input::placeholder, textarea::placeholder { color: var(--muted-soft) !important; }
+
+/* ── Chrome / Safari autofill — kill the yellow/blue lozenge ─────────────
+   The browser overrides `background-color` via `-webkit-autofill` which
+   ordinary CSS cannot reach. The trick is (a) a huge inset box-shadow in
+   paper, (b) a `-webkit-text-fill-color` override, and (c) a very long
+   transition on background-color so the default yellow flash is hidden.
+*/
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--cream) inset !important;
+  box-shadow:        0 0 0 1000px var(--cream) inset !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  color: var(--ink) !important;
+  caret-color: var(--ink) !important;
+  border-color: var(--line) !important;
+  transition: background-color 99999s ease-in-out 0s,
+              color           99999s ease-in-out 0s !important;
+}
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow:        0 0 0 1000px #fff inset !important;
+  border-color: var(--ink) !important;
+}
+
+/* Strip the default blue tap highlight on mobile inputs */
+input, textarea, select, button, a {
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+/* Kill Tailwind's default `ring-*` blues on focus for buttons, anchors,
+   and anything else that picks up `focus:ring-*` utilities. */
+*:focus { outline-color: var(--ink) !important; }
+.focus\:ring-blue-500:focus,
+.focus\:ring-indigo-500:focus,
+.focus\:ring-sky-500:focus,
+.focus\:ring-2:focus,
+.focus\:ring-1:focus {
+  --tw-ring-color: var(--ink) !important;
+  box-shadow: 0 0 0 1px var(--ink) !important;
+}
+
+/* Native form widgets */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--ink) !important;
+}
+
+/* ---- 8i. Misc visual leaks (chips, badges, pills using colored bg/opacity) */
+
+[class*="bg-blue-"][class*="\\/"],   /* e.g. bg-blue-500/10 */
+[class*="bg-indigo-"][class*="\\/"],
+[class*="bg-sky-"][class*="\\/"],
+[class*="bg-cyan-"][class*="\\/"],
+[class*="bg-violet-"][class*="\\/"],
+[class*="bg-purple-"][class*="\\/"] {
+  background-color: var(--paper-warm) !important;
+  color: var(--ink) !important;
+}
+
+/* Dark-mode-only opacity backgrounds get neutralized */
+[class*="dark\\:bg-"][class*="\\/"] { background-color: transparent !important; }
+
+/* ---- 8j. Repaint the topbar (search hidden site-wide) ----------------- */
+
+/* The user wants the page-level search bar gone everywhere. We hide it via
+   CSS as a safety net even though we also remove it from JSX. */
+.app-topbar__search { display: none !important; }
+
+/* ---- 8k. Scrollbar — warm accent so it feels part of the brand ------- */
+
+* { scrollbar-color: rgba(177, 86, 31, 0.55) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(177, 86, 31, 0.55);
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  transition: background 160ms ease;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+*::-webkit-scrollbar-corner { background: transparent; }
+
+/* ---- 8l. Text selection — warm accent, not the OS blue --------------- */
+::selection {
+  background: rgba(177, 86, 31, 0.22);
+  color: var(--ink);
+}
+::-moz-selection {
+  background: rgba(177, 86, 31, 0.22);
+  color: var(--ink);
+}
+
+/* =========================================================================
+   9. Homepage editorial rhythm — unified section padding, container widths,
+      eyebrow rules, and a whisper of paper-grain depth.
+   -------------------------------------------------------------------------
+   Every major homepage section uses `.hp-section`. Internal content is
+   constrained by `.hp-container`. These give the whole page one consistent
+   vertical rhythm instead of mixing py-20/py-28/py-32 ad-hoc.
+   ========================================================================= */
+
+.hp-section {
+  position: relative;
+  padding-top:    clamp(72px, 10vh, 128px);
+  padding-bottom: clamp(72px, 10vh, 128px);
+}
+.hp-section--tight {
+  padding-top:    clamp(48px, 7vh, 88px);
+  padding-bottom: clamp(48px, 7vh, 88px);
+}
+.hp-section--flush-top    { padding-top: 0; }
+.hp-section--flush-bottom { padding-bottom: 0; }
+
+.hp-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 40px);
+}
+.hp-container--narrow { max-width: 980px; }
+.hp-container--wide   { max-width: 1320px; }
+
+/* Section header primitive: accent rule + eyebrow + Fraunces display */
+.hp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font: 500 11px/1 var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+}
+.hp-eyebrow::before {
+  content: "";
+  display: inline-block;
+  height: 1px;
+  width: 32px;
+  background: var(--accent);
+}
+
+.hp-display {
+  font-family: var(--font-display);
+  font-weight: 300;
+  letter-spacing: -0.022em;
+  line-height: 1.04;
+  color: var(--ink);
+  font-size: clamp(2.1rem, 3.6vw, 3.3rem);
+}
+.hp-display em { font-style: italic; color: var(--accent); font-weight: 300; }
+
+.hp-lede {
+  color: var(--muted);
+  font-size: clamp(15px, 1.1vw, 17px);
+  line-height: 1.7;
+  max-width: 54ch;
+}
+
+/* Hairline section divider — used sparingly, not between every section. */
+.hp-divider {
+  position: relative;
+  height: 1px;
+  background: var(--line);
+  max-width: 1200px;
+  margin-inline: auto;
+  opacity: 0.7;
+}
+
+/* Paper grain — a single low-opacity SVG tile that lives behind the whole
+   homepage. Gives the cream background a tactile, slightly imperfect feel
+   without introducing any color or motion. */
+.hp-root {
+  position: relative;
+  background: var(--cream);
+  /* overflow-x: clip keeps the hero's bleeding panels contained WITHOUT
+     promoting the root to a scrolling box (which would break `sticky`
+     inside children like the stepper preview). */
+  overflow-x: clip;
+}
+.hp-root::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'>\
+<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/>\
+<feColorMatrix values='0 0 0 0 0.042  0 0 0 0 0.042  0 0 0 0 0.039  0 0 0 0.32 0'/></filter>\
+<rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  background-size: 180px 180px;
+  mix-blend-mode: multiply;
+}
+
+/* Tinted section — a barely-there warm tint used to separate stretches
+   of the homepage without a hard border. */
+.hp-tint {
+  background: linear-gradient(
+    180deg,
+    var(--cream) 0%,
+    var(--paper) 20%,
+    var(--paper) 80%,
+    var(--cream) 100%
+  );
+}
+
+/* Low-contrast radial glow panel — used behind hero + final CTA to add
+   depth. Keep subtle; not a "gradient". */
+.hp-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 12% 18%, rgba(177, 86, 31, 0.06), transparent 65%),
+    radial-gradient(50% 50% at 92% 82%, rgba(11, 11, 10, 0.05), transparent 70%);
+}
+
+/* Faint asymmetric accent wash — kinder than .hp-tint on cream sections
+   that otherwise feel flat. Two soft off-centre radials + a hairline rule
+   at the top give the section a gentle sense of place without color. */
+.hp-wash {
+  position: relative;
+}
+.hp-wash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(55% 45% at 8% 12%,  rgba(177, 86, 31, 0.055), transparent 70%),
+    radial-gradient(45% 40% at 96% 90%, rgba(177, 86, 31, 0.035), transparent 70%),
+    radial-gradient(40% 35% at 55% 42%, rgba(11, 11, 10, 0.025), transparent 75%);
+}
+.hp-wash::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: var(--line);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.hp-wash > * { position: relative; z-index: 1; }
+
+/* Vertical accent hairline — drops a 1px accent-tinted rule that makes a
+   section feel deliberate when used at an edge. */
+.hp-edge-accent::before {
+  content: "";
+  position: absolute;
+  top: clamp(48px, 8vh, 96px);
+  bottom: clamp(48px, 8vh, 96px);
+  left: 0;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(177, 86, 31, 0.28) 25%,
+    rgba(177, 86, 31, 0.28) 75%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* Homepage navbar — on the editorial hero we want the bar to feel
+   integrated: transparent at rest, condensed paper surface once scrolled. */
+.hp-nav-spacer { height: clamp(72px, 9vh, 96px); }
+
+/* Focus ring that matches brand — applied to hp-focusable CTAs. */
+.hp-focusable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Reduced motion respect */
+@media (prefers-reduced-motion: reduce) {
+  .hp-root *,
+  .hp-root *::before,
+  .hp-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* =========================================================================
+   10. Authenticated dashboard — premium paint for legacy Tailwind card
+        idioms used across every logged-in page. These rules transform
+        the existing `bg-white + border-slate-200 + rounded-*` pattern
+        into a real editorial card without touching any JSX.
+   ========================================================================= */
+
+/* Any container that carries both a "white-ish" background AND a border
+   utility reads as a CARD. We give it the paper surface, a warm-gray line,
+   a whisper of inset top highlight, and a very soft outer shadow. */
+[class*="bg-white"][class*="border"],
+[class*="bg-white"][class*="ring"] {
+  background-color: var(--paper) !important;
+  border-color: var(--line) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset,
+    0 1px 1px rgba(11, 11, 10, 0.035) !important;
+}
+
+/* The common "left accent bar" pattern used on Quiz History (amber or
+   emerald border-l-4). Translate to editorial accent/ink markers. */
+[class*="border-l-amber-"],
+[class*="border-l-orange-"],
+[class*="border-l-yellow-"] {
+  border-left-color: var(--accent) !important;
+  border-left-width: 3px !important;
+}
+[class*="border-l-emerald-"],
+[class*="border-l-green-"],
+[class*="border-l-teal-"] {
+  border-left-color: var(--ink) !important;
+  border-left-width: 3px !important;
+}
+[class*="border-l-blue-"],
+[class*="border-l-indigo-"],
+[class*="border-l-sky-"],
+[class*="border-l-violet-"],
+[class*="border-l-purple-"] {
+  border-left-color: var(--ink) !important;
+  border-left-width: 3px !important;
+}
+[class*="border-l-red-"],
+[class*="border-l-rose-"],
+[class*="border-l-pink-"] {
+  border-left-color: #8C2E1E !important;
+  border-left-width: 3px !important;
+}
+
+/* Small dot markers (status indicators on quiz rows / calendar cells).
+   Tailwind usually implements these as `w-2 h-2 rounded-full bg-<color>-500`.
+   The color is painted by section 8a, but shadows on those dots need to go
+   so they read as clean editorial markers, not glowing LEDs. */
+[class*="shadow-amber-"],
+[class*="shadow-emerald-"],
+[class*="shadow-blue-"],
+[class*="shadow-violet-"],
+[class*="shadow-purple-"],
+[class*="shadow-green-"],
+[class*="shadow-sky-"] {
+  --tw-shadow: 0 0 #0000 !important;
+  --tw-shadow-colored: 0 0 #0000 !important;
+  box-shadow: none !important;
+}
+
+/* Repaint status dots themselves into editorial palette. */
+.w-1\.5.h-1\.5.rounded-full[class*="bg-emerald"],
+.w-2.h-2.rounded-full[class*="bg-emerald"],
+.w-2.h-2.rounded-full[class*="bg-green"] {
+  background-color: #3F5A2A !important;
+}
+.w-1\.5.h-1\.5.rounded-full[class*="bg-amber"],
+.w-2.h-2.rounded-full[class*="bg-amber"],
+.w-2.h-2.rounded-full[class*="bg-orange"],
+.w-2.h-2.rounded-full[class*="bg-yellow"] {
+  background-color: var(--accent) !important;
+}
+.w-1\.5.h-1\.5.rounded-full[class*="bg-blue"],
+.w-2.h-2.rounded-full[class*="bg-blue"],
+.w-2.h-2.rounded-full[class*="bg-sky"],
+.w-2.h-2.rounded-full[class*="bg-indigo"] {
+  background-color: var(--ink) !important;
+}
+.w-1\.5.h-1\.5.rounded-full[class*="bg-violet"],
+.w-2.h-2.rounded-full[class*="bg-violet"],
+.w-2.h-2.rounded-full[class*="bg-purple"] {
+  background-color: var(--muted-soft) !important;
+}
+
+/* Red text (validation errors, destructive labels) → editorial brick. */
+[class*="text-red-"] { color: #8C2E1E !important; }
+[class*="bg-red-50"], [class*="bg-red-100"] { background-color: #F0DDD7 !important; }
+
+/* Authenticated analytics chart cards — squash the dashboard-y shadow+scale
+   hover and re-skin the "bg-white rounded-xl shadow-lg border border-gray-200"
+   pattern into editorial paper panels. */
+.bg-white.rounded-xl.shadow-lg,
+.bg-white.rounded-2xl.shadow-lg,
+.bg-white.rounded-xl.shadow-xl,
+.bg-white.rounded-2xl.shadow-xl {
+  border-radius: 0 !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset,
+    0 1px 2px rgba(11, 11, 10, 0.04),
+    0 14px 30px -26px rgba(11, 11, 10, 0.14) !important;
+  background-color: var(--paper) !important;
+  border-color: var(--line) !important;
+}
+/* Kill the scale-on-hover bounce for a more editorial read. */
+.hover\:scale-\[1\.02\]:hover,
+.hover\:-translate-y-1:hover,
+.hover\:shadow-xl:hover {
+  transform: none !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 3px 6px rgba(11, 11, 10, 0.05),
+    0 22px 38px -30px rgba(11, 11, 10, 0.16) !important;
+}
+/* Rainbow "brand" gradient bars over chart cards → single bronze hairline. */
+.bg-gradient-to-r.from-blue-500.via-purple-500.to-pink-500,
+.bg-gradient-to-r.from-emerald-500.via-blue-500.to-purple-500,
+.bg-gradient-to-r.from-purple-500.via-pink-500.to-red-500,
+.bg-gradient-to-r.from-orange-500.via-red-500.to-pink-500,
+.bg-gradient-to-r.from-green-500.via-emerald-500.to-teal-500,
+.bg-gradient-to-r.from-indigo-500.via-purple-500.to-pink-500,
+[class*="bg-gradient-to-r"][class*="from-"][class*="via-"][class*="to-"],
+[class*="bg-gradient-to-br"][class*="from-"][class*="to-"] {
+  background: var(--accent) !important;
+  background-image: none !important;
+}
+/* The repeating 1-pixel bronze strip at the top of every chart card is
+   exactly what gives the page that "stock dashboard template" look. Hide
+   the strips entirely — our chart card border + editorial card header
+   carry enough weight. */
+.app-content .h-1[class*="bg-gradient-to-r"],
+.app-content .h-1\.5[class*="bg-gradient-to-r"] {
+  display: none !important;
+}
+
+/* Pale (50–200) gradient tiles = OUTER stat-card backgrounds. Those
+   should read as quiet cream tiles, NOT solid ink. */
+.app-content [class*="bg-gradient-to-br"][class*="from-blue-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-blue-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-emerald-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-emerald-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-green-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-green-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-purple-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-purple-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-orange-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-orange-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-amber-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-amber-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-pink-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-pink-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-red-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-red-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-yellow-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-yellow-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-indigo-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-indigo-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-violet-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-violet-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-gray-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-gray-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-slate-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-slate-100"],
+.app-content [class*="bg-gradient-to-br"][class*="from-teal-50"],
+.app-content [class*="bg-gradient-to-br"][class*="from-teal-100"],
+.app-content [class*="bg-gradient-to-r"][class*="from-gray-50"],
+.app-content [class*="bg-gradient-to-r"][class*="from-gray-100"] {
+  background: var(--paper-warm) !important;
+  background-image: none !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Saturated (400–700) gradient tiles = SMALL inner icon squares and
+   score pills. Those stay ink (flat editorial). We omit this rule on
+   elements with pale 50/100 variants (handled above) via source order. */
+.app-content [class*="bg-gradient-to-br"][class*="from-blue-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-blue-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-blue-600"],
+.app-content [class*="bg-gradient-to-br"][class*="from-emerald-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-emerald-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-emerald-600"],
+.app-content [class*="bg-gradient-to-br"][class*="from-green-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-green-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-green-600"],
+.app-content [class*="bg-gradient-to-br"][class*="from-purple-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-purple-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-purple-600"],
+.app-content [class*="bg-gradient-to-br"][class*="from-orange-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-orange-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-orange-600"],
+.app-content [class*="bg-gradient-to-br"][class*="from-amber-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-amber-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-amber-600"],
+.app-content [class*="bg-gradient-to-br"][class*="from-pink-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-pink-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-pink-600"],
+.app-content [class*="bg-gradient-to-br"][class*="from-red-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-red-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-red-600"],
+.app-content [class*="bg-gradient-to-br"][class*="from-yellow-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-yellow-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-indigo-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-indigo-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-indigo-600"],
+.app-content [class*="bg-gradient-to-br"][class*="from-violet-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-rose-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-rose-500"],
+.app-content [class*="bg-gradient-to-br"][class*="from-teal-400"],
+.app-content [class*="bg-gradient-to-br"][class*="from-teal-500"] {
+  background: var(--ink) !important;
+  background-image: none !important;
+  color: var(--cream) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Inside an ink icon tile, svg should be cream, not bronze. The earlier
+   [class*="text-orange"] etc. color override was painting them accent. */
+.app-content [class*="bg-gradient-to-br"][class*="from-blue-400"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-blue-500"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-emerald-400"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-emerald-500"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-green-400"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-green-500"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-purple-400"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-purple-500"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-orange-400"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-orange-500"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-amber-400"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-amber-500"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-red-400"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-red-500"] svg,
+.app-content [class*="bg-gradient-to-br"][class*="from-indigo-500"] svg {
+  color: var(--cream) !important;
+  stroke: var(--cream) !important;
+}
+
+/* Small dot indicators next to section titles (e.g. "w-3 h-3 bg-gradient-to-r
+   from-blue-500 to-purple-500 rounded-full") — neutralize to a bronze dot. */
+.app-content .w-3.h-3[class*="rounded-full"][class*="bg-gradient-to-r"] {
+  background: var(--accent) !important;
+  background-image: none !important;
+}
+
+/* Small inline progress-circle-ish elements that use emerald for "checked" */
+[class*="text-emerald-"],
+[class*="text-green-"] { color: #3F5A2A !important; }
+[class*="text-amber-"],
+[class*="text-orange-"],
+[class*="text-yellow-"] { color: var(--accent) !important; }
+
+/* The "ring" utility used to emphasize a selected tile. Replace with an
+   editorial bronze ring that still reads as "selected" on paper. */
+[class*="ring-"][class*="ring-blue"],
+[class*="ring-"][class*="ring-indigo"],
+[class*="ring-"][class*="ring-sky"],
+[class*="ring-"][class*="ring-amber"],
+[class*="ring-"][class*="ring-orange"],
+[class*="ring-"][class*="ring-emerald"],
+[class*="ring-"][class*="ring-violet"] {
+  --tw-ring-color: var(--accent) !important;
+  --tw-ring-offset-color: var(--cream) !important;
+}
+
+/* =========================================================================
+   11. react-calendar — editorial theme
+   -------------------------------------------------------------------------
+   Used in QuestionSelector's schedule modal. The page-local <style> blocks
+   set up slate/blue visuals; these selectors re-paint them on top (tokens
+   load last). The homegrown full-page calendar in CalendarPage already
+   uses Tailwind and is caught by section 8/10 above.
+   ========================================================================= */
+
+.react-calendar,
+.qs-cal .react-calendar {
+  width: 100%;
+  background: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  font-family: var(--font-ui) !important;
+  line-height: 1.2 !important;
+  color: var(--ink) !important;
+}
+.react-calendar button { border-radius: 0 !important; }
+
+.react-calendar__navigation,
+.qs-cal .react-calendar__navigation {
+  display: flex !important;
+  height: 46px !important;
+  margin-bottom: 0 !important;
+  background: var(--paper-warm) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.react-calendar__navigation button {
+  background: transparent !important;
+  color: var(--ink) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em !important;
+}
+.react-calendar__navigation button:enabled:hover,
+.react-calendar__navigation button:enabled:focus {
+  background: var(--cream) !important;
+  color: var(--ink) !important;
+}
+
+.react-calendar__month-view__weekdays,
+.qs-cal .react-calendar__month-view__weekdays {
+  text-align: center !important;
+  text-transform: uppercase !important;
+  font-family: var(--font-ui) !important;
+  font-weight: 500 !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.14em !important;
+  color: var(--muted) !important;
+  background: var(--paper) !important;
+  padding: 10px 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.react-calendar__month-view__weekdays abbr {
+  text-decoration: none !important;
+  cursor: default !important;
+}
+
+.react-calendar__tile,
+.qs-cal .react-calendar__tile {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  border: 0 !important;
+  padding: 12px 4px !important;
+  font-family: var(--font-ui) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transition: background var(--t-base), color var(--t-base);
+}
+.react-calendar__tile:enabled:hover,
+.react-calendar__tile:enabled:focus {
+  background: var(--paper-warm) !important;
+  color: var(--ink) !important;
+}
+.react-calendar__tile--now,
+.qs-cal .react-calendar__tile--now {
+  background: var(--paper-warm) !important;
+  color: var(--ink) !important;
+  box-shadow: inset 0 -2px 0 var(--accent) !important;
+}
+.react-calendar__tile--active,
+.react-calendar__tile--active:enabled:hover,
+.react-calendar__tile--active:enabled:focus,
+.qs-cal .react-calendar__tile--active {
+  background: var(--ink) !important;
+  color: var(--cream) !important;
+  box-shadow: none !important;
+}
+.react-calendar__month-view__days__day--neighboringMonth { color: var(--muted-soft) !important; }
+.react-calendar__month-view__days__day--weekend { color: var(--ink-soft) !important; }
+
+/* =========================================================================
+   12. Recharts — minimal editorial axis/tooltip
+   -------------------------------------------------------------------------
+   The Analytics page uses Recharts. We gently repaint defaults so grids,
+   axes, and tooltips feel editorial.
+   ========================================================================= */
+
+.recharts-cartesian-grid line {
+  stroke: var(--line) !important;
+  stroke-dasharray: 2 4 !important;
+}
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+  stroke: var(--line) !important;
+}
+.recharts-cartesian-axis-tick text,
+.recharts-text.recharts-label {
+  fill: var(--muted) !important;
+  font-family: var(--font-ui) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.06em !important;
+}
+.recharts-legend-item-text { color: var(--muted) !important; font-size: 12px !important; }
+.recharts-default-tooltip {
+  background: var(--cream) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 12px 24px -14px rgba(11, 11, 10, 0.22) !important;
+  font-family: var(--font-ui) !important;
+}
+.recharts-tooltip-label { color: var(--ink) !important; font-weight: 500 !important; }
+.recharts-tooltip-item  { color: var(--ink-soft) !important; }
+.recharts-reference-line-line { stroke: var(--accent) !important; stroke-dasharray: 4 4 !important; }
+
+/* =========================================================================
+   13. Subtle in-page paper grain for authenticated surfaces.
+   -------------------------------------------------------------------------
+   Gives long scrolling dashboard pages a tactile, brand-consistent feel
+   without any color. Applied only inside .app-content so it never hits
+   the homepage/signup which use their own backgrounds.
+   ========================================================================= */
+
+.app-content {
+  position: relative;
+}
+.app-content::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  left: 272px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.22;
+  background-image: url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'>\
+<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/>\
+<feColorMatrix values='0 0 0 0 0.042  0 0 0 0 0.042  0 0 0 0 0.039  0 0 0 0.25 0'/></filter>\
+<rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  background-size: 180px 180px;
+  mix-blend-mode: multiply;
+}
+@media (max-width: 900px) {
+  .app-content::before { left: 0; }
+}
+.app-content > * { position: relative; z-index: 1; }
+
+/* =========================================================================
+   14. Signed-in polish pass (round 2)
+   -------------------------------------------------------------------------
+   Targeted fixes reported after the first redesign pass: compress page
+   heroes, neutralize native browser blue in selects/inputs, soften the
+   over-aggressive "selected" dark state on question items, re-skin the
+   Wrong Log rail, and tame the Analytics page (stop every card from
+   having the same bronze top rule; fix the Key Metrics black tiles).
+   Scoped to `.app-content` so it only affects the signed-in product,
+   never the marketing / auth pages.
+   ========================================================================= */
+
+/* 14a. Compact page hero — the serif headline was too tall on most pages.
+   Dial it back so the actual page content gets more vertical room. */
+.app-content .page-hero {
+  padding: 18px 0 18px !important;
+  margin: 0 0 18px !important;
+  gap: 16px;
+  align-items: flex-start;
+}
+.app-content .page-hero .eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+}
+.app-content .page-hero .headline-lg,
+.app-content .page-hero h1 {
+  font-size: clamp(22px, 2.2vw, 30px) !important;
+  line-height: 1.1 !important;
+  margin-top: 4px !important;
+  letter-spacing: -0.01em;
+}
+.app-content .page-hero p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  margin-top: 8px !important;
+  max-width: 58ch;
+}
+.app-content .page-hero__actions { gap: 8px; }
+
+/* Any custom "editorial hero" blocks some pages render inline (Analytics,
+   Calendar, Quiz History) should follow the same compressed cadence. */
+.app-content [style*="var(--shell-pad-y)"][style*="var(--shell-pad-x)"] {
+  padding: 22px clamp(20px, 3.6vw, 40px) !important;
+}
+
+/* 14b. Inputs & selects — kill the native blue focus outline and the
+   "selected option" blue highlight that the browser applies. Repaint as
+   editorial ink / cream / bronze so every dropdown, search bar, and
+   filter control reads consistently. */
+.app-content .app-select,
+.app-content .app-input,
+.app-content .app-textarea,
+.app-content input[type="text"],
+.app-content input[type="email"],
+.app-content input[type="password"],
+.app-content input[type="number"],
+.app-content input[type="search"],
+.app-content textarea,
+.app-content select {
+  outline: none !important;
+  accent-color: var(--accent);
+  color-scheme: light;
+  caret-color: var(--ink);
+}
+.app-content .app-select:focus,
+.app-content .app-input:focus,
+.app-content .app-textarea:focus,
+.app-content input:focus,
+.app-content textarea:focus,
+.app-content select:focus,
+.app-content .app-search input:focus {
+  outline: none !important;
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.14) !important;
+  background-color: var(--paper) !important;
+}
+/* Native <option> highlight colors — the browser paints the active row
+   blue by default. We can't fully restyle `<option>` cross-browser but
+   we can at least set the accent-color and a subtle bg/text. */
+.app-content select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+.app-content select option:checked,
+.app-content select option:hover {
+  background: var(--cream) !important;
+  color: var(--ink) !important;
+  box-shadow: inset 0 0 0 9999px var(--cream) !important;
+}
+
+/* 14c. Global ::selection on the signed-in app — text highlight color.
+   Default browser blue looks wrong on the cream palette. */
+.app-content ::selection {
+  background: rgba(177, 86, 31, 0.22);
+  color: var(--ink);
+}
+.app-content ::-moz-selection {
+  background: rgba(177, 86, 31, 0.22);
+  color: var(--ink);
+}
+
+/* 14d. Question bank row: soften the "fully black" selected state.
+   The previous pass caused the entire row (and its inner badges) to
+   go solid ink, which hid the question text. Repaint as a cream row
+   with an accent left rule and a tinted check. */
+.app-content .question-item.selected,
+.app-content [data-question-item].selected,
+.app-content .question-row--selected,
+.app-content li[aria-selected="true"],
+.app-content .question-card--selected {
+  background: var(--cream) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+  box-shadow: inset 4px 0 0 var(--accent) !important;
+}
+.app-content .question-item.selected *,
+.app-content [data-question-item].selected *,
+.app-content .question-row--selected * {
+  color: inherit !important;
+}
+
+/* Selected variant, Tailwind-idiom ("bg-slate-900", "bg-blue-600", or
+   "bg-black" applied to the whole row on select): repaint any child
+   row element that uses a dark-slate background → soft cream row. */
+.app-content [class*="bg-slate-900"],
+.app-content [class*="bg-slate-800"],
+.app-content [class*="bg-gray-900"],
+.app-content [class*="bg-gray-800"],
+.app-content [class*="bg-zinc-900"],
+.app-content [class*="bg-neutral-900"],
+.app-content [class*="bg-black"] {
+  background-color: var(--cream) !important;
+  color: var(--ink) !important;
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+/* But leave elements that are *intentionally* ink (buttons, the sidebar,
+   modals with "app-btn-primary", "app-sidebar", "app-modal") alone — they
+   set their own bg via our primitives and should stay dark. */
+.app-content .app-btn-primary,
+.app-content .app-btn-primary *,
+.app-sidebar,
+.app-sidebar *,
+.app-modal,
+.app-modal * {
+  /* no-op; just higher-specificity hooks */
+}
+.app-content .app-btn-primary {
+  background-color: var(--ink) !important;
+  color: var(--paper) !important;
+  box-shadow: none !important;
+}
+.app-content .app-btn-primary:hover {
+  background-color: #000 !important;
+}
+
+/* 14e. Wrong Log rail on Log Mistakes — the right-side list of past
+   wrong entries was rendering as white cards on cream, floating. Reskin
+   as a quiet ledger: paper-warm rows, hairline separators, no shadows. */
+.app-content .wrong-log,
+.app-content .wrong-log__list,
+.app-content [data-wrong-log] {
+  background: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.app-content .wrong-log__item,
+.app-content [data-wrong-log] > div,
+.app-content [data-wrong-log] li {
+  background: var(--paper) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.app-content .wrong-log__item:hover,
+.app-content [data-wrong-log] > div:hover,
+.app-content [data-wrong-log] li:hover {
+  background: var(--paper-warm) !important;
+}
+
+/* 14f. Analytics page — every chart card currently has an identical
+   bronze top rule. Keep a rule only on the stat cards row; on chart
+   cards replace it with a plain header composition. Target the
+   "bg-white rounded-xl shadow-lg border border-gray-200" pattern. */
+.app-content .bg-white.rounded-xl.shadow-lg > .absolute.top-0.left-0.w-full,
+.app-content .bg-white.rounded-2xl.shadow-lg > .absolute.top-0.left-0.w-full,
+.app-content .bg-white.rounded-xl.shadow-lg > div.bg-gradient-to-r,
+.app-content .bg-white.rounded-2xl.shadow-lg > div.bg-gradient-to-r,
+.app-content .bg-white.rounded-xl.shadow-lg > .h-1,
+.app-content .bg-white.rounded-2xl.shadow-lg > .h-1,
+.app-content .bg-white.rounded-xl.shadow-lg > .h-1\.5,
+.app-content .bg-white.rounded-2xl.shadow-lg > .h-1\.5 {
+  display: none !important;
+}
+
+/* Recharts / Chart.js bar palette inside analytics: the random blue /
+   red / yellow / green bars clash hard with the editorial palette. We
+   can't reach into canvas-drawn chart.js colors via CSS, so we leave
+   the charts alone for now (would require JSX changes), but at least
+   neutralize the legend text color and the card backgrounds. */
+.app-content .chartjs-tooltip,
+.app-content canvas + div {
+  color: var(--ink);
+}
+
+/* 14g. Analytics "Key Metrics" / "Recent Quiz Activity" black tiles —
+   the page renders these as solid black boxes with bronze numerals,
+   which reads like flashy SaaS dashboard. Convert them to our soft
+   paper tiles with ink numerals and a small accent caption. */
+.app-content [class*="bg-slate-900"][class*="rounded"],
+.app-content [class*="bg-gray-900"][class*="rounded"],
+.app-content [class*="bg-black"][class*="rounded"] {
+  background: var(--paper-warm) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: inset 0 0 0 0 transparent !important;
+}
+.app-content [class*="bg-slate-900"][class*="rounded"] [class*="text-orange"],
+.app-content [class*="bg-slate-900"][class*="rounded"] [class*="text-amber"],
+.app-content [class*="bg-slate-900"][class*="rounded"] [class*="text-emerald"],
+.app-content [class*="bg-slate-900"][class*="rounded"] [class*="text-green"],
+.app-content [class*="bg-gray-900"][class*="rounded"] [class*="text-orange"],
+.app-content [class*="bg-gray-900"][class*="rounded"] [class*="text-amber"],
+.app-content [class*="bg-gray-900"][class*="rounded"] [class*="text-emerald"],
+.app-content [class*="bg-gray-900"][class*="rounded"] [class*="text-green"],
+.app-content [class*="bg-black"][class*="rounded"] [class*="text-orange"],
+.app-content [class*="bg-black"][class*="rounded"] [class*="text-amber"],
+.app-content [class*="bg-black"][class*="rounded"] [class*="text-emerald"],
+.app-content [class*="bg-black"][class*="rounded"] [class*="text-green"] {
+  color: var(--ink) !important;
+}
+.app-content [class*="bg-slate-900"][class*="rounded"] svg,
+.app-content [class*="bg-gray-900"][class*="rounded"] svg,
+.app-content [class*="bg-black"][class*="rounded"] svg {
+  color: var(--accent) !important;
+}
+
+/* 14h. Question Type pill rows (Analytics, "1 · Command of Evidence"
+   style) — these were rendering as solid bronze bars. Re-skin as
+   quiet ledger rows with a small accent numeral. */
+.app-content [class*="bg-orange-"][class*="text-white"],
+.app-content [class*="bg-amber-"][class*="text-white"],
+.app-content [class*="from-orange"][class*="to-orange"] {
+  background: var(--paper-warm) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+}
+
+/* 14i. Quiz History "View" page — the previous code path renders the
+   question review inside a white surface with stock Tailwind chrome.
+   Re-skin it onto cream/paper. The main wrapper is a fixed-position
+   container that we can target via the question-review body. */
+.app-content .qh-html-content,
+.app-content .qh-review-panel,
+.app-content [class*="bg-white\/90"] {
+  background: var(--cream) !important;
+}
+
+/* 14j. Blue ring focus utility (ring-blue-*, ring-indigo-*) applied by
+   many inputs → editorial bronze glow. Already partially handled in
+   section 8 but add an !important soft-focus variant. */
+.app-content [class*="focus:ring-blue"]:focus,
+.app-content [class*="focus:ring-indigo"]:focus,
+.app-content [class*="focus:ring-sky"]:focus {
+  --tw-ring-color: rgba(177, 86, 31, 0.28) !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.22) !important;
+}
+
+/* 14k. Calendar cell backgrounds we set via inline style will take
+   precedence, but the react-calendar default library still ships with
+   a gray-on-blue "today" square. Section 11 handles react-calendar;
+   this adds a safety net for our custom month grid indicators. */
+.app-content .react-calendar__tile--now { background: var(--cream) !important; }
+.app-content .react-calendar__tile--active { background: var(--ink) !important; color: var(--paper) !important; }
+

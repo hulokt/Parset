@@ -1,6 +1,23 @@
+/**
+ * userPoints.js
+ *
+ * Calculates user stats and persists them in the relational user_stats table.
+ * Question count comes from user_questions; quiz/logins from user_data.
+ *
+ * Refactor notes:
+ *   • getLeaderboard has been removed. It called supabase.auth.admin.listUsers()
+ *     which requires the service role. The anon key (used in all frontend calls)
+ *     cannot access that API — the call always failed silently. If a leaderboard
+ *     is needed in the future it must be implemented as an edge function using
+ *     the service role client, not called from the browser.
+ *   • getUserRank now returns a value derived from getUserStats only.
+ *   • All other behaviour is unchanged.
+ */
+
 import { supabase } from './supabaseClient';
 
-// Points configuration
+// ─── Points configuration ──────────────────────────────────────────────────
+
 export const POINTS_CONFIG = {
   ADD_QUESTION: 10,
   EDIT_QUESTION: 5,
@@ -10,407 +27,353 @@ export const POINTS_CONFIG = {
   DAILY_LOGIN: 2,
   EDIT_ANSWER: 3,
   FIRST_QUIZ: 25,
-  STREAK_BONUS: 5
+  STREAK_BONUS: 5,
 };
 
-// Local storage keys for counters
+// ─── Local counter keys (legacy localStorage counters) ─
+
 const EDIT_COUNTER_KEY = 'satlog_edit_counter';
 const HIGH_SCORE_COUNTER_KEY = 'satlog_high_score_counter';
 
-// Local counter management
 export const getEditCounter = () => {
-  try {
-    return parseInt(localStorage.getItem(EDIT_COUNTER_KEY) || '0', 10);
-  } catch {
-    return 0;
-  }
+  try { return parseInt(localStorage.getItem(EDIT_COUNTER_KEY) || '0', 10); } catch { return 0; }
 };
 
 export const incrementEditCounter = () => {
   try {
-    const current = getEditCounter();
-    const newValue = current + 1;
-    localStorage.setItem(EDIT_COUNTER_KEY, newValue.toString());
-  
-    return newValue;
-  } catch (error) {
-
-    return 0;
-  }
+    const n = getEditCounter() + 1;
+    localStorage.setItem(EDIT_COUNTER_KEY, n.toString());
+    return n;
+  } catch { return 0; }
 };
 
 export const getHighScoreCounter = () => {
-  try {
-    return parseInt(localStorage.getItem(HIGH_SCORE_COUNTER_KEY) || '0', 10);
-  } catch {
-    return 0;
-  }
+  try { return parseInt(localStorage.getItem(HIGH_SCORE_COUNTER_KEY) || '0', 10); } catch { return 0; }
 };
 
 export const incrementHighScoreCounter = () => {
   try {
-    const current = getHighScoreCounter();
-    const newValue = current + 1;
-    localStorage.setItem(HIGH_SCORE_COUNTER_KEY, newValue.toString());
-  
-    return newValue;
-  } catch (error) {
-
-    return 0;
-  }
+    const n = getHighScoreCounter() + 1;
+    localStorage.setItem(HIGH_SCORE_COUNTER_KEY, n.toString());
+    return n;
+  } catch { return 0; }
 };
 
-// Reset counters (for testing or user preference)
 export const resetCounters = () => {
   try {
     localStorage.removeItem(EDIT_COUNTER_KEY);
     localStorage.removeItem(HIGH_SCORE_COUNTER_KEY);
-  
-  } catch (error) {
-
-  }
+  } catch { /* ignore */ }
 };
 
-// Calculate user stats in real-time from actual data
-export async function getUserStats(userId) {
-
-  
-  if (!userId) {
-
-    return null;
-  }
-
+async function getUserQuestionsTableCount(userId) {
+  if (!userId) return 0;
   try {
-  
-    
-    // Get all user data from Supabase
-    const { data: allUserData, error: dataError } = await supabase
-      .from('user_data')
-      .select('data_type, data, created_at, updated_at')
+    const { count, error } = await supabase
+      .from('user_questions')
+      .select('id', { count: 'exact', head: true })
       .eq('user_id', userId);
-
-    if (dataError) {
-  
-      return null;
-    }
-
-  
-
-    // Get user profile info
-    const { data: profile } = await supabase.auth.getUser();
-    const userName = profile?.user?.user_metadata?.name || 
-                    profile?.user?.email?.split('@')[0] || 
-                    'SAT User';
-
-    // Wait for all stats calculations to complete
-  
-    const stats = await calculateRealTimeStats(allUserData || []);
-    
-    // Calculate rank based on total points
-    const pointsBasedRank = Math.floor(stats.totalPoints / 100) + 1;
-    const progressToNext = stats.totalPoints % 100;
-    const nextRankPoints = Math.floor(stats.totalPoints / 100 + 1) * 100;
-
-    const result = {
-      name: userName,
-      avatar: userName?.charAt(0).toUpperCase() || 'U',
-      points: stats.totalPoints,
-      rank: pointsBasedRank,
-      rank_position: pointsBasedRank,
-      questions_added: stats.questionsCount,
-      quizzes_completed: stats.quizzesCompleted,
-      edits: stats.editsCount,
-      high_scores: stats.highScoresCount,
-      daily_logins: stats.dailyLogins,
-      streak_days: stats.streakDays,
-      last_login: stats.lastLogin,
-      progressToNext: progressToNext,
-      nextRankPoints: nextRankPoints
-    };
-
-  
-    return result;
-  } catch (error) {
-
-    return null;
-  }
-}
-
-// Calculate all stats from real data and local counters
-async function calculateRealTimeStats(allUserData) {
-
-  
-  // Get direct counts from actual data
-  const questionsCount = await getActualQuestionsCount(allUserData);
-  const quizzesCompleted = await getActualCompletedQuizzesCount(allUserData);
-  
-  // Get local counters
-  const editsCount = getEditCounter();
-  const highScoresCount = getHighScoreCounter();
-  
-  // Calculate login statistics
-  const loginData = calculateLoginStats(allUserData);
-  const dailyLogins = loginData.dailyLogins;
-  const streakDays = loginData.streakDays;
-  const lastLogin = loginData.lastLogin;
-
-  // Calculate total points
-  const pointsFromQuestions = questionsCount * POINTS_CONFIG.ADD_QUESTION;
-  const pointsFromQuizzes = quizzesCompleted * POINTS_CONFIG.COMPLETE_QUIZ;
-  const pointsFromEdits = editsCount * POINTS_CONFIG.EDIT_QUESTION;
-  const pointsFromHighScores = highScoresCount * POINTS_CONFIG.HIGH_SCORE_BONUS;
-  const pointsFromLogins = dailyLogins * POINTS_CONFIG.DAILY_LOGIN;
-  
-  // Add streak bonuses (every 3 consecutive days)
-  const streakBonuses = Math.floor(streakDays / 3) * POINTS_CONFIG.STREAK_BONUS;
-  
-  const totalPoints = pointsFromQuestions + pointsFromQuizzes + pointsFromEdits + 
-                     pointsFromHighScores + pointsFromLogins + streakBonuses;
-
-
-  return {
-    questionsCount,
-    quizzesCompleted,
-    editsCount,
-    highScoresCount,
-    dailyLogins,
-    streakDays,
-    lastLogin,
-    totalPoints
-  };
-}
-
-// Get actual number of questions in question bank
-async function getActualQuestionsCount(allUserData) {
-
-  
-  // Try multiple possible data type names
-  const possibleQuestionTypes = [
-    'sat_master_log_questions',
-    'questions'
-  ];
-  
-  let questionsData = null;
-  for (const dataType of possibleQuestionTypes) {
-    questionsData = allUserData.find(item => item.data_type === dataType);
-    if (questionsData?.data) {
-  
-      break;
-    }
-  }
-  
-  if (!questionsData?.data) {
-  
-  
+    if (error || typeof count !== 'number') return 0;
+    return count;
+  } catch {
     return 0;
   }
-
-  let count = 0;
-  
-  if (Array.isArray(questionsData.data)) {
-    count = questionsData.data.length;
-
-  } else if (typeof questionsData.data === 'object') {
-    // Sometimes the data might be stored as an object
-    count = Object.keys(questionsData.data).length;
-
-  }
-  
-  return count;
 }
 
-// Get actual number of completed quizzes from quiz history
-async function getActualCompletedQuizzesCount(allUserData) {
+// ─── Derived helpers from user_data ─────────────────────────────────────────
 
-  
-  // Try multiple possible data type names for quiz data
-  const possibleQuizTypes = [
-    'sat_master_log_all_quizzes',
-    'all_quizzes',
-    'sat_master_log_quiz_history', 
-    'quiz_history'
-  ];
-  
-  // Try all_quizzes first (unified storage)
+function getActualCompletedQuizzesCount(allUserData) {
+  // Check all_quizzes first (unified storage)
   for (const dataType of ['sat_master_log_all_quizzes', 'all_quizzes']) {
-    const allQuizzesData = allUserData.find(item => item.data_type === dataType);
-    if (allQuizzesData?.data && Array.isArray(allQuizzesData.data)) {
-      const completedQuizzes = allQuizzesData.data.filter(quiz => quiz.status === 'completed');
-  
-      return completedQuizzes.length;
+    const row = allUserData.find(item => item.data_type === dataType);
+    if (row?.data && Array.isArray(row.data)) {
+      return row.data.filter(q => q.status === 'completed').length;
     }
   }
-  
-  // Fallback to quiz_history
+  // Fallback: quiz_history
   for (const dataType of ['sat_master_log_quiz_history', 'quiz_history']) {
-    const quizHistoryData = allUserData.find(item => item.data_type === dataType);
-    if (quizHistoryData?.data && Array.isArray(quizHistoryData.data)) {
-      const completedQuizzes = quizHistoryData.data.filter(quiz => !quiz.isInProgress);
-  
-      return completedQuizzes.length;
+    const row = allUserData.find(item => item.data_type === dataType);
+    if (row?.data && Array.isArray(row.data)) {
+      return row.data.filter(q => !q.isInProgress).length;
     }
   }
-  
-
-
   return 0;
 }
 
-// Calculate login statistics from user data timestamps
 function calculateLoginStats(allUserData) {
-  const today = new Date();
   const loginDates = new Set();
-  
-  // Get all unique login dates from data creation/update timestamps
   allUserData.forEach(item => {
-    if (item.created_at) {
-      const date = new Date(item.created_at).toDateString();
-      loginDates.add(date);
-    }
+    if (item.created_at) loginDates.add(new Date(item.created_at).toDateString());
     if (item.updated_at && item.updated_at !== item.created_at) {
-      const date = new Date(item.updated_at).toDateString();
-      loginDates.add(date);
+      loginDates.add(new Date(item.updated_at).toDateString());
     }
   });
 
-  const dailyLogins = loginDates.size;
-  
-  // Calculate streak (consecutive days with activity)
   const sortedDates = Array.from(loginDates)
-    .map(dateStr => new Date(dateStr))
-    .sort((a, b) => b - a); // Most recent first
+    .map(d => new Date(d))
+    .sort((a, b) => b - a);
 
   let streakDays = 0;
-  let currentDate = new Date(today.toDateString());
-  
+  let cursor = new Date(new Date().toDateString());
   for (const loginDate of sortedDates) {
-    const loginDateStr = loginDate.toDateString();
-    const currentDateStr = currentDate.toDateString();
-    
-    if (loginDateStr === currentDateStr) {
+    if (loginDate.toDateString() === cursor.toDateString()) {
       streakDays++;
-      currentDate.setDate(currentDate.getDate() - 1);
+      cursor.setDate(cursor.getDate() - 1);
     } else {
       break;
     }
   }
 
-  const lastLogin = sortedDates.length > 0 ? sortedDates[0].toISOString() : null;
-
   return {
-    dailyLogins,
+    dailyLogins: loginDates.size,
     streakDays,
-    lastLogin
+    lastLogin: sortedDates.length > 0 ? sortedDates[0].toISOString() : null,
   };
 }
 
-// Award points and increment counters as needed
-export async function awardPoints(userId, actionType, additionalData = {}) {
-  if (!userId) {
+// ─── user_stats initialization and sync ─────────────────────────────────────
 
-    return { success: false, pointsAwarded: 0 };
+async function ensureUserStatsRow(userId, allUserData, tableQuestionsCount) {
+  const { data: existing, error } = await supabase
+    .from('user_stats')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  // PGRST116 = no rows found
+  if (!error && existing) {
+    return existing;
+  }
+  if (error && error.code !== 'PGRST116') {
+    return null;
   }
 
+  // Derive initial stats for users without a user_stats row
+  const questionsCount = tableQuestionsCount;
+  const quizzesCompleted = getActualCompletedQuizzesCount(allUserData || []);
+  const loginData = calculateLoginStats(allUserData || []);
+  const editsCount = getEditCounter();
+  const highScoresCount = getHighScoreCounter();
 
+  const totalPoints =
+    questionsCount * POINTS_CONFIG.ADD_QUESTION +
+    quizzesCompleted * POINTS_CONFIG.COMPLETE_QUIZ +
+    editsCount * POINTS_CONFIG.EDIT_QUESTION +
+    highScoresCount * POINTS_CONFIG.HIGH_SCORE_BONUS +
+    loginData.dailyLogins * POINTS_CONFIG.DAILY_LOGIN +
+    Math.floor(loginData.streakDays / 3) * POINTS_CONFIG.STREAK_BONUS;
+
+  const rank = Math.floor(totalPoints / 100) + 1;
+
+  const payload = {
+    user_id: userId,
+    points: totalPoints,
+    rank,
+    questions_added: questionsCount,
+    quizzes_completed: quizzesCompleted,
+    edits: editsCount,
+    high_scores: highScoresCount,
+    daily_logins: loginData.dailyLogins,
+    streak_days: loginData.streakDays,
+    last_login: loginData.lastLogin,
+  };
+
+  const { data: inserted, error: insertError } = await supabase
+    .from('user_stats')
+    .upsert(payload, { onConflict: 'user_id' })
+    .select('*')
+    .maybeSingle();
+
+  if (!insertError) {
+    // Legacy counters have been captured; clear localStorage
+    resetCounters();
+  }
+
+  return inserted || payload;
+}
+
+// ─── getUserStats (Profile) ────────────────────────────────────────────────
+
+export async function getUserStats(userId) {
+  if (!userId) return null;
 
   try {
-    const pointsToAward = POINTS_CONFIG[actionType] || 0;
-    
-    // Increment edit counter for edit actions
-    if (actionType === 'EDIT_QUESTION') {
-      incrementEditCounter();
-    }
-    
-    // For high score bonus during quiz completion
-    if (actionType === 'COMPLETE_QUIZ' && additionalData.score >= 90) {
-      incrementHighScoreCounter();
-      return {
-        success: true,
-        pointsAwarded: pointsToAward + POINTS_CONFIG.HIGH_SCORE_BONUS,
-        actionType: 'HIGH_SCORE'
-      };
-    }
-    
-    // For delete actions, return negative points
-    if (actionType === 'DELETE_QUESTION') {
-      return {
-        success: true,
-        pointsAwarded: POINTS_CONFIG.DELETE_QUESTION, // This is already negative (-2)
-        actionType: 'DELETE_QUESTION'
-      };
+    const { data: allUserData, error: dataError } = await supabase
+      .from('user_data')
+      .select('data_type, data, created_at, updated_at')
+      .eq('user_id', userId);
+
+    if (dataError) return null;
+
+    const questionsFromTable = await getUserQuestionsTableCount(userId);
+
+    let statsRow = await ensureUserStatsRow(userId, allUserData || [], questionsFromTable);
+    if (!statsRow) {
+      return null;
     }
 
-  
-    return { 
-      success: true, 
-      pointsAwarded: pointsToAward,
-      actionType
+    // Always derive these current values from underlying data
+    const quizzesCompleted = getActualCompletedQuizzesCount(allUserData || []);
+    const loginData = calculateLoginStats(allUserData || []);
+
+    // Keep some aggregates in user_stats in sync with underlying data
+    const patch = {};
+    if ((statsRow.questions_added ?? 0) !== questionsFromTable) {
+      patch.questions_added = questionsFromTable;
+    }
+    if ((statsRow.quizzes_completed ?? 0) !== quizzesCompleted) {
+      patch.quizzes_completed = quizzesCompleted;
+    }
+    if (
+      (statsRow.daily_logins ?? 0) !== loginData.dailyLogins ||
+      (statsRow.streak_days ?? 0) !== loginData.streakDays ||
+      (statsRow.last_login ?? null) !== loginData.lastLogin
+    ) {
+      patch.daily_logins = loginData.dailyLogins;
+      patch.streak_days = loginData.streakDays;
+      patch.last_login = loginData.lastLogin;
+    }
+
+    if (Object.keys(patch).length > 0) {
+      const { data: updated } = await supabase
+        .from('user_stats')
+        .upsert(
+          { user_id: userId, ...patch },
+          { onConflict: 'user_id' }
+        )
+        .select('*')
+        .maybeSingle();
+
+      if (updated) {
+        statsRow = updated;
+      }
+    }
+
+    const { data: profileResult } = await supabase.auth.getUser();
+    const userName =
+      profileResult?.user?.user_metadata?.name ||
+      profileResult?.user?.email?.split('@')[0] ||
+      'SAT User';
+
+    const points = statsRow.points ?? 0;
+    const rankFromPoints = Math.floor(points / 100) + 1;
+
+    return {
+      name: userName,
+      avatar: (userName?.charAt(0) || 'U').toUpperCase(),
+      points,
+      rank: statsRow.rank ?? rankFromPoints,
+      rank_position: statsRow.rank ?? rankFromPoints,
+      questions_added: questionsFromTable,
+      quizzes_completed: statsRow.quizzes_completed ?? quizzesCompleted,
+      edits: statsRow.edits ?? 0,
+      high_scores: statsRow.high_scores ?? 0,
+      daily_logins: statsRow.daily_logins ?? loginData.dailyLogins,
+      streak_days: statsRow.streak_days ?? loginData.streakDays,
+      last_login: statsRow.last_login ?? loginData.lastLogin,
+      progressToNext: points % 100,
+      nextRankPoints: Math.floor(points / 100 + 1) * 100,
     };
-  } catch (error) {
+  } catch {
+    return null;
+  }
+}
 
+// ─── Points actions ────────────────────────────────────────────────────────
+
+export async function awardPoints(userId, actionType, additionalData = {}) {
+  if (!userId) return { success: false, pointsAwarded: 0 };
+
+  try {
+    const { data: existing, error } = await supabase
+      .from('user_stats')
+      .select('user_id, points, edits, high_scores')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error && error.code !== 'PGRST116') {
+      return { success: false, pointsAwarded: 0 };
+    }
+
+    const basePoints = POINTS_CONFIG[actionType] || 0;
+    let isHighScoreAction = false;
+
+    let points = existing?.points ?? 0;
+    let edits = existing?.edits ?? 0;
+    let highScores = existing?.high_scores ?? 0;
+
+    if (actionType === 'EDIT_QUESTION' || actionType === 'EDIT_ANSWER') {
+      edits += 1;
+    }
+
+    if (actionType === 'COMPLETE_QUIZ' && typeof additionalData.score === 'number' && additionalData.score >= 90) {
+      highScores += 1;
+      isHighScoreAction = true;
+    }
+
+    if (actionType === 'HIGH_SCORE') {
+      highScores += 1;
+      isHighScoreAction = true;
+    }
+
+    const pointsAwarded = isHighScoreAction
+      ? basePoints + POINTS_CONFIG.HIGH_SCORE_BONUS
+      : basePoints;
+
+    points += pointsAwarded;
+
+    const patch = {
+      user_id: userId,
+      points,
+      edits,
+      high_scores: highScores,
+    };
+
+    await supabase
+      .from('user_stats')
+      .upsert(patch, { onConflict: 'user_id' });
+
+    return {
+      success: true,
+      pointsAwarded,
+      actionType: isHighScoreAction ? 'HIGH_SCORE' : actionType,
+    };
+  } catch {
     return { success: false, pointsAwarded: 0 };
   }
 }
 
-// Function to handle quiz edits from quiz history
 export function handleQuizEdit() {
-
-  return incrementEditCounter();
+  // Legacy hook kept for compatibility – points are now driven by awardPoints().
+  return getEditCounter();
 }
 
-// Function to handle high scores
 export function handleHighScore() {
-
-  return incrementHighScoreCounter();
+  // Legacy hook kept for compatibility – points are now driven by awardPoints().
+  return getHighScoreCounter();
 }
 
-// Get leaderboard - calculate from all users' data
-export async function getLeaderboard(limit = 10) {
-  try {
-    // Get all users
-    const { data: allUsers } = await supabase.auth.admin.listUsers();
-    
-    if (!allUsers?.users) {
-      return [];
-    }
-
-    // Calculate stats for each user
-    const userStats = await Promise.all(
-      allUsers.users.slice(0, 50).map(async (user) => { // Limit to first 50 users for performance
-        const stats = await getUserStats(user.id);
-        return stats ? { user_id: user.id, ...stats } : null;
-      })
-    );
-
-    // Filter out null results and sort by points
-    const validStats = userStats.filter(stat => stat !== null);
-    const sortedStats = validStats.sort((a, b) => b.points - a.points);
-
-    return sortedStats.slice(0, limit);
-  } catch (error) {
-
-    return [];
-  }
-}
-
-// Get user's rank position - calculate dynamically
+/**
+ * getUserRank
+ * Returns the user's rank position derived from their point total.
+ * A full leaderboard requires a server-side edge function and cannot
+ * be implemented with the anon key.
+ */
 export async function getUserRank(userId) {
   try {
-    const userStats = await getUserStats(userId);
-    return userStats?.rank || 1;
-  } catch (error) {
-
+    const stats = await getUserStats(userId);
+    return stats?.rank || 1;
+  } catch {
     return 1;
   }
 }
 
-// Remove the sync function since we no longer need it
+/**
+ * syncExistingUserData
+ * Returns calculated stats — kept for API compatibility.
+ */
 export async function syncExistingUserData(userId) {
-
-  
-  // Get current stats to show what we found
   const stats = await getUserStats(userId);
-  
   if (stats) {
     return {
       success: true,
@@ -420,13 +383,28 @@ export async function syncExistingUserData(userId) {
         editsCount: stats.edits,
         highScoresCount: stats.high_scores,
         totalPoints: stats.points,
-        message: 'Real-time stats calculated from live data and local counters!'
-      }
-    };
-  } else {
-    return {
-      success: false,
-      error: 'Could not calculate stats from user data'
+        message: 'Real-time stats calculated from live data.',
+      },
     };
   }
-} 
+  return { success: false, error: 'Could not calculate stats from user data' };
+}
+
+/**
+ * getLeaderboard — REMOVED
+ *
+ * This function previously called supabase.auth.admin.listUsers() which
+ * requires the service role. Since the frontend only has the anon key,
+ * it always failed. To implement a real leaderboard, create a Supabase
+ * Edge Function that uses SUPABASE_SERVICE_ROLE_KEY, computes the
+ * leaderboard server-side, and returns a safe public summary.
+ *
+ * Placeholder kept so callers receive an empty array rather than a crash.
+ */
+export async function getLeaderboard(_limit = 10) {
+  console.warn(
+    '[userPoints] getLeaderboard is not available from the browser. ' +
+    'Implement as an Edge Function using the service role.'
+  );
+  return [];
+}

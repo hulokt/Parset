@@ -1,6 +1,13 @@
 /**
- * Feature Tests: User Questions (Table + JSONB fallback paths)
- * Covers full CRUD on user_questions table and get_user_data RPC fallback.
+ * Feature Tests: User Questions
+ *
+ * Covers full CRUD on the user_questions table.
+ *
+ * Architecture note: As of the 2026-03 refactor, user_questions is the sole
+ * source of truth for personal questions. The JSONB fallback path
+ * (user_data.sat_master_log_questions) has been removed. The RPC test
+ * (uq_rpc_fallback_select) is kept to verify the RPC still works server-side
+ * but it is now a legacy/schema check, not an active app path.
  */
 import { supabase, DATA_TYPES } from '../../lib/supabaseClient';
 import { CATEGORIES, TEST_TYPES, ASSERTION_LEVEL, LEVELS } from '../testCategories';
@@ -59,16 +66,21 @@ export function buildUserQuestionsTests(userId, runId) {
 
     {
       id: 'uq_rpc_fallback_select',
-      name: 'User questions JSONB fallback (get_user_data RPC)',
+      name: 'get_user_data RPC for QUESTIONS data type is callable (legacy schema check)',
       category: CATEGORIES.QUESTION_BANK,
       featureId: 'questions.rpc_read',
-      description: 'Calls get_user_data RPC for QUESTIONS data type. This is the fallback path when the table path fails.',
-      tags: ['questions', 'smoke', 'rpc'],
+      description:
+        'Calls get_user_data RPC for QUESTIONS data type. ' +
+        'NOTE: The JSONB fallback path was removed in the 2026-03 refactor — ' +
+        'user_questions table is now the only source of truth. ' +
+        'This test is kept as a schema check to confirm the RPC still works ' +
+        'server-side even though the app no longer calls it for the questions path.',
+      tags: ['questions', 'smoke', 'rpc', 'legacy'],
       type: TEST_TYPES.READ,
       level: LEVELS.EASY,
       assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
-      verifies: ['get_user_data RPC works', 'returns null or array', 'no RPC error'],
-      doesNotVerify: ['field completeness of returned questions'],
+      verifies: ['get_user_data RPC still works for QUESTIONS data type (server-side schema)', 'returns null or array', 'no RPC error'],
+      doesNotVerify: ['whether the returned data matches user_questions (JSONB path is deprecated)', 'field completeness'],
       execution: async (ctx) => {
         if (!userId) { ctx.skip('No userId - cannot call get_user_data'); return; }
         const { data, error } = await supabase.rpc('get_user_data', { p_user_id: userId, p_data_type: DATA_TYPES.QUESTIONS });
@@ -420,6 +432,204 @@ export function buildUserQuestionsTests(userId, runId) {
           throw new Error(`Large count mismatch between table (${tableCount}) and RPC (${rpcCount}) - paths may be out of sync`);
         }
         ctx.assert(true, `Counts: table=${tableCount}, rpc=${rpcCount} (within acceptable range)`);
+      },
+    },
+
+    // ── NEW: MEDIUM — Bulk Insert ─────────────────────────────────────────────
+
+    {
+      id: 'uq_bulk_insert_verify',
+      name: 'Bulk insert 3 questions — all 3 appear in re-query',
+      category: CATEGORIES.QUESTION_BANK,
+      featureId: 'questions.bulk_insert',
+      description:
+        'Inserts an array of 3 questions in one INSERT call (as useUserQuestions.bulkAddQuestions does).' +
+        ' Re-queries by their ids and verifies all 3 rows are present.',
+      tags: ['questions', 'write', 'bulk', 'medium'],
+      type: TEST_TYPES.WRITE,
+      level: LEVELS.MEDIUM,
+      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
+      verifies: [
+        'INSERT of array of 3 rows succeeds in one call',
+        'all 3 rows are immediately visible on SELECT by id',
+        'no partial insert — either all or none',
+      ],
+      doesNotVerify: ['rollback behavior on partial failure', 'ordering of returned rows'],
+      execution: async (ctx) => {
+        if (!userId) { ctx.skip('No userId'); return; }
+        const ids = ['bulk_a', 'bulk_b', 'bulk_c'].map((s) => testQuestionId(runId, s));
+        const rows = ids.map((id, i) => ({
+          ...makeTestQuestion(runId, `bulk_${i}`),
+          id,
+          user_id: userId,
+          questiontext: `Bulk test question ${i} — ${runId}`,
+        }));
+
+        const { error: insertErr } = await supabase.from('user_questions').insert(rows);
+        ctx.recordSupabaseCall({
+          callType: 'insert',
+          method: 'insert',
+          resource: 'user_questions',
+          response: null,
+          error: insertErr,
+          rowCount: insertErr ? 0 : rows.length,
+        });
+        if (insertErr) throw new Error(`Bulk insert failed: ${insertErr.message}`);
+
+        const { data: found, error: selErr } = await supabase
+          .from('user_questions')
+          .select('id')
+          .in('id', ids)
+          .eq('user_id', userId);
+        ctx.recordSupabaseCall({
+          callType: 'select',
+          method: 'select',
+          resource: 'user_questions',
+          response: found,
+          error: selErr,
+          rowCount: Array.isArray(found) ? found.length : 0,
+        });
+        if (selErr) throw new Error(`Re-query failed: ${selErr.message}`);
+        if (!Array.isArray(found) || found.length !== 3) {
+          throw new Error(`Expected 3 rows after bulk insert, got ${Array.isArray(found) ? found.length : 0}`);
+        }
+        const foundIds = new Set(found.map((r) => r.id));
+        ids.forEach((id) => {
+          if (!foundIds.has(id)) throw new Error(`Row ${id} missing from re-query after bulk insert`);
+        });
+        ctx.log('info', `Bulk insert: 3 rows inserted and verified (${ids.join(', ')})`);
+      },
+      cleanup: async (ctx) => {
+        const ids = ['bulk_a', 'bulk_b', 'bulk_c'].map((s) => testQuestionId(runId, s));
+        const { data, error } = await supabase
+          .from('user_questions').delete().eq('user_id', userId).in('id', ids).select('id');
+        ctx.recordCleanupCall({ method: 'delete', resource: 'user_questions', response: data, error, rowCount: Array.isArray(data) ? data.length : 0 });
+      },
+    },
+
+    // ── NEW: STRICT — answerChoices JSONB roundtrip ────────────────────────────
+
+    {
+      id: 'uq_answerchoices_jsonb_roundtrip',
+      name: 'answerchoices JSONB field survives insert/select roundtrip',
+      category: CATEGORIES.QUESTION_BANK,
+      featureId: 'questions.field_integrity',
+      description:
+        'Inserts a question with a structured answerchoices JSONB value (object with A/B/C/D keys).' +
+        ' Reads it back and verifies the JSONB structure is preserved exactly.' +
+        ' This covers the MCQ answer format used by QuestionLogger and QuizManager.',
+      tags: ['questions', 'write', 'jsonb', 'field_integrity', 'strict'],
+      type: TEST_TYPES.WRITE,
+      level: LEVELS.STRICT,
+      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
+      verifies: [
+        'answerchoices JSONB object stored and retrieved correctly',
+        'A/B/C/D keys and values survive roundtrip',
+        'no silent coercion or truncation of JSONB',
+      ],
+      doesNotVerify: ['array format answerchoices (only object format tested here)'],
+      execution: async (ctx) => {
+        if (!userId) { ctx.skip('No userId'); return; }
+        const qId = testQuestionId(runId, 'jsonb_ac');
+        const answerChoices = { A: 'First choice', B: 'Second choice — with punctuation!', C: 'Third (with parens)', D: 'Fourth & last' };
+
+        const { error: insertErr } = await supabase.from('user_questions').insert([{
+          id: qId,
+          user_id: userId,
+          origin: 'user',
+          questiontext: `JSONB answerChoices test ${runId}`,
+          answerchoices: answerChoices,
+          correctanswer: 'B',
+          difficulty: 'Easy',
+          hidden: false,
+          createdat: new Date().toISOString(),
+          lastupdated: new Date().toISOString(),
+        }]);
+        ctx.recordSupabaseCall({ callType: 'insert', method: 'insert', resource: 'user_questions', response: null, error: insertErr, rowCount: insertErr ? 0 : 1 });
+        if (insertErr) throw new Error(`Insert failed: ${insertErr.message}`);
+
+        const { data: row, error: selErr } = await supabase
+          .from('user_questions').select('id, answerchoices, correctanswer').eq('id', qId).eq('user_id', userId).maybeSingle();
+        ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'user_questions', response: row, error: selErr, resultType: row ? 'found' : 'null' });
+        if (selErr) throw new Error(`Select failed: ${selErr.message}`);
+        if (!row) throw new Error('Row not found after insert');
+
+        const ac = row.answerchoices;
+        if (!ac || typeof ac !== 'object') throw new Error(`answerchoices not returned as object: ${JSON.stringify(ac)}`);
+        if (ac.A !== 'First choice') throw new Error(`A mismatch: ${ac.A}`);
+        if (ac.B !== 'Second choice — with punctuation!') throw new Error(`B mismatch: ${ac.B}`);
+        if (ac.C !== 'Third (with parens)') throw new Error(`C mismatch: ${ac.C}`);
+        if (ac.D !== 'Fourth & last') throw new Error(`D mismatch: ${ac.D}`);
+        if (row.correctanswer !== 'B') throw new Error(`correctanswer mismatch: ${row.correctanswer}`);
+        ctx.log('info', 'answerchoices JSONB roundtrip verified (A/B/C/D all correct)');
+      },
+      cleanup: async (ctx) => {
+        const qId = testQuestionId(runId, 'jsonb_ac');
+        const { data, error } = await supabase
+          .from('user_questions').delete().eq('id', qId).eq('user_id', userId).select('id');
+        ctx.recordCleanupCall({ method: 'delete', resource: 'user_questions', response: data, error, rowCount: Array.isArray(data) ? data.length : 0 });
+      },
+    },
+
+    // ── NEW: STRICT — passageimage URL field ──────────────────────────────────
+
+    {
+      id: 'uq_passageimage_url_field',
+      name: 'passageimage URL field persists in user_questions',
+      category: CATEGORIES.QUESTION_BANK,
+      featureId: 'questions.field_integrity',
+      description:
+        'Inserts a question with a passageimage URL and reads it back.' +
+        ' This covers the image column storage path (non-base64, URL-based)' +
+        ' which is the only format kept after the QuizManager sanitization fix.',
+      tags: ['questions', 'write', 'image', 'field_integrity', 'strict'],
+      type: TEST_TYPES.WRITE,
+      level: LEVELS.STRICT,
+      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
+      verifies: [
+        'passageimage text column accepts and returns a URL string',
+        'explanationimage text column accepts and returns a URL string',
+      ],
+      doesNotVerify: ['actual image loading (that is a UI concern)', 'base64 storage (intentionally not supported)'],
+      execution: async (ctx) => {
+        if (!userId) { ctx.skip('No userId'); return; }
+        const qId = testQuestionId(runId, 'img_url');
+        const imgUrl = 'https://example.com/passage-image-test.png';
+        const expUrl = 'https://example.com/explanation-image-test.svg';
+
+        const { error: insertErr } = await supabase.from('user_questions').insert([{
+          id: qId,
+          user_id: userId,
+          origin: 'user',
+          questiontext: `Image URL field test ${runId}`,
+          passageimage: imgUrl,
+          explanationimage: expUrl,
+          correctanswer: 'A',
+          hidden: false,
+          createdat: new Date().toISOString(),
+          lastupdated: new Date().toISOString(),
+        }]);
+        ctx.recordSupabaseCall({ callType: 'insert', method: 'insert', resource: 'user_questions', response: null, error: insertErr, rowCount: insertErr ? 0 : 1 });
+        if (insertErr) throw new Error(`Insert with image URLs failed: ${insertErr.message}`);
+
+        const { data: row, error: selErr } = await supabase
+          .from('user_questions')
+          .select('passageimage, explanationimage')
+          .eq('id', qId)
+          .eq('user_id', userId)
+          .maybeSingle();
+        ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'user_questions', response: row, error: selErr, resultType: row ? 'found' : 'null' });
+        if (selErr) throw new Error(`Select failed: ${selErr.message}`);
+        if (!row) throw new Error('Row not found after insert');
+        if (row.passageimage !== imgUrl) throw new Error(`passageimage mismatch: ${row.passageimage}`);
+        if (row.explanationimage !== expUrl) throw new Error(`explanationimage mismatch: ${row.explanationimage}`);
+        ctx.log('info', 'passageimage and explanationimage URL fields verified');
+      },
+      cleanup: async (ctx) => {
+        const qId = testQuestionId(runId, 'img_url');
+        const { data, error } = await supabase
+          .from('user_questions').delete().eq('id', qId).eq('user_id', userId).select('id');
+        ctx.recordCleanupCall({ method: 'delete', resource: 'user_questions', response: data, error, rowCount: Array.isArray(data) ? data.length : 0 });
       },
     },
   ];

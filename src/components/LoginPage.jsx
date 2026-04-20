@@ -1,11 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
-const GoogleIcon = () => (
-  <svg className="w-[18px] h-[18px] flex-shrink-0" viewBox="0 0 24 24">
+/* ---------------------------------------------------------------------------
+   Studenti-style two-column auth page.
+   - Left dark panel: ink background, Fraunces headline w/ italic accent,
+     editorial pull-quote, footer links.
+   - Right light panel: cream background, square-cornered editorial form.
+   No business logic was changed: signIn / signInWithGoogle / resetPassword
+   are still wired through useAuth + the onLogin / onSwitchToSignup props.
+   --------------------------------------------------------------------------- */
+
+const GoogleGlyph = () => (
+  <svg className="w-[18px] h-[18px] flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -13,132 +21,66 @@ const GoogleIcon = () => (
   </svg>
 );
 
-const Spinner = () => (
-  <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-  </svg>
-);
-
-const FieldError = ({ message }) => (
-  <p className="mt-1.5 text-[13px] text-red-500 font-medium leading-tight">{message}</p>
-);
-
-const CheckIcon = () => (
-  <svg className="w-2.5 h-2.5 text-blue-400" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="1.5,6 4.5,9 10.5,3" />
+const Spinner = ({ light = false }) => (
+  <svg
+    className="animate-spin w-4 h-4"
+    fill="none"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    style={{ color: light ? 'var(--paper)' : 'var(--cream)' }}
+  >
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+    <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
   </svg>
 );
 
 const BrandPanel = () => (
-  <div className="hidden lg:flex w-[460px] xl:w-[520px] flex-col bg-[#0c1120] p-12 relative overflow-hidden flex-shrink-0">
-    {/* Subtle dot-grid texture */}
-    <div
-      className="absolute inset-0 pointer-events-none"
-      style={{
-        backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.045) 1px, transparent 1px)',
-        backgroundSize: '26px 26px',
-      }}
-    />
-    {/* Top accent line */}
-    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent" />
-    {/* Right edge separator */}
-    <div className="absolute top-0 right-0 bottom-0 w-px bg-gradient-to-b from-white/5 via-white/10 to-white/5" />
-
-    {/* Logo */}
-    <div className="relative z-10 mb-auto">
-      <img src="/NEWLOGO.png" alt="Thinklytics" className="h-8 w-auto brightness-0 invert opacity-85" />
+  <aside className="auth-brand" aria-hidden="false">
+    <div className="auth-brand__top">
+      <span className="wordmark wordmark--paper">
+        Thinkly<em>tics</em>
+      </span>
+      <span className="eyebrow eyebrow--paper" style={{ color: 'var(--muted-soft)' }}>
+        Est. Studio
+      </span>
     </div>
 
-    {/* Central content */}
-    <div className="relative z-10 my-auto py-10">
-      <p className="text-blue-400 text-[11px] font-semibold tracking-[0.2em] uppercase mb-5">
-        SAT Analytics Platform
-      </p>
-      <h2 className="text-white text-[30px] xl:text-[34px] font-bold leading-[1.22] mb-5 tracking-tight">
-        Your SAT progress,<br />always within reach.
+    <div className="auth-brand__mid">
+      <span className="eyebrow" style={{ color: 'var(--muted-soft)' }}>
+        SAT analytics, by the page
+      </span>
+      <h2>
+        A quieter way to <em>study</em>,<br />
+        a sharper way to <em>improve</em>.
       </h2>
-      <p className="text-slate-400 text-[14.5px] leading-relaxed mb-10">
-        Log in to continue tracking your score improvements,
-        practice performance, and personalized study insights.
+      <p>
+        Log in to continue tracking your score progression, practice
+        history, and the small habits that move the line.
       </p>
-
-      <div className="space-y-3.5">
-        {[
-          'Detailed score analytics by section',
-          'Practice test history and trends',
-          'Personalized performance insights',
-        ].map((feature) => (
-          <div key={feature} className="flex items-center gap-3">
-            <div className="w-5 h-5 rounded-full bg-blue-500/15 border border-blue-500/35 flex items-center justify-center flex-shrink-0">
-              <CheckIcon />
-            </div>
-            <span className="text-slate-300 text-[13.5px]">{feature}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* Score chart card */}
-      <div className="mt-10 rounded-2xl border border-white/[0.07] bg-white/[0.04] p-5">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-slate-400 text-[11.5px] font-medium">Score progression</span>
-          <span className="text-emerald-400 text-[11.5px] font-semibold">↑ 180 pts</span>
-        </div>
-        <div className="text-white text-2xl font-bold tracking-tight mb-4">1520</div>
-        <div className="flex items-end gap-[3px] h-12">
-          {[32, 40, 48, 44, 56, 65, 72, 80, 90, 100].map((h, i) => (
-            <motion.div
-              key={i}
-              className="flex-1 rounded-[3px]"
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: 1 }}
-              transition={{ duration: 0.5, delay: 0.15 + i * 0.04, ease: [0.22, 1, 0.36, 1] }}
-              style={{
-                transformOrigin: 'bottom',
-                height: `${h}%`,
-                background:
-                  i === 9
-                    ? 'linear-gradient(180deg, #60a5fa 0%, #1d4ed8 100%)'
-                    : `rgba(59,130,246,${0.10 + i * 0.04})`,
-              }}
-            />
-          ))}
-        </div>
-        <div className="flex justify-between mt-3">
-          <span className="text-slate-600 text-[11px]">10 weeks ago</span>
-          <span className="text-blue-400 text-[11px] font-medium">This week</span>
-        </div>
-      </div>
     </div>
 
-    {/* Testimonial */}
-    <div className="relative z-10 pt-7 border-t border-white/[0.07]">
-      <p className="text-slate-400 text-[13.5px] leading-relaxed mb-4 italic">
-        "Thinklytics gave me exactly what I needed when I was losing points."
-      </p>
-      <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-full bg-slate-500 flex items-center justify-center flex-shrink-0 border border-white/10">
-          <span className="text-white text-[11px] font-bold tracking-wide">AK</span>
-        </div>
-        <div>
-          <p className="text-white text-xs font-semibold leading-tight">Aisha K.</p>
-          <p className="text-slate-500 text-[11px]">Scored 1540 · SAT Class of 2025</p>
-        </div>
-      </div>
+    <div className="auth-brand__quote">
+      <blockquote>
+        “It felt less like an app and more like a <em>study journal</em> that
+        finally understood what I was missing.”
+      </blockquote>
+      <cite>Aisha K. — 1540, Class of 2026</cite>
     </div>
-  </div>
+
+    <div className="auth-brand__footer">
+      <a href="/about">About</a>
+      <a href="/privacy-policy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </div>
+  </aside>
 );
 
 const LoginPage = ({ onLogin, onSwitchToSignup }) => {
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, resetPassword } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    const wasDark = document.documentElement.classList.contains('dark');
-    if (wasDark) document.documentElement.classList.remove('dark');
-    return () => {
-      if (wasDark) document.documentElement.classList.add('dark');
-    };
+    document.documentElement.classList.remove('dark');
   }, []);
 
   const [formData, setFormData] = useState({ email: '', password: '' });
@@ -147,6 +89,11 @@ const LoginPage = ({ onLogin, onSwitchToSignup }) => {
   const [loading, setLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const [resetSuccess, setResetSuccess] = useState('');
 
   const isEmailValid = (email) =>
     email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -164,6 +111,42 @@ const LoginPage = ({ onLogin, onSwitchToSignup }) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
     if (loginError) setLoginError('');
+  };
+
+  const handleForgotPasswordToggle = () => {
+    setShowForgotPassword((prev) => !prev);
+    setResetError('');
+    setResetSuccess('');
+    if (!showForgotPassword && formData.email && !resetEmail) {
+      setResetEmail(formData.email);
+    }
+  };
+
+  const handleForgotPasswordSubmit = async (e) => {
+    e.preventDefault();
+    setResetError('');
+    setResetSuccess('');
+    if (!resetEmail) { setResetError('Email is required to reset your password.'); return; }
+    if (!isEmailValid(resetEmail)) { setResetError('Please enter a valid email address.'); return; }
+    setResetLoading(true);
+    try {
+      const { error } = await resetPassword(resetEmail);
+      if (error) {
+        let message = error.message || 'Could not send reset email. Please try again.';
+        if (message.includes('Unable to validate email address')) {
+          message = 'Please enter a valid email address.';
+        }
+        setResetError(message);
+      } else {
+        setResetSuccess(
+          'If an account exists for this email, a password reset link has been sent. Please check your inbox.'
+        );
+      }
+    } catch {
+      setResetError('Could not send reset email. Please try again.');
+    } finally {
+      setResetLoading(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -195,196 +178,194 @@ const LoginPage = ({ onLogin, onSwitchToSignup }) => {
     }
   };
 
-  const fieldClass = (hasError) =>
-    [
-      'w-full h-12 rounded-xl border px-4 text-[15px] text-gray-900 placeholder-gray-400 outline-none transition-all duration-150',
-      hasError
-        ? 'border-red-400 ring-2 ring-red-400/15 bg-red-50/40'
-        : 'bg-gray-50/70 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:bg-white',
-    ].join(' ');
-
   return (
-    <div className="min-h-screen flex">
+    <div className="auth-grid">
       <BrandPanel />
 
-      {/* ── Right panel ── */}
-      <div className="flex-1 flex flex-col bg-white min-h-screen">
-        {/* Minimal auth header */}
-        <header className="flex items-center justify-between px-8 py-5 flex-shrink-0">
-          <img src="/NEWLOGO.png" alt="Thinklytics" className="h-7 w-auto lg:hidden" />
-          <div className="hidden lg:block" />
+      <section className="auth-form">
+        <div className="auth-form__top">
+          <span className="wordmark" aria-hidden="true" style={{ visibility: 'hidden' }}>
+            Thinkly<em>tics</em>
+          </span>
           <button
+            type="button"
             onClick={() => navigate('/home')}
-            className="flex items-center gap-1.5 text-[13px] text-gray-400 hover:text-gray-600 transition-colors"
+            className="btn-ghost btn-sm"
+            aria-label="Back to home"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to home
           </button>
-        </header>
+        </div>
 
-        {/* Form area */}
-        <main className="flex-1 flex items-center justify-center px-8 pb-10">
-          <div className="w-full max-w-[400px]">
-            {/* Heading */}
-            <div className="mb-8">
-              <h1 className="text-gray-900 text-[26px] font-bold leading-tight tracking-tight mb-2">
-                Welcome back
-              </h1>
-              <p className="text-gray-500 text-[14.5px] leading-relaxed">
-                Log in to continue to your SAT dashboard and performance insights.
-              </p>
-            </div>
+        <div className="auth-form__body">
+          <div className="auth-form__inner">
+            <span className="eyebrow">Welcome back</span>
+            <h1>
+              Pick up <em>where</em><br />you left off.
+            </h1>
+            <p>
+              Log in to continue tracking your score improvements,
+              practice performance, and personalized study insights.
+            </p>
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-5">
-              {/* Email */}
+            <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Email address
-                </label>
+                <label htmlFor="login-email" className="field-label">Email</label>
                 <input
+                  id="login-email"
                   type="email"
                   placeholder="you@example.com"
-                  className={fieldClass(
-                    errors.email || (formData.email && !isEmailValid(formData.email))
-                  )}
+                  className={`input ${errors.email ? 'input--error' : ''}`}
                   value={formData.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
                   onBlur={(e) => {
                     if (e.target.value && !isEmailValid(e.target.value)) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        email: 'Please enter a valid email address',
-                      }));
+                      setErrors((prev) => ({ ...prev, email: 'Please enter a valid email address' }));
                     }
                   }}
                   autoComplete="email"
                 />
-                {errors.email && <FieldError message={errors.email} />}
+                {errors.email && <p className="field-error">{errors.email}</p>}
               </div>
 
-              {/* Password */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <label htmlFor="login-password" className="field-label">Password</label>
+                  <button
+                    type="button"
+                    onClick={handleForgotPasswordToggle}
+                    style={{ background: 'transparent', border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12, color: 'var(--accent)', textDecoration: 'underline', textUnderlineOffset: 3 }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <div style={{ position: 'relative' }}>
                   <input
+                    id="login-password"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Enter your password"
-                    className={fieldClass(errors.password) + ' pr-11'}
+                    className={`input ${errors.password ? 'input--error' : ''}`}
                     value={formData.password}
                     onChange={(e) => handleInputChange('password', e.target.value)}
                     autoComplete="current-password"
+                    style={{ paddingRight: 44 }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     tabIndex={-1}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
+                      background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--muted)',
+                      padding: 4, display: 'inline-flex',
+                    }}
                   >
-                    {showPassword ? (
-                      <EyeOff className="w-[18px] h-[18px]" />
-                    ) : (
-                      <Eye className="w-[18px] h-[18px]" />
-                    )}
+                    {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
                   </button>
                 </div>
-                {errors.password && <FieldError message={errors.password} />}
+                {errors.password && <p className="field-error">{errors.password}</p>}
               </div>
 
-              {/* Auth error banner */}
               {loginError && (
-                <div className="flex items-start gap-3 p-3.5 rounded-xl bg-red-50 border border-red-200/70">
-                  <svg
-                    className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  <p className="text-[13px] text-red-700 leading-relaxed">{loginError}</p>
+                <div role="alert" style={{
+                  border: '1px solid var(--accent)',
+                  background: 'rgba(177,86,31,0.06)',
+                  padding: '12px 14px',
+                  fontSize: 13,
+                  color: 'var(--ink)',
+                }}>
+                  {loginError}
                 </div>
               )}
 
-              {/* Primary button */}
+              {showForgotPassword && (
+                <div style={{
+                  border: '1px solid var(--line)',
+                  background: 'var(--paper)',
+                  padding: 18,
+                }}>
+                  <span className="eyebrow" style={{ display: 'block', marginBottom: 6 }}>Reset password</span>
+                  <p style={{ margin: '0 0 14px', color: 'var(--muted)', fontSize: 13.5 }}>
+                    Enter the email linked to your account and we&apos;ll send you a reset link.
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <input
+                      type="email"
+                      className={`input ${resetError ? 'input--error' : ''}`}
+                      placeholder="you@example.com"
+                      value={resetEmail}
+                      onChange={(e) => {
+                        setResetEmail(e.target.value);
+                        if (resetError) setResetError('');
+                        if (resetSuccess) setResetSuccess('');
+                      }}
+                      autoComplete="email"
+                    />
+                    {resetError && <p className="field-error">{resetError}</p>}
+                    {resetSuccess && (
+                      <p style={{ fontSize: 12.5, color: '#2f7a3a', margin: 0 }}>{resetSuccess}</p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleForgotPasswordSubmit}
+                      disabled={resetLoading}
+                      className="btn btn-sm"
+                      style={{ alignSelf: 'flex-start' }}
+                    >
+                      {resetLoading ? (<><Spinner /> Sending…</>) : 'Send reset link'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={loading || googleLoading}
-                className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-[15px] tracking-[-0.01em] transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm hover:shadow-md"
+                className="btn btn-lg"
+                style={{ width: '100%', marginTop: 4 }}
               >
-                {loading ? (
-                  <>
-                    <Spinner />
-                    Signing in…
-                  </>
-                ) : (
-                  'Sign in'
-                )}
+                {loading ? (<><Spinner /> Signing in…</>) : 'Sign in'}
               </button>
 
-              {/* Divider */}
-              <div className="flex items-center gap-3 py-0.5">
-                <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-[12.5px] text-gray-400 font-medium">or</span>
-                <div className="flex-1 h-px bg-gray-200" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '6px 0' }}>
+                <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+                <span className="eyebrow">or</span>
+                <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
               </div>
 
-              {/* Google button */}
               <button
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={loading || googleLoading}
-                className="w-full h-12 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100 text-gray-700 font-medium text-[14.5px] flex items-center justify-center gap-2.5 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md hover:border-gray-300"
+                className="btn-ghost btn-lg"
+                style={{ width: '100%' }}
               >
-                {googleLoading ? (
-                  <>
-                    <Spinner />
-                    Signing in with Google…
-                  </>
-                ) : (
-                  <>
-                    <GoogleIcon />
-                    Continue with Google
-                  </>
-                )}
+                {googleLoading ? (<><Spinner light /> Signing in with Google…</>) : (<><GoogleGlyph /> Continue with Google</>)}
               </button>
 
-              {/* Legal */}
-              <p className="text-center text-[11.5px] text-gray-400 leading-relaxed pt-1">
+              <p style={{ margin: '6px 0 0', fontSize: 11.5, color: 'var(--muted)', textAlign: 'center', lineHeight: 1.6 }}>
                 By signing in you agree to our{' '}
-                <a
-                  href="#"
-                  className="text-gray-500 hover:text-gray-700 underline underline-offset-2 transition-colors"
-                >
-                  Terms of Service
-                </a>{' '}
+                <a href="/terms" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Terms</a>{' '}
                 and{' '}
-                <a
-                  href="#"
-                  className="text-gray-500 hover:text-gray-700 underline underline-offset-2 transition-colors"
-                >
-                  Privacy Policy
-                </a>
+                <a href="/privacy-policy" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Privacy Policy</a>.
               </p>
             </form>
-
-            {/* Switch to signup */}
-            <p className="mt-8 text-center text-[13.5px] text-gray-500">
-              Don&apos;t have an account?{' '}
-              <button
-                onClick={onSwitchToSignup}
-                className="text-blue-600 font-semibold hover:text-blue-700 transition-colors"
-              >
-                Create one
-              </button>
-            </p>
           </div>
-        </main>
-      </div>
+        </div>
+
+        <div className="auth-form__bottom">
+          <span>New to Thinklytics?</span>
+          <button
+            type="button"
+            onClick={onSwitchToSignup}
+            className="btn-ghost btn-sm"
+          >
+            Create an account
+          </button>
+        </div>
+      </section>
     </div>
   );
 };

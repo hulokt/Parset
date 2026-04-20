@@ -166,53 +166,27 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="relative h-full flex items-center justify-center">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
-          {!isDarkMode && (
-            <>
-              <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
-              <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
-            </>
-          )}
-          {isDarkMode ? (
-            <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-          ) : (
-            <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
-          )}
-        </div>
-        <div className="relative z-10 flex items-center justify-center w-full h-full">
-          <NewtonsCradle size="lg" text="Loading your stats..." />
-        </div>
+      <div className="relative h-full flex items-center justify-center" style={{ background: 'var(--cream)' }}>
+        <NewtonsCradle size="lg" text="Loading your stats..." />
       </div>
     );
   }
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
-        {!isDarkMode && (
-          <>
-            <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
-            <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
-            <div className="absolute top-[70%] left-[5%] h-[400px] w-[400px] rounded-full bg-sky-100/35 blur-[100px]" />
-          </>
-        )}
-        {isDarkMode ? (
-          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-        ) : (
-          <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
-        )}
-      </div>
+    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
       <div className="relative z-10 h-full overflow-hidden flex flex-col">
-      {/* Header */}
-      <div className="px-6 sm:px-8 py-5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 app-fade-up">
-        <h1 className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">
-          My Rank
+      {/* Editorial page hero */}
+      <div className="flex-shrink-0" style={{
+        padding: 'var(--shell-pad-y) var(--shell-pad-x)',
+        borderBottom: '1px solid var(--line)',
+        background: 'var(--cream)',
+      }}>
+        <span className="eyebrow">Account · My rank</span>
+        <h1 className="headline-lg" style={{ marginTop: 8 }}>
+          Your <em>study</em> in numbers.
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-          Track your progress and achievements
+        <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+          Points, streaks, and a quiet nod to consistency.
         </p>
       </div>
 

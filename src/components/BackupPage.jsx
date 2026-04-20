@@ -49,19 +49,22 @@ const BackupPage = () => {
   }, []);
 
   const runBackupNow = useCallback(async () => {
+    // Note: rotate_backups_batch does not exist in the cloud snapshot.
+    // The equivalent operation is snapshot_entire_backups_table_simple
+    // (which is what the hourly edge function uses).
     try {
       setBackupsLoading(true);
-      const { error } = await supabase.rpc('rotate_backups_batch', { p_batch_size: 5, p_offset: 0 });
+      const { error } = await supabase.rpc('snapshot_entire_backups_table_simple');
       if (error) throw error;
       const { data: refreshed } = await supabase
         .from('backup_history')
-        .select('id, user_id, data_type, backup_time, row_count, checksum')
+        .select('id, user_id, data_type, backup_time, row_count, checksum, source_table')
         .order('backup_time', { ascending: false })
         .limit(500);
       setBackups(Array.isArray(refreshed) ? refreshed : []);
-      alert('Rotation completed');
+      alert('Backup snapshot created successfully.');
     } catch (e) {
-      alert(`Rotation failed: ${e?.message || e}`);
+      alert(`Backup failed: ${e?.message || e}`);
     } finally {
       setBackupsLoading(false);
     }
@@ -580,9 +583,20 @@ const BackupPage = () => {
 
 
   return (
-    <div className="h-full bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-900 dark:to-slate-800">
+    <div className="h-full" style={{ background: 'var(--cream)' }}>
       <div className="h-full flex flex-col">
-        <div className="flex-1 overflow-auto p-8">
+        <div style={{ padding: 'var(--shell-pad-y) var(--shell-pad-x) 0' }}>
+          <span className="eyebrow">Admin · Backup system</span>
+          <h1 className="headline-lg" style={{ marginTop: 8 }}>
+            Snapshots, on the <em>record</em>.
+          </h1>
+          <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+            Capture, restore, and audit data backups with the same rigor
+            you apply to a practice test.
+          </p>
+          <hr className="divider" />
+        </div>
+        <div className="flex-1 overflow-auto" style={{ padding: '0 var(--shell-pad-x) var(--shell-pad-y)' }}>
           {/* Progress Indicator */}
           {progressInfo.show && (
             <div className="fixed top-4 right-4 z-50 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-6 min-w-[400px] max-w-md">
@@ -892,7 +906,9 @@ const BackupPage = () => {
                   onClick={async()=>{
                     try {
                       setBackupsLoading(true);
-                      const { error } = await supabase.rpc('snapshot_entire_backups_table');
+                      // snapshot_entire_backups_table (without _simple) is not in the cloud snapshot.
+                      // Use the _simple variant which is confirmed present.
+                      const { error } = await supabase.rpc('snapshot_entire_backups_table_simple');
                       if (error) throw error;
                       const { data: refreshed } = await supabase
                         .from('backup_history')

@@ -1,8 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+/* The Studenti editorial design system lives in src/styles/tokens.css
+   and is imported from main.jsx AFTER this file so its surface
+   overrides win the cascade. */
 
 @layer base {
 :root {
@@ -484,58 +485,26 @@ button * {
   }
 }
 
-/* Global Scrollbar Styling */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Global Scrollbar Styling — editorial (tokens.css has the final word
+   via a bronze accent thumb, these rules are a cream-safe fallback). */
+::-webkit-scrollbar          { width: 10px; height: 10px; }
+::-webkit-scrollbar-track    { background: transparent; }
+::-webkit-scrollbar-thumb    {
+  background: rgba(177, 86, 31, 0.55);
+  border: 2px solid var(--cream, #FAF7EF);
+  border-radius: 999px;
 }
+::-webkit-scrollbar-thumb:hover { background: var(--accent, #B1561F); }
+::-webkit-scrollbar-corner   { background: transparent; }
 
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 4px;
-}
+.dark ::-webkit-scrollbar-track     { background: transparent; }
+.dark ::-webkit-scrollbar-thumb     { background: rgba(177, 86, 31, 0.55); border-color: var(--cream, #FAF7EF); }
+.dark ::-webkit-scrollbar-thumb:hover { background: var(--accent, #B1561F); }
+.dark ::-webkit-scrollbar-corner    { background: transparent; }
 
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-  border: 1px solid #e2e8f0;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-::-webkit-scrollbar-corner {
-  background: #f1f5f9;
-}
-
-/* Dark Mode Scrollbar Styling */
-.dark ::-webkit-scrollbar-track {
-  background: #0f172a;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
-  border: 1px solid #334155;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
-}
-
-.dark ::-webkit-scrollbar-corner {
-  background: #0f172a;
-}
-
-/* Firefox Scrollbar Support */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #f1f5f9;
-}
-
-.dark * {
-  scrollbar-color: #475569 #0f172a;
-}
+/* Firefox */
+*        { scrollbar-width: thin; scrollbar-color: rgba(177, 86, 31, 0.55) transparent; }
+.dark *  { scrollbar-color: rgba(177, 86, 31, 0.55) transparent; }
 
 /* Mobile Scrollbar Hiding */
 @media (max-width: 768px) {
@@ -581,774 +550,961 @@ button * {
   }
 }
 
-/* Quiz Navigation Styles - NO HOVER EFFECTS */
+/* Quiz Navigation — editorial "ledger box". Square corners, paper ground,
+   ink fill when answered. No hover/focus color changes (designed calm). */
 .question-box {
   width: 40px;
   height: 40px;
-  border: 2px solid #e5e7eb;
-  background-color: #f9fafb;
-  color: #374151;
+  border: 1px solid var(--line, #D9D4C4);
+  background-color: var(--cream, #FAF7EF);
+  color: var(--ink, #0B0B0A);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 14px;
+  font-family: var(--font-ui, "Inter", system-ui, sans-serif);
+  font-size: 13.5px;
   font-weight: 500;
+  letter-spacing: 0.01em;
   position: relative;
+  border-radius: 0;
 }
-
-/* COMPLETELY DISABLE ALL HOVER/FOCUS/ACTIVE EFFECTS */
 .question-box:hover,
 .question-box:focus,
 .question-box:active,
 .question-box:focus-visible,
 .question-box:focus-within {
-  border-color: #e5e7eb !important;
-  background-color: #f9fafb !important;
-  color: #374151 !important;
+  border-color: var(--line, #D9D4C4) !important;
+  background-color: var(--cream, #FAF7EF) !important;
+  color: var(--ink, #0B0B0A) !important;
   transform: none !important;
   box-shadow: none !important;
   outline: none !important;
 }
 
-/* Current question - same colors as unanswered, only arrow indicator */
+/* Current — same surface, a thin accent underline so it reads "you are here" */
 .question-box.current {
-  border-color: #e5e7eb;
-  background-color: #f9fafb;
-  color: #374151;
+  border-color: var(--ink, #0B0B0A);
+  background-color: var(--cream, #FAF7EF);
+  color: var(--ink, #0B0B0A);
+}
+.question-box.current::after {
+  content: "";
+  position: absolute;
+  left: 6px; right: 6px; bottom: 4px;
+  height: 1px;
+  background: var(--accent, #B1561F);
 }
 
-.question-box.current:hover,
-.question-box.current:focus,
-.question-box.current:active,
-.question-box.current:focus-visible {
-  border-color: #e5e7eb !important;
-  background-color: #f9fafb !important;
-  color: #374151 !important;
-}
-
-/* Answered questions - blue background */
-.question-box.answered {
-  border-color: #3b82f6;
-  background-color: #3b82f6;
-  color: white;
-}
-
+/* Answered — ink fill, paper text */
+.question-box.answered,
 .question-box.answered:hover,
 .question-box.answered:focus,
 .question-box.answered:active,
 .question-box.answered:focus-visible {
-  border-color: #3b82f6 !important;
-  background-color: #3b82f6 !important;
-  color: white !important;
+  border-color: var(--ink, #0B0B0A) !important;
+  background-color: var(--ink, #0B0B0A) !important;
+  color: var(--cream, #FAF7EF) !important;
 }
 
-/* Flagged questions - only apply to unanswered, non-current questions */
-.question-box.flagged:not(.answered):not(.current) {
-  border-color: #e5e7eb;
-  background-color: #f9fafb;
-  color: #374151;
+/* Flagged — tiny bronze mark in top-right corner; surface itself untouched */
+.question-box.flagged::before {
+  content: "";
+  position: absolute;
+  top: 3px; right: 3px;
+  width: 5px; height: 5px;
+  background: var(--accent, #B1561F);
+  border-radius: 999px;
 }
 
-/* Flagged + Answered combination - Higher specificity */
-.question-box.answered.flagged {
-  border-color: #3b82f6 !important;
-  background-color: #3b82f6 !important;
-  color: white !important;
-}
-
-/* Flagged + Current combination - same as current, just adds flag */
-.question-box.current.flagged {
-  border-color: #e5e7eb;
-  background-color: #f9fafb;
-  color: #374151;
-}
-
-/* Dark mode styles */
-.dark .question-box {
-  border-color: #4b5563;
-  background-color: #374151;
-  color: #d1d5db;
-}
-
-.dark .question-box:hover,
-.dark .question-box:focus,
-.dark .question-box:active,
-.dark .question-box:focus-visible,
-.dark .question-box:focus-within {
-  border-color: #4b5563 !important;
-  background-color: #374151 !important;
-  color: #d1d5db !important;
-  transform: none !important;
-  box-shadow: none !important;
-  outline: none !important;
-}
-
-.dark .question-box.current {
-  border-color: #4b5563;
-  background-color: #374151;
-  color: #d1d5db;
-}
-
-.dark .question-box.current:hover,
-.dark .question-box.current:focus,
-.dark .question-box.current:active,
-.dark .question-box.current:focus-visible {
-  border-color: #4b5563 !important;
-  background-color: #374151 !important;
-  color: #d1d5db !important;
-}
-
-.dark .question-box.answered {
-  border-color: #2563eb;
-  background-color: #2563eb;
-  color: white;
-}
-
-.dark .question-box.answered:hover,
-.dark .question-box.answered:focus,
-.dark .question-box.answered:active,
-.dark .question-box.answered:focus-visible {
-  border-color: #2563eb !important;
-  background-color: #2563eb !important;
-  color: white !important;
-}
-
+/* Dark mode: we light-only; mirror the light values. */
+.dark .question-box,
+.dark .question-box.current,
 .dark .question-box.flagged:not(.answered):not(.current) {
-  border-color: #4b5563;
-  background-color: #374151;
-  color: #d1d5db;
+  border-color: var(--line, #D9D4C4);
+  background-color: var(--cream, #FAF7EF);
+  color: var(--ink, #0B0B0A);
 }
-
+.dark .question-box.answered,
 .dark .question-box.answered.flagged {
-  border-color: #2563eb !important;
-  background-color: #2563eb !important;
-  color: white !important;
+  border-color: var(--ink, #0B0B0A) !important;
+  background-color: var(--ink, #0B0B0A) !important;
+  color: var(--cream, #FAF7EF) !important;
 }
 
-.dark .question-box.current.flagged {
-  border-color: #4b5563;
-  background-color: #374151;
-  color: #d1d5db;
-}
+/* ==========================================================================
+   SIGNED-IN APP DESIGN SYSTEM — EDITORIAL (Thinklytics)
+   --------------------------------------------------------------------------
+   All authenticated-area primitives. Shares tokens with the public site
+   (src/styles/tokens.css). The old slate/blue dashboard classes have been
+   rewritten editorially — class names are preserved so every existing page
+   picks up the redesign without JSX changes.
 
-/* ============================================================
-   SIGNED-IN APP DESIGN SYSTEM
-   Extracted from LoginPage / SignupPage reference design.
-   All signed-in pages should use these tokens.
-   ============================================================ */
+   Reference tokens:
+     --ink #0B0B0A   --ink-soft #1C1C1A
+     --paper #F5F2EA --paper-warm #EDE8DB --cream #FAF7EF
+     --muted #6C6A60 --muted-soft #9B998F --line #D9D4C4
+     --accent #B1561F  (muted bronze; used sparingly)
+   ========================================================================== */
 
-/* App shell background */
-.app-bg {
-  background-color: #f8fafc; /* slate-50 */
-}
-.dark .app-bg {
-  background-color: #0f172a; /* slate-900 */
-}
+/* -- 1. Shell containers ------------------------------------------------- */
 
-/* Page header bar */
-.app-header {
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-}
-.dark .app-header {
-  background-color: #0f172a;
-  border-bottom-color: #1e293b;
-}
+.app-bg         { background-color: var(--cream); }
+.dark .app-bg   { background-color: var(--cream); }
 
-/* Standard app card */
+.app-header     { background-color: var(--paper); border-bottom: 1px solid var(--line); }
+.dark .app-header { background-color: var(--paper); border-bottom-color: var(--line); }
+
+/* -- 2. Cards / panels --------------------------------------------------- */
+/*
+   Cards sit on cream and need meaningful contrast without loud shadows.
+   The recipe:
+     - paper background, 1px warm-gray border, square corners
+     - a 1px inset highlight along the top edge for a whisper of depth
+     - a very soft outer drop (2px) so cards feel like paper, not decals
+*/
 .app-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+  position: relative;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset,
+    0 1px 1px rgba(11, 11, 10, 0.035);
 }
 .dark .app-card {
-  background-color: #1e293b;
-  border-color: #334155;
+  background-color: var(--paper);
+  border-color: var(--line);
 }
 
-/* Elevated card (for modals / focused surfaces) */
+/* Elevated card for modals and focused surfaces */
 .app-card-elevated {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  position: relative;
+  background-color: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 24px 48px -28px rgba(11, 11, 10, 0.22),
+    0 4px 12px -6px rgba(11, 11, 10, 0.08);
 }
 .dark .app-card-elevated {
-  background-color: #1e293b;
-  border-color: #334155;
+  background-color: var(--cream);
+  border-color: var(--line);
 }
 
-/* App divider */
-.app-divider {
-  height: 1px;
-  background-color: #e2e8f0;
-}
-.dark .app-divider {
-  background-color: #1e293b;
+/*
+   Optional "featured" accent: a single hairline bronze rule at the top of
+   a card, used on stat cards and chart cards to signal hierarchy without
+   color noise. Add `.app-card--accent` to any card.
+*/
+.app-card--accent::before {
+  content: "";
+  position: absolute;
+  top: -1px; left: -1px; right: -1px;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
 }
 
-/* Page title */
+/* A quieter panel variant for large research surfaces (question list,
+   filter row, notes editor) where we want a flat paper ground. */
+.app-panel {
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+
+/* -- 3. Structure + text primitives -------------------------------------- */
+
+.app-divider      { height: 1px; background-color: var(--line); }
+.dark .app-divider{ background-color: var(--line); }
+
 .app-title {
-  font-size: 1.5rem;         /* 24px */
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-  color: #0f172a;            /* slate-900 */
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(22px, 2.4vw, 28px);
+  line-height: 1.08;
+  letter-spacing: -0.018em;
+  color: var(--ink);
 }
-.dark .app-title {
-  color: #f8fafc;
-}
+.app-title em { font-style: italic; font-weight: 300; color: var(--ink); }
+.dark .app-title { color: var(--ink); }
 
-/* Section heading */
 .app-section-title {
-  font-size: 0.9375rem;      /* 15px */
+  font-size: 14.5px;
   font-weight: 600;
-  color: #0f172a;
+  letter-spacing: -0.005em;
+  color: var(--ink);
 }
-.dark .app-section-title {
-  color: #f1f5f9;
-}
+.dark .app-section-title { color: var(--ink); }
 
-/* Body text */
-.app-body {
-  font-size: 0.9375rem;
-  color: #334155;            /* slate-700 */
-}
-.dark .app-body {
-  color: #cbd5e1;
-}
+.app-body           { font-size: 14.5px; color: var(--ink-soft); line-height: 1.6; }
+.dark .app-body     { color: var(--ink-soft); }
 
-/* Secondary text */
-.app-text-secondary {
-  font-size: 0.875rem;
-  color: #64748b;            /* slate-500 */
-}
-.dark .app-text-secondary {
-  color: #94a3b8;
-}
+.app-text-secondary { font-size: 13.5px; color: var(--muted); }
+.dark .app-text-secondary { color: var(--muted); }
 
-/* Muted / metadata text */
-.app-text-muted {
-  font-size: 0.8125rem;
-  color: #94a3b8;            /* slate-400 */
-}
-.dark .app-text-muted {
-  color: #64748b;
-}
+.app-text-muted     { font-size: 12.5px; color: var(--muted-soft); }
+.dark .app-text-muted { color: var(--muted-soft); }
 
-/* Form label */
 .app-label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #374151;            /* gray-700 */
-  margin-bottom: 6px;
   display: block;
+  margin-bottom: 8px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
-.dark .app-label {
-  color: #d1d5db;
+.dark .app-label { color: var(--muted); }
+
+.app-eyebrow {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.dark .app-eyebrow { color: var(--muted); }
+
+/* Hairline section header used inside cards */
+.app-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+}
+.app-card-header__title {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 
-/* Standard input */
-.app-input {
-  width: 100%;
-  height: 44px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb; /* gray-200 */
-  background-color: #f9fafb; /* gray-50 */
-  color: #111827;
-  font-size: 0.9375rem;
-  padding: 0 14px;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.app-input:hover { border-color: #d1d5db; }
-.app-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgb(59 130 246 / 0.12); background-color: #ffffff; }
-.dark .app-input {
-  background-color: #1e293b;
-  border-color: #334155;
-  color: #f1f5f9;
-}
-.dark .app-input:hover { border-color: #475569; }
-.dark .app-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgb(59 130 246 / 0.18); }
+/* -- 4. Inputs ----------------------------------------------------------- */
 
-/* Textarea variant */
-.app-textarea {
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background-color: #f9fafb;
-  color: #111827;
-  font-size: 0.9375rem;
-  padding: 10px 14px;
-  outline: none;
-  resize: vertical;
-  transition: border-color 0.15s, box-shadow 0.15s;
-  width: 100%;
-}
-.app-textarea:hover { border-color: #d1d5db; }
-.app-textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgb(59 130 246 / 0.12); background-color: #ffffff; }
-.dark .app-textarea {
-  background-color: #1e293b;
-  border-color: #334155;
-  color: #f1f5f9;
-}
-.dark .app-textarea:focus { border-color: #3b82f6; }
-
-/* Select / dropdown */
+.app-input,
+.app-textarea,
 .app-select {
   display: block;
   width: 100%;
-  height: 40px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background-color: #f9fafb;
-  color: #111827;
-  font-size: 0.875rem;
-  padding: 0 32px 0 12px;
+  height: 42px;
+  padding: 0 14px;
+  background-color: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
   outline: none;
-  cursor: pointer;
-  transition: border-color 0.15s;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  box-sizing: border-box;
+  transition: border-color var(--t-base), background-color var(--t-base);
 }
-.app-select:hover { border-color: #d1d5db; }
-.app-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgb(59 130 246 / 0.12); }
-.dark .app-select {
-  background-color: #1e293b;
-  border-color: #334155;
-  color: #f1f5f9;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+.app-textarea {
+  height: auto;
+  min-height: 110px;
+  padding: 11px 14px;
+  resize: vertical;
+}
+.app-select {
+  padding-right: 36px;
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='%236C6A60'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px;
 }
 
-/* Rich notes editor — faint selection, no color invert */
+.app-input::placeholder,
+.app-textarea::placeholder { color: var(--muted-soft); }
+
+.app-input:hover,
+.app-textarea:hover,
+.app-select:hover { border-color: var(--muted); }
+
+.app-input:focus,
+.app-textarea:focus,
+.app-select:focus {
+  border-color: var(--ink);
+  background-color: #ffffff;
+  box-shadow: none;
+  --tw-ring-color: transparent;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-shadow: 0 0 #0000;
+}
+
+.dark .app-input,
+.dark .app-textarea,
+.dark .app-select {
+  background-color: var(--cream);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* A large, editorial search bar used at the top of Question Bank and
+   similar pages. Anchors visually without looking like a form field. */
+.app-search {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.app-search > svg {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px; height: 16px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.app-search input {
+  width: 100%;
+  height: 48px;
+  padding: 0 42px;
+  background-color: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  letter-spacing: 0.005em;
+  outline: none;
+  transition: border-color var(--t-base), background-color var(--t-base);
+}
+.app-search input::placeholder { color: var(--muted-soft); }
+.app-search input:hover  { border-color: var(--muted); }
+.app-search input:focus  { border-color: var(--ink); background-color: #ffffff; }
+
+/* Editor surface used in Log Mistakes and Calendar notes */
 .rich-notes-editor::selection,
 .rich-notes-editor *::selection {
-  background-color: rgba(148, 163, 184, 0.35) !important;
+  background-color: rgba(177, 86, 31, 0.20) !important;
   color: inherit !important;
 }
 
-/* Primary button — matches auth pages */
+/* -- 5. Buttons ---------------------------------------------------------- */
+
 .app-btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   height: 40px;
-  padding: 0 18px;
-  border-radius: 10px;
-  background-color: #2563eb;   /* blue-600 */
-  color: #ffffff;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  border: none;
+  padding: 0 20px;
+  background-color: var(--ink);
+  color: var(--cream);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background-color 0.15s, box-shadow 0.15s;
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.08);
+  transition: background-color var(--t-base), color var(--t-base), border-color var(--t-base);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
   white-space: nowrap;
 }
-.app-btn-primary:hover { background-color: #1d4ed8; box-shadow: 0 2px 8px 0 rgb(37 99 235 / 0.25); }
-.app-btn-primary:active { background-color: #1e40af; }
-.app-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.app-btn-primary:hover    { background-color: var(--ink-soft); border-color: var(--ink-soft); }
+.app-btn-primary:active   { background-color: #000; border-color: #000; }
+.app-btn-primary:disabled { opacity: 0.42; cursor: not-allowed; }
 
-/* Secondary button */
 .app-btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   height: 40px;
-  padding: 0 16px;
-  border-radius: 10px;
-  background-color: #ffffff;
-  color: #374151;
-  font-size: 0.875rem;
+  padding: 0 18px;
+  background-color: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
   font-weight: 500;
-  border: 1px solid #e5e7eb;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  transition: background-color var(--t-base), border-color var(--t-base), color var(--t-base);
   white-space: nowrap;
 }
-.app-btn-secondary:hover { background-color: #f9fafb; border-color: #d1d5db; box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05); }
-.app-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
-.dark .app-btn-secondary {
-  background-color: #1e293b;
-  color: #cbd5e1;
-  border-color: #334155;
+.app-btn-secondary:hover    { background-color: var(--paper-warm); border-color: var(--ink); color: var(--ink); }
+.app-btn-secondary:disabled { opacity: 0.42; cursor: not-allowed; }
+.dark .app-btn-secondary,
+.dark .app-btn-secondary:hover {
+  background-color: transparent;
+  color: var(--ink);
+  border-color: var(--line);
 }
-.dark .app-btn-secondary:hover { background-color: #293548; border-color: #475569; }
 
-/* Danger button */
 .app-btn-danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   height: 40px;
-  padding: 0 16px;
-  border-radius: 10px;
-  background-color: #ffffff;
-  color: #dc2626;
-  font-size: 0.875rem;
+  padding: 0 18px;
+  background-color: transparent;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
   font-weight: 500;
-  border: 1px solid #fecaca;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: background-color var(--t-base), border-color var(--t-base), color var(--t-base);
   white-space: nowrap;
 }
-.app-btn-danger:hover { background-color: #fef2f2; border-color: #fca5a5; }
-.dark .app-btn-danger {
+.app-btn-danger:hover { background-color: rgba(177, 86, 31, 0.08); border-color: var(--accent); color: var(--accent); }
+.dark .app-btn-danger,
+.dark .app-btn-danger:hover {
   background-color: transparent;
-  border-color: rgb(220 38 38 / 0.3);
-  color: #f87171;
+  color: var(--accent);
+  border-color: var(--line);
 }
-.dark .app-btn-danger:hover { background-color: rgb(220 38 38 / 0.1); }
 
-/* Ghost / icon button */
 .app-btn-ghost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 36px;
-  padding: 0 12px;
-  border-radius: 8px;
+  padding: 0 14px;
   background-color: transparent;
-  color: #6b7280;
-  font-size: 0.875rem;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 500;
-  border: none;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color var(--t-base), color var(--t-base), border-color var(--t-base);
   white-space: nowrap;
 }
-.app-btn-ghost:hover { background-color: #f3f4f6; color: #374151; }
-.dark .app-btn-ghost:hover { background-color: rgb(255 255 255 / 0.06); color: #e2e8f0; }
+.app-btn-ghost:hover { background-color: var(--paper-warm); color: var(--ink); border-color: var(--line); }
+.dark .app-btn-ghost:hover { background-color: var(--paper-warm); color: var(--ink); }
 
-/* Status / badge system */
+/* -- 6. Badges ----------------------------------------------------------- */
+/*
+   Editorial badges: thin outlined chips, 1px line border on cream.
+   Semantic variants lean into the palette:
+     default → muted on paper-warm
+     blue    → ink on paper (used as "informational")
+     success → deep moss green on paper
+     warning → bronze accent on paper
+     danger  → aged red on paper
+     easy / medium / hard → same family, graded
+*/
 .app-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: 2px 10px;
-  border-radius: 6px;
-  font-size: 0.75rem;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  background-color: var(--paper-warm);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 11px;
   font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   white-space: nowrap;
+  line-height: 1.6;
 }
 
 .app-badge-default {
-  background-color: #f1f5f9;
-  color: #64748b;
-  border: 1px solid #e2e8f0;
+  background-color: var(--paper-warm);
+  color: var(--muted);
+  border-color: var(--line);
 }
-.dark .app-badge-default {
-  background-color: rgb(255 255 255 / 0.06);
-  color: #94a3b8;
-  border-color: #334155;
-}
+.dark .app-badge-default { background-color: var(--paper-warm); color: var(--muted); border-color: var(--line); }
 
 .app-badge-blue {
-  background-color: #eff6ff;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
+  background-color: var(--paper-warm);
+  color: var(--ink);
+  border-color: var(--line);
 }
-.dark .app-badge-blue {
-  background-color: rgb(37 99 235 / 0.12);
-  color: #60a5fa;
-  border-color: rgb(37 99 235 / 0.25);
-}
+.dark .app-badge-blue { background-color: var(--paper-warm); color: var(--ink); border-color: var(--line); }
 
 .app-badge-success {
-  background-color: #f0fdf4;
-  color: #16a34a;
-  border: 1px solid #bbf7d0;
+  background-color: #EFF1E6;
+  color: #3F5A2A;
+  border-color: #C9CFB3;
 }
-.dark .app-badge-success {
-  background-color: rgb(22 163 74 / 0.12);
-  color: #4ade80;
-  border-color: rgb(22 163 74 / 0.25);
-}
+.dark .app-badge-success { background-color: #EFF1E6; color: #3F5A2A; border-color: #C9CFB3; }
 
 .app-badge-warning {
-  background-color: #fffbeb;
-  color: #d97706;
-  border: 1px solid #fde68a;
+  background-color: #F5E9DD;
+  color: var(--accent);
+  border-color: rgba(177, 86, 31, 0.42);
 }
-.dark .app-badge-warning {
-  background-color: rgb(217 119 6 / 0.12);
-  color: #fbbf24;
-  border-color: rgb(217 119 6 / 0.25);
-}
+.dark .app-badge-warning { background-color: #F5E9DD; color: var(--accent); border-color: rgba(177, 86, 31, 0.42); }
 
 .app-badge-danger {
-  background-color: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
+  background-color: #F0DDD7;
+  color: #8C2E1E;
+  border-color: rgba(140, 46, 30, 0.38);
 }
-.dark .app-badge-danger {
-  background-color: rgb(220 38 38 / 0.12);
-  color: #f87171;
-  border-color: rgb(220 38 38 / 0.25);
-}
+.dark .app-badge-danger { background-color: #F0DDD7; color: #8C2E1E; border-color: rgba(140, 46, 30, 0.38); }
 
-/* Difficulty badges */
 .app-badge-easy {
-  background-color: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+  background-color: #EFF1E6;
+  color: #3F5A2A;
+  border-color: #C9CFB3;
 }
 .app-badge-medium {
-  background-color: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
+  background-color: #F5E9DD;
+  color: var(--accent);
+  border-color: rgba(177, 86, 31, 0.42);
 }
 .app-badge-hard {
-  background-color: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background-color: #F0DDD7;
+  color: #8C2E1E;
+  border-color: rgba(140, 46, 30, 0.38);
 }
-.dark .app-badge-easy {
-  background-color: rgb(21 128 61 / 0.12);
-  color: #4ade80;
-  border-color: rgb(21 128 61 / 0.25);
-}
-.dark .app-badge-medium {
-  background-color: rgb(180 83 9 / 0.12);
-  color: #fbbf24;
-  border-color: rgb(180 83 9 / 0.25);
-}
-.dark .app-badge-hard {
-  background-color: rgb(185 28 28 / 0.12);
-  color: #f87171;
-  border-color: rgb(185 28 28 / 0.25);
-}
+.dark .app-badge-easy   { background-color: #EFF1E6; color: #3F5A2A; border-color: #C9CFB3; }
+.dark .app-badge-medium { background-color: #F5E9DD; color: var(--accent); border-color: rgba(177, 86, 31, 0.42); }
+.dark .app-badge-hard   { background-color: #F0DDD7; color: #8C2E1E; border-color: rgba(140, 46, 30, 0.38); }
 
-/* Stat card — neutral professional style */
+/* -- 7. Stat cards + chart cards ---------------------------------------- */
+/*
+   Stat card is our hero metric — Fraunces value, all-caps eyebrow label,
+   a whisper of bronze as the top rule. Used on the Analytics page and on
+   every dashboard summary strip.
+*/
 .app-stat-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 20px;
+  position: relative;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 22px 24px 24px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset;
 }
-.dark .app-stat-card {
-  background-color: #1e293b;
-  border-color: #334155;
+.app-stat-card::before {
+  content: "";
+  position: absolute;
+  top: -1px; left: -1px; right: -1px;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
 }
+.dark .app-stat-card { background-color: var(--paper); border-color: var(--line); }
+
 .app-stat-card .stat-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #0f172a;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.02;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  color: var(--ink);
 }
-.dark .app-stat-card .stat-value {
-  color: #f8fafc;
-}
+.app-stat-card .stat-value em { font-style: italic; color: var(--accent); }
+.dark .app-stat-card .stat-value { color: var(--ink); }
+
 .app-stat-card .stat-label {
-  font-size: 0.8125rem;
+  font-family: var(--font-ui);
+  font-size: 11px;
   font-weight: 500;
-  color: #64748b;
-  margin-top: 4px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 14px;
 }
-.dark .app-stat-card .stat-label {
-  color: #94a3b8;
+.dark .app-stat-card .stat-label { color: var(--muted); }
+
+.app-stat-card .stat-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--muted);
+}
+.app-stat-card .stat-delta--up   { color: #3F5A2A; }
+.app-stat-card .stat-delta--down { color: #8C2E1E; }
+
+/* Chart card — frame for any recharts/chart.js visual. Full-height header
+   strip with eyebrow + (optional) stat summary + (optional) legend slot. */
+.app-chart-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset;
+}
+.app-chart-card__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.app-chart-card__title {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.app-chart-card__title em { font-style: italic; color: var(--accent); }
+.app-chart-card__sub {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.app-chart-card__body {
+  padding: 18px 18px 20px;
+}
+.app-chart-card__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 0 22px 16px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--muted);
+}
+.app-chart-card__legend .dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  background: var(--ink);
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.app-chart-card__legend .dot--accent { background: var(--accent); }
+.app-chart-card__legend .dot--muted  { background: var(--muted-soft); }
+
+/* -- 8. Quiz cards (Quiz History) --------------------------------------- */
+/*
+   Ledger-style quiz row. Paper surface, thin warm border, left accent
+   marker for status. Hovering lifts ink contrast but keeps the card calm.
+*/
+.app-quiz-card {
+  position: relative;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 0;
+  padding: 16px 20px;
+  transition: border-color var(--t-base), background-color var(--t-base);
+}
+.app-quiz-card:hover { background-color: var(--paper-warm); }
+.app-quiz-card--in-progress { border-left-color: var(--accent); }
+.app-quiz-card--complete    { border-left-color: var(--ink); }
+
+.app-quiz-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+.app-quiz-card__num {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.app-quiz-card__num em { font-style: italic; color: var(--accent); }
+.app-quiz-card__sub {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  color: var(--muted);
 }
 
-/* Table row */
+/* Date group header used in Quiz History */
+.app-ledger-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0 8px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.app-ledger-date::before {
+  content: "";
+  display: inline-block;
+  width: 22px;
+  height: 1px;
+  background: var(--accent);
+}
+
+/* -- 9. Filter row ------------------------------------------------------- */
+/*
+   Used by the Question Bank. Paper surface, thin top/bottom rules, soft
+   warm fill on each dropdown so the controls read as deliberate.
+*/
+.app-filter-row {
+  display: block;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 18px 22px 20px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset;
+}
+.app-filter-row__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* -- 10. Tables + rows -------------------------------------------------- */
+
 .app-table-row {
-  border-bottom: 1px solid #f1f5f9;
-  transition: background-color 0.1s;
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--t-base);
 }
-.app-table-row:hover { background-color: #f8fafc; }
-.dark .app-table-row { border-bottom-color: #1e293b; }
-.dark .app-table-row:hover { background-color: rgb(255 255 255 / 0.025); }
+.app-table-row:hover { background-color: var(--paper-warm); }
+.dark .app-table-row { border-bottom-color: var(--line); }
+.dark .app-table-row:hover { background-color: var(--paper-warm); }
 
-/* Selected table row */
 .app-table-row-selected {
-  background-color: #eff6ff;
-  border-bottom-color: #dbeafe;
+  background-color: var(--paper-warm);
+  border-bottom-color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .dark .app-table-row-selected {
-  background-color: rgb(37 99 235 / 0.1);
-  border-bottom-color: rgb(37 99 235 / 0.15);
+  background-color: var(--paper-warm);
+  border-bottom-color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
-/* Progress bar */
+/* -- 11. Progress bar --------------------------------------------------- */
+
 .app-progress-track {
-  height: 6px;
-  background-color: #e2e8f0;
-  border-radius: 9999px;
+  height: 4px;
+  background-color: var(--paper-warm);
+  border-radius: 0;
   overflow: hidden;
 }
-.dark .app-progress-track { background-color: #334155; }
+.dark .app-progress-track { background-color: var(--paper-warm); }
+
 .app-progress-fill {
   height: 100%;
-  background-color: #2563eb;
-  border-radius: 9999px;
+  background-color: var(--ink);
+  border-radius: 0;
   transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.app-progress-fill--accent { background-color: var(--accent); }
 
-/* Modal overlay */
+/* -- 12. Modal ---------------------------------------------------------- */
+
 .app-modal-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgb(15 23 42 / 0.5);
+  background-color: rgba(11, 11, 10, 0.42);
   backdrop-filter: blur(4px);
   z-index: 50;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 24px;
 }
 
-/* Modal panel */
 .app-modal {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 20px 40px -8px rgb(0 0 0 / 0.18), 0 8px 16px -4px rgb(0 0 0 / 0.08);
+  background-color: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 30px 60px -24px rgba(11, 11, 10, 0.32),
+    0 8px 18px -8px rgba(11, 11, 10, 0.1);
   max-height: 90vh;
   overflow: auto;
 }
 .dark .app-modal {
-  background-color: #1e293b;
-  border-color: #334155;
+  background-color: var(--cream);
+  border-color: var(--line);
 }
 
-/* Tab system */
+/* -- 13. Tabs ----------------------------------------------------------- */
+
 .app-tab {
-  padding: 8px 16px;
-  border-radius: 8px;
-  font-size: 0.875rem;
+  padding: 8px 14px;
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 500;
-  color: #64748b;
+  letter-spacing: 0.01em;
+  color: var(--muted);
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color var(--t-base), color var(--t-base);
   white-space: nowrap;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
 }
-.app-tab:hover { background-color: #f1f5f9; color: #374151; }
-.dark .app-tab:hover { background-color: rgb(255 255 255 / 0.05); color: #e2e8f0; }
+.app-tab:hover { background-color: var(--paper-warm); color: var(--ink); }
+.dark .app-tab:hover { background-color: var(--paper-warm); color: var(--ink); }
+
 .app-tab-active {
-  background-color: #eff6ff;
-  color: #2563eb;
+  background-color: var(--paper-warm);
+  color: var(--ink);
+  border-color: var(--line);
   font-weight: 600;
 }
-.dark .app-tab-active {
-  background-color: rgb(37 99 235 / 0.12);
-  color: #60a5fa;
-}
+.dark .app-tab-active { background-color: var(--paper-warm); color: var(--ink); border-color: var(--line); }
 
-/* Underline tab variant */
 .app-tab-line {
   padding: 10px 4px;
-  font-size: 0.875rem;
+  font-family: var(--font-ui);
+  font-size: 13px;
   font-weight: 500;
-  color: #94a3b8;
+  letter-spacing: 0.02em;
+  color: var(--muted);
   cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: color 0.15s, border-color 0.15s;
+  border-bottom: 1px solid transparent;
+  transition: color var(--t-base), border-color var(--t-base);
   white-space: nowrap;
   background: none;
   border-top: none;
   border-left: none;
   border-right: none;
 }
-.app-tab-line:hover { color: #475569; }
-.dark .app-tab-line:hover { color: #cbd5e1; }
+.app-tab-line:hover { color: var(--ink); }
+.dark .app-tab-line:hover { color: var(--ink); }
+
 .app-tab-line-active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
+  color: var(--ink);
+  border-bottom-color: var(--accent);
   font-weight: 600;
 }
-.dark .app-tab-line-active {
-  color: #60a5fa;
-  border-bottom-color: #60a5fa;
-}
+.dark .app-tab-line-active { color: var(--ink); border-bottom-color: var(--accent); }
 
-/* Section label / eyebrow */
-.app-eyebrow {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #94a3b8;
-}
-.dark .app-eyebrow { color: #64748b; }
+/* -- 14. Empty state ---------------------------------------------------- */
 
-/* Empty state container */
 .app-empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 64px 24px;
+  padding: 56px 32px;
   text-align: center;
-  color: #94a3b8;
+  color: var(--muted);
+  gap: 4px;
+}
+.app-empty-state .app-empty-state__glyph {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper-warm);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.app-empty-state .app-empty-state__eyebrow {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.app-empty-state h4 {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 4px 0 6px;
+}
+.app-empty-state h4 em { font-style: italic; color: var(--accent); }
+.app-empty-state p {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 36ch;
+  margin: 0;
 }
 
-/* Toggle switch */
+/* -- 15. Toggle --------------------------------------------------------- */
+
 .app-toggle {
   position: relative;
-  width: 44px;
-  height: 24px;
-  border-radius: 9999px;
-  background-color: #e2e8f0;
+  width: 40px;
+  height: 22px;
+  border-radius: 0;
+  background-color: var(--paper-warm);
+  border: 1px solid var(--line);
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color var(--t-base), border-color var(--t-base);
   flex-shrink: 0;
-  border: none;
   outline: none;
 }
-.app-toggle.on { background-color: #2563eb; }
+.app-toggle.on { background-color: var(--ink); border-color: var(--ink); }
 .app-toggle::after {
   content: '';
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+  width: 16px;
+  height: 16px;
+  background: var(--cream);
+  border: 1px solid var(--line);
   transition: transform 0.2s;
 }
-.app-toggle.on::after { transform: translateX(20px); }
+.app-toggle.on::after { transform: translateX(18px); background: var(--cream); border-color: var(--ink); }
 
-/* Page entry animation */
+/* -- 16. Entry animation ------------------------------------------------ */
+
 @keyframes app-fade-up {
   from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.app-fade-up {
-  animation: app-fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+.app-fade-up   { animation: app-fade-up 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .app-fade-up-1 { animation-delay: 0.05s; }
 .app-fade-up-2 { animation-delay: 0.1s; }
 .app-fade-up-3 { animation-delay: 0.15s; }
 .app-fade-up-4 { animation-delay: 0.2s; }
 .app-fade-up-5 { animation-delay: 0.25s; }
 
-/* Sidebar active state — single clean blue */
+/* -- 17. Legacy sidebar compatibility ---------------------------------- */
+/* Older components still reference these two class names. Alias them to
+   the new editorial sidebar styles (see tokens.css `.app-nav-link`). */
 .sidebar-item-active {
-  background-color: rgb(37 99 235 / 0.12);
-  color: #ffffff;
-  border-left: 2px solid #3b82f6;
+  background-color: var(--paper-warm);
+  color: var(--ink);
+  border-left: 2px solid var(--ink);
 }
-
-/* Sidebar hover */
 .sidebar-item-hover:hover {
-  background-color: rgb(255 255 255 / 0.05);
-  color: #e2e8f0;
+  background-color: var(--paper-warm);
+  color: var(--ink);
 }
 
-/* ============================================================
+/* ==========================================================================
    END SIGNED-IN APP DESIGN SYSTEM
-   ============================================================ */
+   ========================================================================== */
 
 /* Footer link color fix for light mode */
 footer a {
@@ -1481,123 +1637,115 @@ footer a:hover {
   }
 }
 
-/* Autofill override for modern input look */
+/* Autofill — kill the browser yellow/blue lozenge in both modes.
+   We drop a paper-coloured inset shadow so the field looks untouched. */
 input:-webkit-autofill,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #0F172A inset !important;
-  box-shadow: 0 0 0 1000px #0F172A inset !important;
-  -webkit-text-fill-color: #fff !important;
-  caret-color: #fff !important;
-  border: 1px solid #28A0FF !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--cream, #FAF7EF) inset !important;
+  box-shadow:        0 0 0 1000px var(--cream, #FAF7EF) inset !important;
+  -webkit-text-fill-color: var(--ink, #0B0B0A) !important;
+  caret-color:             var(--ink, #0B0B0A) !important;
+  border: 1px solid var(--line, #D9D4C4) !important;
   transition: background-color 5000s ease-in-out 0s;
 }
-
-/* Light mode autofill override */
-:not(.dark) input:-webkit-autofill,
-:not(.dark) input:-webkit-autofill:focus,
-:not(.dark) input:-webkit-autofill:hover,
-:not(.dark) input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #f9fafb inset !important;
-  box-shadow: 0 0 0 1000px #f9fafb inset !important;
-  -webkit-text-fill-color: #111827 !important;
-  caret-color: #111827 !important;
-  border: 1px solid #3b82f6 !important;
-  transition: background-color 5000s ease-in-out 0s;
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow:        0 0 0 1000px #fff inset !important;
+  border-color: var(--ink, #0B0B0A) !important;
 }
 
-/* Dark mode autofill override */
-.dark input:-webkit-autofill,
-.dark input:-webkit-autofill:focus,
-.dark input:-webkit-autofill:hover,
-.dark input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #0F172A inset !important;
-  box-shadow: 0 0 0 1000px #0F172A inset !important;
-  -webkit-text-fill-color: #fff !important;
-  caret-color: #fff !important;
-  border: 1px solid #28A0FF !important;
-  transition: background-color 5000s ease-in-out 0s;
-}
+/* =========================================================================
+   Studenti editorial loader (replaces the old "newtons-cradle" component
+   while keeping its file/class entry points).
 
-/* Newton's Cradle Loading Animation */
-.newtons-cradle {
-  --uib-size: 50px;
-  --uib-speed: 1.2s;
-  --uib-color: #3b82f6;
+   - Single thin ink ring as the spine of the loader.
+   - Three small ink dots tracing it at offset phases.
+   - Strictly monochrome (no blue, no gradient).
+   - Honors --ink from tokens.css; falls back to a near-black if undefined.
+   ========================================================================= */
+.studenti-loader {
+  --sl-size: 44px;
+  --sl-track: rgba(11, 11, 10, 0.10);
+  --sl-color: var(--ink, #0B0B0A);
+  --sl-thickness: 1.5px;
+  --sl-speed: 1.1s;
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
+  width: var(--sl-size);
+  height: var(--sl-size);
+}
+.studenti-loader--lg { --sl-size: 72px; --sl-thickness: 2px; }
+.studenti-loader--sm { --sl-size: 28px; --sl-thickness: 1px; }
+
+/* The thin static ring */
+.studenti-loader__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: var(--sl-thickness) solid var(--sl-track);
+}
+
+/* Three orbiting dots */
+.studenti-loader__dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--sl-size) * 0.14);
+  height: calc(var(--sl-size) * 0.14);
+  margin: calc(var(--sl-size) * -0.07);
+  border-radius: 50%;
+  background: var(--sl-color);
+  transform-origin: center;
+  animation: studenti-orbit var(--sl-speed) linear infinite;
+}
+.studenti-loader__dot--a { animation-delay: 0s; }
+.studenti-loader__dot--b { animation-delay: calc(var(--sl-speed) * -0.33); opacity: 0.7; }
+.studenti-loader__dot--c { animation-delay: calc(var(--sl-speed) * -0.66); opacity: 0.4; }
+
+@keyframes studenti-orbit {
+  from {
+    transform: rotate(0deg) translate(calc(var(--sl-size) * 0.5 - var(--sl-thickness))) rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg) translate(calc(var(--sl-size) * 0.5 - var(--sl-thickness))) rotate(-360deg);
+  }
+}
+
+.studenti-loader__label {
+  font-family: var(--font-ui, "Inter", system-ui, sans-serif);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted, #6C6A60);
+  text-align: center;
+}
+
+/* Backwards-compat: any code still applying the old class names should
+   inherit the new look so we never see a blue dot loader again. */
+.newtons-cradle,
+.newtons-cradle--lg,
+.newtons-cradle--sm {
+  --uib-size: 44px;
+  --uib-color: var(--ink, #0B0B0A);
+  position: relative;
+  display: inline-flex;
   width: var(--uib-size);
   height: var(--uib-size);
-}
-
-.newtons-cradle--lg {
-  --uib-size: 80px;
-}
-
-.newtons-cradle--sm {
-  --uib-size: 40px;
-}
-
-.newtons-cradle__dot {
-  position: relative;
-  display: flex;
   align-items: center;
-  height: 100%;
-  width: 25%;
-  transform-origin: center top;
+  justify-content: center;
 }
-
-.newtons-cradle__dot::after {
-  content: '';
-  display: block;
-  width: 100%;
-  height: 25%;
+.newtons-cradle--lg { --uib-size: 72px; }
+.newtons-cradle--sm { --uib-size: 28px; }
+.newtons-cradle__dot { display: none; } /* old DOM is rendered but invisible */
+.newtons-cradle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  background-color: var(--uib-color);
+  border: 1.5px solid rgba(11, 11, 10, 0.10);
+  border-top-color: var(--uib-color);
+  animation: studenti-spin 1s linear infinite;
 }
-
-.newtons-cradle__dot:first-child {
-  animation: swing var(--uib-speed) linear infinite;
-}
-
-.newtons-cradle__dot:last-child {
-  animation: swing2 var(--uib-speed) linear infinite;
-}
-
-@keyframes swing {
-  0% {
-    transform: rotate(0deg);
-    animation-timing-function: ease-out;
-  }
-  25% {
-    transform: rotate(70deg);
-    animation-timing-function: ease-in;
-  }
-  50% {
-    transform: rotate(0deg);
-    animation-timing-function: linear;
-  }
-}
-
-@keyframes swing2 {
-  0% {
-    transform: rotate(0deg);
-    animation-timing-function: linear;
-  }
-  50% {
-    transform: rotate(0deg);
-    animation-timing-function: ease-out;
-  }
-  75% {
-    transform: rotate(-70deg);
-    animation-timing-function: ease-in;
-  }
-}
-
-/* Dark mode color adjustment for Newton's Cradle */
-.dark .newtons-cradle {
-  --uib-color: #60a5fa;
-} 
+@keyframes studenti-spin { to { transform: rotate(360deg); } }

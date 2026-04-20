@@ -11,35 +11,15 @@ export const useDarkMode = () => {
 };
 
 export const DarkModeProvider = ({ children }) => {
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    // Initialize state from localStorage or system preference immediately
-    const savedTheme = localStorage.getItem('darkMode');
-    if (savedTheme !== null) {
-      const darkMode = JSON.parse(savedTheme);
-      // Apply theme immediately
-      if (darkMode) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-      return darkMode;
-    } else {
-      // Default to light mode
-      document.documentElement.classList.remove('dark');
-      return false;
-    }
-  });
+  // Studenti redesign: dark mode is intentionally disabled at the surface
+  // level. We keep the API (isDarkMode / toggleDarkMode) so existing
+  // call-sites still work, but the value is locked to `false` and we
+  // strip any pre-existing `dark` class from <html> on mount.
+  const [isDarkMode, setIsDarkMode] = useState(false);
 
   useEffect(() => {
-    // Save theme preference to localStorage
-    localStorage.setItem('darkMode', JSON.stringify(isDarkMode));
-    
-    // Apply theme to document
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    document.documentElement.classList.remove('dark');
+    try { localStorage.setItem('darkMode', 'false'); } catch { /* ignore */ }
     
     // Update favicon based on dark mode
     const faviconLink = document.querySelector("link[rel='icon']");
@@ -60,7 +40,7 @@ export const DarkModeProvider = ({ children }) => {
   }, [isDarkMode]);
 
   const toggleDarkMode = () => {
-    setIsDarkMode(prev => !prev);
+    // No-op in the Studenti redesign — kept for backward compatibility.
   };
 
   const value = {

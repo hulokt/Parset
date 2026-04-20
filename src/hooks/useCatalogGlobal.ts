@@ -145,6 +145,17 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
     return q.id || `catalog-${Date.now()}-${Math.floor(Math.random() * 1000000)}-${index}`
   }
 
+  // ── Catalog mutation helpers ─────────────────────────────────────────────
+  //
+  // All write operations on catalog_questions are admin-only (enforced by
+  // RLS: see migration 20260307_security_refactor.sql).  If a non-admin
+  // somehow reaches these functions the RLS policy will reject the request
+  // with a permission error, which is surfaced via setError().
+  //
+  // The client-side isAdmin() check in useIsAdmin() below provides a fast
+  // UX guard — hiding admin UI from non-admins before any request is made.
+  // It is NOT a substitute for server-side RLS.
+
   const addQuestions = useCallback<UseGlobalCatalogResult['addQuestions']>(async (q) => {
     const incoming = Array.isArray(q) ? q : [q]
     const rows = incoming.map((it, i) => toDb({ ...it, id: ensureId(it, i) }))
@@ -154,13 +165,17 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
       .upsert(rows, { onConflict: 'id' })
 
     if (err) {
-      setError(err.message)
+      setError(
+        err.message.includes('violates row-level security')
+          ? 'Admin access required to add catalog questions.'
+          : err.message
+      )
       return false
     }
-    // Optimistic local update if realtime isn't enabled
+    // Optimistic local update (realtime will also fire, but this keeps
+    // the UI snappy when realtime latency is high)
     setData(prev => {
       const current = Array.isArray(prev) ? [...prev] : []
-      // De-dup by id
       const map = new Map<string, CatalogQuestion>()
       current.forEach(r => map.set(r.id, r))
       const nowIso = new Date().toISOString()
@@ -168,8 +183,7 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
         const r = fromDb({ ...rdb, createdat: nowIso, lastupdated: nowIso })
         map.set(r.id, r)
       })
-      // Keep newest first by lastUpdated
-      return Array.from(map.values()).sort((a,b)=>
+      return Array.from(map.values()).sort((a, b) =>
         new Date(b.lastUpdated || '').getTime() - new Date(a.lastUpdated || '').getTime()
       )
     })
@@ -184,14 +198,23 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
       .eq('id', id)
 
     if (err) {
-      setError(err.message)
+      setError(
+        err.message.includes('violates row-level security')
+          ? 'Admin access required to update catalog questions.'
+          : err.message
+      )
       return false
     }
     setData(prev => {
       const current = Array.isArray(prev) ? [...prev] : []
       const idx = current.findIndex(q => q.id === id)
       if (idx >= 0) {
-        current[idx] = { ...current[idx], ...patch, origin: 'catalog', lastUpdated: new Date().toISOString() }
+        current[idx] = {
+          ...current[idx],
+          ...patch,
+          origin: 'catalog',
+          lastUpdated: new Date().toISOString(),
+        }
       }
       return current
     })
@@ -204,7 +227,11 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
       .delete()
       .eq('id', id)
     if (err) {
-      setError(err.message)
+      setError(
+        err.message.includes('violates row-level security')
+          ? 'Admin access required to delete catalog questions.'
+          : err.message
+      )
       return false
     }
     setData(prev => (Array.isArray(prev) ? prev.filter(q => q.id !== id) : prev))
@@ -218,7 +245,11 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
       .delete()
       .in('id', ids)
     if (err) {
-      setError(err.message)
+      setError(
+        err.message.includes('violates row-level security')
+          ? 'Admin access required to delete catalog questions.'
+          : err.message
+      )
       return false
     }
     const idSet = new Set(ids)

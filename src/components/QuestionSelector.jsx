@@ -23,7 +23,7 @@ import {
 } from '../lib/questionBankSearch';
 import { useAuth } from '../contexts/AuthContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
-import { awardPoints, handleHighScore } from '../lib/userPoints';
+import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from './PointsAnimation';
 import { exportQuestionsAsPDF } from '../utils/pdfExport';
 
@@ -738,40 +738,32 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
   };
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col">
-      {/* Layered background — bluish kick + dotted grid, like homepage but slightly stronger */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
-        {!isDarkMode && (
-          <>
-            <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
-            <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
-            <div className="absolute top-[70%] left-[5%] h-[400px] w-[400px] rounded-full bg-sky-100/35 blur-[100px]" />
-          </>
-        )}
-        {isDarkMode ? (
-          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-        ) : (
-          <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
-        )}
-      </div>
+    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
       <div className="relative z-10 flex flex-col h-full">
-      {/* Header */}
-      <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-6 py-5 flex-shrink-0">
-        <h1 className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">Question Bank</h1>
-        <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">Build and start a custom quiz from your question library</p>
+      {/* Editorial page hero */}
+      <div className="page-hero" style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}>
+        <div>
+          <span className="eyebrow">Study · Question bank</span>
+          <h1 className="headline-lg" style={{ marginTop: 8 }}>
+            Build a <em>custom</em> quiz.
+          </h1>
+          <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+            Browse, filter, and sequence questions from your library — then
+            launch a focused practice session.
+          </p>
+        </div>
       </div>
 
       <div className="flex-1 overflow-hidden">
         <div className="w-full px-4 sm:px-6 pt-5 pb-4 lg:h-full flex flex-col lg:pb-6 pb-20">
           <div className="w-full max-w-7xl mx-auto lg:h-full flex flex-col">
           
-          {/* Filters Section */}
-          <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl px-5 pt-4 pb-5 mb-3 flex-shrink-0">
-            <div className="flex items-center justify-between mb-3.5">
-              <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Filter & Sort</span>
+          {/* Filters Section — editorial filter row */}
+          <div className="app-filter-row mb-3 flex-shrink-0">
+            <div className="app-filter-row__label">
+              <span>Filter &amp; Sort</span>
               {isSearchActive && (
-                <span className="text-[12px] font-medium text-blue-600 dark:text-blue-400">Sorted by relevance</span>
+                <span style={{ color: 'var(--accent)', fontSize: 11, letterSpacing: '0.14em' }}>Sorted by relevance</span>
               )}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-x-3 gap-y-3.5">
@@ -784,11 +776,11 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
                 { label: 'Status', value: filters.status, key: 'status', options: ['All','Not Attempted','Correct','Incorrect','Mixed','Flagged'] },
               ].map(({ label, value, key, options }) => (
                 <div key={key}>
-                  <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">{label}</label>
+                  <label className="app-label" style={{ marginBottom: 6 }}>{label}</label>
                   <select
                     value={value}
                     onChange={(e) => handleFilterChange(key, e.target.value)}
-                    className="app-select w-full"
+                    className="app-select"
                   >
                     {options.map(opt => {
                       const words = opt.split(' ');
@@ -798,10 +790,9 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
                   </select>
                 </div>
               ))}
-              {/* Sort — integrated as 7th control */}
               <div>
-                <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1.5">Sort By</label>
-                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="app-select w-full" disabled={isSearchActive}>
+                <label className="app-label" style={{ marginBottom: 6 }}>Sort By</label>
+                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="app-select" disabled={isSearchActive}>
                   <option value="unsolved-first">Unsolved First</option>
                   <option value="newest-first">Newest First</option>
                   <option value="oldest-first">Oldest First</option>
@@ -810,59 +801,65 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
             </div>
           </div>
 
-          {/* Toolbar + Search */}
-          <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl px-4 pt-3.5 pb-4 mb-3 flex-shrink-0">
-            {/* Search bar */}
-            <div className="relative mb-3">
-              <svg
-                className="w-[18px] h-[18px] absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-                fill="none" stroke="currentColor" viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M4 10a6 6 0 1112 0 6 6 0 01-12 0z" />
+          {/* Search + Toolbar */}
+          <div className="app-panel mb-3 flex-shrink-0" style={{ padding: '18px 22px 20px' }}>
+            <div className="app-search" style={{ marginBottom: 14 }}>
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M21 21l-4.35-4.35M4 10a6 6 0 1112 0 6 6 0 01-12 0z" />
               </svg>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={handleSearchChange}
                 placeholder="Search by section, domain, type, keyword…"
-                className="app-input text-[13px]"
-                style={{ paddingLeft: '44px', paddingRight: searchQuery ? '36px' : '14px' }}
               />
               {searchQuery && (
                 <button
                   onClick={() => { setSearchQuery(''); setDebouncedSearchQuery(''); setIsSearchActive(false); }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                  aria-label="Clear search"
+                  style={{
+                    position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)',
+                    width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    color: 'var(--muted)', background: 'transparent', border: 0, cursor: 'pointer',
+                  }}
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                  <svg style={{ width: 14, height: 14 }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
               )}
             </div>
-            {/* Actions row */}
+
             <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-3">
-                <span className="text-[13px] font-semibold text-slate-800 dark:text-white tabular-nums">
-                  {filteredQuestions.length} <span className="font-normal text-slate-500 dark:text-slate-400">questions</span>
+              <div className="flex items-center gap-4">
+                <span className="app-body" style={{ fontSize: 13, letterSpacing: '0.02em' }}>
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 20, marginRight: 8 }}>
+                    {filteredQuestions.length}
+                  </span>
+                  <span className="app-eyebrow" style={{ fontSize: 11 }}>Questions</span>
                 </span>
                 {selectedQuestions.length > 0 && (
-                  <span className="text-[12px] text-blue-600 dark:text-blue-400 font-medium">{selectedQuestions.length} selected</span>
+                  <span className="app-eyebrow" style={{ color: 'var(--accent)' }}>
+                    {selectedQuestions.length} selected
+                  </span>
                 )}
                 <div className="flex gap-1.5">
-                  <button onClick={handleSelectAll} className="app-btn-secondary h-7 text-[11px] px-2.5">All</button>
-                  <button onClick={handleDeselectAll} className="app-btn-ghost h-7 text-[11px] px-2.5">Clear</button>
+                  <button onClick={handleSelectAll} className="app-btn-ghost" style={{ height: 30, padding: '0 12px' }}>Select all</button>
+                  <button onClick={handleDeselectAll} className="app-btn-ghost" style={{ height: 30, padding: '0 12px' }}>Clear</button>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={handleStartQuiz}
                   disabled={selectedQuestions.length === 0}
-                  className="app-btn-primary h-9 text-[13px] px-4 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="app-btn-primary"
+                  style={{ height: 40 }}
                 >
                   {selectedQuestions.length > 0 ? `Start Quiz (${selectedQuestions.length})` : 'Start Quiz'}
                 </button>
                 <button
                   onClick={handleAddToCalendar}
                   disabled={selectedQuestions.length === 0}
-                  className="app-btn-secondary h-9 text-[13px] px-3.5 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="app-btn-secondary flex items-center gap-2"
+                  style={{ height: 40 }}
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                   Schedule
@@ -870,7 +867,8 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
                 <button
                   onClick={() => setShowExportModal(true)}
                   disabled={selectedQuestions.length === 0}
-                  className="app-btn-secondary h-9 text-[13px] px-3.5 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="app-btn-secondary flex items-center gap-2"
+                  style={{ height: 40 }}
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                   Export
@@ -880,20 +878,22 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
           </div>
 
           {/* Questions List */}
-          <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl flex-1 lg:overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-700/60 bg-white dark:bg-slate-800/80 rounded-t-2xl">
-              <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Questions</span>
+          <div className="app-panel flex-1 lg:overflow-hidden">
+            <div className="app-card-header">
+              <span className="app-card-header__title">Questions</span>
+              <span className="app-eyebrow">{filteredQuestions.length} results</span>
             </div>
             <div className="p-2 lg:h-full lg:overflow-hidden">
               {filteredQuestions.length === 0 ? (
-                <div className="app-empty-state py-12">
-                  <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                <div className="app-empty-state">
+                  <span className="app-empty-state__glyph" aria-hidden="true">
+                    <svg style={{ width: 18, height: 18 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
-                  </div>
-                  <p className="text-[14px] font-medium text-slate-700 dark:text-slate-300 mb-1">No questions found</p>
-                  <p className="text-[13px] text-slate-500 dark:text-slate-400">Try adjusting your filters or add more questions to your question bank.</p>
+                  </span>
+                  <span className="app-empty-state__eyebrow">The library is quiet</span>
+                  <h4>Nothing matches <em>yet</em>.</h4>
+                  <p>Try loosening a filter, clearing the search, or add more questions to your bank.</p>
                 </div>
               ) : (
                 <div className="lg:h-full">

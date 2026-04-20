@@ -1,96 +1,192 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { Plus } from "lucide-react";
 
 const faqs = [
   {
     question: "How does SAT wrong answer logging work?",
-    answer: "Our system allows you to quickly log every wrong answer you make during practice tests or study sessions. Simply input the question details, your answer, the correct answer, and the topic. Our AI then categorizes and analyzes your mistakes to identify patterns and weak areas."
+    answer:
+      "Log every wrong answer in seconds — section, domain, the answer you picked, and the correct one. Thinklytics groups them by topic so weak areas surface on their own instead of being buried in your notes."
   },
   {
     question: "What kind of analytics do you provide?",
-    answer: "We provide comprehensive analytics including performance trends over time, topic-wise accuracy rates, question difficulty analysis, time spent per section, improvement predictions, and personalized study recommendations based on your mistake patterns."
+    answer:
+      "Accuracy by section and domain, score trends over time, time-per-question, difficulty mix, and personalized recommendations driven by the patterns in your wrong log."
   },
   {
     question: "Can I track multiple practice tests?",
-    answer: "Absolutely! You can log unlimited practice tests and track your progress across all of them. Our dashboard shows your performance evolution, comparing scores across different test dates and identifying areas of consistent improvement or concern."
+    answer:
+      "Yes — log unlimited tests and quizzes. Compare any two sittings side by side, watch your domain accuracy move week over week, and export the whole history as CSV or PDF whenever you want."
   },
   {
     question: "How accurate are the study recommendations?",
-    answer: "Our AI-powered recommendations are based on analysis of thousands of SAT questions and student performance data. The system identifies your specific weak points and suggests targeted study materials, practice questions, and time allocation strategies with 89% average accuracy."
+    answer:
+      "Recommendations are derived from your own data: the topics where your accuracy is lowest, the question types that consistently steal time, and the gains you've made recently. The more you log, the sharper they get."
   },
   {
     question: "Is my data secure and private?",
-    answer: "Yes, we take data security seriously. All your study data is encrypted and stored securely. We never share your personal information or study patterns with third parties. You have full control over your data and can export or delete it at any time."
+    answer:
+      "All study data is encrypted at rest and in transit. We never sell or share study patterns with third parties. You can export or permanently delete everything in one click from your account page."
   },
   {
     question: "Can I use this for other standardized tests?",
-    answer: "Currently, our system is optimized specifically for the SAT. However, we're working on expanding to other standardized tests like ACT, GRE, and GMAT. All users will have access to these features as they become available."
+    answer:
+      "Right now Thinklytics is tuned specifically for the digital SAT. ACT, PSAT, and graduate-level test support is on the roadmap — current users get access at no extra cost when they ship."
   }
 ];
 
 const QASection = () => {
-  const [openItems, setOpenItems] = useState([]);
+  const [openIndex, setOpenIndex] = useState(0);
 
   const toggleItem = (index) => {
-    setOpenItems(prev => 
-      prev.includes(index) 
-        ? prev.filter(i => i !== index)
-        : [...prev, index]
-    );
+    setOpenIndex((prev) => (prev === index ? -1 : index));
   };
 
   return (
-    <section id="faq" className="py-24 px-6">
-      <div className="mx-auto max-w-4xl">
-        <div className="text-center mb-20">
-          <h2 className="text-4xl sm:text-5xl font-bold homepage-gradient-text mb-6">
-            Frequently Asked Questions
-          </h2>
-          <p className="text-xl homepage-text-secondary max-w-3xl mx-auto">
-            Everything you need to know about our AI-powered SAT preparation platform
-          </p>
-        </div>
+    <section id="faq" className="relative px-6 py-28 sm:py-32" style={{ background: "var(--cream)" }}>
+      {/* Decorative editorial markers */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px"
+        style={{ background: "var(--line)" }}
+      />
 
-        <div className="space-y-6">
-          {faqs.map((faq, index) => (
-            <div
-              key={index}
-              className="group rounded-3xl homepage-card backdrop-blur-sm border homepage-hover-glow overflow-hidden transition-all duration-500"
+      <div className="mx-auto max-w-5xl">
+        {/* Section header — eyebrow + Fraunces headline (matches the rest of the page) */}
+        <header className="mb-16 grid grid-cols-1 gap-10 md:grid-cols-[1fr_2fr] md:items-end">
+          <div>
+            <span className="eyebrow" style={{ color: "var(--muted)" }}>
+              Questions, answered
+            </span>
+            <h2
+              className="mt-3 font-light leading-[1.05]"
+              style={{
+                fontFamily: "var(--font-display, 'Fraunces', serif)",
+                color: "var(--ink)",
+                fontSize: "clamp(2.4rem, 4vw, 3.5rem)",
+                letterSpacing: "-0.01em"
+              }}
             >
-              <button
-                className="w-full px-8 py-8 text-left flex items-center justify-between hover:bg-blue-50/50 dark:hover:bg-blue-950/20 transition-colors duration-300"
-                onClick={() => toggleItem(index)}
+              Frequently <em style={{ fontStyle: "italic", color: "var(--accent)" }}>asked</em>.
+            </h2>
+          </div>
+          <p
+            className="text-base leading-relaxed md:text-[1.0625rem]"
+            style={{ color: "var(--muted)", maxWidth: "44ch" }}
+          >
+            Everything you need to know about how Thinklytics turns each
+            wrong answer into a measurable, repeatable improvement in your
+            score. Still curious? Reach out anytime.
+          </p>
+        </header>
+
+        {/* Accordion — ledger style: 1px rule between rows, no surface fill,
+            ink chevron that rotates, accent-tinted hover. */}
+        <div
+          className="border-y"
+          style={{ borderColor: "var(--line)" }}
+        >
+          {faqs.map((faq, index) => {
+            const isOpen = openIndex === index;
+            return (
+              <div
+                key={faq.question}
+                className={`group transition-colors duration-200 ${index !== 0 ? "border-t" : ""}`}
+                style={{ borderColor: "var(--line)" }}
               >
-                <h3 className="text-xl font-bold homepage-text-primary group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors duration-300 pr-4">
-                  {faq.question}
-                </h3>
-                <div className="flex-shrink-0">
-                  <div className={`transition-transform duration-500 ease-in-out ${openItems.includes(index) ? 'rotate-180' : 'rotate-0'}`}>
-                    <div className="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center group-hover:bg-blue-200 dark:group-hover:bg-blue-800/50 transition-colors duration-300">
-                      <ChevronDown className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                <button
+                  type="button"
+                  onClick={() => toggleItem(index)}
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-panel-${index}`}
+                  className="flex w-full items-center justify-between gap-6 px-2 py-7 text-left transition-colors duration-200 sm:px-4"
+                  style={{ background: "transparent" }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = "var(--paper)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = "transparent";
+                  }}
+                >
+                  <div className="flex items-baseline gap-5">
+                    <span
+                      className="text-[0.7rem] font-medium tabular-nums"
+                      style={{
+                        color: "var(--muted-soft)",
+                        letterSpacing: "0.18em"
+                      }}
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <h3
+                      className="text-[1.05rem] sm:text-[1.15rem]"
+                      style={{
+                        fontFamily: "var(--font-display, 'Fraunces', serif)",
+                        fontWeight: 400,
+                        color: "var(--ink)",
+                        letterSpacing: "-0.005em",
+                        lineHeight: 1.35
+                      }}
+                    >
+                      {faq.question}
+                    </h3>
+                  </div>
+
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 flex-shrink-0 items-center justify-center border transition-transform duration-300"
+                    style={{
+                      borderColor: "var(--line)",
+                      color: "var(--ink)",
+                      background: "var(--cream)",
+                      transform: isOpen ? "rotate(45deg)" : "rotate(0deg)"
+                    }}
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={1.5} />
+                  </span>
+                </button>
+
+                <div
+                  id={`faq-panel-${index}`}
+                  role="region"
+                  className="grid overflow-hidden transition-[grid-template-rows,opacity] duration-500 ease-out"
+                  style={{
+                    gridTemplateRows: isOpen ? "1fr" : "0fr",
+                    opacity: isOpen ? 1 : 0
+                  }}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    <div
+                      className="ml-[3.4rem] max-w-[58ch] pb-7 pr-6 text-[0.95rem] leading-relaxed sm:text-base"
+                      style={{ color: "var(--muted)" }}
+                    >
+                      {faq.answer}
                     </div>
                   </div>
                 </div>
-              </button>
-              
-              <div 
-                className={`overflow-hidden transition-all duration-700 ease-in-out ${
-                  openItems.includes(index) ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
-                }`}
-              >
-                <div className="px-8 pb-8">
-                  <div className="w-full h-px bg-gradient-to-r from-transparent via-blue-200 dark:via-blue-800 to-transparent mb-6"></div>
-                  <p className="text-lg homepage-text-secondary leading-relaxed">
-                    {faq.answer}
-                  </p>
-                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
+
+        {/* Soft footnote — gives the section breathing room without an
+            "atmosphere" gradient. */}
+        <p
+          className="mt-10 text-sm"
+          style={{ color: "var(--muted-soft)" }}
+        >
+          Have a question we didn't cover?{" "}
+          <a
+            href="mailto:support@thinklytics.com"
+            className="underline-offset-4 hover:underline"
+            style={{ color: "var(--ink)" }}
+          >
+            Email us
+          </a>{" "}
+          and we'll get back within a day.
+        </p>
       </div>
     </section>
   );
 };
 
-export default QASection; 
+export default QASection;

@@ -50,6 +50,7 @@ import PricingPage from './pages/PricingPage';
 import AdminPage from './components/AdminPage';
 import BackupPage from './components/BackupPage';
 import SystemTestLab from './components/SystemTestLab';
+import ResetPasswordPage from './components/ResetPasswordPage';
 
 // Simple Coming Soon placeholder
 const ComingSoonPage = ({ title }) => (
@@ -860,6 +861,7 @@ function AppContent() {
 
         {/* Auth Callback Route */}
         <Route path="/auth/callback" element={<AuthCallback />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/404" element={<NotFoundPage />} />
 
         {/* Protected Routes */}

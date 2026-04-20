@@ -1,7 +1,11 @@
 /**
  * Feature Tests: Backup System
- * Covers: backup_history, backups table, snapshot RPC, prune RPC, rebuild RPC
- * Most tests require admin or just read access.
+ *
+ * Covers: backup_history, backups table, snapshot RPC, prune RPC, rebuild RPC,
+ * bump_backups_timestamp RPC (used by the hourly edge function),
+ * restore_entire_backups_table RPC, and delete_backup_from_history RPC.
+ *
+ * Most tests skip gracefully if the current user is not admin.
  */
 import { supabase } from '../../lib/supabaseClient';
 import { CATEGORIES, TEST_TYPES, ASSERTION_LEVEL, LEVELS } from '../testCategories';
@@ -209,6 +213,142 @@ export function buildBackupSystemTests(userId) {
         }
         if (typeof data !== 'string') throw new Error(`Expected text result, got: ${typeof data}`);
         ctx.log('info', `rebuild_backups_simple returned: ${data.slice(0, 100)}`);
+      },
+    },
+
+    // ── NEW: MEDIUM — additional RPCs ─────────────────────────────────────────
+
+    {
+      id: 'bak_bump_timestamp_rpc',
+      name: 'bump_backups_timestamp RPC exists and is callable',
+      category: CATEGORIES.BACKUP,
+      featureId: 'backup.bump_rpc',
+      description:
+        'Calls bump_backups_timestamp. This RPC is invoked by the hourly edge function ' +
+        'to update backups.updated_at and reset the 1-hour countdown timers for users. ' +
+        'Verifies the RPC exists in the cloud schema (error 42883 = missing).',
+      tags: ['backup', 'rpc', 'admin', 'medium', 'edge_function'],
+      type: TEST_TYPES.WRITE,
+      level: LEVELS.MEDIUM,
+      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
+      verifies: [
+        'bump_backups_timestamp RPC exists and is callable',
+        'no 42883 (function not found) error',
+      ],
+      doesNotVerify: ['side-effect accuracy (timestamps updated)', 'edge function invocation'],
+      execution: async (ctx) => {
+        if (!userId) { ctx.skip('No userId'); return; }
+        const { data, error } = await supabase.rpc('bump_backups_timestamp');
+        ctx.recordSupabaseCall({
+          callType: 'rpc',
+          method: 'rpc',
+          resource: 'bump_backups_timestamp',
+          response: data,
+          error,
+          resultType: error ? `error:${error.code}` : typeof data,
+        });
+        if (error) {
+          if (error.code === '42883') throw new Error(`bump_backups_timestamp RPC MISSING from database: ${error.message}`);
+          if (error.code === '42501' || error.message?.includes('permission denied') || error.message?.includes('access denied')) {
+            ctx.skip(`bump_backups_timestamp requires admin: ${error.message}`);
+            return;
+          }
+          throw new Error(`bump_backups_timestamp failed: ${error.message}`);
+        }
+        ctx.log('info', `bump_backups_timestamp returned: ${JSON.stringify(data)?.slice(0, 80)}`);
+        ctx.assert(true, 'bump_backups_timestamp RPC confirmed present');
+      },
+    },
+
+    {
+      id: 'bak_restore_entire_rpc_exists',
+      name: 'restore_entire_backups_table RPC exists and is callable',
+      category: CATEGORIES.BACKUP,
+      featureId: 'backup.restore_entire_rpc',
+      description:
+        'Calls restore_entire_backups_table with a nil UUID (safe — the nil UUID will not match ' +
+        'any real backup entry). Verifies the RPC function exists in the cloud schema. ' +
+        'Error 42883 = function missing (schema drift). A non-nil error that is not 42883 = exists.',
+      tags: ['backup', 'rpc', 'admin', 'medium'],
+      type: TEST_TYPES.READ,
+      level: LEVELS.MEDIUM,
+      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
+      verifies: [
+        'restore_entire_backups_table RPC exists in database',
+        'no 42883 (function not found) error',
+      ],
+      doesNotVerify: ['restore behavior correctness', 'actual restore execution'],
+      execution: async (ctx) => {
+        if (!userId) { ctx.skip('No userId'); return; }
+        const nilUuid = '00000000-0000-0000-0000-000000000000';
+        const { error } = await supabase.rpc('restore_entire_backups_table', {
+          p_history_id: nilUuid,
+          p_truncate: false,
+        });
+        ctx.recordSupabaseCall({
+          callType: 'rpc',
+          method: 'rpc',
+          resource: 'restore_entire_backups_table',
+          response: null,
+          error,
+          resultType: error ? `error:${error.code}` : 'success',
+        });
+        if (error) {
+          if (error.code === '42883') throw new Error(`restore_entire_backups_table RPC MISSING: ${error.message}`);
+          if (error.code === '42501' || error.message?.includes('permission denied') || error.message?.includes('access denied')) {
+            ctx.skip(`restore_entire_backups_table requires admin: ${error.message}`);
+            return;
+          }
+          // Any other error (e.g., null not found) means the function exists but rejected the input — that's fine
+          ctx.log('info', `RPC exists; rejected nil UUID input as expected: ${error.code} - ${error.message?.slice(0, 80)}`);
+        } else {
+          ctx.log('info', 'restore_entire_backups_table returned success (nil UUID)');
+        }
+        ctx.assert(true, 'restore_entire_backups_table RPC confirmed present');
+      },
+    },
+
+    {
+      id: 'bak_delete_from_history_rpc_exists',
+      name: 'delete_backup_from_history RPC exists and is callable',
+      category: CATEGORIES.BACKUP,
+      featureId: 'backup.delete_history_rpc',
+      description:
+        'Calls delete_backup_from_history with a nil UUID (safe — no real entry will match). ' +
+        'Verifies the function is present in the cloud schema. This RPC is used by BackupPage ' +
+        'to remove individual backup history entries.',
+      tags: ['backup', 'rpc', 'admin', 'medium'],
+      type: TEST_TYPES.READ,
+      level: LEVELS.MEDIUM,
+      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
+      verifies: [
+        'delete_backup_from_history RPC exists in database',
+        'no 42883 (function not found) error',
+      ],
+      doesNotVerify: ['actual deletion behavior', 'idempotency of repeated calls'],
+      execution: async (ctx) => {
+        if (!userId) { ctx.skip('No userId'); return; }
+        const nilUuid = '00000000-0000-0000-0000-000000000000';
+        const { error } = await supabase.rpc('delete_backup_from_history', { p_backup_id: nilUuid });
+        ctx.recordSupabaseCall({
+          callType: 'rpc',
+          method: 'rpc',
+          resource: 'delete_backup_from_history',
+          response: null,
+          error,
+          resultType: error ? `error:${error.code}` : 'success',
+        });
+        if (error) {
+          if (error.code === '42883') throw new Error(`delete_backup_from_history RPC MISSING: ${error.message}`);
+          if (error.code === '42501' || error.message?.includes('permission denied') || error.message?.includes('access denied')) {
+            ctx.skip(`delete_backup_from_history requires admin: ${error.message}`);
+            return;
+          }
+          ctx.log('info', `RPC exists; rejected nil UUID as expected: ${error.code}`);
+        } else {
+          ctx.log('info', 'delete_backup_from_history returned success with nil UUID');
+        }
+        ctx.assert(true, 'delete_backup_from_history RPC confirmed present');
       },
     },
   ];

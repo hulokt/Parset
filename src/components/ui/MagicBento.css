@@ -1,28 +1,152 @@
 /* ─────────────────────────────────────────────────────────────────────────────
-   MagicBento — Modern design system
-   Professional bento grid with refined typography, spacing, and animations.
+   MagicBento — Studenti editorial repaint.
+
+   The original component painted every preview card with a navy / blue
+   palette (Algebra/Geometry progress bars in #3b82f6, "Logged" pills in
+   emerald, selected choice in pure black, etc.). The brief is "no blue
+   anywhere — everything must read editorial".
+
+   We deliberately do NOT rewrite the 900 lines below; instead we hijack
+   the local CSS variables and harden a few hard-coded gradients. Layout,
+   markup, and behavior are unchanged. Only color, radius, shadow.
 ───────────────────────────────────────────────────────────────────────────── */
 
 :root {
-  --blue-primary: #3b82f6;
-  --blue-glow: rgba(59, 130, 246, 0.2);
-  --blue-border: rgba(59, 130, 246, 0.3);
-  --navy-900: #0f172a;
-  --navy-800: #1e293b;
-  --slate-500: #64748b;
-  --slate-400: #94a3b8;
-  --slate-300: #cbd5e1;
-  --slate-200: #e2e8f0;
-  --slate-100: #f1f5f9;
-  --slate-50: #f8fafc;
-  --border-subtle: #e2e8f0;
-  --border-light: #f1f5f9;
-  --green-success: #059669;
-  --radius-card: 16px;
-  --radius-sm: 8px;
-  --radius-pill: 999px;
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.04);
-  --shadow-card-hover: 0 12px 40px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04);
+  /* Hijacked editorial tokens — all chromatic values now resolve to the
+     Studenti palette defined in src/styles/tokens.css. Both the local
+     names (--blue-primary, --navy-900, --slate-*, --green-success) and
+     a couple of derived ones (--shadow-*, --radius-*) are redefined. */
+
+  /* Brand → accent (orange ink) */
+  --blue-primary: var(--accent, #B1561F);
+  --blue-glow:    rgba(177, 86, 31, 0.18);
+  --blue-border:  rgba(177, 86, 31, 0.30);
+
+  /* Headings / strong text → ink */
+  --navy-900: var(--ink, #0B0B0A);
+  --navy-800: var(--ink-soft, #1C1C1A);
+
+  /* Body / secondary text */
+  --slate-500: var(--ink-soft, #1C1C1A);
+  --slate-400: var(--muted, #6C6A60);
+  --slate-300: var(--muted-soft, #9B998F);
+
+  /* Surfaces / borders */
+  --slate-200: var(--line, #D9D4C4);
+  --slate-100: var(--paper-warm, #EDE8DB);
+  --slate-50:  var(--paper, #F5F2EA);
+  --border-subtle: var(--line, #D9D4C4);
+  --border-light:  var(--line, #D9D4C4);
+
+  /* "Success" → ink (we don't render emerald anywhere) */
+  --green-success: var(--ink, #0B0B0A);
+
+  /* Geometry */
+  --radius-card: 0;
+  --radius-sm:   0;
+  --radius-pill: 0;
+
+  /* Shadows are intentionally none — the editorial system uses borders. */
+  --shadow-card:       0 0 0 transparent;
+  --shadow-card-hover: 0 0 0 transparent;
+}
+
+/* Avatars / status dots are the only place we want circles, but inside
+   MagicBento we restore a subtle rounding for the small status dots so
+   they don't read as squares. Pills (filter chips) intentionally stay
+   square to match the rest of the editorial UI. */
+.bento-diff-dot,
+.bento-session-dot,
+.bento-cal-dot { border-radius: 999px !important; }
+
+/* Override the only hard-coded blue/navy/emerald gradient stops that
+   exist outside of variables. */
+.bento-progress-fill {
+  background: var(--ink, #0B0B0A) !important;
+}
+.bento-chart__bar--highlight {
+  background: var(--accent, #B1561F) !important;
+}
+.bento-chart__bar--mid {
+  background: var(--paper-warm, #EDE8DB) !important;
+  opacity: 1 !important;
+}
+.bento-chart__bar {
+  background: var(--paper-warm, #EDE8DB) !important;
+}
+.bento-domain-row__fill {
+  background: var(--ink, #0B0B0A) !important;
+}
+.bento-status--logged {
+  background: var(--paper, #F5F2EA) !important;
+  color: var(--ink, #0B0B0A) !important;
+  border-color: var(--line, #D9D4C4) !important;
+}
+.bento-stat--gain .bento-stat__val { color: var(--accent, #B1561F) !important; }
+.bento-action--primary { color: var(--accent, #B1561F) !important; }
+.bento-pill--active {
+  background: var(--ink, #0B0B0A) !important;
+  border-color: var(--ink, #0B0B0A) !important;
+  color: var(--cream, #FAF7EF) !important;
+}
+.bento-choice--selected {
+  background: var(--ink, #0B0B0A) !important;
+  border-color: var(--ink, #0B0B0A) !important;
+}
+
+/* Card surface and hover — strip white/blue and use paper/ink */
+.magic-bento-card {
+  background: var(--paper, #F5F2EA) !important;
+  border-color: var(--line, #D9D4C4) !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.magic-bento-card:hover {
+  transform: none !important;
+  border-color: var(--ink, #0B0B0A) !important;
+  background: var(--paper, #F5F2EA) !important;
+  box-shadow: none !important;
+}
+.magic-bento-card__title {
+  font-family: var(--font-display, "Fraunces", serif) !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--ink, #0B0B0A) !important;
+}
+.magic-bento-card__label {
+  letter-spacing: 0.14em !important;
+  color: var(--muted, #6C6A60) !important;
+}
+.magic-bento-card__icon-sm {
+  border-radius: 0 !important;
+  background: var(--paper-warm, #EDE8DB) !important;
+  border-color: var(--line, #D9D4C4) !important;
+  color: var(--ink, #0B0B0A) !important;
+}
+.magic-bento-card__icon-sm svg [stroke="#94a3b8"] { stroke: var(--ink, #0B0B0A) !important; }
+.magic-bento-card__icon-sm svg [fill="#94a3b8"]   { fill:   var(--ink, #0B0B0A) !important; }
+
+/* Preview surfaces (rows/stats/sessions) — paper-warm tiles on paper card */
+.bento-row,
+.bento-question-stub,
+.bento-choice,
+.bento-stat,
+.bento-session-row,
+.bento-week__cell,
+.bento-pill,
+.bento-quiz-timer {
+  background: var(--paper-warm, #EDE8DB) !important;
+  border-color: var(--line, #D9D4C4) !important;
+  border-radius: 0 !important;
+}
+.bento-progress-track,
+.bento-domain-row__track {
+  background: var(--paper-warm, #EDE8DB) !important;
+  border-radius: 0 !important;
+}
+.bento-week__cell--active {
+  background: var(--ink, #0B0B0A) !important;
+  color: var(--cream, #FAF7EF) !important;
 }
 
 /* ── Grid ──────────────────────────────────────────────────────────────────── */
@@ -920,4 +1044,361 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* =============================================================================
+   END-OF-FILE NUCLEAR OVERRIDES
+   -----------------------------------------------------------------------------
+   These rules exist because earlier rules in this file still paint a couple of
+   blue hover borders and pack the preview cards too densely. Appending here
+   guarantees cascade victory without touching the legacy logic above.
+   ========================================================================== */
+
+/* (a) Card hover border: kill every remaining blue. The legacy rule at ~line
+       195 sets `border-color: rgba(59, 130, 246, 0.25)` without !important;
+       pin it down at accent for good. */
+.magic-bento-card,
+.magic-bento-card:hover,
+.magic-bento-card:focus-within,
+.magic-bento-card--border-glow,
+.magic-bento-card--border-glow:hover,
+.magic-bento-card--border-glow:focus-within {
+  transform: none !important;
+  box-shadow: none !important;
+}
+.magic-bento-card:hover,
+.magic-bento-card--border-glow:hover,
+.magic-bento-card:focus-within,
+.magic-bento-card--border-glow:focus-within {
+  border-color: var(--accent, #B1561F) !important;
+  background: var(--paper, #F5F2EA) !important;
+}
+
+/* (b) Breathing room — the cards felt overly crowded. Give the preview its
+       own quiet region that doesn't jam against the title row. */
+.magic-bento-card__preview,
+.magic-bento-card > .bento-preview {
+  margin-top: 0.35rem !important;
+}
+.bento-preview {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1.1rem !important;
+  flex: 1 1 auto !important;
+}
+
+/* (c) Filter strip — softer chips, more gap, less visual noise. */
+.bento-filter-row {
+  gap: 0.5rem !important;
+  flex-wrap: wrap !important;
+  padding: 0 !important;
+  margin-bottom: 0.25rem !important;
+}
+.bento-pill {
+  font-size: 10.5px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  padding: 5px 10px !important;
+  border: 1px solid var(--line, #D9D4C4) !important;
+  background: transparent !important;
+  color: var(--muted, #6C6A60) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  font-weight: 500 !important;
+}
+.bento-pill--active {
+  border-color: var(--ink, #0B0B0A) !important;
+  background: var(--ink, #0B0B0A) !important;
+  color: var(--cream, #FAF7EF) !important;
+}
+
+/* (d) Question/log/row list — generous rhythm, single thin divider, no more
+       tiny rainbow dots. */
+.bento-rows {
+  gap: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.bento-row {
+  display: grid !important;
+  grid-template-columns: 56px 1fr auto !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 12px 4px !important;
+  border-top: 1px solid var(--line, #D9D4C4) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.bento-row:last-child { border-bottom: 1px solid var(--line, #D9D4C4) !important; }
+.bento-row__id {
+  font-family: var(--font-mono, ui-monospace, "JetBrains Mono", monospace) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.08em !important;
+  color: var(--muted, #6C6A60) !important;
+  font-weight: 500 !important;
+}
+.bento-row__tag {
+  font-size: 13px !important;
+  color: var(--ink, #0B0B0A) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+}
+.bento-row__diff {
+  font-size: 11px !important;
+  color: var(--muted, #6C6A60) !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+/* Remove the tiny difficulty dot — the label alone is quieter. */
+.bento-diff-dot { display: none !important; }
+
+/* (e) Status chips — flat, square, single accent dot for "logged". */
+.bento-status {
+  font-size: 10.5px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  padding: 4px 9px !important;
+  border-radius: 0 !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+.bento-status--logged {
+  background: var(--ink, #0B0B0A) !important;
+  color: var(--cream, #FAF7EF) !important;
+}
+.bento-status--pending {
+  background: transparent !important;
+  color: var(--muted, #6C6A60) !important;
+  border: 1px solid var(--line, #D9D4C4) !important;
+}
+
+/* (f) Actions row — was three competing CTAs crammed into one sub-row.
+       Demote to an under-stated footnote. */
+.bento-actions-row {
+  margin-top: auto !important;
+  padding-top: 14px !important;
+  border-top: 1px solid var(--line, #D9D4C4) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  flex-wrap: wrap !important;
+}
+.bento-action,
+.bento-action-sep {
+  font-size: 11px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  color: var(--muted, #6C6A60) !important;
+  font-weight: 500 !important;
+}
+.bento-action-sep { opacity: 0.6 !important; }
+.bento-action--primary { color: var(--accent, #B1561F) !important; }
+
+/* (g) Quiz preview — calmer header; single rule between header and question. */
+.bento-quiz-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding-bottom: 14px !important;
+  border-bottom: 1px solid var(--line, #D9D4C4) !important;
+  margin-bottom: 4px !important;
+}
+.bento-quiz-timer {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 6px 10px !important;
+  border: 1px solid var(--line, #D9D4C4) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ink, #0B0B0A) !important;
+}
+.bento-quiz-timer__display {
+  font-family: var(--font-mono, ui-monospace, "JetBrains Mono", monospace) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.06em !important;
+  color: var(--ink, #0B0B0A) !important;
+}
+.bento-quiz-counter {
+  font-size: 11px !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: var(--muted, #6C6A60) !important;
+}
+.bento-progress-track {
+  height: 2px !important;
+  background: var(--paper-warm, #EDE8DB) !important;
+  border-radius: 0 !important;
+  margin: 2px 0 10px !important;
+  overflow: hidden !important;
+}
+.bento-progress-fill {
+  background: var(--ink, #0B0B0A) !important;
+  border-radius: 0 !important;
+}
+.bento-question-stub {
+  padding: 12px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.bento-question-text {
+  font-family: var(--font-display, "Fraunces", serif) !important;
+  font-weight: 400 !important;
+  font-size: 16px !important;
+  line-height: 1.5 !important;
+  color: var(--ink, #0B0B0A) !important;
+  margin: 0 !important;
+  letter-spacing: -0.005em !important;
+}
+.bento-choices {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+}
+.bento-choice {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 10px 12px !important;
+  border: 1px solid var(--line, #D9D4C4) !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--ink, #0B0B0A) !important;
+}
+.bento-choice--selected {
+  border-color: var(--ink, #0B0B0A) !important;
+  background: var(--ink, #0B0B0A) !important;
+  color: var(--cream, #FAF7EF) !important;
+}
+.bento-choice__letter {
+  font-family: var(--font-display, "Fraunces", serif) !important;
+  font-size: 13px !important;
+  color: var(--muted, #6C6A60) !important;
+  width: 14px !important;
+  text-align: center !important;
+}
+.bento-choice--selected .bento-choice__letter { color: var(--cream, #FAF7EF) !important; opacity: 0.7 !important; }
+.bento-choice__val {
+  font-size: 13px !important;
+  color: inherit !important;
+}
+
+/* (h) Analytics preview — better hierarchy: stats first, then chart. */
+.bento-stats-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 0 !important;
+  padding-bottom: 14px !important;
+  border-bottom: 1px solid var(--line, #D9D4C4) !important;
+  margin-bottom: 4px !important;
+}
+.bento-stat {
+  padding: 0 12px !important;
+  border-left: 1px solid var(--line, #D9D4C4) !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+.bento-stat:first-child { border-left: 0 !important; padding-left: 0 !important; }
+.bento-stat__val {
+  font-family: var(--font-display, "Fraunces", serif) !important;
+  font-weight: 300 !important;
+  font-size: 22px !important;
+  color: var(--ink, #0B0B0A) !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1.1 !important;
+}
+.bento-stat__label {
+  font-size: 10.5px !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: var(--muted, #6C6A60) !important;
+  margin-top: 4px !important;
+}
+.bento-stat--gain .bento-stat__val { color: var(--accent, #B1561F) !important; }
+
+/* (i) Chart — lose the rounded chip bars for a flat editorial column set. */
+.bento-chart {
+  display: flex !important;
+  align-items: flex-end !important;
+  gap: 10px !important;
+  height: 96px !important;
+  padding: 8px 0 0 !important;
+}
+.bento-chart__bar-wrap { flex: 1 1 0 !important; display: flex !important; align-items: flex-end !important; }
+.bento-chart__bar {
+  width: 100% !important;
+  background: var(--paper-warm, #EDE8DB) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform-origin: bottom !important;
+}
+.bento-chart__bar--mid { background: var(--muted-soft, #9B998F) !important; }
+.bento-chart__bar--highlight { background: var(--ink, #0B0B0A) !important; }
+
+/* (j) Session / history rows — same editorial treatment as .bento-rows. */
+.bento-session-row {
+  display: grid !important;
+  grid-template-columns: auto 1fr auto !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 11px 4px !important;
+  border-top: 1px solid var(--line, #D9D4C4) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.bento-session-row:last-child { border-bottom: 1px solid var(--line, #D9D4C4) !important; }
+.bento-session-dot {
+  display: none !important; /* the row is quiet enough without a badge */
+}
+
+/* (k) Domain progress — deeper padding so bars don't feel stacked. */
+.bento-domains {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+.bento-domain-row__track {
+  height: 3px !important;
+  background: var(--paper-warm, #EDE8DB) !important;
+  border-radius: 0 !important;
+}
+.bento-domain-row__fill {
+  background: var(--ink, #0B0B0A) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* (l) Calendar — remove decorative edges that read as clutter. */
+.bento-cal-item {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* (m) Make absolutely sure no residual blue rgba leaks through. */
+.magic-bento-card *,
+.magic-bento-card *::before,
+.magic-bento-card *::after {
+  --blue-primary: var(--accent, #B1561F) !important;
+  --blue-glow:   rgba(177, 86, 31, 0.18) !important;
+  --blue-border: rgba(177, 86, 31, 0.30) !important;
+}
+
+/* (n) Kill the lingering bluish hover outline/glow completely.
+       The interaction system paints it via ::after (border glow) and
+       particle hover box-shadows that still reference rgba(59,130,246,...). */
+.magic-bento-card--border-glow::after,
+.magic-bento-card--border-glow:hover::after {
+  background: none !important;
+  opacity: 0 !important;
+}
+
+.particle-container:hover {
+  box-shadow: none !important;
+}
+
+.particle::before {
+  background: transparent !important;
 }

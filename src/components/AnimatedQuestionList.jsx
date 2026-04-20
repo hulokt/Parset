@@ -12,7 +12,7 @@ const QuestionListItem = ({ children, index, onMouseEnter, onClick }) => {
         e.preventDefault();
         onClick(e);
       }}
-      className="mb-3 cursor-pointer transition-colors duration-75 ease-out"
+      className="cursor-pointer"
     >
       {children}
     </div>
@@ -167,15 +167,25 @@ const AnimatedQuestionList = ({
           onQuestionToggle && onQuestionToggle(question.id);
         }}
       >
-        <div className={`
-          px-3 py-2.5 rounded-xl border transition-all duration-100 ease-out cursor-pointer group
-          ${isSelected
-            ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700/60 shadow-sm'
-            : selectedIndex === index
-            ? 'bg-slate-50 dark:bg-slate-700/40 border-slate-200 dark:border-slate-600/60'
-            : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/50 hover:bg-slate-50/80 dark:hover:bg-slate-700/40 hover:border-slate-300 dark:hover:border-slate-600/80 hover:shadow-sm'
-          }
-        `}>
+        <div
+          className="q-row group"
+          data-selected={isSelected ? 'true' : 'false'}
+          data-hover={selectedIndex === index ? 'true' : 'false'}
+          style={{
+            padding: '12px 14px',
+            border: '1px solid var(--line)',
+            borderLeft: isSelected ? '3px solid var(--accent)' : '1px solid var(--line)',
+            paddingLeft: isSelected ? 12 : 14,
+            background: isSelected
+              ? 'var(--cream)'
+              : selectedIndex === index
+              ? 'var(--paper-warm)'
+              : 'var(--paper)',
+            color: 'var(--ink)',
+            cursor: 'pointer',
+            transition: 'background 140ms ease, border-color 140ms ease',
+          }}
+        >
           {/* Row top: checkbox · number · section · [flag] | difficulty */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -187,47 +197,95 @@ const AnimatedQuestionList = ({
                   onQuestionToggle && onQuestionToggle(question.id);
                 }}
                 onClick={(e) => e.stopPropagation()}
-                className="w-3.5 h-3.5 rounded text-blue-600 border-slate-300 dark:border-slate-600 focus:ring-blue-500/30 flex-shrink-0 cursor-pointer"
+                style={{
+                  width: 14, height: 14, flexShrink: 0, cursor: 'pointer',
+                  accentColor: 'var(--accent)',
+                }}
               />
-              {/* Number badge — soft neutral, not eye-catching */}
-              <span className="text-[11px] font-semibold w-[22px] h-[18px] flex items-center justify-center rounded-md bg-slate-100 dark:bg-slate-700/80 text-slate-500 dark:text-slate-400 flex-shrink-0 leading-none">
+              {/* Number badge */}
+              <span
+                style={{
+                  fontSize: 10.5,
+                  fontFamily: 'var(--font-display)',
+                  fontWeight: 400,
+                  width: 22, height: 18,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'var(--paper-warm)',
+                  border: '1px solid var(--line)',
+                  color: 'var(--muted)',
+                  flexShrink: 0,
+                  lineHeight: 1,
+                  letterSpacing: 0,
+                }}
+              >
                 {index + 1}
               </span>
-              <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300 truncate">
+              <span
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  color: 'var(--ink)',
+                  letterSpacing: '0.01em',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
                 {question.section}
               </span>
-              {flagged && <span className="text-amber-500 text-[11px] flex-shrink-0">🚩</span>}
+              {flagged && (
+                <span style={{ color: 'var(--accent)', fontSize: 11, flexShrink: 0 }}>●</span>
+              )}
             </div>
             <div className="flex items-center gap-1.5 flex-shrink-0">
               {onCopyId && (
                 <button
                   onClick={(e) => onCopyId(question.id, e)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity"
                   title="Copy ID"
+                  style={{
+                    padding: 4, background: 'transparent', border: 0,
+                    color: 'var(--muted)', cursor: 'pointer',
+                  }}
                 >
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  <svg style={{ width: 12, height: 12 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                   </svg>
                 </button>
               )}
-              <span className={`text-[11px] px-2 py-0.5 rounded-md font-medium flex-shrink-0 ${
-                question.difficulty === 'Easy'
-                  ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
-                  : question.difficulty === 'Medium'
-                  ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-500'
-                  : 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400'
-              }`}>
+              <span
+                className={`app-badge ${
+                  question.difficulty === 'Easy'
+                    ? 'app-badge-easy'
+                    : question.difficulty === 'Medium'
+                    ? 'app-badge-medium'
+                    : 'app-badge-hard'
+                }`}
+              >
                 {question.difficulty}
               </span>
             </div>
           </div>
 
           {/* Row body */}
-          <div className="mt-1.5 pl-[38px]">
-            <p className="text-[12px] text-slate-700 dark:text-slate-300 leading-snug line-clamp-2 mb-1.5">
+          <div style={{ marginTop: 6, paddingLeft: 38 }}>
+            <p
+              style={{
+                fontSize: 12.5,
+                color: 'var(--ink-soft)',
+                lineHeight: 1.5,
+                marginBottom: 6,
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+            >
               {(() => {
                 const plain = stripHtmlTags(question.passageText || '');
-                if (!plain.trim()) return <span className="text-slate-400 italic">No passage text</span>;
+                if (!plain.trim()) return <span style={{ color: 'var(--muted)', fontStyle: 'italic' }}>No passage text</span>;
                 const words = plain.trim().split(/\s+/).slice(0, 12);
                 return `${words.join(' ')}${plain.split(/\s+/).length > 12 ? '…' : ''}`;
               })()}
@@ -235,31 +293,50 @@ const AnimatedQuestionList = ({
 
             {/* Metadata row */}
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 flex-1 min-w-0 flex-wrap">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{question.questionType}</span>
-                {/* Source pill — neutral, no purple/amber gradients */}
-                <span className={`inline-flex items-center px-1.5 py-px rounded text-[10px] font-medium flex-shrink-0 ${
-                  question.origin === 'catalog'
-                    ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-                }`}>
+              <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap">
+                <span style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: '0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {question.questionType}
+                </span>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '1px 7px',
+                    fontSize: 9.5,
+                    fontWeight: 600,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    color: question.origin === 'catalog' ? 'var(--accent)' : 'var(--muted)',
+                    background: question.origin === 'catalog' ? 'rgba(177,86,31,0.08)' : 'var(--paper-warm)',
+                    border: '1px solid',
+                    borderColor: question.origin === 'catalog' ? 'rgba(177,86,31,0.22)' : 'var(--line)',
+                    flexShrink: 0,
+                  }}
+                >
                   {question.origin === 'catalog' ? 'Catalog' : 'Wrong Log'}
                 </span>
                 {status && (
                   <>
-                    <span className="text-slate-300 dark:text-slate-600">·</span>
-                    <span className={`text-[11px] font-medium ${
-                      status === 'correct' ? 'text-emerald-600 dark:text-emerald-400'
-                      : status === 'incorrect' ? 'text-red-500 dark:text-red-400'
-                      : status === 'mixed' ? 'text-amber-600 dark:text-amber-500'
-                      : 'text-slate-400 dark:text-slate-500'
-                    }`}>
+                    <span style={{ color: 'var(--muted-soft)' }}>·</span>
+                    <span
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 600,
+                        letterSpacing: '0.1em',
+                        textTransform: 'uppercase',
+                        color:
+                          status === 'correct' ? '#3F5A2A'
+                          : status === 'incorrect' ? '#8C2E1E'
+                          : status === 'mixed' ? 'var(--accent)'
+                          : 'var(--muted)',
+                      }}
+                    >
                       {status === 'correct' ? 'Correct' : status === 'incorrect' ? 'Wrong' : status === 'mixed' ? 'Mixed' : 'New'}
                     </span>
                   </>
                 )}
               </div>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 flex-shrink-0">
+              <span style={{ fontSize: 10.5, color: 'var(--muted-soft)', flexShrink: 0, letterSpacing: '0.04em' }}>
                 {formatRelativeTime(question.createdAt || question.lastUpdated)}
               </span>
             </div>
@@ -270,29 +347,36 @@ const AnimatedQuestionList = ({
   };
 
   return (
-    <div className={`relative w-full h-full ${className}`}>
+    <div className={`relative w-full h-full ${className}`} style={{ background: 'var(--paper)' }}>
       <div
         ref={listRef}
-        className={`h-full overflow-y-auto overflow-x-hidden p-2 ${!displayScrollbar ? 'scrollbar-hide' : ''}`}
+        className={`h-full overflow-y-auto overflow-x-hidden ${!displayScrollbar ? 'scrollbar-hide' : ''}`}
         onScroll={handleScroll}
         style={{
-          scrollbarWidth: displayScrollbar ? 'thin' : 'none'
+          scrollbarWidth: displayScrollbar ? 'thin' : 'none',
+          padding: '4px 0',
         }}
       >
-        {questionsToShow.map((question, index) => renderQuestion(question, index))}
-        
+        {questionsToShow.map((question, index) => (
+          <div key={`${question.id}-${index}`} style={{ borderTop: index === 0 ? '0' : '1px solid var(--line)' }}>
+            {renderQuestion(question, index)}
+          </div>
+        ))}
+
         {/* Load More Button for Mobile */}
         {hasMoreQuestions && (
-          <div className="flex flex-col gap-2 mt-4 p-2">
+          <div className="flex flex-col gap-2 mt-4 p-4">
             <button
               onClick={loadMoreQuestions}
-              className="w-full px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors duration-200 text-sm"
+              className="app-btn-primary"
+              style={{ width: '100%' }}
             >
               Load More Questions ({Math.min(10, questions.length - visibleCount)} more)
             </button>
             <button
               onClick={showAllQuestions}
-              className="w-full px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg font-medium transition-colors duration-200 text-xs"
+              className="app-btn-secondary"
+              style={{ width: '100%' }}
             >
               Show All ({questions.length} total)
             </button>
@@ -303,12 +387,18 @@ const AnimatedQuestionList = ({
       {showGradients && (
         <>
           <div
-            className="absolute top-0 left-0 right-0 h-12 bg-gradient-to-b from-white dark:from-gray-800 to-transparent pointer-events-none transition-opacity duration-300"
-            style={{ opacity: topGradientOpacity }}
+            className="absolute top-0 left-0 right-0 h-10 pointer-events-none transition-opacity duration-300"
+            style={{
+              opacity: topGradientOpacity,
+              background: 'linear-gradient(to bottom, var(--paper), transparent)',
+            }}
           />
           <div
-            className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-white dark:from-gray-800 to-transparent pointer-events-none transition-opacity duration-300"
-            style={{ opacity: bottomGradientOpacity }}
+            className="absolute bottom-0 left-0 right-0 h-10 pointer-events-none transition-opacity duration-300"
+            style={{
+              opacity: bottomGradientOpacity,
+              background: 'linear-gradient(to top, var(--paper), transparent)',
+            }}
           />
         </>
       )}

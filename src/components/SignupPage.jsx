@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff, ArrowLeft, CheckCircle, Mail } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { validateNewPassword } from '../lib/passwordValidation';
 
-const GoogleIcon = () => (
-  <svg className="w-[18px] h-[18px] flex-shrink-0" viewBox="0 0 24 24">
+/* ---------------------------------------------------------------------------
+   Studenti-style two-column signup. Mirrors LoginPage layout.
+   Behavior preserved: onSignup / signInWithGoogle / email-confirmation flow.
+   --------------------------------------------------------------------------- */
+
+const GoogleGlyph = () => (
+  <svg className="w-[18px] h-[18px] flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -13,128 +18,47 @@ const GoogleIcon = () => (
   </svg>
 );
 
-const Spinner = () => (
-  <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-  </svg>
-);
-
-const FieldError = ({ message }) => (
-  <p className="mt-1.5 text-[13px] text-red-500 font-medium leading-tight">{message}</p>
-);
-
-const CheckIcon = () => (
-  <svg
-    className="w-2.5 h-2.5 text-blue-400"
-    viewBox="0 0 12 12"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <polyline points="1.5,6 4.5,9 10.5,3" />
+const Spinner = ({ light = false }) => (
+  <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24" aria-hidden="true"
+       style={{ color: light ? 'var(--paper)' : 'var(--cream)' }}>
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+    <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
   </svg>
 );
 
 const BrandPanel = () => (
-  <div className="hidden lg:flex w-[460px] xl:w-[520px] flex-col bg-[#0c1120] p-12 relative overflow-hidden flex-shrink-0">
-    {/* Subtle dot-grid texture */}
-    <div
-      className="absolute inset-0 pointer-events-none"
-      style={{
-        backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.045) 1px, transparent 1px)',
-        backgroundSize: '26px 26px',
-      }}
-    />
-    {/* Top accent line */}
-    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent" />
-    {/* Right edge separator */}
-    <div className="absolute top-0 right-0 bottom-0 w-px bg-gradient-to-b from-white/5 via-white/10 to-white/5" />
-
-    {/* Logo */}
-    <div className="relative z-10 mb-auto">
-      <img src="/NEWLOGO.png" alt="Thinklytics" className="h-8 w-auto brightness-0 invert opacity-85" />
+  <aside className="auth-brand">
+    <div className="auth-brand__top">
+      <span className="wordmark wordmark--paper">Thinkly<em>tics</em></span>
+      <span className="eyebrow" style={{ color: 'var(--muted-soft)' }}>Est. Studio</span>
     </div>
 
-    {/* Central content */}
-    <div className="relative z-10 my-auto py-10">
-      <p className="text-blue-400 text-[11px] font-semibold tracking-[0.2em] uppercase mb-5">
-        SAT Analytics Platform
-      </p>
-      <h2 className="text-white text-[30px] xl:text-[34px] font-bold leading-[1.22] mb-5 tracking-tight">
-        Your SAT progress,<br />always within reach.
+    <div className="auth-brand__mid">
+      <span className="eyebrow" style={{ color: 'var(--muted-soft)' }}>For students who study with intent</span>
+      <h2>
+        Begin a <em>quieter</em><br />way to study.
       </h2>
-      <p className="text-slate-400 text-[14.5px] leading-relaxed mb-10">
-        Log in to continue tracking your score improvements,
-        practice performance, and personalized study insights.
+      <p>
+        A study journal disguised as an analytics platform. Track every
+        mistake, every retake, every score — and see exactly which habits
+        are moving the needle.
       </p>
-
-      <div className="space-y-3.5">
-        {[
-          'Detailed score analytics by section',
-          'Practice test history and trends',
-          'Personalized performance insights',
-        ].map((feature) => (
-          <div key={feature} className="flex items-center gap-3">
-            <div className="w-5 h-5 rounded-full bg-blue-500/15 border border-blue-500/35 flex items-center justify-center flex-shrink-0">
-              <CheckIcon />
-            </div>
-            <span className="text-slate-300 text-[13.5px]">{feature}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* Score chart card */}
-      <div className="mt-10 rounded-2xl border border-white/[0.07] bg-white/[0.04] p-5">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-slate-400 text-[11.5px] font-medium">Score progression</span>
-          <span className="text-emerald-400 text-[11.5px] font-semibold">↑ 180 pts</span>
-        </div>
-        <div className="text-white text-2xl font-bold tracking-tight mb-4">1520</div>
-        <div className="flex items-end gap-[3px] h-12">
-          {[32, 40, 48, 44, 56, 65, 72, 80, 90, 100].map((h, i) => (
-            <motion.div
-              key={i}
-              className="flex-1 rounded-[3px]"
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: 1 }}
-              transition={{ duration: 0.5, delay: 0.15 + i * 0.04, ease: [0.22, 1, 0.36, 1] }}
-              style={{
-                transformOrigin: 'bottom',
-                height: `${h}%`,
-                background:
-                  i === 9
-                    ? 'linear-gradient(180deg, #60a5fa 0%, #1d4ed8 100%)'
-                    : `rgba(59,130,246,${0.10 + i * 0.04})`,
-              }}
-            />
-          ))}
-        </div>
-        <div className="flex justify-between mt-3">
-          <span className="text-slate-600 text-[11px]">10 weeks ago</span>
-          <span className="text-blue-400 text-[11px] font-medium">This week</span>
-        </div>
-      </div>
     </div>
 
-    {/* Testimonial */}
-    <div className="relative z-10 pt-7 border-t border-white/[0.07]">
-      <p className="text-slate-400 text-[13.5px] leading-relaxed mb-4 italic">
-        "Thinklytics gave me exactly what I needed when I was losing points."
-      </p>
-      <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-full bg-slate-500 flex items-center justify-center flex-shrink-0 border border-white/10">
-          <span className="text-white text-[11px] font-bold tracking-wide">AK</span>
-        </div>
-        <div>
-          <p className="text-white text-xs font-semibold leading-tight">Aisha K.</p>
-          <p className="text-slate-500 text-[11px]">Scored 1540 · SAT Class of 2025</p>
-        </div>
-      </div>
+    <div className="auth-brand__quote">
+      <blockquote>
+        “The first product that made <em>practice tests</em> feel like
+        actual research instead of homework.”
+      </blockquote>
+      <cite>Marcus T. — 1510, Class of 2026</cite>
     </div>
-  </div>
+
+    <div className="auth-brand__footer">
+      <a href="/about">About</a>
+      <a href="/privacy-policy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </div>
+  </aside>
 );
 
 const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
@@ -142,11 +66,7 @@ const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const wasDark = document.documentElement.classList.contains('dark');
-    if (wasDark) document.documentElement.classList.remove('dark');
-    return () => {
-      if (wasDark) document.documentElement.classList.add('dark');
-    };
+    document.documentElement.classList.remove('dark');
   }, []);
 
   const [formData, setFormData] = useState({
@@ -163,8 +83,7 @@ const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
   const [userEmail, setUserEmail] = useState('');
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  const isEmailValid = (email) =>
-    email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const isEmailValid = (email) => email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const validate = () => {
     const errs = {};
@@ -172,7 +91,12 @@ const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
     if (!formData.lastName) errs.lastName = 'Last name is required';
     if (!formData.email) errs.email = 'Email is required';
     else if (!isEmailValid(formData.email)) errs.email = 'Please enter a valid email address';
-    if (!formData.password) errs.password = 'Password is required';
+    if (!formData.password) {
+      errs.password = 'Password is required';
+    } else {
+      const result = validateNewPassword(formData.password);
+      if (!result.valid) errs.password = result.message;
+    }
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -219,315 +143,244 @@ const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
     }
   };
 
-  const fieldClass = (hasError) =>
-    [
-      'w-full h-12 rounded-xl border px-4 text-[15px] text-gray-900 placeholder-gray-400 outline-none transition-all duration-150',
-      hasError
-        ? 'border-red-400 ring-2 ring-red-400/15 bg-red-50/40'
-        : 'bg-gray-50/70 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:bg-white',
-    ].join(' ');
-
-  // ── Email confirmation success ──
   if (emailSent) {
     return (
-      <div className="min-h-screen bg-white flex flex-col">
-        <header className="flex items-center justify-between px-8 py-5 flex-shrink-0 border-b border-gray-100">
-          <img src="/NEWLOGO.png" alt="Thinklytics" className="h-7 w-auto" />
-          <button
-            onClick={() => navigate('/home')}
-            className="flex items-center gap-1.5 text-[13px] text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to home
-          </button>
-        </header>
-
-        <main className="flex-1 flex items-center justify-center px-6 py-16">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="w-full max-w-[420px]"
-          >
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.1, type: 'spring', stiffness: 220, damping: 18 }}
-              className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mb-6"
+      <div className="auth-grid">
+        <BrandPanel />
+        <section className="auth-form">
+          <div className="auth-form__top">
+            <span className="wordmark" aria-hidden="true" style={{ visibility: 'hidden' }}>
+              Thinkly<em>tics</em>
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/home')}
+              className="btn-ghost btn-sm"
             >
-              <CheckCircle className="w-7 h-7 text-emerald-600" />
-            </motion.div>
+              <ArrowLeft className="w-3.5 h-3.5" /> Back to home
+            </button>
+          </div>
 
-            <h1 className="text-gray-900 text-[24px] font-bold tracking-tight mb-2">
-              Check your email
-            </h1>
-            <p className="text-gray-500 text-[14.5px] leading-relaxed mb-6">
-              We sent a confirmation link to:
-            </p>
+          <div className="auth-form__body">
+            <div className="auth-form__inner">
+              <span className="eyebrow">Almost there</span>
+              <h1>Check your <em>email</em>.</h1>
+              <p>
+                We sent a confirmation link to the address below. Click it to
+                finish creating your account.
+              </p>
 
-            <div className="flex items-center gap-3 p-3.5 rounded-xl bg-blue-50 border border-blue-200/70 mb-8">
-              <Mail className="w-4 h-4 text-blue-500 flex-shrink-0" />
-              <p className="text-blue-700 text-[14px] font-medium break-all">{userEmail}</p>
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 12,
+                border: '1px solid var(--line)', background: 'var(--paper)',
+                padding: '14px 16px', marginBottom: 20,
+              }}>
+                <Mail className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+                <span style={{ fontSize: 14, color: 'var(--ink)', wordBreak: 'break-all' }}>
+                  {userEmail}
+                </span>
+              </div>
+
+              <div className="card card--cream" style={{ padding: 20, marginBottom: 24 }}>
+                <span className="eyebrow" style={{ display: 'block', marginBottom: 10 }}>Next steps</span>
+                <ol style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {[
+                    'Check your inbox (and spam folder).',
+                    'Click the confirmation link inside the email.',
+                    'Return here to sign in to your account.',
+                  ].map((step, i) => (
+                    <li key={i} style={{ display: 'flex', gap: 12, fontSize: 13.5, color: 'var(--ink-soft)' }}>
+                      <span style={{ font: 'inherit', fontFamily: 'var(--font-display)', fontStyle: 'italic', color: 'var(--accent)', minWidth: 18 }}>
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <button onClick={onSwitchToLogin} className="btn btn-lg" style={{ width: '100%' }}>
+                  Go to sign in
+                </button>
+                <button
+                  onClick={() => { setEmailSent(false); setSignupError(''); setErrors({}); }}
+                  className="btn-ghost btn-lg"
+                  style={{ width: '100%' }}
+                >
+                  Try a different email
+                </button>
+              </div>
+
+              <p style={{ marginTop: 18, fontSize: 12, color: 'var(--muted)', textAlign: 'center' }}>
+                Didn&apos;t receive the email? Check spam or contact{' '}
+                <a href="/contact" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>support</a>.
+              </p>
             </div>
-
-            <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 mb-8">
-              <p className="text-gray-600 text-[13px] font-semibold mb-2">Next steps</p>
-              <ul className="space-y-1.5">
-                {[
-                  'Check your inbox (and spam folder)',
-                  'Click the confirmation link in the email',
-                  'Return here to sign in to your account',
-                ].map((step, i) => (
-                  <li key={i} className="flex items-start gap-2 text-[13px] text-gray-500">
-                    <span className="text-gray-300 font-medium mt-px flex-shrink-0">{i + 1}.</span>
-                    {step}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="space-y-3">
-              <button
-                onClick={onSwitchToLogin}
-                className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[15px] transition-all duration-150 shadow-sm hover:shadow-md"
-              >
-                Go to sign in
-              </button>
-              <button
-                onClick={() => {
-                  setEmailSent(false);
-                  setSignupError('');
-                  setErrors({});
-                }}
-                className="w-full h-12 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 font-medium text-[14.5px] transition-all duration-150"
-              >
-                Try a different email
-              </button>
-            </div>
-
-            <p className="mt-6 text-center text-[12px] text-gray-400">
-              Didn't receive the email? Check your spam folder or contact support.
-            </p>
-          </motion.div>
-        </main>
+          </div>
+        </section>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex">
+    <div className="auth-grid">
       <BrandPanel />
 
-      {/* ── Right panel ── */}
-      <div className="flex-1 flex flex-col bg-white min-h-screen">
-        {/* Minimal auth header */}
-        <header className="flex items-center justify-between px-8 py-5 flex-shrink-0">
-          <img src="/NEWLOGO.png" alt="Thinklytics" className="h-7 w-auto lg:hidden" />
-          <div className="hidden lg:block" />
+      <section className="auth-form">
+        <div className="auth-form__top">
+          <span className="wordmark" aria-hidden="true" style={{ visibility: 'hidden' }}>
+            Thinkly<em>tics</em>
+          </span>
           <button
+            type="button"
             onClick={() => navigate('/home')}
-            className="flex items-center gap-1.5 text-[13px] text-gray-400 hover:text-gray-600 transition-colors"
+            className="btn-ghost btn-sm"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to home
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to home
           </button>
-        </header>
+        </div>
 
-        {/* Form area */}
-        <main className="flex-1 flex items-center justify-center px-8 pb-10">
-          <div className="w-full max-w-[420px]">
-            {/* Heading */}
-            <div className="mb-8">
-              <h1 className="text-gray-900 text-[26px] font-bold leading-tight tracking-tight mb-2">
-                Create your account
-              </h1>
-              <p className="text-gray-500 text-[14.5px] leading-relaxed">
-                Start tracking your SAT progress with personalized analytics and smarter practice.
-              </p>
-            </div>
+        <div className="auth-form__body">
+          <div className="auth-form__inner">
+            <span className="eyebrow">Create account</span>
+            <h1>Begin your <em>study</em> log.</h1>
+            <p>
+              Track every section, every mistake, every retake. We&apos;ll
+              do the math — you focus on the practice.
+            </p>
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              {/* Name row */}
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    First name
-                  </label>
+                  <label htmlFor="signup-fn" className="field-label">First name</label>
                   <input
+                    id="signup-fn"
                     type="text"
                     placeholder="Jane"
-                    className={fieldClass(errors.firstName)}
+                    className={`input ${errors.firstName ? 'input--error' : ''}`}
                     value={formData.firstName}
                     onChange={(e) => handleInputChange('firstName', e.target.value)}
                     autoComplete="given-name"
                   />
-                  {errors.firstName && <FieldError message={errors.firstName} />}
+                  {errors.firstName && <p className="field-error">{errors.firstName}</p>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    Last name
-                  </label>
+                  <label htmlFor="signup-ln" className="field-label">Last name</label>
                   <input
+                    id="signup-ln"
                     type="text"
                     placeholder="Smith"
-                    className={fieldClass(errors.lastName)}
+                    className={`input ${errors.lastName ? 'input--error' : ''}`}
                     value={formData.lastName}
                     onChange={(e) => handleInputChange('lastName', e.target.value)}
                     autoComplete="family-name"
                   />
-                  {errors.lastName && <FieldError message={errors.lastName} />}
+                  {errors.lastName && <p className="field-error">{errors.lastName}</p>}
                 </div>
               </div>
 
-              {/* Email */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Email address
-                </label>
+                <label htmlFor="signup-email" className="field-label">Email</label>
                 <input
+                  id="signup-email"
                   type="email"
                   placeholder="you@example.com"
-                  className={fieldClass(
-                    errors.email || (formData.email && !isEmailValid(formData.email))
-                  )}
+                  className={`input ${errors.email ? 'input--error' : ''}`}
                   value={formData.email}
                   onChange={(e) => handleInputChange('email', e.target.value)}
                   onBlur={(e) => {
                     if (e.target.value && !isEmailValid(e.target.value)) {
-                      setErrors((prev) => ({
-                        ...prev,
-                        email: 'Please enter a valid email address',
-                      }));
+                      setErrors((prev) => ({ ...prev, email: 'Please enter a valid email address' }));
                     }
                   }}
                   autoComplete="email"
                 />
-                {errors.email && <FieldError message={errors.email} />}
+                {errors.email && <p className="field-error">{errors.email}</p>}
               </div>
 
-              {/* Password */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
+                <label htmlFor="signup-pw" className="field-label">Password</label>
+                <div style={{ position: 'relative' }}>
                   <input
+                    id="signup-pw"
                     type={showPassword ? 'text' : 'password'}
                     placeholder="Create a strong password"
-                    className={fieldClass(errors.password) + ' pr-11'}
+                    className={`input ${errors.password ? 'input--error' : ''}`}
                     value={formData.password}
                     onChange={(e) => handleInputChange('password', e.target.value)}
                     autoComplete="new-password"
+                    style={{ paddingRight: 44 }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     tabIndex={-1}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
+                      background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--muted)',
+                      padding: 4, display: 'inline-flex',
+                    }}
                   >
-                    {showPassword ? (
-                      <EyeOff className="w-[18px] h-[18px]" />
-                    ) : (
-                      <Eye className="w-[18px] h-[18px]" />
-                    )}
+                    {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
                   </button>
                 </div>
-                {errors.password && <FieldError message={errors.password} />}
+                {errors.password && <p className="field-error">{errors.password}</p>}
               </div>
 
-              {/* Signup error */}
               {signupError && (
-                <div className="flex items-start gap-3 p-3.5 rounded-xl bg-red-50 border border-red-200/70">
-                  <svg
-                    className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                  <p className="text-[13px] text-red-700 leading-relaxed">{signupError}</p>
+                <div role="alert" style={{
+                  border: '1px solid var(--accent)',
+                  background: 'rgba(177,86,31,0.06)',
+                  padding: '12px 14px', fontSize: 13, color: 'var(--ink)',
+                }}>
+                  {signupError}
                 </div>
               )}
 
-              {/* Primary button */}
               <button
                 type="submit"
                 disabled={loading || googleLoading}
-                className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-[15px] tracking-[-0.01em] transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-sm hover:shadow-md mt-1"
+                className="btn btn-lg"
+                style={{ width: '100%', marginTop: 4 }}
               >
-                {loading ? (
-                  <>
-                    <Spinner />
-                    Creating account…
-                  </>
-                ) : (
-                  'Create account'
-                )}
+                {loading ? (<><Spinner /> Creating account…</>) : 'Create account'}
               </button>
 
-              {/* Divider */}
-              <div className="flex items-center gap-3 py-0.5">
-                <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-[12.5px] text-gray-400 font-medium">or</span>
-                <div className="flex-1 h-px bg-gray-200" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '6px 0' }}>
+                <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
+                <span className="eyebrow">or</span>
+                <span style={{ flex: 1, height: 1, background: 'var(--line)' }} />
               </div>
 
-              {/* Google button */}
               <button
                 type="button"
                 onClick={handleGoogleSignup}
                 disabled={loading || googleLoading}
-                className="w-full h-12 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 active:bg-gray-100 text-gray-700 font-medium text-[14.5px] flex items-center justify-center gap-2.5 transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm hover:shadow-md hover:border-gray-300"
+                className="btn-ghost btn-lg"
+                style={{ width: '100%' }}
               >
-                {googleLoading ? (
-                  <>
-                    <Spinner />
-                    Signing up with Google…
-                  </>
-                ) : (
-                  <>
-                    <GoogleIcon />
-                    Continue with Google
-                  </>
-                )}
+                {googleLoading ? (<><Spinner light /> Signing up with Google…</>) : (<><GoogleGlyph /> Continue with Google</>)}
               </button>
 
-              {/* Legal */}
-              <p className="text-center text-[11.5px] text-gray-400 leading-relaxed pt-1">
+              <p style={{ margin: '6px 0 0', fontSize: 11.5, color: 'var(--muted)', textAlign: 'center', lineHeight: 1.6 }}>
                 By creating an account you agree to our{' '}
-                <a
-                  href="#"
-                  className="text-gray-500 hover:text-gray-700 underline underline-offset-2 transition-colors"
-                >
-                  Terms of Service
-                </a>{' '}
+                <a href="/terms" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Terms</a>{' '}
                 and{' '}
-                <a
-                  href="#"
-                  className="text-gray-500 hover:text-gray-700 underline underline-offset-2 transition-colors"
-                >
-                  Privacy Policy
-                </a>
+                <a href="/privacy-policy" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Privacy Policy</a>.
               </p>
             </form>
-
-            {/* Switch to login */}
-            <p className="mt-7 text-center text-[13.5px] text-gray-500">
-              Already have an account?{' '}
-              <button
-                onClick={onSwitchToLogin}
-                className="text-blue-600 font-semibold hover:text-blue-700 transition-colors"
-              >
-                Log in
-              </button>
-            </p>
           </div>
-        </main>
-      </div>
+        </div>
+
+        <div className="auth-form__bottom">
+          <span>Already have an account?</span>
+          <button type="button" onClick={onSwitchToLogin} className="btn-ghost btn-sm">
+            Log in
+          </button>
+        </div>
+      </section>
     </div>
   );
 };

@@ -161,33 +161,44 @@ export class QuizManager {
     const totalQuestions = syncedQuestions.length;
     const score = Math.round((correctCount / totalQuestions) * 100);
 
-    // Sanitize questions: strip only truly heavy blobs; preserve useful images (e.g., SVGs, URLs)
+    // Sanitize questions before storing in quiz history.
+    //
+    // Storage reduction strategy:
+    //   • External URL images (https://) are always kept — zero storage cost.
+    //   • SVG data URIs are text-based and typically tiny — kept.
+    //   • base64-encoded raster images (PNG/JPEG/GIF/WebP) are stripped.
+    //     These can be 50–500 KB per image and are often duplicated across
+    //     user_questions, catalog_questions, user_data, backups, and now
+    //     quiz history. Stripping them here removes one of those copies.
+    //     The original still exists in the question tables and can be loaded
+    //     on demand. Quiz review will show a blank where a base64 image was;
+    //     URL-based images are unaffected.
+    //   • Any other string field exceeding 50 KB is stripped to catch
+    //     unexpected blobs — threshold lowered from 200 KB to 50 KB.
+    //   • Known heavy keys are always deleted regardless of size.
     const sanitizeQuestionForStorage = (question) => {
       const cleaned = { ...question };
 
-      // Helper to decide whether to retain an image string
+      // Images we keep: external URLs and SVG data URIs only.
+      // base64 raster images are stripped to reduce storage duplication.
       const shouldKeepImage = (value) => {
         if (typeof value !== 'string') return false;
-        // Keep external URLs
-        if (/^https?:\/\//i.test(value)) return true;
-        // Keep SVG data URIs (typically small and text-based)
-        if (/^data:image\/svg\+xml/i.test(value)) return true;
-        // Keep reasonably small data URIs (< 200 KB)
-        if (/^data:image\//i.test(value) && value.length < 200_000) return true;
-        return false;
+        if (/^https?:\/\//i.test(value)) return true;          // External URL
+        if (/^data:image\/svg\+xml/i.test(value)) return true; // SVG data URI (text, small)
+        return false; // base64 raster (PNG/JPEG/etc.) — strip
       };
 
-      // Remove known heavy fields by key name, but allow passage/explanation images when small/URL/SVG
+      // Remove known heavy/redundant keys unconditionally
       const heavyKeys = [
         'image', 'imageData', 'passageImageData',
         'solutionImage', 'solutionImageData', 'figureImage', 'figureImageData',
-        'images', 'screenshots'
+        'images', 'screenshots',
       ];
       for (const key of heavyKeys) {
         if (key in cleaned) delete cleaned[key];
       }
 
-      // Special handling: preserve `passageImage` and `explanationImage` when appropriate
+      // passage/explanation images: keep only URLs and SVGs
       if ('passageImage' in cleaned && !shouldKeepImage(cleaned.passageImage)) {
         delete cleaned.passageImage;
       }
@@ -195,11 +206,11 @@ export class QuizManager {
         delete cleaned.explanationImage;
       }
 
-      // Drop any very large string fields (likely base64 blobs), but skip the whitelisted image fields
+      // Generic safety net: strip any remaining large string that isn't a known image field
       for (const [key, value] of Object.entries(cleaned)) {
         if (
           typeof value === 'string' &&
-          value.length > 200_000 && // raise threshold to avoid stripping medium images
+          value.length > 50_000 &&
           key !== 'passageImage' &&
           key !== 'explanationImage'
         ) {

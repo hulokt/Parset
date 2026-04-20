@@ -415,5 +415,142 @@ export function buildSchemaIntegrityTests(userId, runId) {
         ctx.log('info', `user_questions RLS working: ${data.length} rows, all own`);
       },
     },
+
+    // ── NEW: MEDIUM + STRICT — additional table column checks ─────────────────
+
+    {
+      id: 'sch_catalog_questions_columns',
+      name: 'catalog_questions has all expected columns',
+      category: CATEGORIES.SCHEMA,
+      featureId: 'catalog.schema',
+      description:
+        'Selects all expected catalog_questions columns. Verifies the table schema has not drifted ' +
+        'from the shape the app expects. Error 42703 on any column = schema drift.',
+      tags: ['schema', 'catalog', 'strict'],
+      type: TEST_TYPES.READ,
+      level: LEVELS.STRICT,
+      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
+      verifies: [
+        'id, origin, section, domain, questiontype, passagetext, passageimage, questiontext,' +
+        ' answerchoices, correctanswer, explanation, explanationimage, difficulty, hidden,' +
+        ' createdat, lastupdated all exist in catalog_questions',
+      ],
+      doesNotVerify: ['column data types', 'constraints'],
+      execution: async (ctx) => {
+        if (!userId) { ctx.skip('No userId'); return; }
+        const { data, error } = await supabase
+          .from('catalog_questions')
+          .select(
+            'id, origin, section, domain, questiontype, passagetext, passageimage, ' +
+            'questiontext, answerchoices, correctanswer, explanation, explanationimage, ' +
+            'difficulty, hidden, createdat, lastupdated'
+          )
+          .limit(1);
+        ctx.recordSupabaseCall({
+          callType: 'select',
+          method: 'select',
+          resource: 'catalog_questions',
+          response: data,
+          error,
+          rowCount: Array.isArray(data) ? data.length : 0,
+        });
+        if (error) {
+          if (error.code === '42703') throw new Error(`Missing column in catalog_questions: ${error.message}`);
+          throw new Error(`catalog_questions column check failed: ${error.message}`);
+        }
+        assertIsArray(data, 'catalog_questions column check');
+        if (data.length > 0) {
+          const row = data[0];
+          const expected = ['id', 'origin', 'section', 'domain', 'questiontype', 'passagetext', 'passageimage',
+            'questiontext', 'answerchoices', 'correctanswer', 'explanation', 'explanationimage',
+            'difficulty', 'hidden', 'createdat', 'lastupdated'];
+          const missing = expected.filter((col) => !(col in row));
+          if (missing.length > 0) throw new Error(`catalog_questions missing columns: ${missing.join(', ')}`);
+        }
+        ctx.log('info', 'catalog_questions columns verified');
+      },
+    },
+
+    {
+      id: 'sch_backups_columns',
+      name: 'backups table has all expected columns',
+      category: CATEGORIES.SCHEMA,
+      featureId: 'backup.schema',
+      description:
+        'Selects all expected backups table columns. Used by AccountPage and BackupPage. ' +
+        'Verifies schema has not drifted from expected shape.',
+      tags: ['schema', 'backup', 'medium'],
+      type: TEST_TYPES.READ,
+      level: LEVELS.MEDIUM,
+      assertionLevel: ASSERTION_LEVEL.MEDIUM,
+      verifies: ['id, user_id, data_type, snapshot, updated_at exist in backups'],
+      doesNotVerify: ['column types', 'constraints'],
+      execution: async (ctx) => {
+        if (!userId) { ctx.skip('No userId'); return; }
+        const { data, error } = await supabase
+          .from('backups')
+          .select('id, user_id, data_type, snapshot, updated_at')
+          .eq('user_id', userId)
+          .limit(1);
+        ctx.recordSupabaseCall({
+          callType: 'select',
+          method: 'select',
+          resource: 'backups',
+          response: data,
+          error,
+          rowCount: Array.isArray(data) ? data.length : 0,
+        });
+        if (error) {
+          if (error.code === '42703') throw new Error(`Missing column in backups: ${error.message}`);
+          throw new Error(`backups column check failed: ${error.message}`);
+        }
+        assertIsArray(data, 'backups column check');
+        if (data.length > 0) {
+          const row = data[0];
+          const expected = ['id', 'user_id', 'data_type', 'snapshot', 'updated_at'];
+          const missing = expected.filter((col) => !(col in row));
+          if (missing.length > 0) throw new Error(`backups missing columns: ${missing.join(', ')}`);
+        }
+        ctx.log('info', `backups columns verified (${data.length} rows checked)`);
+      },
+    },
+
+    {
+      id: 'sch_admins_columns',
+      name: 'admins table has user_id column and is readable',
+      category: CATEGORIES.SCHEMA,
+      featureId: 'admin.schema',
+      description:
+        'Selects the user_id column from admins table. This is the only column the app ' +
+        'reads (useIsAdmin hook). Verifies the table structure has not drifted.',
+      tags: ['schema', 'admin', 'medium'],
+      type: TEST_TYPES.READ,
+      level: LEVELS.MEDIUM,
+      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
+      verifies: ['admins.user_id column exists and is selectable'],
+      doesNotVerify: ['other columns if they exist', 'INSERT into admins'],
+      execution: async (ctx) => {
+        if (!userId) { ctx.skip('No userId'); return; }
+        const { data, error } = await supabase
+          .from('admins')
+          .select('user_id')
+          .eq('user_id', userId)
+          .maybeSingle();
+        ctx.recordSupabaseCall({
+          callType: 'select',
+          method: 'select',
+          resource: 'admins',
+          response: data,
+          error,
+          resultType: data ? 'admin' : 'non-admin',
+        });
+        if (error) {
+          if (error.code === '42703') throw new Error(`admins.user_id column missing: ${error.message}`);
+          throw new Error(`admins column check failed: ${error.message}`);
+        }
+        ctx.log('info', `admins.user_id column verified; current user is ${data ? 'admin' : 'non-admin'}`);
+        ctx.assert(true, 'admins.user_id column confirmed present');
+      },
+    },
   ];
 }

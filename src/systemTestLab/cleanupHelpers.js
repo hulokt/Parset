@@ -143,6 +143,23 @@ export async function runCleanupForRun(userId, runIdOrManifest) {
     }
   } catch { /* sweep is best-effort */ }
 
+  // Sweep newsletter_subscribers test records (emails containing TEST_PREFIX)
+  try {
+    const { data: nlRows } = await supabase
+      .from('newsletter_subscribers')
+      .select('id, email')
+      .like('email', `${TEST_PREFIX}%`);
+    if (nlRows?.length) {
+      const emails = nlRows.map((r) => r.email);
+      const { data, error } = await supabase
+        .from('newsletter_subscribers')
+        .delete()
+        .in('email', emails)
+        .select('id');
+      results.push({ type: 'newsletter_subscribers', success: !error, error: error?.message, rowCount: Array.isArray(data) ? data.length : 0 });
+    }
+  } catch { /* sweep is best-effort */ }
+
   return results;
 }
 

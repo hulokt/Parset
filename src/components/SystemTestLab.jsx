@@ -376,7 +376,18 @@ export default function SystemTestLab() {
   }
 
   return (
-    <div className="h-full overflow-auto bg-slate-50 dark:bg-slate-900">
+    <div className="h-full overflow-auto" style={{ background: 'var(--cream)' }}>
+      <div style={{ padding: 'var(--shell-pad-y) var(--shell-pad-x) 0' }}>
+        <span className="eyebrow">Admin · System test lab</span>
+        <h1 className="headline-lg" style={{ marginTop: 8 }}>
+          Diagnostics, run on the <em>record</em>.
+        </h1>
+        <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+          A controlled bench for environment proofs, schema integrity,
+          and end-to-end feature smoke tests.
+        </p>
+        <hr className="divider" />
+      </div>
       <div className="max-w-6xl mx-auto p-6 space-y-6">
         {/* Environment Proof Panel */}
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">

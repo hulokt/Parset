@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Mail, MapPin, Twitter, Linkedin, Instagram, Check } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 
-// ─── FooterCTA ────────────────────────────────────────────────────────────────
+// ─── Newsletter band ─────────────────────────────────────────────────────────
 const FooterCTA = () => {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'success'
@@ -39,92 +39,116 @@ const FooterCTA = () => {
   };
 
   return (
-    <div className="rounded-[20px] border border-[rgba(15,23,42,0.08)] bg-white px-8 py-8 shadow-[0_10px_30px_rgba(15,23,42,0.05)] md:px-12">
-      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        {/* Copy */}
-        <div className="max-w-sm">
-          <h3 className="text-[1.1rem] font-semibold leading-snug text-slate-900">
-            Weekly SAT insights, without the spam
-          </h3>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
-            Study strategies and score-boosting tips, once a week. Nothing more.
-          </p>
-        </div>
+    <div
+      className="grid grid-cols-1 gap-10 border-y px-0 py-12 md:grid-cols-[1.2fr_1fr] md:items-center md:px-0 md:py-16"
+      style={{ borderColor: 'var(--line)' }}
+    >
+      <div className="max-w-xl">
+        <span className="eyebrow" style={{ color: 'var(--muted)' }}>The weekly brief</span>
+        <h3
+          className="mt-3"
+          style={{
+            fontFamily: "var(--font-display, 'Fraunces', serif)",
+            fontWeight: 400,
+            fontSize: 'clamp(1.6rem, 2.4vw, 2.1rem)',
+            lineHeight: 1.15,
+            letterSpacing: '-0.01em',
+            color: 'var(--ink)'
+          }}
+        >
+          One short email. <em style={{ fontStyle: 'italic', color: 'var(--accent)' }}>Real</em> SAT insights.
+        </h3>
+        <p
+          className="mt-3 text-sm leading-relaxed"
+          style={{ color: 'var(--muted)', maxWidth: '46ch' }}
+        >
+          Score-boosting tactics, new question patterns, and product updates — once a week, no marketing fluff.
+        </p>
+      </div>
 
-        {/* Form / Success state */}
-        <div className="md:flex-shrink-0">
-          <div
-            className="relative overflow-hidden"
-            style={{ minHeight: '44px', minWidth: '320px' }}
+      <div className="md:justify-self-end md:w-full md:max-w-md">
+        <div className="relative" style={{ minHeight: 56 }}>
+          {error && (
+            <p className="mb-2 text-xs" role="alert" style={{ color: 'var(--accent)' }}>
+              {error}
+            </p>
+          )}
+
+          {/* Idle / submitting form */}
+          <form
+            onSubmit={handleSubmit}
+            className={`flex flex-col gap-3 transition-all duration-500 sm:flex-row sm:items-stretch ${
+              status === 'success'
+                ? 'pointer-events-none absolute inset-0 -translate-y-1 opacity-0'
+                : 'translate-y-0 opacity-100'
+            }`}
           >
-            {/* ── Idle / submitting form ── */}
-            {error && (
-              <p className="text-sm text-rose-600 mb-1" role="alert">{error}</p>
-            )}
-            <form
-              onSubmit={handleSubmit}
-              className={`flex flex-col gap-3 sm:flex-row sm:items-center transition-all duration-500 ${
-                status === 'success'
-                  ? 'opacity-0 translate-y-2 pointer-events-none absolute inset-0'
-                  : 'opacity-100 translate-y-0'
-              }`}
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setError(null); }}
+              placeholder="you@school.edu"
+              required
+              className="input flex-1"
+              style={{ height: 48 }}
+            />
+            <button
+              type="submit"
+              disabled={status === 'submitting'}
+              className="btn whitespace-nowrap"
+              style={{ height: 48 }}
             >
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); setError(null); }}
-                placeholder="Your email address"
-                required
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-700 placeholder-slate-400 outline-none transition-colors duration-150 focus:border-slate-400 focus:ring-2 focus:ring-slate-900/8 sm:w-60"
-              />
-              <button
-                type="submit"
-                disabled={status === 'submitting'}
-                className="group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white shadow-[0_4px_16px_rgba(15,23,42,0.18)] transition-all duration-200 hover:bg-slate-800 hover:shadow-[0_8px_24px_rgba(15,23,42,0.22)] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {status === 'submitting' ? (
-                  <>
-                    <span
-                      className="h-3.5 w-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin"
-                    />
-                    Sending…
-                  </>
-                ) : (
-                  <>
-                    Get Updates
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </>
-                )}
-              </button>
-            </form>
+              {status === 'submitting' ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 animate-spin border-2"
+                    style={{ borderColor: 'var(--cream) transparent var(--cream) var(--cream)', borderRadius: '50%' }}
+                  />
+                  Sending
+                </>
+              ) : (
+                <>
+                  Subscribe
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </form>
 
-            {/* ── Success confirmation ── */}
-            <div
-              className={`flex items-center gap-3 transition-all duration-500 ${
-                status === 'success'
-                  ? 'opacity-100 translate-y-0'
-                  : 'opacity-0 translate-y-2 pointer-events-none absolute inset-0'
-              }`}
+          {/* Success confirmation */}
+          <div
+            className={`flex items-center gap-3 transition-all duration-500 ${
+              status === 'success'
+                ? 'translate-y-0 opacity-100'
+                : 'pointer-events-none absolute inset-0 translate-y-1 opacity-0'
+            }`}
+          >
+            <span
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center"
+              style={{ background: 'var(--ink)', color: 'var(--cream)' }}
             >
-              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-emerald-50 ring-1 ring-emerald-200">
-                <Check className="h-4 w-4 text-emerald-600" strokeWidth={2.5} />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-slate-900">You're in.</p>
-                <p className="text-xs text-slate-500">Check your inbox — first email is on its way.</p>
-              </div>
+              <Check className="h-4 w-4" strokeWidth={2.25} />
+            </span>
+            <div>
+              <p className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>You're in.</p>
+              <p className="text-xs" style={{ color: 'var(--muted)' }}>
+                The first issue is on its way.
+              </p>
             </div>
           </div>
         </div>
-      </div>
 
-      <p className="mt-5 text-xs text-slate-400">No marketing noise. Unsubscribe any time.</p>
+        <p className="mt-3 text-xs" style={{ color: 'var(--muted-soft)' }}>
+          No marketing noise. Unsubscribe at any time.
+        </p>
+      </div>
     </div>
   );
 };
 
-// ─── FooterLinks ──────────────────────────────────────────────────────────────
-const FooterLinks = () => {
+// ─── Brand + link grid ───────────────────────────────────────────────────────
+const FooterGrid = () => {
   const columns = [
     {
       heading: 'Product',
@@ -133,8 +157,8 @@ const FooterLinks = () => {
         { name: 'Practice Tests', to: '/practice-tests' },
         { name: 'Study Plans', to: '/study-plans' },
         { name: 'Analytics', to: '/analytics' },
-        { name: 'Mobile App', to: '/mobile' },
-      ],
+        { name: 'Mobile App', to: '/mobile' }
+      ]
     },
     {
       heading: 'Company',
@@ -143,8 +167,8 @@ const FooterLinks = () => {
         { name: 'Features', to: '/features' },
         { name: 'Pricing', to: '/pricing' },
         { name: 'Careers', to: '/careers' },
-        { name: 'Contact', to: '/contact' },
-      ],
+        { name: 'Contact', to: '/contact' }
+      ]
     },
     {
       heading: 'Support',
@@ -153,153 +177,176 @@ const FooterLinks = () => {
         { name: 'Blog', to: '/blog' },
         { name: 'Tutorials', to: '/tutorials' },
         { name: 'Community', to: '/community' },
-        { name: 'Status', to: '/status' },
-      ],
-    },
+        { name: 'Status', to: '/status' }
+      ]
+    }
   ];
 
   return (
-    <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
-      {/* ── Brand column ── */}
-      <div className="space-y-5">
-        <img
-          src="/NEWLOGO.png"
-          alt="Thinklytics"
-          className="h-14 w-auto sm:h-16"
-        />
+    <div className="grid grid-cols-1 gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-16">
+      {/* Brand column */}
+      <div className="space-y-6">
+        <span className="wordmark" style={{ display: 'inline-block' }}>
+          Thinkly<em style={{ fontStyle: 'italic', color: 'var(--accent)' }}>tics</em>
+        </span>
 
-        <p className="max-w-[260px] text-sm leading-relaxed text-slate-500">
-          SAT analytics that show you exactly where you lose points — and what to fix next.
+        <p
+          className="text-[0.95rem] leading-relaxed"
+          style={{ color: 'var(--muted)', maxWidth: '32ch' }}
+        >
+          SAT analytics that show you exactly where you lose points — and what to do about it next.
         </p>
 
-        <div className="space-y-2.5 pt-1">
+        <div className="space-y-3 pt-2 text-sm">
           <a
             href="mailto:support@thinklytics.com"
-            className="group flex items-center gap-2.5 text-sm text-slate-500 transition-colors duration-150 hover:text-slate-900"
+            className="group inline-flex items-center gap-3 transition-colors duration-150"
+            style={{ color: 'var(--muted)' }}
+            onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--ink)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--muted)'; }}
           >
-            <Mail className="h-4 w-4 flex-shrink-0 text-slate-400 transition-colors duration-150 group-hover:text-slate-600" />
+            <Mail className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} />
             support@thinklytics.com
           </a>
-          <div className="flex items-center gap-2.5 text-sm text-slate-500">
-            <MapPin className="h-4 w-4 flex-shrink-0 text-slate-400" />
+          <div className="flex items-center gap-3" style={{ color: 'var(--muted)' }}>
+            <MapPin className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} />
             Tampa, Florida
           </div>
         </div>
 
-        <p className="text-xs text-slate-400">Trusted by 1,000+ students</p>
+        <div
+          className="inline-flex items-center gap-3 border px-3 py-1.5"
+          style={{ borderColor: 'var(--line)' }}
+        >
+          <span
+            className="h-1.5 w-1.5 rounded-full"
+            style={{ background: 'var(--accent)' }}
+            aria-hidden="true"
+          />
+          <span className="text-xs tabular-nums" style={{ color: 'var(--muted)' }}>
+            Trusted by 1,000+ students
+          </span>
+        </div>
       </div>
 
-      {/* ── Link columns ── */}
+      {/* Link columns */}
       {columns.map((col) => (
-        <div key={col.heading}>
-          <h4 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+        <nav key={col.heading} aria-label={col.heading}>
+          <h4 className="eyebrow mb-5" style={{ color: 'var(--muted-soft)' }}>
             {col.heading}
           </h4>
-          <ul className="space-y-3">
+          <ul className="space-y-3.5">
             {col.links.map((link) => (
               <li key={link.name}>
                 <Link
                   to={link.to}
-                  className="inline-block text-[14px] text-slate-600 transition-all duration-150 hover:translate-x-[2px] hover:text-slate-900"
+                  className="group inline-flex items-center gap-2 text-[0.95rem] transition-colors duration-150"
+                  style={{ color: 'var(--ink-soft)' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--ink-soft)'; }}
                 >
+                  <span
+                    className="h-px w-0 transition-all duration-200 group-hover:w-3"
+                    style={{ background: 'var(--accent)' }}
+                    aria-hidden="true"
+                  />
                   {link.name}
                 </Link>
               </li>
             ))}
           </ul>
-        </div>
+        </nav>
       ))}
     </div>
   );
 };
 
-// ─── FooterBottom ─────────────────────────────────────────────────────────────
+// ─── Bottom row ──────────────────────────────────────────────────────────────
 const FooterBottom = () => {
   const year = new Date().getFullYear();
 
   const socials = [
     { Icon: Twitter, href: '#', label: 'Twitter' },
     { Icon: Linkedin, href: '#', label: 'LinkedIn' },
-    { Icon: Instagram, href: '#', label: 'Instagram' },
+    { Icon: Instagram, href: '#', label: 'Instagram' }
+  ];
+
+  const legal = [
+    { name: 'Privacy', to: '/privacy-policy' },
+    { name: 'Terms', to: '/terms' },
+    { name: 'Cookies', to: '/cookies' },
+    { name: 'GDPR', to: '/gdpr' }
   ];
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-slate-400">
-        © {year} Thinklytics. All rights reserved.
+    <div
+      className="flex flex-col gap-5 border-t py-8 sm:flex-row sm:items-center sm:justify-between"
+      style={{ borderColor: 'var(--line)' }}
+    >
+      <p className="text-xs tabular-nums" style={{ color: 'var(--muted-soft)', letterSpacing: '0.04em' }}>
+        © {year} Thinklytics — Built for the digital SAT.
       </p>
 
-      <div className="flex flex-wrap items-center gap-5">
-        <Link
-          to="/privacy-policy"
-          className="text-xs text-slate-400 transition-colors duration-150 hover:text-slate-600"
-        >
-          Privacy
-        </Link>
-        <Link
-          to="/terms"
-          className="text-xs text-slate-400 transition-colors duration-150 hover:text-slate-600"
-        >
-          Terms
-        </Link>
-        <Link
-          to="/cookies"
-          className="text-xs text-slate-400 transition-colors duration-150 hover:text-slate-600"
-        >
-          Cookies
-        </Link>
-        <Link
-          to="/gdpr"
-          className="text-xs text-slate-400 transition-colors duration-150 hover:text-slate-600"
-        >
-          GDPR
-        </Link>
-
-        {/* Separator */}
-        <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
-
-        {/* Social icons — small, monochrome */}
-        <div className="flex items-center gap-3.5">
-          {socials.map(({ Icon, href, label }) => (
-            <a
-              key={label}
-              href={href}
-              aria-label={label}
-              className="text-slate-400 transition-colors duration-150 hover:text-slate-700"
-            >
-              <Icon className="h-[15px] w-[15px]" />
-            </a>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          {legal.map((item) => (
+            <li key={item.name}>
+              <Link
+                to={item.to}
+                className="text-xs transition-colors duration-150"
+                style={{ color: 'var(--muted-soft)' }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--ink)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--muted-soft)'; }}
+              >
+                {item.name}
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
+
+        <span
+          aria-hidden="true"
+          className="hidden h-3 w-px sm:inline-block"
+          style={{ background: 'var(--line)' }}
+        />
+
+        <ul className="flex items-center gap-1">
+          {socials.map(({ Icon, href, label }) => (
+            <li key={label}>
+              <a
+                href={href}
+                aria-label={label}
+                className="flex h-8 w-8 items-center justify-center transition-colors duration-150"
+                style={{ color: 'var(--muted)' }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = 'var(--accent)';
+                  e.currentTarget.style.background = 'var(--paper)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = 'var(--muted)';
+                  e.currentTarget.style.background = 'transparent';
+                }}
+              >
+                <Icon className="h-4 w-4" strokeWidth={1.5} />
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
 };
 
-// ─── Footer ───────────────────────────────────────────────────────────────────
+// ─── Footer ──────────────────────────────────────────────────────────────────
 const Footer = () => (
-  <footer className="relative w-full border-t border-slate-100 bg-[#FCFDFF]">
-    {/* Barely-visible ambient glow — echoes the hero's background atmosphere */}
-    <div className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden" aria-hidden="true">
-      <div className="mx-auto h-[500px] w-[900px] -translate-y-1/2 rounded-full bg-blue-50/50 blur-[130px]" />
-    </div>
-
-    <div className="relative mx-auto max-w-7xl px-6 sm:px-8 lg:px-12">
-      {/* CTA strip */}
-      <div className="pt-20 pb-14">
-        <FooterCTA />
-      </div>
-
-      {/* Main link grid */}
-      <FooterLinks />
-
-      {/* Divider */}
-      <div className="mt-14 border-t border-slate-100" />
-
-      {/* Bottom row */}
-      <div className="py-7">
-        <FooterBottom />
-      </div>
+  <footer
+    className="relative w-full border-t"
+    style={{ background: 'var(--cream)', borderColor: 'var(--line)' }}
+  >
+    <div className="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14">
+      <FooterCTA />
+      <FooterGrid />
+      <FooterBottom />
     </div>
   </footer>
 );

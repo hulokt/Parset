@@ -12,7 +12,7 @@ import {
 import AnimatedList from './AnimatedList';
 import { useAuth } from '../contexts/AuthContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
-import { awardPoints, incrementEditCounter, handleHighScore, POINTS_CONFIG } from '../lib/userPoints';
+import { awardPoints, POINTS_CONFIG } from '../lib/userPoints';
 import PointsAnimation from './PointsAnimation';
 import Fuse from 'fuse.js/dist/fuse.esm.js';
 import { formatRelativeTime, stripHtmlTags } from '../lib/utils';
@@ -354,7 +354,6 @@ const QuestionLogger = ({
     if (editingId) {
       // Perform the update operation immediately
       onUpdateQuestion(editingId, formData);
-      incrementEditCounter();
       
       // Play add/edit sound immediately
       if (addEditAudio && soundEnabled) {
@@ -2135,58 +2134,42 @@ const QuestionLogger = ({
   };
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
-        {!isDarkMode && (
-          <>
-            <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
-            <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
-            <div className="absolute top-[70%] left-[5%] h-[400px] w-[400px] rounded-full bg-sky-100/35 blur-[100px]" />
-          </>
-        )}
-        {isDarkMode ? (
-          <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-        ) : (
-          <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
-        )}
-      </div>
+    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
       <div className="relative z-10 h-full flex flex-col overflow-hidden">
-      {/* Header */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-5 flex-shrink-0">
-
-        {/* Responsive header and button group */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
-          <div>
-            <h1 className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">
-              {headerTitleOverride 
-                ? headerTitleOverride 
-                : (isImportMode 
-                    ? `Importing Questions (${currentQuestionIndex + 1}/${importProgress.total})`
-                    : editingId ? 'Edit Question' : 'Log Mistakes')}
-            </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
-              {headerSubtitleOverride 
-                ? headerSubtitleOverride 
-                : (isImportMode 
-                    ? `Question ${currentQuestionIndex + 1} of ${importProgress.total} — ${importProgress.completed} completed`
-                    : editingId ? 'Update the question details below' : 'Add a new question to your question bank')}
-            </p>
-            {isImportMode && (
-              <div className="mt-2 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                <div className="h-full bg-blue-500 rounded-full transition-all duration-300" style={{ width: `${((currentQuestionIndex + 1) / importProgress.total) * 100}%` }}></div>
-              </div>
-            )}
-          </div>
-          <div className="flex flex-col md:flex-row w-full md:w-auto items-stretch md:items-center gap-2 md:gap-3">
-            {isImportMode && (
-              <button onClick={handleCancelImport} className="app-btn-danger flex items-center gap-2">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                Cancel Import
-              </button>
-            )}
-          </div>
+      {/* Editorial page hero */}
+      <div className="page-hero" style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}>
+        <div>
+          <span className="eyebrow">
+            {isImportMode ? 'Study · Importing questions' : (editingId ? 'Study · Edit question' : 'Study · Log mistakes')}
+          </span>
+          <h1 className="headline-lg" style={{ marginTop: 8 }}>
+            {headerTitleOverride
+              ? headerTitleOverride
+              : (isImportMode
+                  ? <>Import in <em>progress</em>.</>
+                  : editingId ? <>Edit <em>question</em>.</> : <>Log a <em>mistake</em>.</>)}
+          </h1>
+          <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+            {headerSubtitleOverride
+              ? headerSubtitleOverride
+              : (isImportMode
+                  ? `Question ${currentQuestionIndex + 1} of ${importProgress.total} — ${importProgress.completed} completed.`
+                  : editingId ? 'Update the question details below.' : 'Add a new question to your bank — every entry sharpens future analytics.')}
+          </p>
+          {isImportMode && (
+            <div style={{ marginTop: 14, height: 4, background: 'var(--paper-warm)' }}>
+              <div style={{ height: '100%', background: 'var(--ink)', width: `${((currentQuestionIndex + 1) / importProgress.total) * 100}%`, transition: 'width 250ms ease' }} />
+            </div>
+          )}
         </div>
+          {isImportMode && (
+            <div className="page-hero__actions">
+              <button onClick={handleCancelImport} className="btn-ghost btn-sm" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                Cancel import
+              </button>
+            </div>
+          )}
       </div>
 
       {/* CSV Modal */}
@@ -2310,39 +2293,56 @@ const QuestionLogger = ({
           <div className="max-w-7xl mx-auto lg:h-full">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:h-full">
           {/* Form Section */}
-          <div className="lg:col-span-2 bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/60 flex flex-col lg:h-full overflow-hidden min-h-[400px] md:min-h-[500px]">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700/60 flex-shrink-0">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <h2 className="text-[14px] font-semibold text-slate-900 dark:text-white">Question Details</h2>
-                {isImportMode && (
-                  <span className="app-badge app-badge-blue">
-                    Question {currentQuestionIndex + 1} of {importProgress.total} · {importProgress.completed} completed
-                  </span>
-                )}
-              </div>
+          <div className="lg:col-span-2 app-panel flex flex-col lg:h-full overflow-hidden min-h-[400px] md:min-h-[500px]">
+            <div className="app-card-header flex-shrink-0">
+              <span className="app-card-header__title">Question Details</span>
+              {isImportMode && (
+                <span className="app-badge app-badge-warning">
+                  Question {currentQuestionIndex + 1} of {importProgress.total} · {importProgress.completed} completed
+                </span>
+              )}
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col lg:h-full overflow-hidden">
               <div className="p-3 sm:p-4 space-y-3 flex-1 lg:overflow-y-auto">
-              {/* Section Tabs */}
+              {/* Section — editorial segmented control */}
               <div>
-                <label className="app-label mb-2 block">Section <span className="text-red-500">*</span></label>
-                <div className={`flex flex-wrap gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-700/60 ${validationErrors.section ? 'ring-2 ring-red-400' : ''}`}>
-                  {Object.values(SAT_SECTIONS).map((section) => (
-                    <button
-                      key={section}
-                      type="button"
-                      onClick={() => handleInputChange('section', section)}
-                      className={`px-4 py-1.5 text-[12.5px] font-medium rounded-lg transition-all duration-200 ${
-                        formData.section === section
-                          ? 'bg-blue-600 text-white shadow-sm'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-600/60'
-                      }`}
-                    >
-                      {section}
-                    </button>
-                  ))}
+                <label className="app-label mb-2 block">Section</label>
+                <div
+                  className="flex flex-wrap gap-0"
+                  style={{
+                    border: '1px solid var(--line)',
+                    background: 'var(--cream)',
+                    padding: 3,
+                  }}
+                >
+                  {Object.values(SAT_SECTIONS).map((section) => {
+                    const active = formData.section === section;
+                    return (
+                      <button
+                        key={section}
+                        type="button"
+                        onClick={() => handleInputChange('section', section)}
+                        className={active ? 'app-tab-active' : 'app-tab'}
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          textAlign: 'center',
+                          padding: '8px 14px',
+                          fontSize: 12.5,
+                          letterSpacing: '0.04em',
+                          borderRadius: 0,
+                          border: 0,
+                        }}
+                      >
+                        {section}
+                      </button>
+                    );
+                  })}
                 </div>
+                {validationErrors.section && (
+                  <div className="field-error" style={{ marginTop: 6 }}>Pick a section to continue.</div>
+                )}
               </div>
 
               {/* Domain and Question Type Row */}

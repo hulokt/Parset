@@ -1,733 +1,1511 @@
-import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, ArrowUp } from "lucide-react";
 
 import { InfiniteMovingCards } from "./ui/InfiniteMovingCards";
-import { AuroraBackground } from "./ui/aurora-background";
-import { TextGenerateEffect } from "./ui/text-generate-effect";
-import { ContainerScroll } from "./ui/container-scroll-animation";
 import { TracingBeam } from "./ui/tracing-beam";
 import MagicBento from "./ui/MagicBento";
 import Footer from "./Footer";
 import QASection from "./QASection";
 import CallToAction from "./CallToAction";
 import Navbar from "./Navbar";
-import CustomCursor from "./ui/CustomCursor";
 
-// Scroll Animation Hook
-const useScrollAnimation = (options = {}) => {
-  const { threshold = 0.1, triggerOnce = true } = options;
-  const ref = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+/* =============================================================================
+   HOMEPAGE — editorial redesign
+   -----------------------------------------------------------------------------
+   Design principles (premium, academic, warm):
+     • Cream-first canvas with a barely-there paper-grain behind everything.
+     • Ink is used as a bounded editorial artifact (hero showcase card, CTA
+       band) rather than a hard vertical split.
+     • Unified vertical rhythm via `.hp-section` + `.hp-container`.
+     • Motion is restrained: IntersectionObserver-driven reveals + a small set
+       of intentional transitions (stepper cross-fade, mockup entrance, FAQ).
+   ============================================================================= */
 
+/* -----------------------------------------------------------------------------
+   Utility hook: scroll-linked visibility for the back-to-top pill.
+   Rather than listening to every scroll event, we just track whether the user
+   is past the hero (rough threshold: 72vh).
+   ----------------------------------------------------------------------------- */
+const useScrolledPast = (thresholdVh = 72) => {
+  const [past, setPast] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(
+    const check = () => {
+      const threshold = (window.innerHeight * thresholdVh) / 100;
+      setPast(window.scrollY > threshold);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check);
+    return () => {
+      window.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, [thresholdVh]);
+  return past;
+};
+
+/* -----------------------------------------------------------------------------
+   Scroll-reveal primitive — gentle IntersectionObserver fade/slide.
+   Fades once on first intersection; lightweight and respects reduced motion
+   via CSS (tokens.css zeroes out transitions under prefers-reduced-motion).
+   ----------------------------------------------------------------------------- */
+const useReveal = ({ threshold = 0.15 } = {}) => {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!ref.current) return;
+    const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setIsVisible(true);
-          if (triggerOnce) observer.disconnect();
+          setShown(true);
+          io.disconnect();
         }
       },
       { threshold }
     );
-
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [threshold, triggerOnce]);
-
-  return [ref, isVisible];
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [threshold]);
+  return [ref, shown];
 };
 
-// Animated Section Wrapper
-const AnimatedSection = ({ children, className = "", delay = 0, direction = "up" }) => {
-  const [ref, isVisible] = useScrollAnimation({ threshold: 0.1 });
-  
-  const directions = {
-    up: "translate-y-16",
-    down: "-translate-y-16",
-    left: "translate-x-16",
-    right: "-translate-x-16",
-    scale: "scale-95"
-  };
-
+const Reveal = ({ children, delay = 0, as: Tag = "div", className = "", style, ...rest }) => {
+  const [ref, shown] = useReveal({ threshold: 0.12 });
   return (
-    <div
+    <Tag
       ref={ref}
-      className={`transition-all duration-1000 ease-out ${className} ${
-        isVisible 
-          ? "opacity-100 translate-y-0 translate-x-0 scale-100" 
-          : `opacity-0 ${directions[direction]}`
-      }`}
-      style={{ transitionDelay: `${delay}ms` }}
+      className={className}
+      style={{
+        opacity: shown ? 1 : 0,
+        transform: shown ? "translateY(0)" : "translateY(14px)",
+        transition:
+          "opacity 780ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 780ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        transitionDelay: `${delay}ms`,
+        ...style
+      }}
+      {...rest}
     >
       {children}
-    </div>
+    </Tag>
   );
 };
 
-
-const Homepage = ({ onGetStarted, onLogin }) => {
-  useEffect(() => {
-    // Force light mode on homepage - save the previous state
-    const wasDark = document.documentElement.classList.contains("dark");
-    
-    // Always remove dark mode on homepage
-    document.documentElement.classList.remove("dark");
-    
-    // Create a MutationObserver to prevent dark mode from being re-applied
-    const observer = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-          if (document.documentElement.classList.contains('dark')) {
-            document.documentElement.classList.remove('dark');
-          }
-        }
-      });
-    });
-    
-    // Start observing the document element for class changes
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class']
-    });
-    
-    // Cleanup: restore dark mode if it was enabled before, and disconnect observer
-    return () => {
-      observer.disconnect();
-      if (wasDark) {
-        document.documentElement.classList.add("dark");
-      }
-    };
-  }, []);
-
+/* -----------------------------------------------------------------------------
+   Slim, editorial back-to-top button.
+   Paper surface on cream, square with a 1px line, accent fill on hover. Only
+   renders once the user has scrolled past the hero.
+   ----------------------------------------------------------------------------- */
+const ScrollToTop = () => {
+  const visible = useScrolledPast(80);
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-white text-slate-900 transition-colors duration-300">
-      {/* Section-aware custom cursor */}
-      <CustomCursor />
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+      aria-label="Scroll to top"
+      className="hp-focusable"
+      style={{
+        position: "fixed",
+        right: "clamp(16px, 2.2vw, 28px)",
+        bottom: "clamp(20px, 3vw, 32px)",
+        width: 40,
+        height: 40,
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "var(--paper)",
+        color: "var(--ink)",
+        border: "1px solid var(--line)",
+        cursor: "pointer",
+        opacity: visible ? 1 : 0,
+        transform: visible ? "translateY(0)" : "translateY(10px)",
+        pointerEvents: visible ? "auto" : "none",
+        transition:
+          "opacity 300ms ease, transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), background 200ms ease, color 200ms ease, border-color 200ms ease",
+        zIndex: 60
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = "var(--ink)";
+        e.currentTarget.style.color = "var(--paper)";
+        e.currentTarget.style.borderColor = "var(--ink)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = "var(--paper)";
+        e.currentTarget.style.color = "var(--ink)";
+        e.currentTarget.style.borderColor = "var(--line)";
+      }}
+    >
+      <ArrowUp className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
+    </button>
+  );
+};
 
-      {/* Navigation */}
-      <Navbar onGetStarted={onGetStarted} onLogin={onLogin} />
+/* -----------------------------------------------------------------------------
+   Hero — editorial, cream-first.
+     • Left column: eyebrow, Fraunces headline, copy, CTAs, inline stat ledger.
+     • Right column: a bounded ink "showcase" card containing the dashboard
+       mockup and two floating accent chips.
+   Nav sits on cream. No hard vertical seam — the ink is an artifact, not a
+   background split.
+   ----------------------------------------------------------------------------- */
+const Hero = ({ onGetStarted, onLogin }) => {
+  return (
+    <section
+      id="home"
+      className="relative"
+      style={{ background: "var(--cream)", overflow: "hidden" }}
+    >
+      {/* Low-contrast radial depth */}
+      <div aria-hidden="true" className="hp-glow" />
 
-      {/* Hero Section */}
-      <div className="w-full px-4 sm:px-6 lg:px-8">
-        <AuroraBackground className="w-full overflow-hidden pt-36 pb-24 h-auto min-h-[92vh] items-stretch justify-start bg-white relative rounded-[40px] sm:rounded-[50px]">
-          <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-white via-white/70 to-transparent pointer-events-none rounded-t-[40px] sm:rounded-t-[50px] z-10" style={{ height: '22%' }}></div>
+      {/* Spacer equal to the navbar height so the content never sits under it */}
+      <div aria-hidden="true" className="hp-nav-spacer" />
 
-          <div className="relative z-20 mx-auto w-full max-w-7xl px-6 sm:px-8 lg:px-12 mt-10">
-            <div className="grid items-center gap-14 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+      <div className="hp-container" style={{ position: "relative", zIndex: 1 }}>
+        <div
+          className="grid items-center"
+          style={{
+            gap: "clamp(40px, 6vw, 72px)",
+            paddingTop: "clamp(16px, 3vh, 40px)",
+            paddingBottom: "clamp(72px, 10vh, 128px)",
+            gridTemplateColumns: "minmax(0, 1fr)"
+          }}
+        >
+          <div className="hero-grid">
+            {/* ── Left ── */}
+            <div className="hero-copy">
+              <Reveal>
+                <span className="hp-eyebrow">Built for the digital SAT</span>
+              </Reveal>
 
-              {/* Left Column */}
-              <div className="space-y-9">
+              <Reveal delay={60}>
+                <h1
+                  className="mt-6"
+                  style={{
+                    fontFamily: "var(--font-display, 'Fraunces', serif)",
+                    fontWeight: 300,
+                    fontSize: "clamp(2.6rem, 5.6vw, 4.6rem)",
+                    lineHeight: 1.02,
+                    letterSpacing: "-0.025em",
+                    color: "var(--ink)",
+                    margin: 0,
+                    maxWidth: "14ch"
+                  }}
+                >
+                  Raise your SAT score with{" "}
+                  <em
+                    style={{
+                      fontStyle: "italic",
+                      color: "var(--accent)",
+                      fontWeight: 400
+                    }}
+                  >
+                    smarter
+                  </em>{" "}
+                  practice.
+                </h1>
+              </Reveal>
 
-                
-                {/* Headline with word-reveal animation */}
-                <div className="space-y-8">
-                  <h1 className="text-[2.6rem] sm:text-5xl lg:text-[3.6rem] xl:text-[4rem] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900">
-                    <TextGenerateEffect
-                      words="Raise Your SAT Score"
-                      className="text-[2.6rem] sm:text-5xl lg:text-[3.6rem] xl:text-[4rem] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900"
-                      duration={0.8}
-                      filter={true}
-                    />
-                    <span className="block mt-1">
-                      <TextGenerateEffect
-                        words="With Smarter Practice"
-                        className="text-[2.6rem] sm:text-5xl lg:text-[3.6rem] xl:text-[4rem] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900"
-                        duration={0.8}
-                        filter={true}
-                      />
-                    </span>
-                  </h1>
-                  <p className="text-base sm:text-lg text-slate-500 leading-relaxed max-w-[480px] pt-1">
-                    Thinklytics pinpoints exactly where you lose points, what to fix next, and how to improve faster — with data-driven SAT analytics.
-                  </p>
-                </div>
+              <Reveal delay={120}>
+                <div
+                  aria-hidden="true"
+                  className="mt-6"
+                  style={{ height: 2, width: 72, background: "var(--accent)" }}
+                />
+              </Reveal>
 
-                {/* CTAs */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <Reveal delay={160}>
+                <p
+                  className="hp-lede mt-6"
+                  style={{ maxWidth: "46ch" }}
+                >
+                  Thinklytics pinpoints exactly where you lose points, what to
+                  fix next, and how to improve faster — with calm, data-driven
+                  analytics built around your own mistakes.
+                </p>
+              </Reveal>
+
+              <Reveal delay={220}>
+                <div
+                  className="mt-8 flex flex-wrap items-center"
+                  style={{ gap: 12 }}
+                >
                   <button
+                    type="button"
                     onClick={onGetStarted}
-                    className="group inline-flex items-center justify-center gap-2.5 rounded-xl bg-slate-900 px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_4px_16px_rgba(15,23,42,0.18)] transition-all duration-200 hover:bg-slate-800 hover:shadow-[0_8px_24px_rgba(15,23,42,0.22)] active:scale-[0.98]"
+                    className="btn btn-lg group hp-focusable"
                   >
-                    Get Started Free
-                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                    Get started free
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
                   </button>
                   <button
-                    onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-6 py-3.5 text-[15px] font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-white"
+                    type="button"
+                    onClick={() =>
+                      document
+                        .getElementById("how-it-works-stepper")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                    className="btn-ghost btn-lg hp-focusable"
                   >
-                    See How It Works
+                    See how it works
                   </button>
+                  {onLogin && (
+                    <button
+                      type="button"
+                      onClick={onLogin}
+                      className="hp-focusable"
+                      style={{
+                        background: "transparent",
+                        border: 0,
+                        color: "var(--muted)",
+                        padding: "0 6px",
+                        height: 48,
+                        cursor: "pointer",
+                        fontSize: 14,
+                        letterSpacing: "0.01em"
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.color = "var(--ink)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.color = "var(--muted)";
+                      }}
+                    >
+                      I already have an account
+                    </button>
+                  )}
                 </div>
+              </Reveal>
 
-                {/* Trust proof */}
-                <div className="pt-2 border-t border-slate-100">
-                  <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-                    <div>
-                      <div className="text-[1.6rem] font-bold text-slate-900 leading-none">1,000+</div>
-                      <div className="text-sm text-slate-500 mt-1">Active students</div>
-                    </div>
-                    <div>
-                      <div className="text-[1.6rem] font-bold text-slate-900 leading-none">15K+</div>
-                      <div className="text-sm text-slate-500 mt-1">Questions logged</div>
-                    </div>
-                    <div>
-                      <div className="text-[1.6rem] font-bold text-slate-900 leading-none">+150 pts</div>
-                      <div className="text-sm text-slate-500 mt-1">Avg. score increase</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2.5 mt-5">
-                    <div className="flex items-center gap-0.5">
-                      {[...Array(5)].map((_, i) => (
-                        <svg key={i} className="w-4 h-4 fill-amber-400" viewBox="0 0 20 20">
-                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/>
-                        </svg>
-                      ))}
-                    </div>
-                    <span className="text-sm text-slate-500 font-medium">4.9 · Loved by students</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column — Product Mockup */}
-              <div className="relative">
-                {/* Soft ambient glow, not loud */}
-                <div className="absolute inset-0 translate-y-8 scale-90 bg-blue-100/60 rounded-3xl blur-2xl pointer-events-none"></div>
-
-                {/* Main card */}
-                <div className="relative rounded-3xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_4px_rgba(15,23,42,0.04),0_12px_40px_rgba(15,23,42,0.1)]">
-                  <div className="overflow-hidden rounded-2xl ring-1 ring-slate-900/5 bg-slate-50">
-                    <img
-                      src="/anlyEx.png"
-                      alt="Thinklytics Analytics Dashboard"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                </div>
-
-                {/* Floating card — Focus Areas (left) */}
-                <div className="absolute -left-7 top-[22%] w-[178px] rounded-2xl border border-slate-100 bg-white p-3.5 shadow-[0_4px_24px_rgba(15,23,42,0.12)]">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[11px] font-semibold text-slate-500">Focus Areas</span>
-                    <span className="text-[10px] font-medium text-orange-500 bg-orange-50 rounded-full px-2 py-0.5">2 weak</span>
-                  </div>
-                  <div className="space-y-2.5">
+              <Reveal delay={320}>
+                <div
+                  className="mt-12 border-t pt-6"
+                  style={{ borderColor: "var(--line)" }}
+                >
+                  <div
+                    className="flex flex-wrap items-baseline"
+                    style={{ gap: "clamp(20px, 4vw, 48px)" }}
+                  >
                     {[
-                      { label: "Geometry", pct: 52, color: "bg-orange-400" },
-                      { label: "Grammar", pct: 68, color: "bg-blue-500" },
-                      { label: "Algebra", pct: 81, color: "bg-emerald-500" },
-                    ].map(({ label, pct, color }) => (
-                      <div key={label}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[12px] text-slate-700 font-medium">{label}</span>
-                          <span className="text-[11px] text-slate-400 font-medium">{pct}%</span>
+                      { v: "1,000+", k: "Active students" },
+                      { v: "15K+",   k: "Questions logged" },
+                      { v: "+150", u: "pts", k: "Avg. score lift" }
+                    ].map((s) => (
+                      <div key={s.k}>
+                        <div
+                          className="tabular-nums"
+                          style={{
+                            fontFamily: "var(--font-display, 'Fraunces', serif)",
+                            fontWeight: 400,
+                            fontSize: "clamp(1.4rem, 2vw, 1.85rem)",
+                            color: "var(--ink)",
+                            lineHeight: 1,
+                            letterSpacing: "-0.02em"
+                          }}
+                        >
+                          {s.v}
+                          {s.u && (
+                            <span
+                              style={{
+                                fontFamily: "'Inter', sans-serif",
+                                fontSize: "0.7em",
+                                marginLeft: 4,
+                                color: "var(--muted)",
+                                fontWeight: 400
+                              }}
+                            >
+                              {s.u}
+                            </span>
+                          )}
                         </div>
-                        <div className="h-1 w-full rounded-full bg-slate-100">
-                          <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }}></div>
+                        <div
+                          className="mt-1.5"
+                          style={{
+                            fontSize: 11,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.14em",
+                            color: "var(--muted)"
+                          }}
+                        >
+                          {s.k}
                         </div>
                       </div>
                     ))}
                   </div>
-                </div>
 
-                {/* Floating card — Score (right) */}
-                <div className="absolute -right-7 bottom-[18%] w-[164px] rounded-2xl border border-slate-100 bg-white p-3.5 shadow-[0_4px_24px_rgba(15,23,42,0.12)]">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] font-semibold text-slate-500">SAT Score</span>
-                    <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-600 bg-emerald-50 rounded-full px-2 py-0.5">
-                      <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
-                      </svg>
-                      +90
+                  <div
+                    className="mt-5 flex items-center"
+                    style={{ gap: 10, fontSize: 13, color: "var(--muted)" }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: "inline-block",
+                        height: 6,
+                        width: 6,
+                        borderRadius: 999,
+                        background: "var(--accent)"
+                      }}
+                    />
+                    <span>
+                      <strong style={{ color: "var(--ink)", fontWeight: 600 }}>
+                        4.9
+                      </strong>{" "}
+                      · Loved by students nationwide
                     </span>
                   </div>
-                  <div className="text-[2rem] font-bold text-slate-900 leading-none mt-2">1,450</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">from 1,360 last month</div>
-                  {/* Sparkline */}
-                  <div className="mt-3 flex items-end gap-[3px] h-8">
-                    {[38, 50, 44, 58, 62, 75, 88, 100].map((h, i) => (
-                      <div
-                        key={i}
-                        className="flex-1 rounded-sm bg-slate-900"
-                        style={{ height: `${h}%`, opacity: 0.12 + i * 0.12 }}
-                      ></div>
-                    ))}
-                  </div>
                 </div>
-              </div>
-
+              </Reveal>
             </div>
-          </div>
-        </AuroraBackground>
-      </div>
 
-      {/* Gradient bridge from the hero into the body */}
-      <div className="pointer-events-none h-16 bg-gradient-to-b from-white to-[#F9FAFB]" aria-hidden="true" />
-
-      {/* Unified Background Container - From Social Proof to End */}
-      <div className="relative overflow-x-hidden overflow-y-visible">
-
-        {/* ── Layered background system ── */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          {/* Base — just off pure white so the gradient orbs read against it */}
-          <div className="absolute inset-0 bg-[#F9FAFB]" />
-
-          {/* Large ambient gradient orbs — these create the "modern SaaS" depth */}
-          <div className="absolute -top-32 left-[8%]  h-[700px] w-[700px] rounded-full bg-blue-100/40   blur-[140px]" />
-          <div className="absolute top-[20%] right-[5%] h-[600px] w-[600px] rounded-full bg-indigo-100/30 blur-[130px]" />
-          <div className="absolute top-[48%] left-[2%]  h-[500px] w-[500px] rounded-full bg-violet-100/25 blur-[120px]" />
-          <div className="absolute top-[65%] right-[15%] h-[550px] w-[550px] rounded-full bg-blue-100/30   blur-[130px]" />
-          <div className="absolute top-[82%] left-[30%]  h-[400px] w-[400px] rounded-full bg-sky-100/30    blur-[110px]" />
-
-          {/* Very subtle dot grid that sits on top of the gradient layer */}
-          <div className="absolute inset-0 opacity-[0.35] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
-        </div>
-
-        {/* Features Section - Modern Dashboard Showcase */}
-        <section id="features" className="relative z-10 py-20 overflow-visible">
-          {/* Section atmosphere — blue top-right focal glow */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            <div className="absolute -top-20 right-0 h-[500px] w-[500px] rounded-full bg-blue-100/35 blur-[120px]" />
-            <div className="absolute top-1/2 left-0 h-80 w-80 rounded-full bg-cyan-100/25 blur-[100px]" />
-          </div>
-          <div className="mx-auto max-w-[1200px] px-6 overflow-visible">
-            <div className="flex flex-col overflow-visible">
-              <ContainerScroll
-                titleComponent={
-                  <>
-                    <h2 className="text-4xl font-semibold text-slate-900 sm:text-5xl">
-                      <TextGenerateEffect 
-                        words="Everything You Need to Excel"
-                        className="text-4xl sm:text-5xl font-semibold text-slate-900"
-                        duration={0.5}
-                        filter={true}
-                        triggerOnScroll={true}
-                      />
-                    </h2>
-                    <p className="mt-4 text-lg text-slate-600">
-                      Comprehensive tools designed to transform your study approach and maximize your SAT potential.
-                    </p>
-                  </>
-                }
+            {/* ── Right: bounded ink showcase card ── */}
+            <Reveal delay={200} className="hero-showcase">
+              <div
+                className="relative"
+                style={{
+                  background: "var(--ink)",
+                  color: "var(--paper)",
+                  padding: "clamp(16px, 2vw, 22px)",
+                  border: "1px solid var(--ink)",
+                  boxShadow:
+                    "0 36px 80px -48px rgba(11,11,10,0.45), 0 0 0 1px rgba(11,11,10,0.02)"
+                }}
               >
-                <img
-                  src="/anlyEx.png"
-                  alt="Thinklytics Analytics Dashboard"
-                  className="mx-auto rounded-2xl w-full h-full object-contain"
-                  draggable={false}
+                {/* Soft atmospheric glow inside the card */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background:
+                      "radial-gradient(70% 60% at 10% 0%, rgba(245,242,234,0.08), transparent 60%), " +
+                      "radial-gradient(60% 50% at 95% 100%, rgba(177,86,31,0.22), transparent 55%)",
+                    pointerEvents: "none"
+                  }}
                 />
-              </ContainerScroll>
-            </div>
 
-            <div id="about" className="relative mt-10 mb-8">
-              <div className="relative z-10 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-
-                {/* Left — eyebrow + two-line heading stacked cleanly */}
-                <div className="flex-shrink-0 max-w-[340px]">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-400 mb-3">
-                    Platform features
-                  </p>
-                  <h3 className="text-[1.65rem] sm:text-[2rem] font-semibold tracking-[-0.025em] leading-[1.18]">
-                    <span className="block text-slate-900">One workflow.</span>
-                    <span className="block text-slate-500">Every SAT tool.</span>
-                  </h3>
-                </div>
-
-                {/* Right — description + CTA, aligned to top of heading */}
-                <div className="flex flex-col items-start gap-4 md:max-w-[320px]">
-                  <p className="text-[13px] leading-[1.7] text-slate-500">
-                    Question bank, wrong log, timed quizzes, performance analytics, and calendar planning — all connected. Every feature feeds the next.
-                  </p>
-                  <button
-                    onClick={onGetStarted}
-                    className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(15,23,42,0.14)] transition-all duration-200 hover:bg-slate-800 hover:shadow-[0_6px_18px_rgba(15,23,42,0.2)] active:scale-[0.98]"
+                {/* Card header — editorial meta row */}
+                <div
+                  className="relative flex items-center justify-between"
+                  style={{
+                    padding: "4px 8px 14px",
+                    borderBottom: "1px solid rgba(245,242,234,0.12)",
+                    marginBottom: 14
+                  }}
+                >
+                  <span
+                    className="uppercase"
+                    style={{
+                      fontSize: 10.5,
+                      letterSpacing: "0.18em",
+                      color: "var(--muted-soft)"
+                    }}
                   >
-                    Get started free
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                    Dashboard · live preview
+                  </span>
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      fontSize: 10.5,
+                      letterSpacing: "0.18em",
+                      textTransform: "uppercase",
+                      color: "var(--muted-soft)"
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: "inline-block",
+                        height: 6,
+                        width: 6,
+                        borderRadius: 999,
+                        background: "var(--accent)",
+                        boxShadow: "0 0 0 3px rgba(177,86,31,0.18)"
+                      }}
+                    />
+                    Synced
+                  </span>
                 </div>
 
+                {/* Mockup */}
+                <div
+                  className="relative"
+                  style={{ background: "var(--paper-warm)", overflow: "hidden" }}
+                >
+                  <img
+                    src="/anlyEx.png"
+                    alt="Thinklytics analytics dashboard preview"
+                    className="block h-full w-full object-cover"
+                    draggable={false}
+                    style={{ display: "block" }}
+                  />
+                </div>
+
+                {/* Card footer — inline KPI ledger */}
+                <div
+                  className="relative mt-4 grid grid-cols-3 gap-0"
+                  style={{
+                    borderTop: "1px solid rgba(245,242,234,0.12)",
+                    paddingTop: 14
+                  }}
+                >
+                  {[
+                    { label: "Score", value: "1,450", hint: "+90 this month" },
+                    { label: "Accuracy", value: "82%", hint: "rolling 30d" },
+                    { label: "Drills", value: "48", hint: "this month" }
+                  ].map((k, i) => (
+                    <div
+                      key={k.label}
+                      className="px-3"
+                      style={{
+                        borderRight:
+                          i < 2 ? "1px solid rgba(245,242,234,0.12)" : "none"
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: 10,
+                          letterSpacing: "0.18em",
+                          textTransform: "uppercase",
+                          color: "var(--muted-soft)"
+                        }}
+                      >
+                        {k.label}
+                      </div>
+                      <div
+                        className="tabular-nums"
+                        style={{
+                          fontFamily: "var(--font-display, 'Fraunces', serif)",
+                          fontWeight: 300,
+                          fontSize: "clamp(1.4rem, 2vw, 1.75rem)",
+                          color: "var(--paper)",
+                          lineHeight: 1.1,
+                          marginTop: 6,
+                          letterSpacing: "-0.01em"
+                        }}
+                      >
+                        {k.value}
+                      </div>
+                      <div
+                        style={{
+                          marginTop: 4,
+                          fontSize: 11,
+                          color: "var(--muted-soft)"
+                        }}
+                      >
+                        {k.hint}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="mt-10">
-              <MagicBento 
-                textAutoHide={true}
-                enableStars={true}
-                enableSpotlight={true}
-                enableBorderGlow={true}
-                enableTilt={true}
-                enableMagnetism={true}
-                clickEffect={true}
-                spotlightRadius={400}
-                particleCount={10}
-                glowColor="59, 130, 246"
-                disableAnimations={false}
-              />
-            </div>
+              {/* Floating chip — Focus Areas (top-left, crosses ink↔cream) */}
+              <div
+                aria-hidden="false"
+                className="hero-chip hero-chip--tl"
+                style={{
+                  background: "var(--paper)",
+                  border: "1px solid var(--line)",
+                  padding: 14,
+                  boxShadow: "0 20px 40px -28px rgba(11,11,10,0.35)"
+                }}
+              >
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="eyebrow" style={{ fontSize: 10.5 }}>
+                    Focus areas
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      color: "var(--accent)",
+                      border: "1px solid var(--line)",
+                      background: "var(--paper-warm)",
+                      padding: "2px 8px",
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase"
+                    }}
+                  >
+                    2 weak
+                  </span>
+                </div>
+                {[
+                  { l: "Geometry", p: 52 },
+                  { l: "Grammar",  p: 68 },
+                  { l: "Algebra",  p: 81 }
+                ].map(({ l, p }) => (
+                  <div key={l} className="mt-2">
+                    <div className="flex items-center justify-between">
+                      <span style={{ fontSize: 12, color: "var(--ink-soft)" }}>{l}</span>
+                      <span
+                        className="tabular-nums"
+                        style={{ fontSize: 11, color: "var(--muted)" }}
+                      >
+                        {p}%
+                      </span>
+                    </div>
+                    <div style={{ height: 3, marginTop: 4, background: "var(--paper-warm)" }}>
+                      <div style={{ width: `${p}%`, height: "100%", background: "var(--ink)" }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Floating chip — Score lift (bottom-right) */}
+              <div
+                className="hero-chip hero-chip--br"
+                style={{
+                  background: "var(--paper)",
+                  border: "1px solid var(--line)",
+                  padding: 14,
+                  boxShadow: "0 20px 40px -28px rgba(11,11,10,0.35)"
+                }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="eyebrow" style={{ fontSize: 10.5 }}>
+                    Score lift
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      color: "var(--accent)",
+                      border: "1px solid var(--line)",
+                      background: "var(--paper-warm)",
+                      padding: "2px 8px",
+                      letterSpacing: "0.1em",
+                      textTransform: "uppercase"
+                    }}
+                  >
+                    +90
+                  </span>
+                </div>
+                <div
+                  className="tabular-nums"
+                  style={{
+                    fontFamily: "var(--font-display, 'Fraunces', serif)",
+                    fontWeight: 300,
+                    fontSize: "2rem",
+                    color: "var(--ink)",
+                    lineHeight: 1,
+                    marginTop: 10,
+                    letterSpacing: "-0.02em"
+                  }}
+                >
+                  1,450
+                </div>
+                <div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>
+                  from 1,360 last month
+                </div>
+                <div className="mt-3 flex items-end gap-[3px]" style={{ height: 28 }}>
+                  {[38, 50, 44, 58, 62, 75, 88, 100].map((h, i) => (
+                    <div
+                      key={i}
+                      className="flex-1"
+                      style={{
+                        height: `${h}%`,
+                        background: "var(--ink)",
+                        opacity: 0.12 + i * 0.12
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </Reveal>
           </div>
-        </section>
-
-      {/* Section divider */}
-      <div className="pointer-events-none relative z-10 mx-auto max-w-5xl px-6" aria-hidden="true">
-        <div className="h-px bg-gradient-to-r from-transparent via-slate-200/70 to-transparent" />
+        </div>
       </div>
 
-      {/* How It Works - 5 Steps */}
-      <section id="how-it-works" className="relative z-10 py-24">
-        {/* Section atmosphere — subtle line grid + indigo edge glow */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <div className="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(#6366f1_1px,transparent_1px),linear-gradient(90deg,#6366f1_1px,transparent_1px)] [background-size:38px_38px]" />
-          <div className="absolute right-0 top-1/4 h-96 w-96 rounded-full bg-indigo-200/30 blur-[100px]" />
-          <div className="absolute left-0  top-3/4 h-64 w-64 rounded-full bg-purple-200/25 blur-[80px]" />
-        </div>
+      {/* Hero layout CSS scoped to this component to avoid polluting tokens. */}
+      <style>{`
+        .hero-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: clamp(48px, 8vw, 72px);
+          align-items: center;
+        }
+        @media (min-width: 1024px) {
+          .hero-grid {
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+            gap: clamp(48px, 6vw, 88px);
+          }
+        }
+        .hero-showcase {
+          position: relative;
+        }
+        .hero-chip {
+          position: absolute;
+          width: 210px;
+        }
+        .hero-chip--tl { left: -22px;  top: 14%; }
+        .hero-chip--br { right: -22px; bottom: 10%; width: 200px; }
+        @media (max-width: 640px) {
+          .hero-chip { display: none; }
+        }
+      `}</style>
+    </section>
+  );
+};
 
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="text-center mb-12">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">Process</p>
-            <h2 className="mt-4 text-4xl font-semibold text-slate-900 sm:text-5xl">
-              <TextGenerateEffect 
-                words="How It Works"
-                className="text-4xl sm:text-5xl font-semibold text-slate-900"
-                duration={1}
-                filter={true}
-                triggerOnScroll={true}
-              />
-            </h2>
-            <p className="mt-4 text-lg text-slate-600">
-              A simple five-step flow that turns SAT mistakes into measurable progress
+/* -----------------------------------------------------------------------------
+   ProcessShowcase — the stepper that replaces the broken scroll-hijack.
+     • Click or tab between steps.
+     • Auto-advances every ~6s while the section is in view (pauses on hover
+       and on focus-within to respect user intent).
+     • Preview card cross-fades smoothly between step states.
+   ----------------------------------------------------------------------------- */
+const PROCESS_STEPS = [
+  {
+    num: "01",
+    kicker: "Capture",
+    title: "Every mistake, in one place.",
+    copy:
+      "Log a wrong answer in seconds — section, domain, the choice you picked, the correct one. Thinklytics cross-references each entry with the SAT question bank so patterns surface on their own.",
+    kpiLabel: "Wrong log",
+    kpiValue: "+14",
+    kpiUnit: "this week",
+    bars: [
+      { l: "Algebra",  p: 62 },
+      { l: "Geometry", p: 44 },
+      { l: "Reading",  p: 71 }
+    ]
+  },
+  {
+    num: "02",
+    kicker: "Diagnose",
+    title: "Pinpoint what's costing you points.",
+    copy:
+      "A single heatmap shows accuracy by section, domain, difficulty, and question type. Weak spots are flagged automatically — no scrolling through spreadsheets, no guesswork.",
+    kpiLabel: "Weakest area",
+    kpiValue: "Geometry",
+    kpiUnit: "52% accuracy",
+    bars: [
+      { l: "Algebra",  p: 74 },
+      { l: "Geometry", p: 52 },
+      { l: "Reading",  p: 76 }
+    ]
+  },
+  {
+    num: "03",
+    kicker: "Drill",
+    title: "Practice only where it matters.",
+    copy:
+      "Auto-generated quizzes pull from your own weak-spot list. Timers, elimination mode, and question flags match the real digital SAT experience — results flow back into your analytics instantly.",
+    kpiLabel: "Tonight's drill",
+    kpiValue: "12 qs",
+    kpiUnit: "≈18 min",
+    bars: [
+      { l: "Algebra",  p: 88 },
+      { l: "Geometry", p: 68 },
+      { l: "Reading",  p: 82 }
+    ]
+  }
+];
+
+const ProcessShowcase = () => {
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [inView, setInView] = useState(false);
+  const sectionRef = useRef(null);
+
+  // Observe whether the section is visible — only auto-advance when it is.
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio > 0.3),
+      { threshold: [0, 0.3, 0.6, 1] }
+    );
+    io.observe(sectionRef.current);
+    return () => io.disconnect();
+  }, []);
+
+  // Respect reduced motion — don't auto-advance at all.
+  const reducedMotion = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+  }, []);
+
+  useEffect(() => {
+    if (!inView || paused || reducedMotion) return;
+    const id = window.setInterval(() => {
+      setActive((i) => (i + 1) % PROCESS_STEPS.length);
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, [inView, paused, reducedMotion]);
+
+  const current = PROCESS_STEPS[active];
+
+  return (
+    <section
+      id="how-it-works-stepper"
+      ref={sectionRef}
+      className="hp-section"
+      style={{ position: "relative", background: "var(--cream)" }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+    >
+      <div className="hp-container">
+        <Reveal>
+          <div className="mb-10 grid grid-cols-1 items-end gap-6 md:mb-14 md:grid-cols-[1fr_1fr]">
+            <div>
+              <span className="hp-eyebrow">How it works, in motion</span>
+              <h2 className="hp-display mt-4">
+                Three moves, <em>one</em> rhythm.
+              </h2>
+            </div>
+            <p className="hp-lede">
+              Log, diagnose, drill — the same loop every top scorer runs.
+              Thinklytics just makes it quieter, sharper, and yours.
             </p>
           </div>
+        </Reveal>
 
-          <TracingBeam className="px-6">
-            <div className="max-w-3xl mx-auto antialiased pt-6 relative">
-              {[
-                {
-                  badge: "Step 01",
-                  title: "Browse the Question Bank",
-                  description: (
-                    <>
-                      <p>
-                        Start inside the Question Bank and narrow the full SAT catalog with precise filters for section, domain,
-                        question type, and difficulty. The interface supports rapid search so you can quickly locate questions,
-                        passages, or explanations without scrolling through pages of content. You can refine your selection as
-                        your goal changes, switching from a broad domain scan to a targeted set of skills in seconds. The catalog
-                        preview shows key metadata up front, which makes it easy to compare similar questions before you commit
-                        to practice. This step is about finding the right material at the right moment, so each session begins
-                        with the exact scope you want to master. With focused filtering and instant search, you avoid wasting
-                        time and keep your study plan intentional from the very first click.
-                      </p>
-                    </>
-                  ),
-                },
-                {
-                  badge: "Step 02",
-                  title: "Log Mistakes and Import",
-                  description: (
-                    <>
-                      <p>
-                        Capture missed questions in the Wrong Log, either one at a time or through bulk CSV imports when you
-                        already have a set of results. The logger supports structured data like section, domain, question type,
-                        difficulty, and explanations, so your mistakes remain organized and searchable. Import mode lets you
-                        review progress as questions are added, while drafts can be saved for later completion. When it is time
-                        to review or share, you can export your log to PDF or CSV and keep a clean record of everything you have
-                        missed. This step builds the personalized dataset that powers your review workflow and ensures every
-                        mistake is captured in a consistent, searchable format that you can return to again and again.
-                      </p>
-                    </>
-                  ),
-                },
-                {
-                  badge: "Step 03",
-                  title: "Run Timed Practice Quizzes",
-                  description: (
-                    <>
-                      <p>
-                        Launch quizzes that match your goals, whether you need a focused drill or a longer timed session. The
-                        quiz experience includes timers, elimination mode to remove answers, and the ability to flag questions
-                        you want to revisit. You can pause, resume, and save progress without losing your place, which keeps the
-                        flow realistic while still being flexible for study schedules. After finishing, you can review answers,
-                        open explanations, and see which choices you selected. This creates a clear feedback loop: attempt the
-                        problem, evaluate your reasoning, and correct the misunderstanding. Each session reinforces pacing and
-                        accuracy while producing clean data that feeds directly into analytics and the Wrong Log for future
-                        practice.
-                      </p>
-                    </>
-                  ),
-                },
-                {
-                  badge: "Step 04",
-                  title: "Analyze Performance Trends",
-                  description: (
-                    <>
-                      <p>
-                        Open the analytics dashboard to see how your results break down by section, domain, difficulty, and
-                        question type. The charts highlight where you are strong, where accuracy drops, and which topics are
-                        costing the most points. You can adjust time ranges to compare recent practice with older sessions, and
-                        the dashboard shows totals like questions answered, quizzes completed, average score, and study time.
-                        Struggling domains and types are surfaced so you know what to target next. This step turns raw practice
-                        into insights you can act on, giving you a clear view of improvement trends and helping you set the next
-                        best goal for your study plan.
-                      </p>
-                    </>
-                  ),
-                },
-                {
-                  badge: "Step 05",
-                  title: "Plan Sessions on Your Calendar",
-                  description: (
-                    <>
-                      <p>
-                        Use the built in calendar to plan sessions, track upcoming practice, and attach daily notes for what
-                        you studied or need to revisit. Your schedule becomes visible at a glance, making it easier to build a
-                        consistent rhythm across weeks. Notes are saved by date, so you can reflect on what worked, what did not,
-                        and what to focus on next. This final step ties together the rest of the workflow by turning analytics
-                        and quiz outcomes into a concrete plan. With a simple view of your past and upcoming sessions, you stay
-                        accountable, organized, and focused on steady improvement.
-                      </p>
-                    </>
-                  ),
-                },
-              ].map((item, index) => (
-                <div key={`content-${index}`} className="mb-14">
-                  <h3 className="bg-slate-900 text-white rounded-full text-sm w-fit px-4 py-1.5 mb-5">
-                    {item.badge}
-                  </h3>
-                  <p className="text-2xl font-semibold text-slate-900 mb-4 sm:text-3xl">
-                    {item.title}
-                  </p>
-                  <div className="text-base text-slate-600 leading-relaxed sm:text-lg">
-                    {item.description}
+        <div
+          className="grid items-stretch"
+          style={{
+            gridTemplateColumns: "minmax(0, 1fr)",
+            gap: "clamp(32px, 5vw, 56px)"
+          }}
+        >
+          <div className="ps-grid">
+            {/* ── Left rail: step list ── */}
+            <div role="tablist" aria-label="Workflow steps" className="ps-rail">
+              {PROCESS_STEPS.map((s, i) => {
+                const isActive = i === active;
+                return (
+                  <button
+                    key={s.num}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls={`ps-panel-${s.num}`}
+                    id={`ps-tab-${s.num}`}
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => setActive(i)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+                        e.preventDefault();
+                        setActive((a) => (a + 1) % PROCESS_STEPS.length);
+                      }
+                      if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        setActive((a) => (a - 1 + PROCESS_STEPS.length) % PROCESS_STEPS.length);
+                      }
+                    }}
+                    className="hp-focusable"
+                    style={{
+                      position: "relative",
+                      display: "grid",
+                      gridTemplateColumns: "48px 1fr",
+                      alignItems: "start",
+                      gap: 16,
+                      textAlign: "left",
+                      background: "transparent",
+                      border: 0,
+                      borderTop: "1px solid var(--line)",
+                      padding: "clamp(18px, 2vw, 22px) 8px",
+                      cursor: "pointer",
+                      color: "var(--ink)",
+                      width: "100%"
+                    }}
+                  >
+                    {/* Active rail indicator */}
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: 2,
+                        background: isActive ? "var(--accent)" : "transparent",
+                        transition: "background 240ms ease"
+                      }}
+                    />
+                    <span
+                      className="tabular-nums"
+                      style={{
+                        fontFamily: "var(--font-display, 'Fraunces', serif)",
+                        fontWeight: 300,
+                        fontSize: 22,
+                        color: isActive ? "var(--ink)" : "var(--muted-soft)",
+                        lineHeight: 1,
+                        paddingTop: 4,
+                        transition: "color 240ms ease"
+                      }}
+                    >
+                      {s.num}
+                    </span>
+                    <span>
+                      <span
+                        style={{
+                          display: "block",
+                          fontSize: 11,
+                          textTransform: "uppercase",
+                          letterSpacing: "0.18em",
+                          color: isActive ? "var(--accent)" : "var(--muted)",
+                          marginBottom: 6,
+                          transition: "color 240ms ease"
+                        }}
+                      >
+                        {s.kicker}
+                      </span>
+                      <span
+                        style={{
+                          display: "block",
+                          fontFamily: "var(--font-display, 'Fraunces', serif)",
+                          fontWeight: 400,
+                          fontSize: "clamp(1.1rem, 1.6vw, 1.35rem)",
+                          color: isActive ? "var(--ink)" : "var(--muted)",
+                          letterSpacing: "-0.01em",
+                          lineHeight: 1.25,
+                          transition: "color 240ms ease"
+                        }}
+                      >
+                        {s.title}
+                      </span>
+                      {/* Copy reveal — grid-row collapse keeps the row
+                          vertical rhythm stable and cross-fades the text
+                          instead of snapping it in/out. */}
+                      <span
+                        id={`ps-panel-${s.num}-copy`}
+                        className="ps-copy"
+                        data-open={isActive ? "true" : "false"}
+                      >
+                        <span className="ps-copy-inner">{s.copy}</span>
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+              <div style={{ borderTop: "1px solid var(--line)" }} />
+
+              {/* Progress + controls */}
+              <div
+                className="mt-5 flex items-center"
+                style={{ gap: 12, color: "var(--muted)", fontSize: 11, letterSpacing: "0.14em" }}
+              >
+                <div className="flex items-center" style={{ gap: 8 }}>
+                  {PROCESS_STEPS.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={`Go to step ${i + 1}`}
+                      onClick={() => setActive(i)}
+                      className="hp-focusable"
+                      style={{
+                        display: "inline-block",
+                        height: 3,
+                        width: i === active ? 28 : 12,
+                        background: i === active ? "var(--ink)" : "var(--line)",
+                        border: 0,
+                        padding: 0,
+                        cursor: "pointer",
+                        transition: "width 320ms ease, background 200ms ease"
+                      }}
+                    />
+                  ))}
+                </div>
+                <span className="ml-auto tabular-nums uppercase">
+                  {String(active + 1).padStart(2, "0")} / {String(PROCESS_STEPS.length).padStart(2, "0")}
+                </span>
+              </div>
+            </div>
+
+            {/* ── Right: preview card ── */}
+            <div
+              id={`ps-panel-${current.num}`}
+              role="tabpanel"
+              aria-labelledby={`ps-tab-${current.num}`}
+              className="ps-preview"
+            >
+              <div
+                className="relative"
+                style={{
+                  background: "var(--paper)",
+                  border: "1px solid var(--line)",
+                  padding: "clamp(22px, 3vw, 32px)",
+                  minHeight: 460
+                }}
+              >
+                <div
+                  className="flex items-center justify-between pb-4 mb-5"
+                  style={{ borderBottom: "1px solid var(--line)" }}
+                >
+                  <span className="eyebrow" style={{ color: "var(--muted)" }}>
+                    Live in the dashboard
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-2"
+                    style={{
+                      fontSize: 10.5,
+                      letterSpacing: "0.18em",
+                      textTransform: "uppercase",
+                      color: "var(--muted)"
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: "inline-block",
+                        height: 6,
+                        width: 6,
+                        borderRadius: 999,
+                        background: "var(--accent)"
+                      }}
+                    />
+                    Step {active + 1}
+                  </span>
+                </div>
+
+                {/* Full body cross-fade — remount on step change so the KPI,
+                    bars and footnote all fade together rather than snapping. */}
+                <div key={`body-${active}`} className="ps-body ps-fade">
+                  <span
+                    style={{
+                      fontSize: 11,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.18em",
+                      color: "var(--muted)"
+                    }}
+                  >
+                    {current.kpiLabel}
+                  </span>
+                  <div
+                    className="tabular-nums leading-none"
+                    style={{
+                      fontFamily: "var(--font-display, 'Fraunces', serif)",
+                      fontWeight: 300,
+                      fontSize: "clamp(2.4rem, 4vw, 3.4rem)",
+                      color: "var(--ink)",
+                      marginTop: 8,
+                      letterSpacing: "-0.02em"
+                    }}
+                  >
+                    {current.kpiValue}
+                    <span
+                      style={{
+                        display: "inline-block",
+                        marginLeft: 10,
+                        fontFamily: "'Inter', sans-serif",
+                        fontSize: "0.38em",
+                        color: "var(--muted)",
+                        fontWeight: 400,
+                        letterSpacing: 0,
+                        verticalAlign: "middle"
+                      }}
+                    >
+                      {current.kpiUnit}
+                    </span>
+                  </div>
+
+                  {/* Bars */}
+                  <div className="mt-10 space-y-4">
+                    {current.bars.map((row, idx) => (
+                      <div key={row.l} style={{ "--ps-bar-delay": `${120 + idx * 90}ms` }}>
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span style={{ fontSize: 12.5, color: "var(--ink-soft)" }}>
+                            {row.l}
+                          </span>
+                          <span
+                            className="tabular-nums"
+                            style={{ fontSize: 12, color: "var(--muted)" }}
+                          >
+                            {row.p}%
+                          </span>
+                        </div>
+                        <div style={{ height: 4, background: "var(--paper-warm)" }}>
+                          <div
+                            className="ps-bar-fill"
+                            style={{
+                              "--ps-bar-w": `${row.p}%`,
+                              height: "100%",
+                              background: "var(--ink)"
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div
+                    className="mt-8 pt-5 text-xs"
+                    style={{ borderTop: "1px solid var(--line)", color: "var(--muted)" }}
+                  >
+                    Updates live as you log and drill — no manual syncing.
                   </div>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        .ps-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: clamp(32px, 5vw, 56px);
+          align-items: start;
+        }
+        @media (min-width: 960px) {
+          .ps-grid { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); }
+        }
+        .ps-rail { position: relative; }
+
+        /* Cross-fade + slight lift for the whole preview body on step change. */
+        .ps-fade {
+          animation: ps-fade-in 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+        @keyframes ps-fade-in {
+          0%   { opacity: 0; transform: translateY(10px); }
+          100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Bars — grow from 0 to target width on each remount, staggered so
+           the body feels alive rather than instantly full. */
+        .ps-bar-fill {
+          width: 0;
+          animation: ps-bar-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+          animation-delay: var(--ps-bar-delay, 140ms);
+          will-change: width;
+        }
+        @keyframes ps-bar-grow {
+          from { width: 0; }
+          to   { width: var(--ps-bar-w, 60%); }
+        }
+
+        /* Left-rail copy reveal — use a grid-row collapse so there's no
+           layout jump, and fade the inner span in/out smoothly. */
+        .ps-copy {
+          display: grid;
+          grid-template-rows: 0fr;
+          margin-top: 0;
+          transition:
+            grid-template-rows 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+            margin-top 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .ps-copy[data-open="true"] {
+          grid-template-rows: 1fr;
+          margin-top: 12px;
+        }
+        .ps-copy-inner {
+          display: block;
+          overflow: hidden;
+          color: var(--muted);
+          font-size: 14.5px;
+          line-height: 1.65;
+          max-width: 52ch;
+          opacity: 0;
+          transform: translateY(4px);
+          transition:
+            opacity 340ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms,
+            transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms;
+        }
+        .ps-copy[data-open="true"] .ps-copy-inner {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .ps-fade,
+          .ps-bar-fill,
+          .ps-copy,
+          .ps-copy-inner {
+            animation: none !important;
+            transition: none !important;
+          }
+          .ps-bar-fill { width: var(--ps-bar-w, 60%); }
+        }
+      `}</style>
+    </section>
+  );
+};
+
+/* -----------------------------------------------------------------------------
+   Homepage root
+   ----------------------------------------------------------------------------- */
+const Homepage = ({ onGetStarted, onLogin }) => {
+  useEffect(() => {
+    const wasDark = document.documentElement.classList.contains("dark");
+    document.documentElement.classList.remove("dark");
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((m) => {
+        if (m.type === "attributes" && m.attributeName === "class") {
+          if (document.documentElement.classList.contains("dark")) {
+            document.documentElement.classList.remove("dark");
+          }
+        }
+      });
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+    return () => {
+      observer.disconnect();
+      if (wasDark) document.documentElement.classList.add("dark");
+    };
+  }, []);
+
+  return (
+    <div className="hp-root" style={{ color: "var(--ink)" }}>
+      {/* Navigation — non-sticky on the homepage; back-to-top handles return. */}
+      <Navbar onGetStarted={onGetStarted} onLogin={onLogin} nonSticky />
+
+      <ScrollToTop />
+
+      {/* ── Hero ─────────────────────────────────────────────────────────── */}
+      <Hero onGetStarted={onGetStarted} onLogin={onLogin} />
+
+      {/* ── Process stepper (replaces broken scroll-hijack) ──────────────── */}
+      <ProcessShowcase />
+
+      {/* ── Product surfaces — "Everything you need to excel" ────────────── */}
+      <section id="features" className="hp-section hp-wash" style={{ position: "relative" }}>
+        <div className="hp-container">
+          <Reveal>
+            <div className="flex flex-col items-center text-center mb-10 sm:mb-14">
+              <span className="hp-eyebrow">The dashboard</span>
+              <h2
+                className="hp-display mt-4"
+                style={{ maxWidth: "18ch", marginInline: "auto" }}
+              >
+                Everything you need to <em>excel</em>.
+              </h2>
+              <p className="hp-lede mt-5 mx-auto" style={{ textAlign: "center" }}>
+                Calm, connected tools that turn every practice session into
+                measurable progress — one quiet dashboard, one clear direction.
+              </p>
+            </div>
+          </Reveal>
+
+          {/* Editorial dashboard frame — no loud dark card, just a paper
+              surface with a thin border and a gentle reveal. */}
+          <Reveal delay={120}>
+            <div className="relative mx-auto" style={{ maxWidth: 1080 }}>
+              <div
+                className="relative"
+                style={{
+                  background: "var(--paper)",
+                  border: "1px solid var(--line)",
+                  padding: "clamp(10px, 1.4vw, 16px)",
+                  boxShadow:
+                    "0 40px 80px -60px rgba(11,11,10,0.35), 0 8px 24px -16px rgba(11,11,10,0.12)"
+                }}
+              >
+                {/* meta strip */}
+                <div
+                  className="flex items-center justify-between"
+                  style={{
+                    borderBottom: "1px solid var(--line)",
+                    padding: "4px 6px 10px",
+                    marginBottom: 10
+                  }}
+                >
+                  <span
+                    className="uppercase"
+                    style={{
+                      fontSize: 10.5,
+                      letterSpacing: "0.18em",
+                      color: "var(--muted)"
+                    }}
+                  >
+                    Thinklytics · Analytics
+                  </span>
+                  <span
+                    className="inline-flex items-center"
+                    style={{
+                      gap: 6,
+                      fontSize: 10,
+                      letterSpacing: "0.2em",
+                      textTransform: "uppercase",
+                      color: "var(--muted)"
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: "inline-block",
+                        height: 6,
+                        width: 6,
+                        borderRadius: 999,
+                        background: "var(--accent)"
+                      }}
+                    />
+                    Live
+                  </span>
+                </div>
+                <div
+                  style={{
+                    background: "var(--paper-warm)",
+                    overflow: "hidden"
+                  }}
+                >
+                  <img
+                    src="/anlyEx.png"
+                    alt="Thinklytics Analytics Dashboard"
+                    className="block h-full w-full object-contain"
+                    draggable={false}
+                  />
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── One workflow. Every SAT tool. (MagicBento) ───────────────────── */}
+      <section id="about" className="hp-section hp-tint" style={{ position: "relative" }}>
+        <div className="hp-container">
+          <Reveal>
+            <div className="flex flex-col items-start mb-10 sm:mb-14 md:flex-row md:items-end md:justify-between md:gap-12">
+              <div style={{ maxWidth: 540 }}>
+                <span className="hp-eyebrow">Platform features</span>
+                <h2 className="hp-display mt-4">
+                  One workflow. <em>Every</em> SAT tool.
+                </h2>
+              </div>
+              <div style={{ maxWidth: 420 }} className="mt-6 md:mt-0">
+                <p className="hp-lede">
+                  Question bank, wrong log, timed quizzes, performance analytics,
+                  and calendar planning — every feature feeds the next.
+                </p>
+                <button
+                  type="button"
+                  onClick={onGetStarted}
+                  className="btn btn-sm group hp-focusable mt-5"
+                >
+                  Get started free
+                  <ArrowRight
+                    className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+            </div>
+          </Reveal>
+
+          <Reveal delay={100}>
+            <MagicBento
+              textAutoHide={true}
+              enableStars={true}
+              enableSpotlight={true}
+              enableBorderGlow={true}
+              enableTilt={true}
+              enableMagnetism={true}
+              clickEffect={true}
+              spotlightRadius={400}
+              particleCount={8}
+              glowColor="177, 86, 31"
+              disableAnimations={false}
+            />
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ── Five steps, one rhythm ───────────────────────────────────────── */}
+      <section id="how-it-works" className="hp-section hp-wash" style={{ position: "relative" }}>
+        <div className="hp-container">
+          <Reveal>
+            <div className="mb-14 text-center md:mb-16">
+              <span className="hp-eyebrow">The process</span>
+              <h2 className="hp-display mt-4">
+                Five steps, <em>one</em> rhythm.
+              </h2>
+              <span
+                aria-hidden="true"
+                className="mx-auto mt-6 block"
+                style={{
+                  width: 28,
+                  height: 1,
+                  background: "var(--accent)",
+                  opacity: 0.8
+                }}
+              />
+            </div>
+          </Reveal>
+
+          <TracingBeam className="px-0 md:px-6">
+            <div className="relative mx-auto max-w-3xl pt-4 antialiased">
+              {FIVE_STEPS.map((item, index) => (
+                <Reveal key={item.title} delay={index * 60} className="mb-14 last:mb-0">
+                  <span
+                    className="eyebrow"
+                    style={{
+                      display: "inline-block",
+                      marginBottom: 12,
+                      color: "var(--accent)"
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                  <h3
+                    style={{
+                      marginBottom: 14,
+                      fontFamily: "var(--font-display, 'Fraunces', serif)",
+                      fontWeight: 400,
+                      fontSize: "clamp(1.5rem, 2.4vw, 2rem)",
+                      color: "var(--ink)",
+                      letterSpacing: "-0.01em",
+                      lineHeight: 1.2
+                    }}
+                  >
+                    {item.title}
+                  </h3>
+                  <p
+                    style={{
+                      color: "var(--muted)",
+                      lineHeight: 1.75,
+                      fontSize: "clamp(15px, 1.05vw, 16.5px)",
+                      maxWidth: "62ch"
+                    }}
+                  >
+                    {item.copy}
+                  </p>
+                </Reveal>
               ))}
             </div>
           </TracingBeam>
         </div>
       </section>
 
-      {/* Section divider */}
-      <div className="pointer-events-none relative z-10 mx-auto max-w-5xl px-6" aria-hidden="true">
-        <div className="h-px bg-gradient-to-r from-transparent via-indigo-200/50 to-transparent" />
-      </div>
-
-      {/* Testimonials */}
-      <section id="testimonials" className="relative z-10 py-24">
-        {/* Section atmosphere — warm amber tint + corner glow */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <div className="absolute inset-0 bg-gradient-to-br from-amber-50/40 via-transparent to-orange-50/20" />
-          <div className="absolute left-1/4 top-0    h-80 w-80 rounded-full bg-amber-100/35 blur-[100px]" />
-          <div className="absolute right-0 bottom-0 h-64 w-64 rounded-full bg-orange-100/25 blur-[80px]" />
-        </div>
-
-        <div className="mx-auto max-w-6xl px-6">
-          <AnimatedSection className="text-center mb-12">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-400">Testimonials</p>
-            <h2 className="mt-4 text-4xl font-semibold text-slate-900 sm:text-5xl">
-              <TextGenerateEffect 
-                words="Loved by Students Nationwide"
-                className="text-4xl sm:text-5xl font-semibold text-slate-900"
-                duration={1}
-                filter={true}
-                triggerOnScroll={true}
-              />
-            </h2>
-            <p className="mt-4 text-lg text-slate-600">
-              See how Thinklytics is transforming SAT prep for students just like you.
-            </p>
-          </AnimatedSection>
-          <AnimatedSection delay={150}>
-            <div className="rounded-3xl border border-slate-200 bg-white/90 p-6 shadow-sm">
-              <div className="relative flex h-[420px] flex-col items-center justify-center overflow-hidden rounded-2xl bg-slate-50">
-                <InfiniteMovingCards items={testimonials} direction="right" speed="slow" />
+      {/* ── Testimonials ─────────────────────────────────────────────────── */}
+      <section id="testimonials" className="hp-section hp-tint" style={{ position: "relative" }}>
+        <div className="hp-container">
+          <Reveal>
+            <div className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-[1fr_1.3fr] md:items-end md:gap-14">
+              <div>
+                <span className="hp-eyebrow">Word of mouth</span>
+                <h2 className="hp-display mt-4">
+                  Loved by <em>students</em> nationwide.
+                </h2>
               </div>
+              <p className="hp-lede">
+                See how Thinklytics is transforming SAT prep for high
+                schoolers, parents, and tutors across all 50 states.
+              </p>
             </div>
-          </AnimatedSection>
+          </Reveal>
+
+          <Reveal delay={120}>
+            <div
+              className="relative"
+              style={{
+                /* Soft side fade — replaces the clipped inner tile. */
+                maskImage:
+                  "linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%)",
+                WebkitMaskImage:
+                  "linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%)",
+                paddingBlock: "clamp(24px, 3vw, 40px)"
+              }}
+            >
+              <InfiniteMovingCards items={testimonials} direction="right" speed="slow" />
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* Section divider */}
-      <div className="pointer-events-none relative z-10 mx-auto max-w-5xl px-6" aria-hidden="true">
-        <div className="h-px bg-gradient-to-r from-transparent via-amber-200/50 to-transparent" />
-      </div>
-
-      {/* FAQ Accordion */}
-      <div id="faq" className="relative z-10">
+      {/* ── FAQ ──────────────────────────────────────────────────────────── */}
+      <div id="faq" className="relative">
         <QASection />
       </div>
 
-      {/* Call to Action */}
-      <div id="contact" className="relative z-10">
+      {/* ── Final CTA ────────────────────────────────────────────────────── */}
+      <div id="contact" className="relative">
         <CallToAction />
       </div>
 
-      {/* Footer */}
-        <div className="relative z-10">
-      <Footer />
-        </div>
+      {/* ── Footer ───────────────────────────────────────────────────────── */}
+      <div className="relative">
+        <Footer />
       </div>
     </div>
   );
 };
 
-// --- Data ---
-
-// Custom Feature Icons - Meaningful and Premium
-const SmartLogIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    {/* Layered cards representing question collection */}
-    <rect x="5" y="6" width="12" height="15" rx="2" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.05"/>
-    <rect x="3" y="4" width="12" height="15" rx="2" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.1"/>
-    {/* Front card with content */}
-    <rect x="7" y="8" width="12" height="15" rx="2" stroke="currentColor" strokeWidth="1.5"/>
-    {/* Checkmark on front */}
-    <path d="M10 15l2 2 4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    {/* Smart indicator */}
-    <circle cx="18" cy="6" r="3" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M18 5v2M17 6h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-  </svg>
-);
-
-const InsightBrainIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <path d="M12 4.5c-3.5 0-6.5 2.5-6.5 6.5 0 2.5 1.5 4.5 3.5 5.5v2a1 1 0 001 1h4a1 1 0 001-1v-2c2-1 3.5-3 3.5-5.5 0-4-3-6.5-6.5-6.5z" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M10 20.5v1M14 20.5v1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <path d="M12 4.5V3M6 8l-1.5-1M18 8l1.5-1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.5"/>
-    <path d="M9.5 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM14.5 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" fill="currentColor" fillOpacity="0.3"/>
-    <path d="M10 13c0 1 .9 2 2 2s2-1 2-2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-  </svg>
-);
-
-const CustomQuizIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-    <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-    <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M14 14h7v7h-7z" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 2" strokeLinejoin="round"/>
-    <circle cx="6.5" cy="6.5" r="1.5" fill="currentColor" opacity="0.5"/>
-    <path d="M16 6.5l1.5 1.5 2-2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.5"/>
-    <path d="M5 17.5h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.5"/>
-    <path d="M17.5 17.5l-3-3M17.5 14.5l-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.7"/>
-  </svg>
-);
-
-const ProgressChartIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <path d="M3 20h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <path d="M4 20l4-6 4 2 4-8 4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <circle cx="8" cy="14" r="2" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1"/>
-    <circle cx="12" cy="16" r="2" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1"/>
-    <circle cx="16" cy="8" r="2" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1"/>
-    <circle cx="20" cy="12" r="2" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1"/>
-    <path d="M16 4l1.5 1.5M19.5 4L18 5.5M17.75 2v2" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.5"/>
-  </svg>
-);
-
-const SmartFilterIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <path d="M3 6h18M3 6l6 6v6l2 2v-8l6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <circle cx="18" cy="14" r="4" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M18 12v4M16 14h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <circle cx="7" cy="6" r="1" fill="currentColor" opacity="0.5"/>
-    <circle cx="12" cy="6" r="1" fill="currentColor" opacity="0.5"/>
-    <circle cx="17" cy="6" r="1" fill="currentColor" opacity="0.5"/>
-  </svg>
-);
-
-const GoalTargetIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5"/>
-    <circle cx="12" cy="12" r="5" stroke="currentColor" strokeWidth="1.5" opacity="0.5"/>
-    <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
-    <path d="M12 3v2M12 19v2M3 12h2M19 12h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <path d="M20 4l-5 5M20 4h-4M20 4v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
-const features = [
+/* -----------------------------------------------------------------------------
+   Data
+   ----------------------------------------------------------------------------- */
+const FIVE_STEPS = [
   {
-    title: "Smart Question Logging",
-    description: "Instantly capture and categorize every question you get wrong with our intelligent tagging system.",
-    icon: <SmartLogIcon />,
+    badge: "Step 01",
+    title: "Browse the Question Bank",
+    copy:
+      "Start inside the Question Bank and narrow the full SAT catalog with precise filters for section, domain, question type, and difficulty. Rapid search lets you locate questions, passages, or explanations without scrolling through pages of content. Refine your selection as your goal changes, switching from a broad scan to a targeted set of skills in seconds."
   },
   {
-    title: "AI-Powered Analytics",
-    description: "Get deep insights into your performance patterns with advanced analytics and personalized recommendations.",
-    icon: <InsightBrainIcon />,
+    badge: "Step 02",
+    title: "Log Mistakes and Import",
+    copy:
+      "Capture missed questions in the Wrong Log one at a time, or import them in bulk from CSV when you already have a set of results. Structured fields keep every entry organized and searchable. Export to PDF or CSV any time — a clean record of exactly what you missed, ready to review."
   },
   {
-    title: "Personalized Practice",
-    description: "Generate custom quizzes from your error log to target your specific weaknesses and improve faster.",
-    icon: <CustomQuizIcon />,
+    badge: "Step 03",
+    title: "Run Timed Practice Quizzes",
+    copy:
+      "Launch quizzes that match the moment — focused drills or longer timed sessions. Timers, elimination mode, and flagged questions mirror the real digital SAT. Pause, resume, and review explanations; results flow straight into your analytics and wrong log."
   },
   {
-    title: "Progress Tracking",
-    description: "Visualize your improvement with detailed charts and track your journey to your target score.",
-    icon: <ProgressChartIcon />,
+    badge: "Step 04",
+    title: "Analyze Performance Trends",
+    copy:
+      "Your analytics break down accuracy by section, domain, difficulty, and question type. Charts surface where strength is growing and where accuracy is dropping. Adjust time ranges to compare recent practice with older sessions and set the next target with confidence."
   },
   {
-    title: "Smart Filtering",
-    description: "Filter by section, topic, difficulty, and more to focus your study sessions on what matters most.",
-    icon: <SmartFilterIcon />,
-  },
-  {
-    title: "Goal Setting",
-    description: "Set realistic targets and track your progress with intelligent goal recommendations based on your data.",
-    icon: <GoalTargetIcon />,
-  },
+    badge: "Step 05",
+    title: "Plan Sessions on Your Calendar",
+    copy:
+      "Plan sessions on the built-in calendar, track upcoming practice, and attach daily notes on what you studied or what to revisit. A simple visual of past and upcoming sessions keeps the rhythm consistent week after week."
+  }
 ];
-
-const logos = [
-  "Harvard",
-  "Stanford", 
-  "MIT",
-  "Princeton",
-  "Columbia",
-  "Yale",
-];
-
-const marqueeLogos = [...logos, ...logos, ...logos, ...logos];
 
 const testimonials = [
   {
     quote:
-      "This tool was a game-changer for my SAT prep. I was able to pinpoint exactly where I was going wrong, track my progress over time, and my score jumped 150 points in just three months of focused practice.",
+      "This tool was a game-changer for my SAT prep. I pinpointed exactly where I was going wrong, tracked progress over time, and my score jumped 150 points in three months of focused practice.",
     name: "Sarah L.",
     title: "High School Student, California",
     avatar: "SL",
-    stars: 5,
+    stars: 5
   },
   {
     quote:
-      "Being able to generate quizzes from my own mistakes is brilliant. It's the most efficient way to study I've ever found, and the analytics help me see exactly which topics need more work before test day.",
+      "Being able to generate quizzes from my own mistakes is brilliant — the most efficient way I've studied. The analytics show exactly which topics still need work before test day.",
     name: "Michael C.",
     title: "SAT Prep Tutor",
     avatar: "MC",
-    stars: 5,
+    stars: 5
   },
   {
     quote:
-      "I used to dread reviewing my practice tests because it felt overwhelming. Thinklytics made it simple and even a bit fun. I finally broke 1500 after using it consistently for two months.",
+      "I used to dread reviewing practice tests because it felt overwhelming. Thinklytics made it simple — even a bit fun. I finally broke 1500 after using it consistently for two months.",
     name: "Jessica P.",
     title: "High School Student, New York",
     avatar: "JP",
-    stars: 5,
+    stars: 5
   },
   {
     quote:
-      "The analytics are fantastic and really helped me understand my performance. I could see my weak areas in the Reading section clearly and focused my efforts there. Highly recommend this platform.",
+      "The analytics are fantastic. I could see my weak areas in the Reading section clearly and focused my efforts there. Highly recommend this platform.",
     name: "David H.",
     title: "High School Student, Texas",
     avatar: "DH",
-    stars: 4,
+    stars: 4
   },
   {
     quote:
-      "As a parent, I love that my son has a structured way to learn from his errors instead of just taking test after test. The calendar feature helps him stay organized and build good study habits.",
+      "As a parent, I love that my son has a structured way to learn from his errors instead of taking test after test. The calendar keeps him organized and consistent.",
     name: "Emily R.",
     title: "Parent, Florida",
     avatar: "ER",
-    stars: 5,
-  },
+    stars: 5
+  }
 ];
 
-export default Homepage; 
+export default Homepage;

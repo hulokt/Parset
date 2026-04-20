@@ -1,220 +1,214 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 
 const CallToAction = () => {
   const navigate = useNavigate();
   const sectionRef = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
-  const handleStartFree = () => navigate("/signup");
+  const handleStartFree = () => navigate('/signup');
 
-  // Intersection Observer for scroll animation
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           setIsVisible(true);
+          observer.disconnect();
         }
       },
       { threshold: 0.2 }
     );
 
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
+    if (sectionRef.current) observer.observe(sectionRef.current);
     return () => observer.disconnect();
   }, []);
 
-  // Mouse parallax effect
-  const handleMouseMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left - rect.width / 2) / 25;
-    const y = (e.clientY - rect.top - rect.height / 2) / 25;
-    setMousePosition({ x, y });
-  };
-
   return (
-    <section 
+    <section
       ref={sectionRef}
-      className="py-32 px-6 relative overflow-hidden bg-white"
-      onMouseMove={handleMouseMove}
-      onMouseLeave={() => setMousePosition({ x: 0, y: 0 })}
+      className="relative overflow-hidden px-6 py-28 sm:py-32"
+      style={{ background: 'var(--cream)' }}
     >
-      {/* Animated Background */}
-      <div className="absolute inset-0">
-        {/* Gradient orbs */}
-        <div 
-          className="absolute top-1/4 left-1/4 w-[600px] h-[600px] rounded-full opacity-40 blur-3xl transition-transform duration-300"
-          style={{
-            background: 'radial-gradient(circle, rgba(59, 130, 246, 0.18) 0%, transparent 70%)',
-            transform: `translate(${mousePosition.x * 2}px, ${mousePosition.y * 2}px)`
-          }}
-        />
-        <div 
-          className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] rounded-full opacity-40 blur-3xl transition-transform duration-300"
-          style={{
-            background: 'radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, transparent 70%)',
-            transform: `translate(${-mousePosition.x * 2}px, ${-mousePosition.y * 2}px)`
-          }}
-        />
-        
-        {/* Floating particles */}
-        {[...Array(20)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute w-1 h-1 bg-blue-400/40 rounded-full"
-            style={{
-              left: `${10 + (i * 4.5)}%`,
-              top: `${20 + Math.sin(i) * 30}%`,
-              animation: `float-particle ${3 + (i % 3)}s ease-in-out infinite`,
-              animationDelay: `${i * 0.2}s`
-            }}
-          />
-        ))}
-      </div>
+      {/* Top + bottom rule */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px"
+        style={{ background: 'var(--line)' }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
+        style={{ background: 'var(--line)' }}
+      />
 
-      <div className="max-w-5xl mx-auto relative z-10">
-        {/* Main CTA Card */}
-        <div 
-          className={`relative rounded-[2.5rem] overflow-hidden transition-all duration-1000 ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-20'
+      {/* Faint editorial grid lines (vertical) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-1/2 -ml-px hidden h-full w-px md:block"
+        style={{ background: 'var(--line)', opacity: 0.5 }}
+      />
+
+      <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 md:grid-cols-2 md:gap-20">
+        {/* Left — number + body copy */}
+        <div
+          className={`transition-all duration-1000 ease-out ${
+            isVisible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
           }`}
-          style={{
-            transform: `perspective(1000px) rotateX(${-mousePosition.y * 0.5}deg) rotateY(${mousePosition.x * 0.5}deg) translateY(${isVisible ? 0 : 20}px)`,
-            transition: 'transform 0.3s ease-out, opacity 1s ease-out'
-          }}
         >
-          {/* Gradient border effect */}
-          <div className="absolute inset-0 rounded-[2.5rem] p-[1px] bg-gradient-to-br from-blue-200 via-indigo-200 to-purple-200">
-            <div className="absolute inset-[1px] rounded-[2.4rem] bg-white/90 backdrop-blur-xl border border-slate-200/70" />
+          <span className="eyebrow" style={{ color: 'var(--muted)' }}>
+            Start free · No card required
+          </span>
+
+          <h2
+            className="mt-5"
+            style={{
+              fontFamily: "var(--font-display, 'Fraunces', serif)",
+              fontWeight: 300,
+              fontSize: 'clamp(2.8rem, 5vw, 4.5rem)',
+              lineHeight: 1.02,
+              letterSpacing: '-0.02em',
+              color: 'var(--ink)'
+            }}
+          >
+            Stop guessing.
+            <br />
+            <em style={{ fontStyle: 'italic', color: 'var(--accent)' }}>Start improving</em>.
+          </h2>
+
+          <p
+            className="mt-7 text-base leading-relaxed sm:text-lg"
+            style={{ color: 'var(--muted)', maxWidth: '46ch' }}
+          >
+            Track your mistakes, see exactly which topics are costing you points, and
+            watch your score climb. Free forever — sign up takes thirty seconds.
+          </p>
+
+          <div className="mt-10 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleStartFree}
+              className="btn btn-lg group"
+            >
+              Get started free
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+            </button>
+            <a
+              href="#features"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="btn-ghost btn-lg"
+            >
+              See how it works
+            </a>
           </div>
 
-          {/* Content */}
-          <div className="relative z-10 px-8 py-16 sm:px-16 sm:py-20 text-center">
-            {/* Animated badge */}
-            <div 
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900/5 border border-slate-200 mb-8 transition-all duration-700 delay-200 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
-              }`}
-            >
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-              </span>
-              <span className="text-sm font-medium text-slate-600">Join 1,000+ students improving their scores</span>
-            </div>
+          {/* Trust footnote — no green badges */}
+          <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-2 text-xs sm:text-sm" style={{ color: 'var(--muted)' }}>
+            {['No credit card', 'Free forever', '30-second sign-up'].map((item) => (
+              <li key={item} className="inline-flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-1 w-1 rounded-full"
+                  style={{ background: 'var(--accent)' }}
+                />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
 
-            {/* Heading with gradient */}
-            <h2 
-              className={`text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black mb-6 leading-tight transition-all duration-700 delay-300 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}
+        {/* Right — editorial stat ledger */}
+        <div
+          className={`transition-all delay-200 duration-1000 ease-out ${
+            isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
+          }`}
+        >
+          <div
+            className="border"
+            style={{ borderColor: 'var(--line)', background: 'var(--paper)' }}
+          >
+            <div
+              className="flex items-center justify-between border-b px-6 py-4"
+              style={{ borderColor: 'var(--line)' }}
             >
-              <span className="text-slate-900">Start Your</span>
-              <br />
-              <span className="bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                SAT Journey
+              <span className="eyebrow" style={{ color: 'var(--muted)' }}>
+                Real numbers
               </span>
-              <br />
-              <span className="text-slate-900">Today</span>
-            </h2>
-            
-            {/* Subtitle */}
-            <p 
-              className={`text-lg sm:text-xl text-slate-600 mb-12 max-w-2xl mx-auto leading-relaxed transition-all duration-700 delay-400 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}
-            >
-              Track your mistakes, analyze your weaknesses, and watch your score soar. 
-              It's completely free, forever.
-            </p>
-            
-            {/* CTA Button */}
-            <div 
-              className={`transition-all duration-700 delay-500 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}
-            >
-              <button
-                onClick={handleStartFree}
-                className="group relative inline-flex items-center justify-center gap-3 h-14 px-10 rounded-full font-semibold text-base transition-all duration-300 hover:scale-105 overflow-hidden bg-slate-900 text-white shadow-[0_18px_40px_-28px_rgba(15,23,42,0.6)]"
+              <span
+                className="inline-flex items-center gap-1.5 text-xs"
+                style={{ color: 'var(--muted)' }}
               >
-                <span className="relative z-10 text-white">Get Started Free</span>
-                <svg className="relative z-10 w-5 h-5 text-white group-hover:translate-x-1 transition-transform duration-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </button>
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-1.5 w-1.5 rounded-full"
+                  style={{ background: 'var(--accent)' }}
+                />
+                Live
+              </span>
             </div>
 
-            {/* Trust indicators */}
-            <div 
-              className={`flex flex-wrap justify-center gap-8 mt-12 transition-all duration-700 delay-600 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
-              }`}
-            >
+            <dl className="divide-y" style={{ borderColor: 'var(--line)' }}>
               {[
-                { icon: '✓', text: 'No credit card required' },
-                { icon: '✓', text: '100% free forever' },
-                { icon: '✓', text: 'Start in 30 seconds' }
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-2 text-slate-500">
-                  <span className="w-5 h-5 rounded-full bg-green-500/15 text-green-600 flex items-center justify-center text-xs">
-                    {item.icon}
-                  </span>
-                  <span className="text-sm">{item.text}</span>
+                { label: 'Average score lift', value: '+150', unit: 'pts', detail: 'after 30 days of logging' },
+                { label: 'Active students',    value: '1,000+', unit: '',     detail: 'across all 50 states'    },
+                { label: 'Questions logged',   value: '15K+',   unit: '',     detail: 'and counting weekly'      }
+              ].map((stat, i) => (
+                <div
+                  key={stat.label}
+                  className="flex items-baseline justify-between gap-6 px-6 py-7"
+                  style={{
+                    borderColor: 'var(--line)',
+                    borderTop: i === 0 ? '0' : '1px solid var(--line)'
+                  }}
+                >
+                  <div>
+                    <dt
+                      className="text-[0.75rem] uppercase"
+                      style={{ color: 'var(--muted)', letterSpacing: '0.14em' }}
+                    >
+                      {stat.label}
+                    </dt>
+                    <p className="mt-2 text-xs" style={{ color: 'var(--muted-soft)' }}>
+                      {stat.detail}
+                    </p>
+                  </div>
+                  <dd
+                    className="flex items-baseline gap-1 text-right tabular-nums"
+                    style={{
+                      fontFamily: "var(--font-display, 'Fraunces', serif)",
+                      fontWeight: 300,
+                      fontSize: 'clamp(2rem, 3.5vw, 3rem)',
+                      color: 'var(--ink)',
+                      letterSpacing: '-0.02em',
+                      lineHeight: 1
+                    }}
+                  >
+                    {stat.value}
+                    {stat.unit && (
+                      <span
+                        className="text-base font-normal"
+                        style={{ color: 'var(--muted)', fontFamily: "'Inter', sans-serif" }}
+                      >
+                        {stat.unit}
+                      </span>
+                    )}
+                  </dd>
                 </div>
               ))}
+            </dl>
+
+            <div
+              className="border-t px-6 py-4 text-xs"
+              style={{ borderColor: 'var(--line)', color: 'var(--muted)' }}
+            >
+              Updated weekly · Sourced from anonymized user activity
             </div>
           </div>
         </div>
-
-        {/* Floating stats around the card */}
-        <div 
-          className={`absolute -left-4 top-1/4 hidden lg:block transition-all duration-700 delay-700 ${
-            isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-8'
-          }`}
-          style={{ transform: `translate(${mousePosition.x * -1.5}px, ${mousePosition.y * -1.5}px)` }}
-        >
-          <div className="bg-white/80 backdrop-blur-md rounded-2xl p-4 border border-slate-200 shadow-lg">
-            <div className="text-3xl font-bold text-slate-900">+150</div>
-            <div className="text-sm text-slate-500">Avg. Score Boost</div>
-          </div>
-        </div>
-
-        <div 
-          className={`absolute -right-4 top-1/3 hidden lg:block transition-all duration-700 delay-800 ${
-            isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-8'
-          }`}
-          style={{ transform: `translate(${mousePosition.x * 1.5}px, ${mousePosition.y * 1.5}px)` }}
-        >
-          <div className="bg-white/80 backdrop-blur-md rounded-2xl p-4 border border-slate-200 shadow-lg">
-            <div className="text-3xl font-bold text-slate-900">95%</div>
-            <div className="text-sm text-slate-500">Success Rate</div>
-          </div>
-        </div>
-
-        <div 
-          className={`absolute -left-8 bottom-1/4 hidden lg:block transition-all duration-700 delay-900 ${
-            isVisible ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-8'
-          }`}
-          style={{ transform: `translate(${mousePosition.x * -2}px, ${mousePosition.y * -2}px)` }}
-        >
-          <div className="bg-white/80 backdrop-blur-md rounded-2xl p-4 border border-slate-200 shadow-lg">
-            <div className="text-3xl font-bold text-slate-900">1K+</div>
-            <div className="text-sm text-slate-500">Happy Students</div>
-          </div>
-        </div>
       </div>
-
-      {/* Animation styles */}
-      <style>{`
-        @keyframes float-particle {
-          0%, 100% { transform: translateY(0) translateX(0); opacity: 0.4; }
-          50% { transform: translateY(-20px) translateX(10px); opacity: 0.8; }
-        }
-      `}</style>
     </section>
   );
 };

@@ -9,12 +9,23 @@ const navItems = [
   { label: "How It Works", href: "#how-it-works", sectionId: "how-it-works" },
   { label: "Testimonials", href: "#testimonials", sectionId: "testimonials" },
   { label: "FAQ", href: "#faq", sectionId: "faq" },
-  { label: "Contact", href: "#contact" },
+  { label: "Contact", href: "#contact" }
 ];
 
-export default function Navbar({ onGetStarted, onLogin }) {
+/**
+ * Top navigation.
+ *
+ * Props:
+ *   - onGetStarted / onLogin: CTA handlers.
+ *   - nonSticky: when true, the bar sits at the top of the page and scrolls
+ *     away with content instead of following the viewport. Used on the
+ *     homepage, where a floating back-to-top button takes over once the
+ *     user has scrolled past the hero.
+ */
+export default function Navbar({ onGetStarted, onLogin, nonSticky = false }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -25,35 +36,38 @@ export default function Navbar({ onGetStarted, onLogin }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Track viewport so we can reliably hide the hamburger on desktop even if
+  // another rule in tokens.css (e.g. .icon-btn { display: inline-flex }) wins
+  // over Tailwind's `md:hidden`. Breakpoint aligns with the nav links below.
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(min-width: 900px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener?.("change", update);
+    return () => mq.removeEventListener?.("change", update);
+  }, []);
+
   const handleNavClick = (item) => {
     setOpen(false);
-    
-    // Handle scroll to top for Home
+
     if (item.scrollToTop) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    
-    // If we're on the homepage and the link has a sectionId, scroll to that section
+
     if (location.pathname === "/home" && item.sectionId) {
       const element = document.getElementById(item.sectionId);
       if (element) {
-        element.scrollIntoView({ 
-          behavior: 'smooth',
-          block: 'start'
-        });
+        element.scrollIntoView({ behavior: "smooth", block: "start" });
         return;
       }
     }
-    
-    // Otherwise, navigate to the href (for hash links, just scroll)
-    if (item.href.startsWith('#')) {
+
+    if (item.href.startsWith("#")) {
       const element = document.getElementById(item.href.substring(1));
       if (element) {
-        element.scrollIntoView({ 
-          behavior: 'smooth',
-          block: 'start'
-        });
+        element.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     } else {
       navigate(item.href);
@@ -62,80 +76,141 @@ export default function Navbar({ onGetStarted, onLogin }) {
 
   const handleLogoClick = () => {
     navigate("/home");
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // When `nonSticky`, the header sits at the top of the document (absolute)
+  // rather than following the viewport (fixed). We still keep a high z-index
+  // so it paints above the dark hero panel.
+  const headerPosition = nonSticky ? "absolute" : "fixed";
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
-      <div className={[
-        "mx-auto w-full transition-all",
-        scrolled ? "px-4 sm:px-6 lg:px-10" : "px-0"
-      ].join(" ")}>
+    <header
+      className="inset-x-0 top-0 z-50"
+      style={{ position: headerPosition, left: 0, right: 0, top: 0 }}
+    >
+      <div
+        className="mx-auto w-full"
+        style={{
+          padding: !nonSticky && scrolled ? "12px clamp(16px, 4vw, 40px) 0" : 0,
+          transition: "padding 200ms ease"
+        }}
+      >
         <div
-          className={[
-            "transition-all border",
-            scrolled
-              ? "mt-4 rounded-full border-slate-200 bg-white/90 shadow-sm backdrop-blur-xl"
-              : "mt-0 rounded-none border-transparent bg-white/70 shadow-sm backdrop-blur",
-          ].join(" ")}
+          style={{
+            background: nonSticky
+              ? "transparent"
+              : scrolled
+                ? "rgba(250, 247, 239, 0.94)"
+                : "rgba(250, 247, 239, 0.7)",
+            borderBottom:
+              nonSticky
+                ? "none"
+                : scrolled
+                  ? "1px solid var(--line)"
+                  : "1px solid transparent",
+            backdropFilter: nonSticky ? "none" : "saturate(140%) blur(10px)",
+            WebkitBackdropFilter: nonSticky ? "none" : "saturate(140%) blur(10px)",
+            transition: "background 200ms ease, border-color 200ms ease"
+          }}
         >
-          <div className="flex items-center justify-between px-4 py-3.5 sm:px-6">
-            <button onClick={handleLogoClick} className="flex items-center h-full">
-              <div className="flex items-center" style={{ minWidth: '200px' }}>
-                <img
-                  src="/NEWLOGO.png"
-                  alt="Thinklytics"
-                  className="block h-12 w-auto sm:h-14 pt-1"
-                  style={{ 
-                    transform: 'scale(1.6)', 
-                    transformOrigin: 'left center',
-                    maxHeight: '100%'
-                  }}
-                />
-              </div>
-            </button>
-
-            <nav className="hidden items-center gap-1 sm:flex">
-              {navItems.map((item) => (
-                <button
-                  key={item.href}
-                  onClick={() => handleNavClick(item)}
-                  className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-                >
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-
-            <div className="hidden items-center gap-3 sm:flex">
-              <button
-                onClick={onLogin}
-                className="text-sm font-medium text-slate-600 transition hover:text-slate-900"
-              >
-                Sign In
-              </button>
-              <button
-                onClick={onGetStarted}
-                className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-slate-900 to-slate-800 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(15,23,42,0.2)] transition-all hover:shadow-[0_12px_32px_rgba(15,23,42,0.25)] hover:scale-[1.02]"
-              >
-                Get Started
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-              </button>
-            </div>
-
+          <div
+            className="flex items-center justify-between px-4 py-4 sm:px-6 lg:px-10"
+            style={{ maxWidth: 1360, margin: "0 auto" }}
+          >
             <button
-              onClick={() => setOpen((v) => !v)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/90 text-slate-700 shadow-sm backdrop-blur sm:hidden"
-              aria-label="Toggle menu"
+              onClick={handleLogoClick}
+              className="flex items-center"
+              style={{ background: "transparent", border: 0, cursor: "pointer", padding: 0 }}
+              aria-label="Thinklytics — Home"
             >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <span className="wordmark">
+                Thinkly<em>tics</em>
+              </span>
             </button>
+
+            {/* Desktop nav — shown >= 900px */}
+            {isDesktop && (
+              <nav className="items-center" style={{ display: "flex", gap: 2 }}>
+                {navItems.map((item) => (
+                  <button
+                    key={item.href}
+                    onClick={() => handleNavClick(item)}
+                    style={{
+                      background: "transparent",
+                      border: 0,
+                      color: "var(--ink-soft)",
+                      fontSize: 13.5,
+                      fontWeight: 500,
+                      letterSpacing: "0.005em",
+                      padding: "8px 12px",
+                      cursor: "pointer",
+                      transition: "color 150ms ease"
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = "var(--accent)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = "var(--ink-soft)";
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+            )}
+
+            {/* Desktop CTAs */}
+            {isDesktop && (
+              <div className="items-center" style={{ display: "flex", gap: 12 }}>
+                <button
+                  onClick={onLogin}
+                  className="btn-ghost btn-sm"
+                  style={{ borderColor: "transparent" }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = "var(--line)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = "transparent";
+                  }}
+                >
+                  Sign In
+                </button>
+                <button onClick={onGetStarted} className="btn btn-sm group">
+                  Get Started
+                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+                </button>
+              </div>
+            )}
+
+            {/* Mobile hamburger — hidden on desktop by JS guard (avoids any
+                Tailwind/tokens.css display collision). */}
+            {!isDesktop && (
+              <button
+                onClick={() => setOpen((v) => !v)}
+                aria-label="Toggle menu"
+                aria-expanded={open}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: 38,
+                  height: 38,
+                  border: "1px solid var(--line)",
+                  background: "transparent",
+                  color: "var(--ink)",
+                  cursor: "pointer"
+                }}
+              >
+                {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            )}
           </div>
 
-          {open && (
-            <div className="sm:hidden">
-              <div className="px-3 pb-3">
-                <div className="rounded-2xl border border-slate-200 bg-white/90 p-2 backdrop-blur">
+          {open && !isDesktop && (
+            <div>
+              <div style={{ padding: "0 12px 12px" }}>
+                <div className="card" style={{ padding: 8, background: "var(--paper)" }}>
                   {navItems.map((item) => (
                     <button
                       key={item.href}
@@ -143,32 +218,44 @@ export default function Navbar({ onGetStarted, onLogin }) {
                         handleNavClick(item);
                         setOpen(false);
                       }}
-                      className="block w-full text-left rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-700 transition hover:bg-slate-100"
+                      className="app-nav-link"
+                      style={{ width: "100%" }}
                     >
-                      {item.label}
+                      <span style={{ flex: 1 }}>{item.label}</span>
                     </button>
                   ))}
 
-                  <button
-                    onClick={() => {
-                      onLogin();
-                      setOpen(false);
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 8,
+                      marginTop: 10
                     }}
-                    className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 shadow-sm"
                   >
-                    Sign In
-                  </button>
+                    <button
+                      onClick={() => {
+                        onLogin();
+                        setOpen(false);
+                      }}
+                      className="btn-ghost"
+                      style={{ width: "100%" }}
+                    >
+                      Sign In
+                    </button>
 
-                  <button
-                    onClick={() => {
-                      onGetStarted();
-                      setOpen(false);
-                    }}
-                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-[13px] font-semibold text-white"
-                  >
-                    Get Started
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                    <button
+                      onClick={() => {
+                        onGetStarted();
+                        setOpen(false);
+                      }}
+                      className="btn"
+                      style={{ width: "100%" }}
+                    >
+                      Get Started
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -177,4 +264,4 @@ export default function Navbar({ onGetStarted, onLogin }) {
       </div>
     </header>
   );
-} 
+}

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuestionAnswers } from '../hooks/useUserData';
 import { useAuth } from '../contexts/AuthContext';
 import { useQuizManager, QUIZ_STATUS } from './QuizManager';
-import { awardPoints, handleHighScore } from '../lib/userPoints';
+import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from './PointsAnimation';
 import ImageModal from './ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
@@ -1198,7 +1198,7 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   
 
   return (
-    <div className="quiz-page-container bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-900 dark:to-slate-800 transition-all duration-500 flex flex-col h-screen overflow-hidden">
+    <div className="quiz-page-container flex flex-col h-screen overflow-hidden" style={{ background: 'var(--cream)', color: 'var(--ink)' }}>
       <style>{`
         /* Disable outer page scrolling */
         html, body {
@@ -1231,7 +1231,7 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           cursor: not-allowed !important;
         }
         .save-exit-btn:focus {
-          outline: 2px solid #3b82f6 !important;
+          outline: 2px solid rgba(177, 86, 31, 0.55) !important;
           outline-offset: 2px !important;
         }
         
@@ -1260,218 +1260,158 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         }
         
         .progress-bar-segment {
-          height: 4px;
+          height: 3px;
           flex-grow: 1;
-          border-radius: 2px;
-          transition: all 0.3s ease;
+          border-radius: 0;
+          transition: background 0.25s ease;
         }
         .progress-bar-segment.blue {
-          background: linear-gradient(90deg, #3b82f6, #60a5fa);
-          box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
+          background: var(--ink);
+          box-shadow: none;
         }
         .progress-bar-segment.yellow {
-          background: linear-gradient(90deg, #fbbf24, #f59e0b);
-          box-shadow: 0 1px 3px rgba(251, 191, 36, 0.3);
+          background: var(--accent);
+          box-shadow: none;
         }
         .progress-bar-segment.gray {
-          background: linear-gradient(90deg, #e5e7eb, #d1d5db);
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+          background: rgba(11, 11, 10, 0.12);
+          box-shadow: none;
         }
         .question-option {
           display: flex;
           align-items: center;
           padding: 1rem 1.25rem;
-          border: 2px solid #e2e8f0;
-          border-radius: 1rem;
-          margin-bottom: 1rem;
+          border: 1px solid var(--line);
+          border-radius: 0;
+          margin-bottom: 0.75rem;
           cursor: pointer;
-          transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
-          color: #475569;
-          background: #ffffff;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+          transition: background-color 140ms ease, border-color 140ms ease;
+          color: var(--ink);
+          background: var(--paper);
+          box-shadow: none;
         }
         @media (min-width: 640px) {
-          .question-option {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(10px);
-          }
+          .question-option { background: var(--paper); }
         }
         .dark .question-option {
-          border-color: #475569;
-          color: #cbd5e1;
-          background: #1e293b;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-        }
-        @media (min-width: 640px) {
-          .dark .question-option {
-            background: rgba(30, 41, 59, 0.7);
-          }
+          border-color: var(--line);
+          color: var(--ink);
+          background: var(--paper);
+          box-shadow: none;
         }
         .question-option:hover {
-          background: #f8fafc;
-          border-color: #94a3b8;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-        }
-        @media (min-width: 640px) {
-          .question-option:hover {
-            background: rgba(255, 255, 255, 0.9);
-          }
+          background: var(--paper-warm);
+          border-color: var(--ink-soft);
+          transform: none;
+          box-shadow: none;
         }
         .dark .question-option:hover {
-          background: #334155;
-          border-color: #64748b;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        }
-        @media (min-width: 640px) {
-          .dark .question-option:hover {
-            background: rgba(30, 41, 59, 0.9);
-          }
+          background: var(--paper-warm);
+          border-color: var(--ink-soft);
+          transform: none;
+          box-shadow: none;
         }
         .question-option.selected {
-          background-color: #dbeafe;
-          border-color: #3b82f6;
-          box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+          background-color: var(--cream);
+          border-color: var(--ink);
+          box-shadow: inset 3px 0 0 var(--accent);
         }
         .dark .question-option.selected {
-          background-color: #1e3a8a;
-          border-color: #3b82f6;
-          box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+          background-color: var(--cream);
+          border-color: var(--ink);
+          box-shadow: inset 3px 0 0 var(--accent);
         }
         .question-option.selected:hover {
-          background-color: #bfdbfe;
-          border-color: #2563eb;
-          box-shadow: 0 6px 16px rgba(59, 130, 246, 0.2);
+          background-color: var(--cream);
+          border-color: var(--ink);
         }
         .dark .question-option.selected:hover {
-          background-color: #1e40af;
-          border-color: #2563eb;
-          box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+          background-color: var(--cream);
+          border-color: var(--ink);
         }
         
-        /* Correct answer styles */
+        /* Correct answer — quiet sage, not neon green */
         .question-option.correct-answer {
-          background-color: #dcfce7;
-          border-color: #22c55e;
-          color: #166534;
+          background-color: #EFF1E6;
+          border-color: #3F5A2A;
+          color: #1a2412;
           cursor: not-allowed;
         }
         .dark .question-option.correct-answer {
-          background-color: #14532d;
-          border-color: #22c55e;
-          color: #bbf7d0;
+          background-color: #EFF1E6;
+          border-color: #3F5A2A;
+          color: #1a2412;
           cursor: not-allowed;
         }
         .question-option.correct-answer .option-letter {
-          background-color: #22c55e;
-          color: white;
-          border-color: #22c55e;
+          background-color: #3F5A2A;
+          color: #F5F2EA;
+          border-color: #3F5A2A;
         }
-        /* Higher specificity to override selected state */
         .question-option.selected.correct-answer .option-letter {
-          background-color: #22c55e !important;
-          color: white !important;
-          border-color: #22c55e !important;
+          background-color: #3F5A2A !important;
+          color: #F5F2EA !important;
+          border-color: #3F5A2A !important;
         }
         .question-option.correct-answer:hover {
-          background-color: #dcfce7;
-          border-color: #22c55e;
-          cursor: not-allowed;
-        }
-        .dark .question-option.correct-answer:hover {
-          background-color: #14532d;
-          border-color: #22c55e;
+          background-color: #EFF1E6;
+          border-color: #3F5A2A;
           cursor: not-allowed;
         }
         
-        /* Incorrect answer styles */
+        /* Incorrect — editorial terracotta */
         .question-option.incorrect-answer {
-          background-color: #fef2f2;
-          border-color: #ef4444;
-          color: #991b1b;
+          background-color: #F0DDD7;
+          border-color: #8C2E1E;
+          color: #3d1410;
           cursor: not-allowed;
         }
         .dark .question-option.incorrect-answer {
-          background-color: #7f1d1d;
-          border-color: #ef4444;
-          color: #fecaca;
+          background-color: #F0DDD7;
+          border-color: #8C2E1E;
+          color: #3d1410;
           cursor: not-allowed;
         }
         .question-option.incorrect-answer .option-letter {
-          background-color: #ef4444;
-          color: white;
-          border-color: #ef4444;
+          background-color: #8C2E1E;
+          color: #F5F2EA;
+          border-color: #8C2E1E;
         }
-        /* Higher specificity to override selected state */
         .question-option.selected.incorrect-answer .option-letter {
-          background-color: #ef4444 !important;
-          color: white !important;
-          border-color: #ef4444 !important;
+          background-color: #8C2E1E !important;
+          color: #F5F2EA !important;
+          border-color: #8C2E1E !important;
         }
         .question-option.incorrect-answer:hover {
-          background-color: #fef2f2;
-          border-color: #ef4444;
-          cursor: not-allowed;
-        }
-        .dark .question-option.incorrect-answer:hover {
-          background-color: #7f1d1d;
-          border-color: #ef4444;
+          background-color: #F0DDD7;
+          border-color: #8C2E1E;
           cursor: not-allowed;
         }
         
-        /* Unselected wrong answers when checked */
         .question-option.unselected-wrong {
-          background-color: #f9fafb;
-          border-color: #e5e7eb;
-          color: #6b7280;
-          opacity: 0.7;
-          cursor: not-allowed;
-        }
-        .dark .question-option.unselected-wrong {
-          background-color: #374151;
-          border-color: #4b5563;
-          color: #9ca3af;
-          opacity: 0.7;
+          background-color: var(--paper-warm);
+          border-color: var(--line);
+          color: var(--muted);
+          opacity: 0.85;
           cursor: not-allowed;
         }
         .question-option.unselected-wrong .option-letter {
-          background-color: #9ca3af;
-          color: #6b7280;
-          border-color: #9ca3af;
-        }
-        .dark .question-option.unselected-wrong .option-letter {
-          background-color: #6b7280;
-          color: #9ca3af;
-          border-color: #6b7280;
+          background-color: var(--paper);
+          color: var(--muted);
+          border-color: var(--line);
         }
         .question-option.unselected-wrong:hover {
-          background-color: #f9fafb;
-          border-color: #e5e7eb;
-          opacity: 0.7;
-          cursor: not-allowed;
-        }
-        .dark .question-option.unselected-wrong:hover {
-          background-color: #374151;
-          border-color: #4b5563;
-          opacity: 0.7;
+          background-color: var(--paper-warm);
+          border-color: var(--line);
+          opacity: 0.85;
           cursor: not-allowed;
         }
         
-        /* Eliminated option styles */
         .question-option.eliminated {
-          opacity: 0.3;
+          opacity: 0.38;
           pointer-events: none;
-          background-color: #f9fafb;
-          border-color: #e5e7eb;
-          position: relative;
-          overflow: visible !important;
-        }
-        .dark .question-option.eliminated {
-          opacity: 0.3;
-          pointer-events: none;
-          background-color: #374151;
-          border-color: #4b5563;
+          background-color: var(--paper-warm);
+          border-color: var(--line);
           position: relative;
           overflow: visible !important;
         }
@@ -1481,35 +1421,22 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           top: 50%;
           left: -20px !important;
           right: -10px !important;
-          height: 2px;
-          background-color: #374151 !important;
+          height: 1px;
+          background-color: var(--ink) !important;
           transform: translateY(-50%);
           z-index: 15 !important;
           margin: 0 !important;
-          opacity: 1 !important;
-        }
-        .dark .question-option.eliminated::after {
-          background-color: #9ca3af !important;
+          opacity: 0.45 !important;
         }
         .question-option.eliminated .option-letter {
-          background-color: #9ca3af;
-          color: #6b7280;
-          border-color: #9ca3af;
-        }
-        .dark .question-option.eliminated .option-letter {
-          background-color: #6b7280;
-          color: #9ca3af;
-          border-color: #6b7280;
+          background-color: var(--paper);
+          color: var(--muted);
+          border-color: var(--line);
         }
         .question-option.eliminated:hover {
-          background-color: #f9fafb;
-          border-color: #e5e7eb;
-          opacity: 0.3;
-        }
-        .dark .question-option.eliminated:hover {
-          background-color: #374151;
-          border-color: #4b5563;
-          opacity: 0.3;
+          background-color: var(--paper-warm);
+          border-color: var(--line);
+          opacity: 0.38;
         }
         
         /* ABC button styles */
@@ -1523,39 +1450,29 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           justify-content: center;
           width: 2rem;
           height: 2rem;
-          border-radius: 50%;
-          border: 2px solid #cbd5e1;
+          border-radius: 999px;
+          border: 1px solid var(--line);
           margin-right: 1rem;
           font-weight: 600;
-          font-size: 0.875rem;
-          transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
-          color: #64748b;
-          background: #ffffff;
-        }
-        @media (min-width: 640px) {
-          .option-letter {
-            background: rgba(255, 255, 255, 0.8);
-          }
+          font-size: 0.8125rem;
+          font-family: var(--font-display), Georgia, serif;
+          transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+          color: var(--muted);
+          background: var(--cream);
         }
         .dark .option-letter {
-          border-color: #475569;
-          color: #94a3b8;
-          background: #1e293b;
-        }
-        @media (min-width: 640px) {
-          .dark .option-letter {
-            background: rgba(30, 41, 59, 0.8);
-          }
+          border-color: var(--line);
+          color: var(--muted);
+          background: var(--cream);
         }
         .question-option.selected .option-letter {
-          background: linear-gradient(135deg, #3b82f6, #2563eb);
-          color: white;
-          border-color: #3b82f6;
-          box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+          background: var(--ink);
+          color: var(--paper);
+          border-color: var(--ink);
+          box-shadow: none;
         }
-        /* Quiz content font - Poppins for passage, question, choices, and explanation */
         .quiz-content-text {
-          font-family: 'Poppins', sans-serif !important;
+          font-family: var(--font-ui), system-ui, sans-serif !important;
         }
         
         /* HTML content styling for passages, questions, and explanations */
@@ -1586,221 +1503,168 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         .quiz-content-text u {
           text-decoration: underline;
         }
+        .quiz-explanation-panel {
+          margin-top: 1.5rem;
+          padding: 1.25rem 1.35rem;
+          background: var(--cream);
+          border: 1px solid var(--line);
+          border-left: 3px solid var(--accent);
+        }
+        .quiz-explanation-panel .quiz-explanation-panel__title {
+          font-family: var(--font-ui), system-ui, sans-serif;
+          font-size: 10.5px;
+          font-weight: 600;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+          color: var(--muted);
+          margin: 0 0 12px;
+        }
+        .quiz-explanation-panel .material-icons {
+          color: var(--accent) !important;
+        }
+        .quiz-explanation-panel .quiz-content-text,
+        .quiz-explanation-panel .quiz-content-text p,
+        .quiz-explanation-panel .quiz-content-text li,
+        .quiz-explanation-panel .quiz-content-text span {
+          color: var(--ink) !important;
+        }
         
-        /* Question box base styles - no hover effects */
+        /* Scoped overrides so global index.css .question-box ::after pin line
+           does not stack with this layout's current-state treatment */
+        .quiz-page-container .question-box.current::after {
+          content: none !important;
+        }
+        /* Global index.css uses ::before for flags; we use ::after only */
+        .quiz-page-container .question-box.flagged::before {
+          content: none !important;
+        }
+
+        /* Question nav grid (modal) — editorial, readable numerals */
         .question-box {
-          border: 2px solid #e5e7eb;
+          border: 1px solid var(--line);
           cursor: pointer;
-          padding: 8px;
-          margin: 4px;
-          border-radius: 8px;
+          padding: 8px 6px;
+          margin: 3px;
+          border-radius: 0;
           min-height: 36px;
+          min-width: 36px;
+          width: auto;
+          height: auto;
           display: flex;
           align-items: center;
           justify-content: center;
-          background-color: #f9fafb;
-          color: #374151;
-          font-weight: 500;
-          font-size: 14px;
+          background-color: var(--paper);
+          color: var(--ink);
+          font-weight: 600;
+          font-size: 13px;
+          font-family: var(--font-display), Georgia, serif;
           position: relative;
         }
-        .dark .question-box {
-          border-color: #4b5563;
-          background-color: #374151;
-          color: #d1d5db;
+        .question-box span {
+          color: var(--ink) !important;
         }
-        
-        /* DISABLE ALL HOVER/FOCUS/ACTIVE EFFECTS */
         .question-box:hover,
         .question-box:focus,
         .question-box:active,
         .question-box:focus-visible,
         .question-box:focus-within {
-          border-color: #e5e7eb !important;
-          background-color: #f9fafb !important;
-          color: #374151 !important;
+          border-color: var(--ink-soft) !important;
+          background-color: var(--paper-warm) !important;
           transform: none !important;
           box-shadow: none !important;
           outline: none !important;
         }
-        .dark .question-box:hover,
-        .dark .question-box:focus,
-        .dark .question-box:active,
-        .dark .question-box:focus-visible,
-        .dark .question-box:focus-within {
-          border-color: #4b5563 !important;
-          background-color: #374151 !important;
-          color: #d1d5db !important;
-        }
-        
-        /* Current question indicator - only the arrow, same background */
         .question-box.current {
-          /* Keep same colors as unanswered */
-          border-color: #e5e7eb;
-          background-color: #f9fafb;
-          color: #374151;
+          border-color: var(--accent);
+          background-color: var(--cream);
+          box-shadow: inset 0 -2px 0 var(--accent);
         }
-        .dark .question-box.current {
-          border-color: #4b5563;
-          background-color: #374151;
-          color: #d1d5db;
+        .question-box.current span {
+          color: var(--ink) !important;
         }
         .question-box.current::before {
           content: "\\e0c8";
           font-family: 'Material Icons';
           position: absolute;
-          top: -24px;
+          top: -22px;
           left: 50%;
           transform: translateX(-50%);
-          font-size: 24px;
-          color: #374151; /* Dark icon for light mode */
-        }
-        .dark .question-box.current::before {
-          color: #d1d5db; /* Light icon for dark mode */
+          font-size: 20px;
+          color: var(--accent);
         }
         .question-box.current:hover,
-        .question-box.current:focus,
-        .question-box.current:active,
-        .question-box.current:focus-visible {
-          border-color: #e5e7eb !important;
-          background-color: #f9fafb !important;
-          color: #374151 !important;
+        .question-box.current:focus {
+          border-color: var(--accent) !important;
+          background-color: var(--cream) !important;
         }
-        .dark .question-box.current:hover,
-        .dark .question-box.current:focus,
-        .dark .question-box.current:active,
-        .dark .question-box.current:focus-visible {
-          border-color: #4b5563 !important;
-          background-color: #374151 !important;
-          color: #d1d5db !important;
-        }
-        
-        /* Answered questions - blue background */
         .question-box.answered {
-          background-color: #3b82f6;
-          border-color: #3b82f6;
-          color: white;
-        }
-        .dark .question-box.answered {
-          background-color: #2563eb;
-          border-color: #2563eb;
-          color: white;
+          background-color: var(--ink);
+          border-color: var(--ink);
+          color: var(--paper);
         }
         .question-box.answered span {
-          color: white;
+          color: var(--paper) !important;
         }
         .question-box.answered:hover,
-        .question-box.answered:focus,
-        .question-box.answered:active,
-        .question-box.answered:focus-visible {
-          background-color: #3b82f6 !important;
-          border-color: #3b82f6 !important;
-          color: white !important;
+        .question-box.answered:focus {
+          background-color: var(--ink) !important;
+          border-color: var(--ink) !important;
         }
-        .dark .question-box.answered:hover,
-        .dark .question-box.answered:focus,
-        .dark .question-box.answered:active,
-        .dark .question-box.answered:focus-visible {
-          background-color: #2563eb !important;
-          border-color: #2563eb !important;
-          color: white !important;
-        }
-        
-        /* Flagged questions - only add the flag, no background changes */
         .question-box.flagged::after {
-          content: "🚩";
+          content: "";
           position: absolute;
-          top: 2px;
-          right: 2px;
-          font-size: 12px;
-          color: #ef4444;
+          top: 4px;
+          right: 4px;
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: var(--accent);
         }
-        
-        /* Make sure flagged unanswered questions keep their base colors */
         .question-box.flagged:not(.answered):not(.current) {
-          border-color: #e5e7eb;
-          background-color: #f9fafb;
-          color: #374151;
+          border-color: var(--line);
+          background-color: var(--paper);
         }
-        .dark .question-box.flagged:not(.answered):not(.current) {
-          border-color: #4b5563;
-          background-color: #374151;
-          color: #d1d5db;
-        }
-        
-        /* Flagged + Answered combination - Higher specificity */
         .question-box.answered.flagged {
-          background-color: #3b82f6 !important;
-          border-color: #3b82f6 !important;
-          color: white !important;
+          background-color: var(--ink) !important;
+          border-color: var(--ink) !important;
         }
-        .dark .question-box.answered.flagged {
-          background-color: #2563eb !important;
-          border-color: #2563eb !important;
-          color: white !important;
-        }
-        .question-box.answered.flagged:hover,
-        .question-box.answered.flagged:focus,
-        .question-box.answered.flagged:active,
-        .question-box.answered.flagged:focus-visible {
-          background-color: #3b82f6 !important;
-          border-color: #3b82f6 !important;
-          color: white !important;
-        }
-        .dark .question-box.answered.flagged:hover,
-        .dark .question-box.answered.flagged:focus,
-        .dark .question-box.answered.flagged:active,
-        .dark .question-box.answered.flagged:focus-visible {
-          background-color: #2563eb !important;
-          border-color: #2563eb !important;
-          color: white !important;
-        }
-        
-        /* Flagged + Current combination - same as current, just adds flag */
         .question-box.current.flagged {
-          border-color: #e5e7eb;
-          background-color: #f9fafb;
-          color: #374151;
+          border-color: var(--accent);
+          background-color: var(--cream);
         }
-        .dark .question-box.current.flagged {
-          border-color: #4b5563;
-          background-color: #374151;
-          color: #d1d5db;
-        }
-        
-        /* Questions with eliminated options */
         .question-box.has-eliminated {
-          border-color: #9ca3af;
-          background-color: #f3f4f6;
+          border-color: var(--muted-soft);
+          background-color: var(--paper-warm);
         }
-        .dark .question-box.has-eliminated {
-          border-color: #6b7280;
-          background-color: #4b5563;
-        }
-        .question-box.has-eliminated:hover,
-        .question-box.has-eliminated:focus,
-        .question-box.has-eliminated:active,
-        .question-box.has-eliminated:focus-visible {
-          border-color: #9ca3af !important;
-          background-color: #f3f4f6 !important;
-        }
-        .dark .question-box.has-eliminated:hover,
-        .dark .question-box.has-eliminated:focus,
-        .dark .question-box.has-eliminated:active,
-        .dark .question-box.has-eliminated:focus-visible {
-          border-color: #6b7280 !important;
-          background-color: #4b5563 !important;
+        .question-box.has-eliminated:hover {
+          border-color: var(--muted-soft) !important;
+          background-color: var(--paper-warm) !important;
         }
       `}</style>
 
       {/* Header */}
-      <header className="bg-white dark:bg-slate-800 sm:bg-white/80 sm:dark:bg-slate-800/80 sm:backdrop-blur-xl border-b border-slate-200 dark:border-slate-700 sm:border-slate-200/50 sm:dark:border-slate-700/50 p-4 sm:p-6 flex-shrink-0 relative transition-all duration-500 shadow-sm">
+      <header
+        className="flex-shrink-0 relative p-4 sm:p-5"
+        style={{
+          background: 'var(--paper)',
+          borderBottom: '1px solid var(--line)',
+        }}
+      >
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-0">
           {/* Left side - Quiz info */}
           <div className="flex items-center sm:flex-1">
             <div>
-              <h1 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white transition-colors duration-300">Quiz {quizData?.quizNumber ?? 'N/A'}</h1>
-              <button className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center transition-colors duration-300">
+              <h1
+                className="text-base sm:text-lg transition-colors duration-300"
+                style={{ fontFamily: 'var(--font-display), Georgia, serif', fontWeight: 300, color: 'var(--ink)' }}
+              >
+                Quiz {quizData?.quizNumber ?? 'N/A'}
+              </h1>
+              <button
+                type="button"
+                className="text-xs sm:text-sm flex items-center gap-0.5 mt-0.5"
+                style={{ color: 'var(--accent)', letterSpacing: '0.06em' }}
+              >
                 Directions <span className="material-icons text-sm">arrow_drop_down</span>
               </button>
             </div>
@@ -1809,12 +1673,17 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           {/* Center - Timer (on mobile, shows at top-right, on desktop in center) */}
           <div className="absolute top-3 left-1/2 transform -translate-x-1/2 sm:relative sm:top-auto sm:left-auto sm:transform-none sm:flex-1 sm:flex sm:justify-center text-center">
             <div>
-              <div className={`text-xl sm:text-3xl font-bold text-slate-800 dark:text-slate-200 sm:bg-gradient-to-r sm:from-slate-800 sm:to-slate-900 sm:dark:from-slate-200 sm:dark:to-slate-100 sm:bg-clip-text sm:text-transparent transition-all duration-500 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'}`}>
+              <div
+                className={`text-xl sm:text-3xl font-semibold tabular-nums transition-all duration-500 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'}`}
+                style={{ color: 'var(--ink)', fontFamily: 'var(--font-ui), system-ui, sans-serif' }}
+              >
                 {formatTime(elapsedTime)}
               </div>
               <button
+                type="button"
                 onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
-                className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 transition-all duration-300 shadow-sm"
+                className="app-btn-ghost text-xs mt-1"
+                style={{ padding: '4px 12px', minHeight: 28 }}
               >
                 {isStopwatchHidden ? 'Show' : 'Hide'}
               </button>
@@ -1823,25 +1692,36 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           
                       {/* Right side - Tools (desktop only) */}
             <div className="hidden sm:flex items-center space-x-4 sm:flex-1 sm:justify-end">
-              <button className="text-sm text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white flex items-center transition-colors duration-300">
-                <span className="material-icons mr-1">edit</span> Annotate
+              <button
+                type="button"
+                className="text-sm flex items-center transition-colors duration-300"
+                style={{ color: 'var(--ink-soft)' }}
+              >
+                <span className="material-icons mr-1" style={{ fontSize: 18 }}>edit</span> Annotate
               </button>
               <div className="relative" ref={desktopMoreMenuRef}>
                 <button 
+                  type="button"
                   onClick={() => setShowMoreMenu(!showMoreMenu)}
-                  className="text-sm text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white flex items-center transition-colors duration-300"
+                  className="text-sm flex items-center transition-colors duration-300"
+                  style={{ color: 'var(--ink-soft)' }}
                 >
-                  <span className="material-icons mr-1">more_vert</span> More
+                  <span className="material-icons mr-1" style={{ fontSize: 18 }}>more_vert</span> More
                 </button>
                 
                 {/* Dropdown Menu */}
                 {showMoreMenu && (
-                  <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50">
+                  <div
+                    className="absolute right-0 top-full mt-1 w-48 z-50"
+                    style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}
+                  >
                     <button
+                      type="button"
                       onClick={handleSaveAndExit}
                       disabled={isSavingAndExiting}
                       data-testid="review-desktop-save-exit-btn"
-                      className="save-exit-btn w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200 flex items-center disabled:opacity-50"
+                      className="save-exit-btn w-full text-left px-4 py-2 text-sm transition-colors duration-200 flex items-center disabled:opacity-50"
+                      style={{ color: 'var(--ink)', background: 'transparent', border: 0 }}
                     >
                       <span className="material-icons mr-2 text-sm">
                         {isSavingAndExiting ? 'hourglass_empty' : 'save'}
@@ -1855,25 +1735,32 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
 
             {/* Mobile Tools - Icons only */}
             <div className="flex sm:hidden items-center space-x-3 absolute top-3 right-3">
-              <button className="text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors duration-300">
+              <button type="button" className="transition-colors duration-300" style={{ color: 'var(--ink-soft)' }}>
                 <span className="material-icons text-lg">edit</span>
               </button>
               <div className="relative" ref={mobileMoreMenuRef}>
                 <button 
+                  type="button"
                   onClick={() => setShowMoreMenu(!showMoreMenu)}
-                  className="text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors duration-300"
+                  className="transition-colors duration-300"
+                  style={{ color: 'var(--ink-soft)' }}
                 >
                   <span className="material-icons text-lg">more_vert</span>
                 </button>
                 
                 {/* Mobile Dropdown Menu */}
                 {showMoreMenu && (
-                  <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50">
+                  <div
+                    className="absolute right-0 top-full mt-1 w-48 z-50"
+                    style={{ background: 'var(--paper)', border: '1px solid var(--line)' }}
+                  >
                     <button
+                      type="button"
                       onClick={handleSaveAndExit}
                       disabled={isSavingAndExiting}
                       data-testid="review-mobile-save-exit-btn"
-                      className="save-exit-btn w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200 flex items-center disabled:opacity-50"
+                      className="save-exit-btn w-full text-left px-4 py-2 text-sm transition-colors duration-200 flex items-center disabled:opacity-50"
+                      style={{ color: 'var(--ink)', background: 'transparent', border: 0 }}
                     >
                       <span className="material-icons mr-2 text-sm">
                         {isSavingAndExiting ? 'hourglass_empty' : 'save'}
@@ -1892,29 +1779,40 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         {/* Mobile Layout */}
         <div className="block md:hidden flex flex-col h-full">
           {/* Question Info Section - Top on mobile */}
-          <div className="p-3 sm:p-4 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 transition-colors duration-300 flex-shrink-0">
+          <div
+            className="p-3 sm:p-4 flex-shrink-0"
+            style={{ background: 'var(--cream)', borderBottom: '1px solid var(--line)' }}
+          >
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-              <div className="flex items-center">
-                <span className="bg-gradient-to-r from-slate-800 to-slate-900 dark:from-slate-700 dark:to-slate-800 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg mr-3 transition-all duration-300 shadow-sm">
+              <div className="flex items-center flex-wrap gap-y-2">
+                <span
+                  className="text-xs sm:text-sm font-semibold px-3 py-1.5 mr-3"
+                  style={{
+                    background: 'var(--ink)',
+                    color: 'var(--paper)',
+                    letterSpacing: '0.08em',
+                    fontFamily: 'var(--font-display), Georgia, serif',
+                  }}
+                >
                   {currentQuestionIndex + 1}
                 </span>
                 <button 
+                  type="button"
                   onClick={handleFlagQuestion}
-                  className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white flex items-center transition-colors duration-300"
+                  className="text-xs sm:text-sm flex items-center transition-colors duration-300"
+                  style={{ color: flaggedQuestions.has(currentQuestion.id) ? 'var(--accent)' : 'var(--ink-soft)' }}
                 >
-                  <span className={`material-icons text-base sm:text-lg mr-1 ${
-                    flaggedQuestions.has(currentQuestion.id) ? 'text-red-500' : ''
-                  }`}>
+                  <span className="material-icons text-base sm:text-lg mr-1">
                     {flaggedQuestions.has(currentQuestion.id) ? 'bookmark' : 'bookmark_border'}
                   </span>
-                  <span className={flaggedQuestions.has(currentQuestion.id) ? 'text-red-500' : ''}>
-                    Mark for Review
-                  </span>
+                  <span>Mark for Review</span>
                 </button>
                 <button 
+                  type="button"
                   onClick={handleCheckAnswer}
                   disabled={checkedQuestions.has(currentQuestion.id) || !userAnswers[currentQuestion.id]}
-                  className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white flex items-center transition-colors duration-300 ml-4 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="text-xs sm:text-sm flex items-center transition-colors duration-300 ml-4 disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{ color: 'var(--ink-soft)' }}
                 >
                   <span className="material-icons text-base sm:text-lg mr-1">
                     {checkedQuestions.has(currentQuestion.id) ? 'check_circle' : 'check_circle_outline'}
@@ -1924,14 +1822,22 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
                   </span>
                 </button>
                 <button 
+                  type="button"
                   onClick={toggleEliminationMode}
-                  className="btn-default btn-line-black undo-btn text-xs sm:text-sm font-medium px-3 py-1 rounded-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 flex items-center justify-center relative ml-4"
-                  style={{ minWidth: '38px', minHeight: '26px', height: '26px', padding: '0 10px' }}
+                  className="undo-btn text-xs sm:text-sm font-medium px-3 py-1 flex items-center justify-center relative ml-4"
+                  style={{
+                    minWidth: '38px',
+                    minHeight: '26px',
+                    height: '26px',
+                    padding: '0 10px',
+                    border: '1px solid var(--line)',
+                    background: 'var(--paper)',
+                    color: 'var(--ink)',
+                  }}
                 >
                   <span style={{ position: 'relative', zIndex: 1 }}>ABC</span>
-                  {/* Diagonal X line overlay */}
                   <svg width="100%" height="100%" viewBox="0 0 38 26" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 2 }}>
-                    <line x1="2" y1="24" x2="36" y2="2" stroke="#333" strokeWidth="2" strokeLinecap="round" />
+                    <line x1="2" y1="24" x2="36" y2="2" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </button>
               </div>
@@ -1939,9 +1845,12 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           </div>
 
           {/* Passage Section - Middle on mobile */}
-          <div className="flex-1 p-4 sm:p-6 bg-white dark:bg-slate-800 sm:bg-white/70 sm:dark:bg-slate-800/70 sm:backdrop-blur-lg border-b border-slate-200 dark:border-slate-700 sm:border-slate-200/30 sm:dark:border-slate-700/30 transition-all duration-500 flex flex-col">
+          <div
+            className="flex-1 p-4 sm:p-6 flex flex-col border-b"
+            style={{ background: 'var(--cream)', borderColor: 'var(--line)' }}
+          >
             <div className="flex justify-between items-center mb-3 sm:mb-4 flex-shrink-0">
-              <p className="text-xs text-gray-500 dark:text-gray-400 transition-colors duration-300">Passage</p>
+              <p className="text-xs app-eyebrow m-0" style={{ color: 'var(--muted)' }}>Passage</p>
             </div>
             <div className="flex-1 overflow-y-auto">
               {/* Allow both passage image and text. Always display image first if present */}
@@ -1954,13 +1863,15 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
               )}
               {currentQuestion.passageText && (
                 <div 
-                  className="quiz-content-text text-base sm:text-base font-medium sm:font-normal text-gray-700 dark:text-gray-300 transition-colors duration-300 leading-relaxed"
+                  className="quiz-content-text text-base sm:text-base font-medium sm:font-normal transition-colors duration-300 leading-relaxed"
+                  style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
                   dangerouslySetInnerHTML={{ __html: currentQuestion.passageText }}
                 />
               )}
               {!currentQuestion.passageText && !currentQuestion.passageImage && (
                 <div 
-                  className="quiz-content-text text-base sm:text-base font-medium sm:font-normal text-gray-700 dark:text-gray-300 transition-colors duration-300 leading-relaxed"
+                  className="quiz-content-text text-base sm:text-base font-medium sm:font-normal transition-colors duration-300 leading-relaxed"
+                  style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
                   dangerouslySetInnerHTML={{ __html: currentQuestion.questionText }}
                 />
               )}
@@ -1968,11 +1879,12 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           </div>
 
           {/* Question and Choices Section - Bottom on mobile */}
-          <div className="p-4 sm:p-6 bg-white dark:bg-slate-800 sm:bg-white/70 sm:dark:bg-slate-800/70 sm:backdrop-blur-lg transition-all duration-500 flex flex-col">
+          <div className="p-4 sm:p-6 flex flex-col" style={{ background: 'var(--paper)' }}>
             {/* Question Text */}
             <div className="flex-shrink-0 mb-3 sm:mb-4">
               <div 
-                className="quiz-content-text text-sm sm:text-base text-gray-700 dark:text-gray-300 transition-colors duration-300"
+                className="quiz-content-text text-sm sm:text-base transition-colors duration-300"
+                style={{ color: 'var(--ink)' }}
                 dangerouslySetInnerHTML={{ __html: currentQuestion.passageText ? currentQuestion.questionText : 'Which choice completes the text with the most logical and precise word or phrase?' }}
               />
             </div>
@@ -2042,21 +1954,22 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
               
               {/* Explanation Section */}
               {checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage) && (
-                <div className="mt-6 p-6 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900 dark:to-indigo-900 sm:from-blue-50/80 sm:to-blue-100/80 sm:dark:from-blue-900/30 sm:dark:to-indigo-900/30 border border-blue-200 dark:border-blue-700 sm:border-blue-200/50 sm:dark:border-blue-700/50 rounded-2xl shadow-sm">
-                  <div className="flex items-start">
-                    <span className="material-icons text-blue-600 dark:text-blue-400 mr-3 mt-0.5 text-xl">lightbulb</span>
-                    <div className="flex-1">
-                      <h4 className="quiz-content-text text-sm font-semibold text-blue-800 dark:text-blue-300 mb-2">Explanation</h4>
+                <div className="quiz-explanation-panel">
+                  <div className="flex items-start gap-3">
+                    <span className="material-icons mt-0.5 text-xl flex-shrink-0" aria-hidden="true">lightbulb</span>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="quiz-explanation-panel__title">Explanation</h4>
                       {currentQuestion.explanationImage && (
                         <img 
                           src={currentQuestion.explanationImage} 
                           alt="Explanation" 
-                          className="max-h-48 w-auto rounded-xl shadow-sm border border-blue-200 dark:border-blue-600 sm:border-blue-200/50 sm:dark:border-blue-600/50 mb-3" 
+                          className="max-h-48 w-auto mb-3 border"
+                          style={{ borderColor: 'var(--line)' }}
                         />
                       )}
                       {currentQuestion.explanation && (
                         <div 
-                          className="quiz-content-text text-sm text-blue-700 dark:text-blue-400 leading-relaxed"
+                          className="quiz-content-text text-sm leading-relaxed"
                           dangerouslySetInnerHTML={{ __html: currentQuestion.explanation }}
                         />
                       )}
@@ -2071,10 +1984,13 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         {/* Desktop Layout */}
         <div className="hidden md:flex flex-row overflow-hidden min-h-0 h-full">
           {/* Passage Section - Left side on desktop */}
-          <div className="w-1/2 p-6 overflow-y-auto bg-white dark:bg-slate-800 sm:bg-white/70 sm:dark:bg-slate-800/70 sm:backdrop-blur-lg border-r border-slate-200 dark:border-slate-700 sm:border-slate-200/30 sm:dark:border-slate-700/30 transition-all duration-500 flex flex-col h-full">
+          <div
+            className="w-1/2 p-6 overflow-y-auto flex flex-col h-full border-r"
+            style={{ background: 'var(--cream)', borderColor: 'var(--line)' }}
+          >
             <div className="flex justify-between items-center mb-4 flex-shrink-0">
-              <p className="text-sm text-gray-500 dark:text-gray-400 transition-colors duration-300">Passage</p>
-              <button className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors duration-300">
+              <p className="text-sm app-eyebrow m-0" style={{ color: 'var(--muted)' }}>Passage</p>
+              <button type="button" className="transition-colors duration-300" style={{ color: 'var(--muted)' }}>
                 <span className="material-icons">fullscreen</span>
               </button>
             </div>
@@ -2090,13 +2006,15 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
               )}
               {currentQuestion.passageText && (
                 <div 
-                  className="quiz-content-text text-base text-gray-700 dark:text-gray-300 transition-colors duration-300 leading-relaxed"
+                  className="quiz-content-text text-base transition-colors duration-300 leading-relaxed"
+                  style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
                   dangerouslySetInnerHTML={{ __html: currentQuestion.passageText }}
                 />
               )}
               {!currentQuestion.passageText && !currentQuestion.passageImage && (
                 <div 
-                  className="quiz-content-text text-base text-gray-700 dark:text-gray-300 transition-colors duration-300 leading-relaxed"
+                  className="quiz-content-text text-base transition-colors duration-300 leading-relaxed"
+                  style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
                   dangerouslySetInnerHTML={{ __html: currentQuestion.questionText }}
                 />
               )}
@@ -2104,30 +2022,38 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           </div>
 
           {/* Question Section - Right side on desktop */}
-          <div className="w-1/2 p-6 overflow-y-auto bg-white dark:bg-slate-800 sm:bg-white/70 sm:dark:bg-slate-800/70 sm:backdrop-blur-lg transition-all duration-500 flex flex-col h-full">
+          <div className="w-1/2 p-6 overflow-y-auto flex flex-col h-full" style={{ background: 'var(--paper)' }}>
             {/* Question Info - Top section */}
             <div className="flex justify-between items-center mb-4 flex-shrink-0">
-              <div className="flex items-center">
-                <span className="bg-gradient-to-r from-slate-800 to-slate-900 dark:from-slate-700 dark:to-slate-800 text-white text-sm font-semibold px-3 py-1.5 rounded-lg mr-3 transition-all duration-300 shadow-sm">
+              <div className="flex items-center flex-wrap gap-y-2">
+                <span
+                  className="text-sm font-semibold px-3 py-1.5 mr-3"
+                  style={{
+                    background: 'var(--ink)',
+                    color: 'var(--paper)',
+                    letterSpacing: '0.08em',
+                    fontFamily: 'var(--font-display), Georgia, serif',
+                  }}
+                >
                   {currentQuestionIndex + 1}
                 </span>
                 <button 
+                  type="button"
                   onClick={handleFlagQuestion}
-                  className="text-sm text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white flex items-center transition-colors duration-300"
+                  className="text-sm flex items-center transition-colors duration-300"
+                  style={{ color: flaggedQuestions.has(currentQuestion.id) ? 'var(--accent)' : 'var(--ink-soft)' }}
                 >
-                  <span className={`material-icons text-lg mr-1 ${
-                    flaggedQuestions.has(currentQuestion.id) ? 'text-red-500' : ''
-                  }`}>
+                  <span className="material-icons text-lg mr-1">
                     {flaggedQuestions.has(currentQuestion.id) ? 'bookmark' : 'bookmark_border'}
                   </span>
-                  <span className={flaggedQuestions.has(currentQuestion.id) ? 'text-red-500' : ''}>
-                    Mark for Review
-                  </span>
+                  <span>Mark for Review</span>
                 </button>
                 <button 
+                  type="button"
                   onClick={handleCheckAnswer}
                   disabled={checkedQuestions.has(currentQuestion.id) || !userAnswers[currentQuestion.id]}
-                  className="text-sm text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white flex items-center transition-colors duration-300 ml-4 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="text-sm flex items-center transition-colors duration-300 ml-4 disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{ color: 'var(--ink-soft)' }}
                 >
                   <span className="material-icons text-lg mr-1">
                     {checkedQuestions.has(currentQuestion.id) ? 'check_circle' : 'check_circle_outline'}
@@ -2137,14 +2063,22 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
                   </span>
                 </button>
                 <button 
+                  type="button"
                   onClick={toggleEliminationMode}
-                  className="btn-default btn-line-black undo-btn text-sm font-medium px-3 py-1 rounded-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 flex items-center justify-center relative ml-4"
-                  style={{ minWidth: '38px', minHeight: '26px', height: '26px', padding: '0 10px' }}
+                  className="undo-btn text-sm font-medium px-3 py-1 flex items-center justify-center relative ml-4"
+                  style={{
+                    minWidth: '38px',
+                    minHeight: '26px',
+                    height: '26px',
+                    padding: '0 10px',
+                    border: '1px solid var(--line)',
+                    background: 'var(--paper)',
+                    color: 'var(--ink)',
+                  }}
                 >
                   <span style={{ position: 'relative', zIndex: 1 }}>ABC</span>
-                  {/* Diagonal X line overlay */}
                   <svg width="100%" height="100%" viewBox="0 0 38 26" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 2 }}>
-                    <line x1="2" y1="24" x2="36" y2="2" stroke="#333" strokeWidth="2" strokeLinecap="round" />
+                    <line x1="2" y1="24" x2="36" y2="2" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </button>
               </div>
@@ -2153,7 +2087,8 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
             {/* Question Text */}
             <div className="flex-shrink-0 mb-4">
               <div 
-                className="quiz-content-text text-base text-gray-700 dark:text-gray-300 transition-colors duration-300"
+                className="quiz-content-text text-base transition-colors duration-300"
+                style={{ color: 'var(--ink)' }}
                 dangerouslySetInnerHTML={{ __html: currentQuestion.passageText ? currentQuestion.questionText : 'Which choice completes the text with the most logical and precise word or phrase?' }}
               />
             </div>
@@ -2223,21 +2158,22 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
               
               {/* Explanation Section */}
               {checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage) && (
-                <div className="mt-6 p-6 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900 dark:to-indigo-900 sm:from-blue-50/80 sm:to-blue-100/80 sm:dark:from-blue-900/30 sm:dark:to-indigo-900/30 border border-blue-200 dark:border-blue-700 sm:border-blue-200/50 sm:dark:border-blue-700/50 rounded-2xl shadow-sm">
-                  <div className="flex items-start">
-                    <span className="material-icons text-blue-600 dark:text-blue-400 mr-3 mt-0.5 text-xl">lightbulb</span>
-                    <div className="flex-1">
-                      <h4 className="quiz-content-text text-sm font-semibold text-blue-800 dark:text-blue-300 mb-2">Explanation</h4>
+                <div className="quiz-explanation-panel">
+                  <div className="flex items-start gap-3">
+                    <span className="material-icons mt-0.5 text-xl flex-shrink-0" aria-hidden="true">lightbulb</span>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="quiz-explanation-panel__title">Explanation</h4>
                       {currentQuestion.explanationImage && (
                         <img 
                           src={currentQuestion.explanationImage} 
                           alt="Explanation" 
-                          className="max-h-48 w-auto rounded-xl shadow-sm border border-blue-200 dark:border-blue-600 sm:border-blue-200/50 sm:dark:border-blue-600/50 mb-3" 
+                          className="max-h-48 w-auto mb-3 border"
+                          style={{ borderColor: 'var(--line)' }}
                         />
                       )}
                       {currentQuestion.explanation && (
                         <div 
-                          className="quiz-content-text text-sm text-blue-700 dark:text-blue-400 leading-relaxed"
+                          className="quiz-content-text text-sm leading-relaxed"
                           dangerouslySetInnerHTML={{ __html: currentQuestion.explanation }}
                         />
                       )}
@@ -2251,48 +2187,87 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       </div>
 
       {/* Bottom Bar */}
-      <div className="bg-white dark:bg-slate-800 sm:bg-white/80 sm:dark:bg-slate-800/80 sm:backdrop-blur-xl border-t border-slate-200 dark:border-slate-700 sm:border-slate-200/50 sm:dark:border-slate-700/50 p-4 sm:p-6 flex flex-col sm:flex-row sm:justify-between sm:items-center flex-shrink-0 transition-all duration-500 relative gap-3 sm:gap-0 shadow-sm">
-        <div className="hidden sm:block text-xs sm:text-sm text-gray-700 dark:text-gray-300 transition-colors duration-300 text-center sm:text-left sm:flex-1">Welcome, {getUserDisplayName()}</div>
+      <div
+        className="flex flex-col sm:flex-row sm:justify-between sm:items-center flex-shrink-0 relative gap-3 sm:gap-4 p-4 sm:p-5"
+        style={{
+          background: 'var(--paper)',
+          borderTop: '1px solid var(--line)',
+        }}
+      >
+        <div
+          className="hidden sm:block text-xs sm:text-sm text-center sm:text-left sm:flex-1"
+          style={{ color: 'var(--muted)' }}
+        >
+          Welcome, {getUserDisplayName()}
+        </div>
         
-        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-0 sm:space-x-2 relative sm:flex-1 sm:justify-center">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 relative sm:flex-1 sm:justify-center w-full sm:w-auto">
           <button 
+            type="button"
             onClick={() => setShowQuestionNavigation(!showQuestionNavigation)}
-            className="bg-gradient-to-r from-slate-800 to-slate-900 dark:from-slate-700 dark:to-slate-800 text-white px-4 sm:px-6 py-3 rounded-xl text-xs sm:text-sm font-medium hover:from-slate-900 hover:to-slate-950 dark:hover:from-slate-600 dark:hover:to-slate-700 transition-all duration-300 w-full sm:w-auto shadow-sm hover:shadow-md"
+            className="app-btn-primary w-full sm:w-auto flex items-center justify-center gap-1"
+            style={{
+              minHeight: 44,
+              padding: '0 20px',
+              fontSize: 13,
+              letterSpacing: '0.04em',
+            }}
+            aria-expanded={showQuestionNavigation}
+            aria-haspopup="dialog"
           >
             Question {currentQuestionIndex + 1} of {quizData.questions.length}
-            <span className="material-icons text-sm align-middle">arrow_drop_down</span>
+            <span className="material-icons text-base align-middle" aria-hidden="true">arrow_drop_down</span>
           </button>
           
-          {/* Question Navigation Modal - Positioned above the question button */}
           {showQuestionNavigation && (
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 z-50">
-              <div className="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-lg shadow-xl w-[300px] sm:w-[420px] border border-gray-200 dark:border-gray-700 max-h-96 overflow-y-auto transition-colors duration-300">
-                <div className="flex justify-between items-center mb-4 sm:mb-6">
-                  <h1 className="text-base sm:text-lg font-semibold text-gray-800 dark:text-white transition-colors duration-300">Quiz {quizData?.quizNumber ?? 'N/A'}</h1>
-                  <button 
-                    onClick={() => setShowQuestionNavigation(false)}
-                    className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors duration-300"
+            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 z-50 w-[min(100vw-24px,420px)]">
+              <div
+                className="p-4 sm:p-5 max-h-96 overflow-y-auto"
+                style={{
+                  background: 'var(--paper)',
+                  border: '1px solid var(--line)',
+                  boxShadow: '0 12px 40px rgba(11, 11, 10, 0.12)',
+                }}
+                role="dialog"
+                aria-label="Question navigation"
+              >
+                <div className="flex justify-between items-center mb-4 gap-2">
+                  <h2
+                    className="text-base sm:text-lg m-0"
+                    style={{ fontFamily: 'var(--font-display), Georgia, serif', fontWeight: 300, color: 'var(--ink)' }}
                   >
-                    <span className="material-icons">close</span>
+                    Quiz {quizData?.quizNumber ?? 'N/A'}
+                  </h2>
+                  <button 
+                    type="button"
+                    onClick={() => setShowQuestionNavigation(false)}
+                    className="app-btn-ghost"
+                    style={{ padding: 6, minWidth: 36, minHeight: 36 }}
+                    aria-label="Close navigation"
+                  >
+                    <span className="material-icons" style={{ fontSize: 22, color: 'var(--ink-soft)' }}>close</span>
                   </button>
                 </div>
                 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-6 pb-4 border-b border-gray-300 dark:border-gray-600 transition-colors duration-300 text-xs">
-                  <div className="flex items-center text-gray-700 dark:text-gray-300 transition-colors duration-300">
-                    <span className="material-icons text-base mr-2 text-blue-600">location_on</span>
+                <div
+                  className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-4 pb-4 text-xs"
+                  style={{ borderBottom: '1px solid var(--line)' }}
+                >
+                  <div className="flex items-center gap-2" style={{ color: 'var(--ink-soft)' }}>
+                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--accent)' }}>location_on</span>
                     <span>Current</span>
                   </div>
-                  <div className="flex items-center text-gray-700 dark:text-gray-300 transition-colors duration-300">
-                    <span className="material-icons text-base mr-2 text-gray-400">check_box_outline_blank</span>
+                  <div className="flex items-center gap-2" style={{ color: 'var(--ink-soft)' }}>
+                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--muted)' }}>check_box_outline_blank</span>
                     <span>Unanswered</span>
                   </div>
-                  <div className="flex items-center text-gray-700 dark:text-gray-300 transition-colors duration-300">
-                    <span className="material-icons text-base mr-2 text-red-500">bookmark</span>
+                  <div className="flex items-center gap-2" style={{ color: 'var(--ink-soft)' }}>
+                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--accent)' }}>bookmark</span>
                     <span>For Review</span>
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-6 sm:grid-cols-8 gap-1 mb-4 sm:mb-6 p-2">
+                <div className="grid grid-cols-6 sm:grid-cols-8 gap-1 mb-4 p-1">
                   {quizData.questions.map((question, index) => {
                     const isAnswered = userAnswers[question.id];
                     const isCurrent = index === currentQuestionIndex;
@@ -2301,21 +2276,20 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
                     return (
                       <div
                         key={index}
+                        role="button"
+                        tabIndex={0}
                         onClick={() => navigateToQuestion(index)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigateToQuestion(index); } }}
                         className={`question-box cursor-pointer ${
                           isCurrent ? 'current' : ''
                         } ${isAnswered ? 'answered' : ''} ${isFlagged ? 'flagged' : ''}`}
                         style={{ 
                           transition: 'none',
-                          minHeight: '32px',
-                          fontSize: '12px'
+                          minHeight: '34px',
+                          fontSize: '12px',
                         }}
                       >
-                        <span className={`font-medium text-xs ${
-                          isAnswered ? 'text-white dark:text-gray-800' : 
-                          isCurrent ? 'text-white' : 
-                          'text-gray-600 dark:text-gray-300'
-                        }`}>
+                        <span className="font-semibold text-xs">
                           {index + 1}
                         </span>
                       </div>
@@ -2324,11 +2298,13 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => {
                     setShowQuestionNavigation(false);
                     setShowReviewPage(true);
                   }}
-                  className="w-full py-2 px-3 bg-white dark:bg-gray-700 text-blue-600 dark:text-blue-400 border border-blue-600 dark:border-blue-400 rounded-full hover:bg-blue-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition duration-150 ease-in-out text-xs sm:text-sm"
+                  className="app-btn-secondary w-full"
+                  style={{ minHeight: 44, fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}
                 >
                   Go to Review Page
                 </button>
@@ -2338,15 +2314,18 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           
         </div>
         
-        <div className="flex items-center space-x-2 w-full sm:w-auto sm:flex-1 sm:justify-end">
+        <div className="flex items-stretch sm:items-center gap-2 w-full sm:w-auto sm:flex-1 sm:justify-end">
           <button
+            type="button"
             onClick={() => setCurrentQuestionIndex(Math.max(0, currentQuestionIndex - 1))}
             disabled={currentQuestionIndex === 0}
-            className="bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-4 sm:px-6 py-3 rounded-xl text-xs sm:text-sm font-medium hover:bg-slate-200 dark:hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 flex-1 sm:flex-initial shadow-sm hover:shadow-md"
+            className="app-btn-secondary flex-1 sm:flex-initial"
+            style={{ minHeight: 44, fontSize: 13, letterSpacing: '0.04em' }}
           >
             Back
           </button>
           <button
+            type="button"
             onClick={() => {
               if (currentQuestionIndex === quizData.questions.length - 1) {
                 setShowReviewPage(true);
@@ -2354,7 +2333,8 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
                 setCurrentQuestionIndex(currentQuestionIndex + 1);
               }
             }}
-            className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-4 sm:px-6 py-3 rounded-xl text-xs sm:text-sm font-medium hover:from-blue-700 hover:to-blue-800 transition-all duration-300 flex-1 sm:flex-initial shadow-sm hover:shadow-md transform hover:scale-105"
+            className="app-btn-primary flex-1 sm:flex-initial"
+            style={{ minHeight: 44, fontSize: 13, letterSpacing: '0.04em' }}
           >
             Next
           </button>

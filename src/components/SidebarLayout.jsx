@@ -1,546 +1,352 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Sidebar, SidebarBody, SidebarProvider, useSidebar } from "./ui/sidebar";
-import { motion } from "framer-motion";
-import { cn } from "../lib/utils";
-import { useAuth } from '../contexts/AuthContext';
-import { useDarkMode } from '../contexts/DarkModeContext';
+import { useAuth } from "../contexts/AuthContext";
+import { useIsAdmin } from "../hooks/useCatalogGlobal";
 
-import logoImage from "/NEWLOGO.png";
+/* ---------------------------------------------------------------------------
+   Studenti-style app shell.
+   - Sticky left sidebar (paper, right border), wordmark, grouped nav with
+     active left rail, compact footer area.
+   - Main column with sticky top bar (search) and the routed page content.
+   - Square corners on every primitive; circular only for avatars.
+   Behavior preserved: navigation hrefs and logout/account/profile callbacks
+   match the previous SidebarLayout API.
+   --------------------------------------------------------------------------- */
 
-// Custom Sidebar Icons - Premium & Meaningful
+/* ---- icons (kept as inline SVG so colour follows currentColor) ---------- */
+
 const QuestionBankIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-    <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-    <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-    <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.5"/>
-    <circle cx="6.5" cy="6.5" r="1.5" fill="currentColor" opacity="0.5"/>
-    <circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" opacity="0.5"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <rect x="3" y="3" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
+    <rect x="14" y="3" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
+    <rect x="3" y="14" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
+    <rect x="14" y="14" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
   </svg>
 );
-
 const QuizHistoryIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M12 7v5l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M3 12h2M19 12h2M12 3v2M12 19v2" stroke="currentColor" strokeWidth="1" strokeLinecap="round" opacity="0.3"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M12 7v5l3 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 );
-
 const AnalyticsIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M3 20h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <path d="M5 20v-6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-    <path d="M9 20v-10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-    <path d="M13 20v-7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-    <path d="M17 20v-12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-    <path d="M21 20v-4" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-    <circle cx="17" cy="5" r="2" stroke="currentColor" strokeWidth="1.5" fill="currentColor" fillOpacity="0.2"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path d="M3 20h18" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M5 20v-6M9 20v-10M13 20v-7M17 20v-12M21 20v-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
   </svg>
 );
-
 const CalendarIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M3 10h18" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <rect x="7" y="13" width="3" height="3" rx="0.5" fill="currentColor"/>
-    <rect x="11" y="13" width="3" height="3" rx="0.5" fill="currentColor" opacity="0.5"/>
-    <rect x="15" y="13" width="3" height="3" rx="0.5" fill="currentColor" opacity="0.3"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <rect x="3" y="5" width="18" height="16" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 );
-
 const LogMistakesIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M4 4l4 4M8 4L4 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-    <path d="M12 6h8M12 10h6M12 14h8M12 18h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <path d="M4 14l2 2 4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path d="M4 4l4 4M8 4L4 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M12 6h8M12 10h6M12 14h8M12 18h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
   </svg>
 );
-
 const AdminIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M12 3l8 4v6c0 4.4-3.2 8.5-8 10-4.8-1.5-8-5.6-8-10V7l8-4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/>
-    <path d="M12 8v4M12 14h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path d="M12 3l8 4v6c0 4.4-3.2 8.5-8 10-4.8-1.5-8-5.6-8-10V7l8-4z" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M12 8v4M12 14h.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
   </svg>
 );
-
 const BackupIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <ellipse cx="12" cy="6" rx="8" ry="3" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" stroke="currentColor" strokeWidth="1.5"/>
-    <ellipse cx="12" cy="12" rx="8" ry="3" stroke="currentColor" strokeWidth="1" opacity="0.3"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <ellipse cx="12" cy="6" rx="8" ry="3" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6" stroke="currentColor" strokeWidth="1.4" />
+    <path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" stroke="currentColor" strokeWidth="1.4" />
   </svg>
 );
-
 const TestLabIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M9 3v6m0 0l3-3m-3 3L6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M15 21v-6m0 0l3 3m-3-3l3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M3 12h2m14 0h2M12 3v2m0 14v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.5"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path d="M9 3v6m0 0l3-3m-3 3L6 6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M15 21v-6m0 0l3 3m-3-3l3-3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.4" />
   </svg>
 );
-
-const SunIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M12 2v2M12 20v2M2 12h2M20 12h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <path d="M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-  </svg>
-);
-
-const MoonIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <circle cx="17" cy="7" r="1" fill="currentColor" opacity="0.5"/>
-    <circle cx="19" cy="11" r="0.5" fill="currentColor" opacity="0.3"/>
-  </svg>
-);
-
 const RankIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7-6.3-4.6-6.3 4.6 2.3-7-6-4.6h7.6L12 2z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" fill="currentColor" fillOpacity="0.15"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7-6.3-4.6-6.3 4.6 2.3-7-6-4.6h7.6L12 2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
   </svg>
 );
-
-const UserIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M5 20c0-3.87 3.13-7 7-7s7 3.13 7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-  </svg>
-);
-
 const LogoutIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className}>
-    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M16 17l5-5-5-5M21 12H9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M16 17l5-5-5-5M21 12H9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+);
+const MenuIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
+const CloseIcon = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
   </svg>
 );
 
-export function SidebarLayout({ children, currentPage, onPageChange, onLogout, onAccountClick, onProfileClick, onHomeClick }) {
-  const [open, setOpen] = useState(() => {
-    // Start closed on mobile devices
-    if (typeof window !== 'undefined') {
-      return window.innerWidth >= 768; // 768px is the md breakpoint
-    }
-    return true; // Default for SSR
-  });
-  const [userData, setUserData] = useState({ name: 'User', email: '' });
-  const { user } = useAuth();
-  const { isDarkMode, toggleDarkMode } = useDarkMode();
-  
-  // Simple admin check based on user role
-  const isAdmin = user?.user_metadata?.role === 'admin' || user?.user_metadata?.isAdmin === true;
+/* ---- sidebar nav definitions -------------------------------------------- */
 
-  const navigate = useNavigate();
-  const location = useLocation();
+const STUDY_LINKS = [
+  { label: "Question Bank", href: "/selector",  icon: QuestionBankIcon },
+  { label: "Log Mistakes",  href: "/questions", icon: LogMistakesIcon  },
+];
+const PROGRESS_LINKS = [
+  { label: "Quiz History", href: "/history",   icon: QuizHistoryIcon },
+  { label: "Analytics",    href: "/analytics", icon: AnalyticsIcon   },
+  { label: "Calendar",     href: "/calendar",  icon: CalendarIcon    },
+];
 
+/* ---- helpers ------------------------------------------------------------ */
 
-  useEffect(() => {
-    const loadUserData = () => {
-      if (user) {
-        const metadata = user.user_metadata || {};
-        
-        // Try to get the full name from the signup data
-        let displayName = 'User';
-        if (metadata.name && metadata.name.trim() && !/^new\s+user$/i.test(metadata.name)) {
-          displayName = metadata.name.trim();
-        } else {
-          // Try to construct name from first and last name
-          const firstName = metadata.first_name || metadata.given_name || '';
-          const lastName = metadata.last_name || metadata.family_name || '';
-          const constructedName = [firstName, lastName].filter(Boolean).join(' ').trim();
-          
-          if (constructedName) {
-            displayName = constructedName;
-          } else {
-            // Fall back to other metadata fields
-            const fallbackNames = [
-              metadata.full_name,
-              metadata.preferred_username,
-              metadata.nickname,
-              metadata.user_name,
-              metadata.username,
-              metadata.display_name
-            ].filter(Boolean);
-
-            for (const rawName of fallbackNames) {
-              const name = String(rawName).trim();
-              if (name && !/^new\s+user$/i.test(name)) {
-                displayName = name;
-                break;
-              }
-            }
-          }
-        }
-
-        setUserData({
-          name: displayName,
-          email: user.email || ''
-        });
-      }
-    };
-
-    loadUserData();
-  }, [user]);
-
-  // Handle window resize to close sidebar on mobile
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 768 && open) {
-        setOpen(false);
-      }
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [open]);
-
-  // Main navigation links with sections
-  const studyLinks = [
-    {
-      label: "Question Bank",
-      href: "/selector",
-      icon: QuestionBankIcon,
-    },
-    {
-      label: "Log Mistakes",
-      href: "/questions",
-      icon: LogMistakesIcon,
-    },
-  ];
-
-  const progressLinks = [
-    {
-      label: "Quiz History",
-      href: "/history",
-      icon: QuizHistoryIcon,
-    },
-    {
-      label: "Analytics",
-      href: "/analytics",
-      icon: AnalyticsIcon,
-    },
-    {
-      label: "Calendar",
-      href: "/calendar",
-      icon: CalendarIcon,
-    },
-  ];
-
-  const adminLinks = isAdmin ? [
-    {
-      label: "Admin Logger",
-      href: "/admin",
-      icon: AdminIcon,
-      isAdmin: true,
-    },
-    {
-      label: "Backup System",
-      href: "/backups",
-      icon: BackupIcon,
-      isAdmin: true,
-    },
-    {
-      label: "System Test Lab",
-      href: "/system-test-lab",
-      icon: TestLabIcon,
-      isAdmin: true,
-    },
-  ] : [];
-  
+function NavLink({ link, active, onClick }) {
   return (
-    <div
-      className={cn(
-        "mx-auto flex w-full max-w-full flex-1 flex-col overflow-hidden bg-[#f8fafc] dark:bg-slate-900 transition-colors duration-200 md:flex-row",
-        "h-screen min-h-screen fixed inset-0"
-      )}
+    <button
+      type="button"
+      onClick={onClick}
+      className={`app-nav-link ${active ? 'app-nav-link--active' : ''}`}
+      aria-current={active ? 'page' : undefined}
     >
-      <SidebarProvider open={open} setOpen={setOpen}>
-        <Sidebar open={open} setOpen={setOpen}>
-          <SidebarBody className="justify-between gap-10 bg-[#0c1120] border-r border-white/[0.06] transition-colors duration-300">
-            <div className="flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
-              {open ? (
-                <Logo onHomeClick={onHomeClick} closeSidebar={() => {
-                  if (window.innerWidth < 768) setOpen(false);
-                }} />
-              ) : (
-                <LogoIcon onHomeClick={onHomeClick} closeSidebar={() => {
-                  if (window.innerWidth < 768) setOpen(false);
-                }} />
-              )}
-              
-              {/* Study Section */}
-              <div className="mt-6">
-                {open && (
-                  <div className="px-3 mb-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">Study</span>
-                  </div>
-                )}
-                <div className="flex flex-col gap-0.5">
-                  {studyLinks.map((link, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => {
-                        navigate(link.href);
-                        if (window.innerWidth < 768) setOpen(false);
-                      }}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all duration-150 group ${
-                        location.pathname === link.href
-                          ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
-                      }`}
-                    >
-                      <link.icon className={`h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
-                        location.pathname === link.href ? 'text-blue-400' : 'group-hover:text-slate-200'
-                      }`} />
-                      <span className={cn(
-                        "text-[13.5px] font-medium whitespace-nowrap overflow-hidden transition-all duration-200",
-                        open ? "opacity-100 w-auto" : "opacity-0 w-0"
-                      )}>
-                        {link.label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+      <link.icon className="" />
+      <span style={{ flex: 1 }}>{link.label}</span>
+    </button>
+  );
+}
 
-              {/* Divider */}
-              <div className={cn("my-3 mx-3 h-px bg-white/[0.06]", !open && "mx-2")} />
-
-              {/* Progress Section */}
-              <div>
-                {open && (
-                  <div className="px-3 mb-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">Progress</span>
-                  </div>
-                )}
-                <div className="flex flex-col gap-0.5">
-                  {progressLinks.map((link, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => {
-                        navigate(link.href);
-                        if (window.innerWidth < 768) setOpen(false);
-                      }}
-                      className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all duration-150 group ${
-                        location.pathname === link.href
-                          ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
-                      }`}
-                    >
-                      <link.icon className={`h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
-                        location.pathname === link.href ? 'text-blue-400' : 'group-hover:text-slate-200'
-                      }`} />
-                      <span className={cn(
-                        "text-[13.5px] font-medium whitespace-nowrap overflow-hidden transition-all duration-200",
-                        open ? "opacity-100 w-auto" : "opacity-0 w-0"
-                      )}>
-                        {link.label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Admin Section */}
-              {adminLinks.length > 0 && (
-                <>
-                  <div className={cn("my-3 mx-3 h-px bg-white/[0.06]", !open && "mx-2")} />
-                  <div>
-                    {open && (
-                      <div className="px-3 mb-1.5">
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">Admin</span>
-                      </div>
-                    )}
-                    <div className="flex flex-col gap-0.5">
-                      {adminLinks.map((link, idx) => (
-                        <button
-                          key={idx}
-                          onClick={() => {
-                            navigate(link.href);
-                            if (window.innerWidth < 768) setOpen(false);
-                          }}
-                          className={`flex items-center gap-3 py-2.5 px-3 rounded-lg transition-all duration-150 group ${
-                            location.pathname === link.href
-                              ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
-                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
-                          }`}
-                        >
-                          <link.icon className={`h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
-                            location.pathname === link.href ? 'text-blue-400' : 'group-hover:text-slate-200'
-                          }`} />
-                          <span className={cn(
-                            "text-[13.5px] font-medium whitespace-nowrap overflow-hidden transition-all duration-200",
-                            open ? "opacity-100 w-auto" : "opacity-0 w-0"
-                          )}>
-                            {link.label}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-            <div className="flex flex-col gap-0.5 pt-3 border-t border-white/[0.06]">
-              {/* Dark Mode Toggle */}
-              <button
-                onClick={toggleDarkMode}
-                className="flex items-center gap-3 py-2.5 px-3 rounded-lg w-full transition-all duration-150 text-slate-400 hover:text-slate-100 hover:bg-white/[0.045] group"
-              >
-                {isDarkMode ? (
-                  <MoonIcon className="w-[18px] h-[18px] text-slate-400 group-hover:text-slate-200" />
-                ) : (
-                  <SunIcon className="w-[18px] h-[18px] text-slate-400 group-hover:text-slate-200" />
-                )}
-                <span className={cn(
-                  "text-[13.5px] font-medium whitespace-nowrap transition-all duration-200",
-                  open ? "opacity-100 w-auto" : "opacity-0 w-0"
-                )}>
-                  {isDarkMode ? 'Dark Mode' : 'Light Mode'}
-                </span>
-              </button>
-              
-              {/* Profile/Rank Button */}
-              <button
-                onClick={() => {
-                  navigate('/profile');
-                  if (window.innerWidth < 768) setOpen(false);
-                }}
-                className={`flex items-center gap-3 py-2.5 px-3 rounded-lg w-full transition-all duration-150 group ${
-                  location.pathname === '/profile'
-                    ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
-                }`}
-              >
-                <RankIcon className={`h-[18px] w-[18px] shrink-0 transition-colors duration-150 ${
-                  location.pathname === '/profile' ? 'text-blue-400' : 'group-hover:text-slate-200'
-                }`} />
-                <div className={cn(
-                  "flex flex-col items-start transition-all duration-200",
-                  open ? "opacity-100 w-auto" : "opacity-0 w-0"
-                )}>
-                  <span className="text-[13.5px] font-medium leading-tight">My Rank</span>
-                  <span className="text-[10.5px] text-slate-600 leading-tight">Points & Stats</span>
-                </div>
-              </button>
-              
-              {/* User Account Button */}
-              <button
-                onClick={() => {
-                  navigate('/account');
-                  if (window.innerWidth < 768) setOpen(false);
-                }}
-                className={`flex items-center gap-3 py-2.5 px-3 rounded-lg w-full transition-all duration-150 group ${
-                  location.pathname === '/account'
-                    ? 'bg-blue-500/[0.14] text-white border-l-2 border-blue-400/70 pl-[10px]'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.045]'
-                }`}
-              >
-                {/* Avatar circle */}
-                <div className={`h-[18px] w-[18px] rounded-full bg-slate-600 flex items-center justify-center flex-shrink-0 text-[9px] font-bold text-white ${
-                  location.pathname === '/account' ? 'bg-blue-500/60' : ''
-                }`}>
-                  {userData.name?.charAt(0)?.toUpperCase() || 'U'}
-                </div>
-                <div className={cn(
-                  "flex flex-col items-start overflow-hidden transition-all duration-200",
-                  open ? "opacity-100 w-auto" : "opacity-0 w-0"
-                )}>
-                  <span className="text-[13.5px] font-medium truncate max-w-[140px] leading-tight">{userData.name}</span>
-                  <span className="text-[10.5px] text-slate-600 truncate max-w-[140px] leading-tight">{userData.email}</span>
-                </div>
-              </button>
-
-              {/* Logout Button */}
-              <button
-                onClick={() => {
-                  onLogout();
-                  if (window.innerWidth < 768) setOpen(false);
-                }}
-                className="flex items-center gap-3 py-2.5 px-3 rounded-lg w-full transition-all duration-150 text-slate-500 hover:text-red-400 hover:bg-red-500/[0.08] group mt-1"
-              >
-                <LogoutIcon className="h-[18px] w-[18px] shrink-0 transition-colors duration-150" />
-                <span className={cn(
-                  "text-[13.5px] font-medium whitespace-nowrap transition-all duration-200",
-                  open ? "opacity-100 w-auto" : "opacity-0 w-0"
-                )}>
-                  Sign Out
-                </span>
-              </button>
-            </div>
-          </SidebarBody>
-        </Sidebar>
-      </SidebarProvider>
-      <Dashboard>{children}</Dashboard>
+function NavGroup({ label, links, current, onPick }) {
+  if (!links || links.length === 0) return null;
+  return (
+    <div className="app-nav-group">
+      <span className="app-nav-group__label">{label}</span>
+      {links.map((link) => (
+        <NavLink
+          key={link.href}
+          link={link}
+          active={current === link.href}
+          onClick={() => onPick(link.href)}
+        />
+      ))}
     </div>
   );
 }
 
-export const Logo = ({ onHomeClick, closeSidebar }) => {
+/* ---- main shell --------------------------------------------------------- */
+
+export function SidebarLayout({
+  children,
+  // legacy props (kept for compatibility):
+  // currentPage, onPageChange, onAccountClick, onProfileClick,
+  onLogout,
+  onHomeClick,
+}) {
+  const { user } = useAuth();
+  const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
-  const { open } = useSidebar?.() || { open: true };
-  const { isDarkMode } = useDarkMode();
-  
-  const handleClick = () => {
-    if (onHomeClick) onHomeClick();
-    if (closeSidebar) closeSidebar();
+  const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [userData, setUserData] = useState({ name: 'User', email: '' });
+
+  useEffect(() => {
+    if (!user) return;
+    const md = user.user_metadata || {};
+    let displayName = 'User';
+    if (md.name && md.name.trim() && !/^new\s+user$/i.test(md.name)) {
+      displayName = md.name.trim();
+    } else {
+      const constructed = [md.first_name || md.given_name || '', md.last_name || md.family_name || '']
+        .filter(Boolean).join(' ').trim();
+      if (constructed) displayName = constructed;
+      else {
+        const fallbacks = [md.full_name, md.preferred_username, md.nickname, md.user_name, md.username, md.display_name]
+          .filter(Boolean);
+        for (const raw of fallbacks) {
+          const n = String(raw).trim();
+          if (n && !/^new\s+user$/i.test(n)) { displayName = n; break; }
+        }
+      }
+    }
+    setUserData({ name: displayName, email: user.email || '' });
+  }, [user]);
+
+  // close mobile drawer on route change
+  useEffect(() => { setMobileOpen(false); }, [location.pathname]);
+
+  const adminLinks = isAdmin ? [
+    { label: "Admin Logger",   href: "/admin",            icon: AdminIcon   },
+    { label: "Backup System",  href: "/backups",          icon: BackupIcon  },
+    { label: "System Test Lab",href: "/system-test-lab",  icon: TestLabIcon },
+  ] : [];
+
+  const handlePick = (href) => {
+    navigate(href);
+    setMobileOpen(false);
   };
 
+  const handleHome = () => {
+    if (onHomeClick) onHomeClick();
+    else navigate('/home');
+    setMobileOpen(false);
+  };
+
+  // Page title for the top bar (computed from the current pathname).
+  const pageTitle = (() => {
+    const map = {
+      '/selector': 'Question Bank',
+      '/questions': 'Log Mistakes',
+      '/history': 'Quiz History',
+      '/analytics': 'Analytics',
+      '/calendar': 'Calendar',
+      '/quiz': 'Quiz',
+      '/profile': 'Profile',
+      '/account': 'Account',
+      '/admin': 'Admin Logger',
+      '/backups': 'Backup System',
+      '/system-test-lab': 'System Test Lab',
+    };
+    return map[location.pathname] || 'Dashboard';
+  })();
+
   return (
-    <button
-      onClick={handleClick}
-      className="relative z-20 flex items-center justify-center py-5 px-3 w-full transition-opacity duration-150 hover:opacity-80"
-    >
-      <img
-        src={logoImage}
-        alt="Thinklytics Logo"
-        className={cn(
-          "object-contain brightness-0 invert opacity-85",
-          open ? "h-10 w-auto" : "h-9 w-auto"
+    <div className="app-shell">
+      {mobileOpen && (
+        <div
+          className="app-sidebar__backdrop"
+          onClick={() => setMobileOpen(false)}
+          role="presentation"
+        />
+      )}
+
+      <nav
+        className={`app-sidebar ${mobileOpen ? 'app-sidebar--open' : ''}`}
+        aria-label="Primary navigation"
+      >
+        <button
+          type="button"
+          onClick={handleHome}
+          className="app-sidebar__brand"
+          style={{ background: 'transparent', border: 0, cursor: 'pointer', textAlign: 'left' }}
+          aria-label="Go to home"
+        >
+          <span className="wordmark">Thinkly<em>tics</em></span>
+          <span className="app-sidebar__brand-mark">Studio</span>
+        </button>
+
+        <NavGroup label="Study"    links={STUDY_LINKS}    current={location.pathname} onPick={handlePick} />
+        <NavGroup label="Progress" links={PROGRESS_LINKS} current={location.pathname} onPick={handlePick} />
+        {adminLinks.length > 0 && (
+          <NavGroup label="Admin" links={adminLinks} current={location.pathname} onPick={handlePick} />
         )}
-      />
-    </button>
-  );
-};
 
-export const LogoIcon = ({ onHomeClick, closeSidebar }) => {
-  const navigate = useNavigate();
-  const { open } = useSidebar?.() || { open: true };
-  const { isDarkMode } = useDarkMode();
-  
-  const handleClick = () => {
-    if (onHomeClick) onHomeClick();
-    if (closeSidebar) closeSidebar();
-  };
+        <div className="app-sidebar__footer">
+          <span
+            className="app-nav-group__label"
+            style={{ paddingLeft: 10, paddingTop: 2, paddingBottom: 10 }}
+          >
+            Identity
+          </span>
 
-  return (
-    <button
-      onClick={handleClick}
-      className="relative z-20 flex items-center justify-center py-5 px-3 w-full min-h-[64px] transition-opacity duration-150 hover:opacity-80"
-    >
-      <img
-        src={logoImage}
-        alt="Thinklytics Logo"
-        className="h-10 w-auto object-contain brightness-0 invert opacity-85"
-      />
-    </button>
-  );
-};
+          <button
+            type="button"
+            onClick={() => handlePick('/profile')}
+            className={`app-nav-link ${location.pathname === '/profile' ? 'app-nav-link--active' : ''}`}
+          >
+            <RankIcon />
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <span style={{ fontSize: 13.5, lineHeight: 1.15 }}>My Rank</span>
+              <span style={{ fontSize: 10.5, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--muted-soft)' }}>
+                Points &amp; stats
+              </span>
+            </span>
+          </button>
 
-// Main content area - allow scrolling at all breakpoints
-const Dashboard = ({ children }) => {
-  return (
-    <div className="flex flex-1 h-full overflow-hidden">
-      <div className="flex h-full w-full flex-1 flex-col bg-[#f8fafc] dark:bg-slate-900 transition-colors duration-200 overflow-hidden">
-        <div className="flex-1 h-full overflow-hidden">
+          <button
+            type="button"
+            onClick={() => handlePick('/account')}
+            className={`app-nav-link ${location.pathname === '/account' ? 'app-nav-link--active' : ''}`}
+            style={{ alignItems: 'center' }}
+          >
+            <span
+              className="avatar"
+              style={{
+                width: 30, height: 30, fontSize: 11, flex: '0 0 30px',
+                background: 'var(--accent)', color: 'var(--paper)', borderColor: 'transparent',
+                borderRadius: 999,
+                fontFamily: 'var(--font-display)', fontWeight: 400,
+              }}
+              aria-hidden="true"
+            >
+              {(userData.name?.charAt(0) || 'U').toUpperCase()}
+            </span>
+            <span style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <span style={{
+                fontSize: 13.5, fontWeight: 500, lineHeight: 1.15,
+                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                maxWidth: 170, color: 'var(--paper)',
+              }}>
+                {userData.name}
+              </span>
+              <span style={{
+                fontSize: 11, letterSpacing: '0.04em', color: 'var(--muted-soft)',
+                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                maxWidth: 170,
+              }}>
+                {userData.email}
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => { if (onLogout) onLogout(); setMobileOpen(false); }}
+            className="app-nav-link"
+            style={{ color: 'var(--accent)', marginTop: 4 }}
+          >
+            <LogoutIcon />
+            <span style={{ flex: 1 }}>Sign out</span>
+          </button>
+        </div>
+      </nav>
+
+      <main className="app-main">
+        {/* Mobile-only top bar: just the menu toggle and the current page
+            label. The page-level search field has been removed per the
+            redesign brief — every dashboard page already has its own hero,
+            so a global search input was redundant and visually noisy. */}
+        <header className="app-topbar app-topbar--mobile">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+          >
+            {mobileOpen ? <CloseIcon className="" /> : <MenuIcon className="" />}
+          </button>
+          <span className="eyebrow" style={{ flex: 1 }}>{pageTitle}</span>
+        </header>
+
+        <div className="app-content">
           {children}
         </div>
-      </div>
+      </main>
     </div>
   );
-};
+}
+
+/* Compatibility re-exports — some other files import { Logo, LogoIcon }. */
+export const Logo = ({ onHomeClick }) => (
+  <button
+    type="button"
+    onClick={onHomeClick}
+    style={{ background: 'transparent', border: 0, cursor: 'pointer', padding: 8 }}
+    aria-label="Home"
+  >
+    <span className="wordmark">Thinkly<em>tics</em></span>
+  </button>
+);
+export const LogoIcon = Logo;
+
+export default SidebarLayout;

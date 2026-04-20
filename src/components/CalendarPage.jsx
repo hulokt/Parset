@@ -450,33 +450,37 @@ const CalendarPage = ({ onStartQuiz }) => {
                       'July', 'August', 'September', 'October', 'November', 'December'];
 
   return (
-    <div className="h-full overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-slate-900">
-      {/* Header */}
-      <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-shrink-0">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
+      {/* Editorial page hero */}
+      <div className="flex-shrink-0" style={{
+        padding: 'var(--shell-pad-y) var(--shell-pad-x)',
+        borderBottom: '1px solid var(--line)',
+        background: 'var(--cream)',
+      }}>
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <h1 className="text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">Calendar</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Plan your study sessions and track progress</p>
+            <span className="eyebrow">Progress · Calendar</span>
+            <h1 className="headline-lg" style={{ marginTop: 8 }}>
+              Plan the <em>week</em>.
+            </h1>
+            <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+              Plot study sessions, see what&apos;s done, and keep momentum.
+            </p>
           </div>
-          
-          {/* Legend */}
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
-              <span className="text-slate-600 dark:text-slate-400">Done</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-amber-500"></div>
-              <span className="text-slate-600 dark:text-slate-400">Active</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-              <span className="text-slate-600 dark:text-slate-400">Planned</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-2 h-2 rounded-full bg-slate-400"></div>
-              <span className="text-slate-600 dark:text-slate-400">Custom</span>
-            </div>
+
+          <div className="flex flex-wrap items-center gap-5" style={{ fontSize: 12, letterSpacing: '0.04em' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
+              <span className="status-dot status-dot--success" /> Done
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
+              <span className="status-dot status-dot--accent" /> Active
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
+              <span className="status-dot status-dot--ink" /> Planned
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
+              <span className="status-dot" /> Custom
+            </span>
           </div>
         </div>
       </div>
@@ -492,63 +496,90 @@ const CalendarPage = ({ onStartQuiz }) => {
             transition={{ delay: 0.1 }}
             className="lg:w-3/5 xl:w-2/3"
           >
-            <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 overflow-hidden">
-              
+            <div className="app-panel overflow-hidden">
+
               {/* Calendar Header */}
-              <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-700/50">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-                      {monthNames[currentMonth.getMonth()]}
-                      <span className="text-slate-400 dark:text-slate-500 font-normal ml-2">
-                        {currentMonth.getFullYear()}
-                      </span>
-                    </h2>
-                  </div>
-                  
-                  <div className="flex items-center gap-2">
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={goToToday}
-                      className="px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 rounded-xl hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
+              <div
+                className="flex items-center justify-between flex-wrap gap-3"
+                style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)' }}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="app-eyebrow">Month</span>
+                  <h2
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontWeight: 300,
+                      fontSize: 28,
+                      lineHeight: 1.1,
+                      letterSpacing: '-0.01em',
+                      color: 'var(--ink)',
+                      margin: 0,
+                    }}
+                  >
+                    {monthNames[currentMonth.getMonth()]}{' '}
+                    <span style={{ color: 'var(--muted)', fontWeight: 300 }}>
+                      {currentMonth.getFullYear()}
+                    </span>
+                  </h2>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={goToToday}
+                    className="app-btn-ghost"
+                    style={{ height: 30, padding: '0 12px', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase' }}
+                  >
+                    Today
+                  </button>
+                  <div
+                    className="flex items-center"
+                    style={{ border: '1px solid var(--line)', background: 'var(--paper)' }}
+                  >
+                    <button
+                      onClick={() => navigateMonth(-1)}
+                      aria-label="Previous month"
+                      style={{
+                        width: 34, height: 30, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        background: 'transparent', border: 0, color: 'var(--ink-soft)', cursor: 'pointer',
+                        borderRight: '1px solid var(--line)',
+                      }}
                     >
-                      Today
-                    </motion.button>
-                    <div className="flex items-center gap-1">
-                      <motion.button
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={() => navigateMonth(-1)}
-                        className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={() => navigateMonth(1)}
-                        className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </motion.button>
-                    </div>
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => navigateMonth(1)}
+                      aria-label="Next month"
+                      style={{
+                        width: 34, height: 30, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        background: 'transparent', border: 0, color: 'var(--ink-soft)', cursor: 'pointer',
+                      }}
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               </div>
 
               {/* Week Days Header */}
-              <div className="grid grid-cols-7 border-b border-slate-100 dark:border-slate-700/50">
+              <div
+                className="grid grid-cols-7"
+                style={{ borderBottom: '1px solid var(--line)', background: 'var(--paper-warm)' }}
+              >
                 {weekDays.map((day, idx) => (
-                  <div 
-                    key={day} 
-                    className={`py-3 text-center text-xs font-semibold uppercase tracking-wider ${
-                      idx === 0 || idx === 6 
-                        ? 'text-slate-400 dark:text-slate-500' 
-                        : 'text-slate-600 dark:text-slate-400'
-                    }`}
+                  <div
+                    key={day}
+                    style={{
+                      padding: '10px 0',
+                      textAlign: 'center',
+                      fontFamily: 'var(--font-ui)',
+                      fontSize: 10.5,
+                      fontWeight: 600,
+                      letterSpacing: '0.16em',
+                      textTransform: 'uppercase',
+                      color: idx === 0 || idx === 6 ? 'var(--muted-soft)' : 'var(--muted)',
+                    }}
                   >
-                    {day}
+                    {day.slice(0, 3)}
                   </div>
                 ))}
               </div>
@@ -562,54 +593,77 @@ const CalendarPage = ({ onStartQuiz }) => {
                   const isHovered = hoveredDate === dateStr;
                   const indicators = getActivityIndicators(dateStr);
                   const hasEvents = indicators.completed + indicators.inProgress + indicators.planned + indicators.custom > 0;
-                  const isWeekend = dayData.date.getDay() === 0 || dayData.date.getDay() === 6;
-                  
+
+                  const cellBg = isSelected
+                    ? 'var(--cream)'
+                    : isHovered
+                    ? 'var(--paper-warm)'
+                    : !dayData.isCurrentMonth
+                    ? 'transparent'
+                    : 'var(--paper)';
+
+                  const dayNumberColor = !dayData.isCurrentMonth
+                    ? 'var(--muted-soft)'
+                    : 'var(--ink)';
+
                   return (
-                    <motion.div
+                    <div
                       key={idx}
-                      whileHover={{ scale: 0.98 }}
-                      whileTap={{ scale: 0.95 }}
                       onClick={() => handleDayClick(dayData)}
                       onMouseEnter={() => setHoveredDate(dateStr)}
                       onMouseLeave={() => setHoveredDate(null)}
-                      className={`
-                        relative min-h-[80px] sm:min-h-[100px] p-2 sm:p-3 cursor-pointer transition-all duration-200
-                        border-b border-r border-slate-100 dark:border-slate-700/30
-                        ${!dayData.isCurrentMonth ? 'bg-slate-50/50 dark:bg-slate-800/30' : 'bg-white dark:bg-transparent'}
-                        ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''}
-                        ${isHovered && !isSelected ? 'bg-slate-50 dark:bg-slate-700/30' : ''}
-                      `}
+                      style={{
+                        position: 'relative',
+                        minHeight: 92,
+                        padding: '10px 12px',
+                        cursor: 'pointer',
+                        background: cellBg,
+                        borderBottom: '1px solid var(--line)',
+                        borderRight: (idx + 1) % 7 === 0 ? 'none' : '1px solid var(--line)',
+                        transition: 'background 180ms ease',
+                        boxShadow: isSelected ? 'inset 0 0 0 1px var(--accent)' : 'none',
+                      }}
                     >
                       {/* Day Number */}
-                      <div className={`
-                        w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-xl text-sm font-medium transition-all duration-200
-                        ${isToday && !isSelected ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900' : ''}
-                        ${isSelected ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 ring-2 ring-slate-300 dark:ring-slate-600' : ''}
-                        ${!isToday && !isSelected && dayData.isCurrentMonth ? 'text-slate-900 dark:text-slate-100' : ''}
-                        ${!isToday && !isSelected && !dayData.isCurrentMonth ? 'text-slate-400 dark:text-slate-600' : ''}
-                        ${!isToday && !isSelected && isWeekend && dayData.isCurrentMonth ? 'text-slate-500 dark:text-slate-400' : ''}
-                      `}>
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: isToday || isSelected ? 28 : 'auto',
+                          height: isToday || isSelected ? 28 : 'auto',
+                          background: isToday ? 'var(--ink)' : 'transparent',
+                          color: isToday ? 'var(--cream)' : dayNumberColor,
+                          fontFamily: 'var(--font-display)',
+                          fontSize: isToday || isSelected ? 13 : 14,
+                          fontWeight: isToday ? 500 : 300,
+                          lineHeight: 1,
+                          letterSpacing: 0,
+                        }}
+                      >
                         {dayData.date.getDate()}
                       </div>
 
                       {/* Activity Indicators */}
                       {hasEvents && (
-                        <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1">
-                          {indicators.completed > 0 && (
-                            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50" />
-                          )}
-                          {indicators.inProgress > 0 && (
-                            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 shadow-sm shadow-amber-500/50 animate-pulse" />
-                          )}
-                          {indicators.planned > 0 && (
-                            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-blue-500 shadow-sm shadow-blue-500/50" />
-                          )}
-                          {indicators.custom > 0 && (
-                            <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-violet-500 shadow-sm shadow-violet-500/50" />
-                          )}
+                        <div
+                          style={{
+                            position: 'absolute',
+                            bottom: 8,
+                            left: '50%',
+                            transform: 'translateX(-50%)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          {indicators.completed > 0 && <span className="status-dot status-dot--success" />}
+                          {indicators.inProgress > 0 && <span className="status-dot status-dot--accent" />}
+                          {indicators.planned > 0 && <span className="status-dot status-dot--ink" />}
+                          {indicators.custom > 0 && <span className="status-dot" />}
                         </div>
                       )}
-                    </motion.div>
+                    </div>
                   );
                 })}
               </div>
@@ -624,34 +678,53 @@ const CalendarPage = ({ onStartQuiz }) => {
             className="lg:w-2/5 xl:w-1/3 flex flex-col gap-6"
           >
             {/* Selected Date Card */}
-            <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5">
-              <div className="flex items-center justify-between mb-3">
+            <div className="app-panel" style={{ padding: '18px 22px' }}>
+              <div className="flex items-start justify-between gap-3 mb-2">
                 <div>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mb-0.5">
+                  <span className="app-eyebrow">
                     {selectedDate.toLocaleDateString('en-US', { weekday: 'long' })}
-                  </p>
-                  <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+                  </span>
+                  <h3
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontWeight: 300,
+                      fontSize: 26,
+                      lineHeight: 1.15,
+                      color: 'var(--ink)',
+                      marginTop: 6,
+                    }}
+                  >
                     {selectedDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
                   </h3>
                 </div>
                 {toLocalDateString(selectedDate) === today && (
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span className="text-sm font-medium">Today</span>
-                  </div>
+                  <span className="app-badge app-badge-warning" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Sparkles className="w-3 h-3" />
+                    Today
+                  </span>
                 )}
               </div>
-              
-              <div className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="app-text-muted">
                 {selectedDateEvents.length} {selectedDateEvents.length === 1 ? 'activity' : 'activities'} scheduled
-              </div>
+              </p>
             </div>
 
             {/* Notes Section */}
-            <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5">
-              <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Daily Notes</h3>
-              
-              <div className="h-40 sm:h-48 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-900/50">
+            <div className="app-panel" style={{ padding: '18px 22px' }}>
+              <div className="flex items-center justify-between mb-3">
+                <span className="app-eyebrow">Daily notes</span>
+                <span className="app-text-muted" style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
+                  Autosaved
+                </span>
+              </div>
+              <div
+                style={{
+                  height: 176,
+                  border: '1px solid var(--line)',
+                  background: 'var(--cream)',
+                  overflow: 'hidden',
+                }}
+              >
                 <RichNotesEditor
                   value={notes}
                   onChange={(newValue) => {
@@ -661,32 +734,30 @@ const CalendarPage = ({ onStartQuiz }) => {
                       saveNotesForDate(toLocalDateString(selectedDate), newValue);
                     }, 1000);
                   }}
-                  placeholder="Start typing your notes..."
+                  placeholder="Begin your notes for the day…"
                 />
               </div>
             </div>
 
             {/* Activities List */}
-            <div className="flex-1 bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700/60 p-5 overflow-hidden flex flex-col">
-              <h3 className="font-semibold text-slate-900 dark:text-white mb-4">Activities</h3>
+            <div className="app-panel flex-1 overflow-hidden flex flex-col" style={{ padding: '18px 22px' }}>
+              <div className="app-card-header" style={{ padding: 0, border: 0, marginBottom: 14 }}>
+                <span className="app-card-header__title">Activities</span>
+                {selectedDateEvents.length > 0 && (
+                  <span className="app-eyebrow">{selectedDateEvents.length} on the day</span>
+                )}
+              </div>
 
               <div className="flex-1 overflow-y-auto -mx-2 px-2">
                 {selectedDateEvents.length === 0 ? (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex flex-col items-center justify-center py-12 text-center"
-                  >
-                    <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-700/50 flex items-center justify-center mb-4">
-                      <CalendarIcon className="w-7 h-7 text-slate-400 dark:text-slate-500" />
-                    </div>
-                    <h4 className="text-base font-medium text-slate-900 dark:text-white mb-1">
-                      No activities
-                    </h4>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      Schedule a quiz to get started
-                    </p>
-                  </motion.div>
+                  <div className="app-empty-state">
+                    <span className="app-empty-state__glyph" aria-hidden="true">
+                      <CalendarIcon style={{ width: 16, height: 16 }} />
+                    </span>
+                    <span className="app-empty-state__eyebrow">Nothing scheduled</span>
+                    <h4>The day is <em>open</em>.</h4>
+                    <p>Schedule a quiz from the Question Bank, or add a custom event to block out time.</p>
+                  </div>
                 ) : (
                   <div className="space-y-3">
                     <AnimatePresence mode="popLayout">

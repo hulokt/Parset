@@ -994,40 +994,29 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     }
   }, [analytics, questionsArray, questionAnswersObj, allCompletedQuizzesArray]);
 
-  // Chart configurations with modern styling
+  /* Editorial chart palette — single-accent ink/bronze system so the
+     charts stop reading as generic SaaS rainbows and start feeling like
+     part of the Studenti product. */
+  const EDITORIAL_INK = 'rgba(11, 11, 10, 1)';
+  const EDITORIAL_INK_FILL = 'rgba(11, 11, 10, 0.85)';
+  const EDITORIAL_ACCENT = 'rgba(177, 86, 31, 1)';
+  const EDITORIAL_ACCENT_FILL = 'rgba(177, 86, 31, 0.78)';
+  const EDITORIAL_PAPER = 'rgba(249, 246, 239, 1)';
+
   const sectionChartData = {
     labels: Object.keys(analytics.sectionStats),
     datasets: [
       {
         label: 'Accuracy %',
-        data: Object.values(analytics.sectionStats).map(stat => 
+        data: Object.values(analytics.sectionStats).map(stat =>
           stat.attempted > 0 ? Math.round((stat.correct / stat.attempted) * 100) : 0
         ),
-        backgroundColor: [
-          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-          'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-          'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'
-        ],
-        borderColor: [
-          'rgba(102, 126, 234, 1)',
-          'rgba(245, 87, 108, 1)',
-          'rgba(79, 172, 254, 1)',
-          'rgba(67, 233, 123, 1)'
-        ],
-        borderWidth: 2,
-        borderRadius: 8,
+        backgroundColor: EDITORIAL_INK_FILL,
+        borderColor: EDITORIAL_INK,
+        borderWidth: 1,
+        borderRadius: 0,
         borderSkipped: false,
-        hoverBackgroundColor: [
-          'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-          'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-          'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'
-        ],
-        shadowColor: 'rgba(0, 0, 0, 0.15)',
-        shadowBlur: 10,
-        shadowOffsetX: 0,
-        shadowOffsetY: 4,
+        hoverBackgroundColor: EDITORIAL_ACCENT_FILL,
       },
     ],
   };
@@ -1038,23 +1027,19 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
       {
         label: 'Score %',
         data: analytics.recentQuizzes.map(quiz => quiz.score),
-        borderColor: 'rgba(34, 197, 94, 1)',
-        backgroundColor: 'linear-gradient(180deg, rgba(34, 197, 94, 0.4) 0%, rgba(34, 197, 94, 0.05) 100%)',
-        tension: 0.4,
+        borderColor: EDITORIAL_ACCENT,
+        backgroundColor: 'rgba(177, 86, 31, 0.12)',
+        tension: 0.35,
         fill: true,
-        pointBackgroundColor: 'rgba(34, 197, 94, 1)',
-        pointBorderColor: '#ffffff',
-        pointBorderWidth: 3,
-        pointRadius: 6,
-        pointHoverRadius: 8,
-        pointHoverBackgroundColor: 'rgba(34, 197, 94, 1)',
-        pointHoverBorderColor: '#ffffff',
-        pointHoverBorderWidth: 4,
-        borderWidth: 3,
-        shadowColor: 'rgba(34, 197, 94, 0.3)',
-        shadowBlur: 15,
-        shadowOffsetX: 0,
-        shadowOffsetY: 8,
+        pointBackgroundColor: EDITORIAL_ACCENT,
+        pointBorderColor: EDITORIAL_PAPER,
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointHoverBackgroundColor: EDITORIAL_ACCENT,
+        pointHoverBorderColor: EDITORIAL_PAPER,
+        pointHoverBorderWidth: 2,
+        borderWidth: 2,
       },
     ],
   };
@@ -1065,38 +1050,35 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
       {
         data: (() => {
           const totalQuestions = Object.values(analytics.difficultyStats).reduce((sum, stat) => sum + stat.total, 0);
-          return Object.values(analytics.difficultyStats).map(stat => 
+          return Object.values(analytics.difficultyStats).map(stat =>
             totalQuestions > 0 ? Math.round((stat.total / totalQuestions) * 100) : 0
           );
         })(),
         backgroundColor: [
-          'rgba(34, 197, 94, 0.8)',
-          'rgba(251, 191, 36, 0.8)',
-          'rgba(239, 68, 68, 0.8)',
+          'rgba(11, 11, 10, 0.88)',
+          'rgba(177, 86, 31, 0.82)',
+          'rgba(140, 46, 30, 0.75)',
         ],
-        borderColor: [
-          'rgba(34, 197, 94, 1)',
-          'rgba(251, 191, 36, 1)',
-          'rgba(239, 68, 68, 1)',
-        ],
-        borderWidth: 1,
+        borderColor: [EDITORIAL_PAPER, EDITORIAL_PAPER, EDITORIAL_PAPER],
+        borderWidth: 2,
       },
     ],
   };
 
-  // Color palette for consistent mapping
+  /* Single-accent palette for every "occurrence" chart. We keep two clear
+     roles — ink for the reference series, bronze for the active series —
+     instead of 8 rainbow colors fighting each other. */
   const colorPalette = [
-    { bg: 'rgba(102, 126, 234, 0.8)', border: 'rgba(102, 126, 234, 1)', hover: 'rgba(102, 126, 234, 0.9)' },
-    { bg: 'rgba(245, 87, 108, 0.8)', border: 'rgba(245, 87, 108, 1)', hover: 'rgba(245, 87, 108, 0.9)' },
-    { bg: 'rgba(79, 172, 254, 0.8)', border: 'rgba(79, 172, 254, 1)', hover: 'rgba(79, 172, 254, 0.9)' },
-    { bg: 'rgba(67, 233, 123, 0.8)', border: 'rgba(67, 233, 123, 1)', hover: 'rgba(67, 233, 123, 0.9)' },
-    { bg: 'rgba(250, 112, 154, 0.8)', border: 'rgba(250, 112, 154, 1)', hover: 'rgba(250, 112, 154, 0.9)' },
-    { bg: 'rgba(168, 237, 234, 0.8)', border: 'rgba(168, 237, 234, 1)', hover: 'rgba(168, 237, 234, 0.9)' },
-    { bg: 'rgba(253, 187, 45, 0.8)', border: 'rgba(253, 187, 45, 1)', hover: 'rgba(253, 187, 45, 0.9)' },
-    { bg: 'rgba(150, 251, 196, 0.8)', border: 'rgba(150, 251, 196, 1)', hover: 'rgba(150, 251, 196, 0.9)' }
+    { bg: 'rgba(11, 11, 10, 0.85)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
+    { bg: 'rgba(11, 11, 10, 0.70)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
+    { bg: 'rgba(11, 11, 10, 0.55)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
+    { bg: 'rgba(11, 11, 10, 0.40)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
+    { bg: 'rgba(11, 11, 10, 0.85)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
+    { bg: 'rgba(11, 11, 10, 0.70)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
+    { bg: 'rgba(11, 11, 10, 0.55)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
+    { bg: 'rgba(11, 11, 10, 0.40)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
   ];
 
-  // New helper to create occurrence data for a stats map
   const createOccurrenceData = (statsMap) => {
     const labels = Object.keys(statsMap).slice(0, 8);
     const dataArr = Object.values(statsMap).slice(0, 8);
@@ -1107,19 +1089,19 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
           label: 'Total Questions',
           data: dataArr.map(stat => stat.total),
           backgroundColor: dataArr.map((_, index) => colorPalette[index % colorPalette.length].bg),
-          borderColor: dataArr.map((_, index) => colorPalette[index % colorPalette.length].border),
-          borderWidth: 2,
-          borderRadius: 8,
+          borderColor: EDITORIAL_INK,
+          borderWidth: 1,
+          borderRadius: 0,
           borderSkipped: false,
           hoverBackgroundColor: dataArr.map((_, index) => colorPalette[index % colorPalette.length].hover),
         },
         {
           label: 'Attempted Questions',
           data: dataArr.map(stat => stat.attempted || 0),
-          backgroundColor: 'rgba(255, 193, 7, 0.7)',
-          borderColor: 'rgba(255, 193, 7, 1)',
-          borderWidth: 2,
-          borderRadius: 6,
+          backgroundColor: EDITORIAL_ACCENT_FILL,
+          borderColor: EDITORIAL_ACCENT,
+          borderWidth: 1,
+          borderRadius: 0,
           borderSkipped: false,
         },
       ],
@@ -1404,9 +1386,9 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
   };
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col transition-colors duration-300">
-      {/* Enhanced Background with Geometric Shapes */}
-      <div className="absolute inset-0 pointer-events-none">
+    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
+      {/* Decorative background — disabled for the editorial redesign */}
+      <div className="absolute inset-0 pointer-events-none" style={{ display: 'none' }}>
         {/* Base gradient */}
         <div className={`absolute inset-0 ${
           isDarkMode 
@@ -1565,33 +1547,71 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
         }`}></div>
       </div>
 
-      {/* Header - Modern Design */}
-      <div className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50 px-6 py-4 flex-shrink-0 relative overflow-hidden shadow-lg transition-colors duration-300 z-10">
-
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
+      {/* Editorial page hero */}
+      <div className="flex-shrink-0 relative z-10" style={{
+        background: 'var(--cream)',
+        borderBottom: '1px solid var(--line)',
+        padding: 'var(--shell-pad-y) var(--shell-pad-x)',
+      }}>
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">Analytics</h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-              Track your performance and progress with advanced insights
+            <span className="eyebrow">Progress · Analytics</span>
+            <h1 className="headline-lg" style={{ marginTop: 8 }}>
+              Where the line is <em>bending</em>.
+            </h1>
+            <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+              The story your practice tells, in numbers.
               {timeRange === 'custom' && customDays !== '' && (
-                <span className="ml-2 text-blue-600 font-medium">
-                  (Showing last {customDays} day{customDays !== 1 ? 's' : ''})
+                <span style={{ marginLeft: 8, color: 'var(--accent)' }}>
+                  (Last {customDays} day{customDays !== 1 ? 's' : ''})
                 </span>
               )}
             </p>
           </div>
-          {/* Time-range toggle */}
-          <div className="flex items-center gap-2 w-full md:w-auto mt-2 md:mt-0">
-            <span className="text-xs font-medium text-gray-600 dark:text-gray-400">Range:</span>
-            <div className="flex items-center gap-2">
-            <button
-              onClick={() => setTimeRange('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-200 ${timeRange==='all' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600'}`}
-            >All Time</button>
-              <div className={`flex items-center rounded-lg border transition-all duration-200 ${timeRange==='custom' ? 'bg-blue-600 border-blue-600 text-white shadow-md ring-2 ring-blue-300' : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'}`}>
+          {/* Time-range toggle — editorial */}
+          <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0 flex-wrap">
+            <span className="app-eyebrow" style={{ color: 'var(--muted)' }}>Range</span>
+            <div
+              className="flex items-stretch"
+              style={{
+                border: '1px solid var(--line)',
+                background: 'var(--paper)',
+                padding: 3,
+              }}
+            >
+              <button
+                onClick={() => setTimeRange('all')}
+                className={timeRange === 'all' ? 'app-tab-active' : 'app-tab'}
+                style={{
+                  padding: '6px 14px',
+                  fontSize: 11.5,
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                  borderRadius: 0,
+                  border: 0,
+                }}
+              >
+                All time
+              </button>
+              <div
+                className="flex items-center"
+                style={{
+                  background: timeRange === 'custom' ? 'var(--ink)' : 'transparent',
+                  color: timeRange === 'custom' ? 'var(--cream)' : 'var(--muted)',
+                }}
+              >
                 <button
                   onClick={() => setTimeRange('custom')}
-                  className="px-2 min-w-0 py-1.5 text-xs font-medium transition-colors duration-200"
+                  style={{
+                    padding: '6px 10px 6px 12px',
+                    fontSize: 11.5,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                    background: 'transparent',
+                    border: 0,
+                    color: 'inherit',
+                    cursor: 'pointer',
+                  }}
                 >
                   Last
                 </button>
@@ -1602,44 +1622,57 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                   value={customDays}
                   onChange={(e) => {
                     const value = e.target.value;
-                    // Allow empty string during editing
                     if (value === '') {
                       setCustomDays('');
                       return;
                     }
-                    // Parse and constrain the value
                     const days = Math.max(1, Math.min(365, parseInt(value) || 1));
                     setCustomDays(days);
                   }}
                   onBlur={(e) => {
-                    // Ensure we have a valid number when user leaves the field
                     const value = e.target.value;
                     if (value === '' || parseInt(value) < 1) {
                       setCustomDays(1);
                     }
                   }}
                   onFocus={() => setTimeRange('custom')}
-                  className={`w-12 py-1.5 text-xs text-center bg-transparent border-0 outline-none ${timeRange==='custom' ? 'text-white placeholder-blue-200' : 'text-gray-700 dark:text-gray-300'}`}
                   style={{
+                    width: 42,
+                    padding: '6px 2px',
+                    fontSize: 12.5,
+                    textAlign: 'center',
+                    background: 'transparent',
+                    border: 0,
+                    outline: 0,
+                    color: 'inherit',
+                    fontFamily: 'var(--font-display)',
+                    fontWeight: 400,
                     WebkitAppearance: 'none',
-                    MozAppearance: 'textfield'
+                    MozAppearance: 'textfield',
                   }}
                 />
-                <span className="px-3 py-1.5 text-xs font-medium">
+                <span
+                  style={{
+                    padding: '6px 12px 6px 6px',
+                    fontSize: 11.5,
+                    letterSpacing: '0.12em',
+                    textTransform: 'uppercase',
+                  }}
+                >
                   {customDays === 1 || customDays === '1' ? 'Day' : 'Days'}
                 </span>
               </div>
-                             {/* Download Report Button */}
-               <button
-                 onClick={() => generatePDFReport()}
-                 className="px-3 py-1.5 rounded-lg text-xs font-medium border bg-gradient-to-r from-green-500 to-green-600 text-white border-green-600 hover:from-green-600 hover:to-green-700 transition-all duration-200 flex items-center gap-1 shadow-sm hover:shadow-md"
-               >
-                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                 </svg>
-                 Download Report
-               </button>
             </div>
+            <button
+              onClick={() => generatePDFReport()}
+              className="app-btn-secondary flex items-center gap-2"
+              style={{ height: 34, padding: '0 14px', fontSize: 12 }}
+            >
+              <svg style={{ width: 13, height: 13 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Download report
+            </button>
           </div>
         </div>
       </div>
@@ -1649,133 +1682,51 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
         <div className="w-full px-3 sm:px-6 py-4 sm:py-6 pb-20 sm:pb-6">
           <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
       
-          {/* Modern Stats Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-6 mb-6 sm:mb-8">
-            <div className="group relative bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-blue-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg">
-                    <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </div>
-                  <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    <CountUp from={0} to={questionsInRange.filter(q => !q.hidden).length} duration={0.8} />
-                  </p>
-                  <p className="text-sm font-medium text-gray-600">Total Questions</p>
-                  <p className="text-xs text-gray-500">Questions added to library</p>
-                </div>
+          {/* Editorial stat strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6 sm:mb-8">
+            <div className="app-stat-card">
+              <div className="app-stat-card__label">Total Questions</div>
+              <div className="app-stat-card__value">
+                <CountUp from={0} to={questionsInRange.filter(q => !q.hidden).length} duration={0.8} />
               </div>
+              <div className="app-stat-card__hint">Added to your library</div>
+            </div>
+            <div className="app-stat-card">
+              <div className="app-stat-card__label">Total Quizzes</div>
+              <div className="app-stat-card__value">
+                <CountUp from={0} to={analytics.totalQuizzes} duration={0.8} delay={0.1} />
+              </div>
+              <div className="app-stat-card__hint">Sessions undertaken</div>
+            </div>
+            <div className="app-stat-card">
+              <div className="app-stat-card__label">Completed</div>
+              <div className="app-stat-card__value">
+                <CountUp from={0} to={analytics.completedQuizzes} duration={0.8} delay={0.15} />
+              </div>
+              <div className="app-stat-card__hint">Finished attempts</div>
+            </div>
+            <div className="app-stat-card">
+              <div className="app-stat-card__label">Average Score</div>
+              <div className="app-stat-card__value">
+                <CountUp from={0} to={analytics.averageScore} duration={0.8} delay={0.2} />
+                <span style={{ fontSize: '0.55em', color: 'var(--muted)', marginLeft: 2, fontWeight: 400 }}>%</span>
+              </div>
+              <div className="app-stat-card__hint">Overall performance</div>
+            </div>
+            <div className="app-stat-card">
+              <div className="app-stat-card__label">Study Minutes</div>
+              <div className="app-stat-card__value">
+                <CountUp from={0} to={analytics.totalStudyTime} duration={0.8} delay={0.25} />
+              </div>
+              <div className="app-stat-card__hint">Time at the desk</div>
             </div>
 
-            <div className="group relative bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-emerald-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl flex items-center justify-center text-white shadow-lg">
-                    <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
-                  </div>
-                  <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    <CountUp from={0} to={analytics.totalQuizzes} duration={0.8} delay={0.1} />
-                  </p>
-                  <p className="text-sm font-medium text-gray-600">Total Quizzes</p>
-                  <p className="text-xs text-gray-500">Practice sessions taken</p>
-                </div>
+            <div className="app-stat-card">
+              <div className="app-stat-card__label">Hidden Questions</div>
+              <div className="app-stat-card__value">
+                <CountUp from={0} to={questionsInRange.filter(q => q.hidden).length} duration={0.8} delay={0.3} />
               </div>
-            </div>
-
-            <div className="group relative bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl flex items-center justify-center text-white shadow-lg">
-                    <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></div>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    <CountUp from={0} to={analytics.completedQuizzes} duration={0.8} delay={0.15} />
-                  </p>
-                  <p className="text-sm font-medium text-gray-600">Completed</p>
-                  <p className="text-xs text-gray-500">Finished quiz sessions</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="group relative bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-orange-500/5 to-orange-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl flex items-center justify-center text-white shadow-lg">
-                    <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
-                  </div>
-                  <div className="w-2 h-2 bg-orange-500 rounded-full animate-pulse"></div>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    <CountUp from={0} to={analytics.averageScore} duration={0.8} delay={0.2} />
-                    <span className="text-lg text-gray-600">%</span>
-                  </p>
-                  <p className="text-sm font-medium text-gray-600">Average Score</p>
-                  <p className="text-xs text-gray-500">Overall performance</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="group relative bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-pink-500/5 to-pink-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-pink-500 to-pink-600 rounded-xl flex items-center justify-center text-white shadow-lg">
-                    <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div className="w-2 h-2 bg-pink-500 rounded-full animate-pulse"></div>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    <CountUp from={0} to={analytics.totalStudyTime} duration={0.8} delay={0.25} />
-                  </p>
-                  <p className="text-sm font-medium text-gray-600">Study Minutes</p>
-                  <p className="text-xs text-gray-500">Time spent practicing</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="group relative bg-white rounded-2xl border border-gray-100 p-4 sm:p-6 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-gray-500/5 to-gray-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-gray-500 to-gray-600 rounded-xl flex items-center justify-center text-white shadow-lg">
-                    <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" />
-                    </svg>
-                  </div>
-                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-pulse"></div>
-                </div>
-                <div className="space-y-1">
-                  <p className="text-2xl sm:text-3xl font-bold text-gray-900">
-                    <CountUp from={0} to={questionsInRange.filter(q => q.hidden).length} duration={0.8} delay={0.3} />
-                  </p>
-                  <p className="text-sm font-medium text-gray-600">Hidden Questions</p>
-                  <p className="text-xs text-gray-500">Draft/incomplete questions</p>
-                </div>
-              </div>
+              <div className="app-stat-card__hint">Drafts and incomplete</div>
             </div>
           </div>
 
