@@ -9,8 +9,6 @@ import { assertIsArray, assertHasFields, assertIsNumber } from '../assertionHelp
 
 const EXPECTED_TABLES = [
   'admins',
-  'backup_history',
-  'backups',
   'catalog_questions',
   'newsletter_subscribers',
   'user_data',
@@ -31,7 +29,7 @@ export function buildSchemaIntegrityTests(userId, runId) {
       type: TEST_TYPES.READ,
       level: LEVELS.EASY,
       assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
-      verifies: ['all 8 expected tables exist in public schema', 'no tables missing'],
+      verifies: ['all 6 expected tables exist in public schema', 'no tables missing'],
       doesNotVerify: ['column presence within tables'],
       execution: async (ctx) => {
         const results = {};
@@ -160,35 +158,6 @@ export function buildSchemaIntegrityTests(userId, runId) {
       },
     },
 
-    {
-      id: 'sch_backup_history_columns',
-      name: 'backup_history expected columns exist',
-      category: CATEGORIES.SCHEMA,
-      featureId: 'schema.columns',
-      description: 'Selects specific expected columns from backup_history. Verifies schema has not drifted.',
-      tags: ['schema', 'columns', 'medium'],
-      type: TEST_TYPES.READ,
-      level: LEVELS.MEDIUM,
-      assertionLevel: ASSERTION_LEVEL.MEDIUM,
-      verifies: ['id, source_table, backup_time, row_count, data, checksum columns exist'],
-      doesNotVerify: ['column data types'],
-      execution: async (ctx) => {
-        if (!userId) { ctx.skip('No userId'); return; }
-        const { data, error } = await supabase.from('backup_history').select('id, source_table, backup_time, row_count, data, checksum').limit(1);
-        ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'backup_history', response: data, error, rowCount: Array.isArray(data) ? data.length : 0 });
-        if (error) {
-          if (error.code === '42703') throw new Error(`Column missing in backup_history: ${error.message}`);
-          if (error.code === '42501' || error.message?.includes('permission denied') || error.message?.includes('policy')) {
-            ctx.skip('backup_history requires admin access');
-            return;
-          }
-          throw new Error(`backup_history column check failed: ${error.message}`);
-        }
-        ctx.log('info', 'backup_history columns all present');
-        ctx.assert(true, 'All expected backup_history columns exist');
-      },
-    },
-
     // ── STRICT ────────────────────────────────────────────────────────────────
     {
       id: 'sch_user_data_columns',
@@ -257,7 +226,7 @@ export function buildSchemaIntegrityTests(userId, runId) {
       level: LEVELS.STRICT,
       assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
       verifies: ['get_user_data, upsert_user_data RPCs exist'],
-      doesNotVerify: ['prune/snapshot/rebuild RPCs - tested separately in backupSystem tests'],
+      doesNotVerify: ['optional or environment-specific RPCs beyond core user_data helpers'],
       execution: async (ctx) => {
         if (!userId) { ctx.skip('No userId'); return; }
         const rpcsToCheck = [
@@ -364,35 +333,6 @@ export function buildSchemaIntegrityTests(userId, runId) {
 
     // ── VERY STRICT ────────────────────────────────────────────────────────
     {
-      id: 'sch_no_table_backups_warning',
-      name: 'table_backups existence check (known schema issue)',
-      category: CATEGORIES.SCHEMA,
-      featureId: 'schema.tables',
-      description: 'Checks if table_backups exists. Some RPCs reference it but it may be missing. This is a known schema drift issue.',
-      tags: ['schema', 'drift', 'very-strict'],
-      type: TEST_TYPES.READ,
-      level: LEVELS.VERY_STRICT,
-      assertionLevel: ASSERTION_LEVEL.SHALLOW,
-      verifies: ['detects whether table_backups is present or absent'],
-      doesNotVerify: ['impact of missing table_backups - test just reports status'],
-      execution: async (ctx) => {
-        const { error } = await supabase.from('table_backups').select('id').limit(1);
-        ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'table_backups', response: null, error, rowCount: 0 });
-        if (error?.code === '42P01' || error?.message?.includes('does not exist')) {
-          ctx.log('info', 'SCHEMA DRIFT DETECTED: table_backups is MISSING. RPCs run_table_backup and sync_current_backup_from_history will FAIL.');
-          // Not marking as test failure - this is a known issue, just reporting
-          ctx.assert(true, 'table_backups is missing (known schema drift - documented)');
-        } else if (error) {
-          ctx.log('info', `table_backups check error: ${error.message}`);
-          ctx.assert(true, 'table_backups check completed with error (table status unclear)');
-        } else {
-          ctx.log('info', 'table_backups EXISTS in schema');
-          ctx.assert(true, 'table_backups exists');
-        }
-      },
-    },
-
-    {
       id: 'sch_user_questions_rls',
       name: 'user_questions RLS blocks cross-user access',
       category: CATEGORIES.SCHEMA,
@@ -468,50 +408,6 @@ export function buildSchemaIntegrityTests(userId, runId) {
           if (missing.length > 0) throw new Error(`catalog_questions missing columns: ${missing.join(', ')}`);
         }
         ctx.log('info', 'catalog_questions columns verified');
-      },
-    },
-
-    {
-      id: 'sch_backups_columns',
-      name: 'backups table has all expected columns',
-      category: CATEGORIES.SCHEMA,
-      featureId: 'backup.schema',
-      description:
-        'Selects all expected backups table columns. Used by AccountPage and BackupPage. ' +
-        'Verifies schema has not drifted from expected shape.',
-      tags: ['schema', 'backup', 'medium'],
-      type: TEST_TYPES.READ,
-      level: LEVELS.MEDIUM,
-      assertionLevel: ASSERTION_LEVEL.MEDIUM,
-      verifies: ['id, user_id, data_type, snapshot, updated_at exist in backups'],
-      doesNotVerify: ['column types', 'constraints'],
-      execution: async (ctx) => {
-        if (!userId) { ctx.skip('No userId'); return; }
-        const { data, error } = await supabase
-          .from('backups')
-          .select('id, user_id, data_type, snapshot, updated_at')
-          .eq('user_id', userId)
-          .limit(1);
-        ctx.recordSupabaseCall({
-          callType: 'select',
-          method: 'select',
-          resource: 'backups',
-          response: data,
-          error,
-          rowCount: Array.isArray(data) ? data.length : 0,
-        });
-        if (error) {
-          if (error.code === '42703') throw new Error(`Missing column in backups: ${error.message}`);
-          throw new Error(`backups column check failed: ${error.message}`);
-        }
-        assertIsArray(data, 'backups column check');
-        if (data.length > 0) {
-          const row = data[0];
-          const expected = ['id', 'user_id', 'data_type', 'snapshot', 'updated_at'];
-          const missing = expected.filter((col) => !(col in row));
-          if (missing.length > 0) throw new Error(`backups missing columns: ${missing.join(', ')}`);
-        }
-        ctx.log('info', `backups columns verified (${data.length} rows checked)`);
       },
     },
 

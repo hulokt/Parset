@@ -168,7 +168,7 @@ export class QuizManager {
     //   • SVG data URIs are text-based and typically tiny — kept.
     //   • base64-encoded raster images (PNG/JPEG/GIF/WebP) are stripped.
     //     These can be 50–500 KB per image and are often duplicated across
-    //     user_questions, catalog_questions, user_data, backups, and now
+    //     user_questions, catalog_questions, user_data, and now
     //     quiz history. Stripping them here removes one of those copies.
     //     The original still exists in the question tables and can be loaded
     //     on demand. Quiz review will show a blank where a base64 image was;

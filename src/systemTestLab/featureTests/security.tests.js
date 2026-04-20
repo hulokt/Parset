@@ -10,7 +10,6 @@
  * Key assertions:
  *   - catalog_questions mutations are admin-only (after 20260307 migration)
  *   - user_data rows are scoped to the authenticated user
- *   - backups rows are scoped to the authenticated user
  *   - admins table reflects only the current user (no cross-user leakage)
  *   - catalog SELECT is open to all authenticated users
  */
@@ -213,54 +212,6 @@ export function buildSecurityTests(userId, runId) {
         }
         ctx.log('info', `user_data RLS: ${data.length} rows, all belong to current user`);
         ctx.assert(true, 'user_data RLS scoped correctly to current user');
-      },
-    },
-
-    {
-      id: 'sec_backups_rls_own_scope',
-      name: 'backups SELECT without user_id filter returns only own rows',
-      category: CATEGORIES.SUPABASE,
-      featureId: 'account.backups_load',
-      description:
-        'Queries the backups table without an explicit user_id filter.' +
-        ' RLS must restrict results to the authenticated user\'s own rows.' +
-        ' AccountPage relies on this isolation to prevent cross-user backup access.',
-      tags: ['security', 'rls', 'backups', 'strict'],
-      type: TEST_TYPES.READ,
-      level: LEVELS.STRICT,
-      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
-      verifies: [
-        'backups SELECT (no user_id filter) returns only current user\'s rows',
-        'RLS prevents cross-user backup visibility',
-      ],
-      doesNotVerify: ['backup data content', 'INSERT/DELETE RLS on backups'],
-      execution: async (ctx) => {
-        if (!userId) { ctx.skip('No userId'); return; }
-        // Deliberately omit user_id filter
-        const { data, error } = await supabase
-          .from('backups')
-          .select('user_id, data_type')
-          .limit(50);
-        ctx.recordSupabaseCall({
-          callType: 'select',
-          method: 'select',
-          resource: 'backups',
-          response: data,
-          error,
-          rowCount: Array.isArray(data) ? data.length : 0,
-        });
-        if (error) throw new Error(`backups RLS scope check failed: ${error.message}`);
-        if (!Array.isArray(data)) throw new Error('Expected array from backups SELECT');
-
-        const leaked = data.filter((row) => row.user_id !== userId);
-        if (leaked.length > 0) {
-          throw new Error(
-            `RLS LEAK: ${leaked.length} backup row(s) from other users visible without filter!` +
-            ` Other user_ids: ${[...new Set(leaked.map((r) => r.user_id))].join(', ')}`
-          );
-        }
-        ctx.log('info', `backups RLS: ${data.length} rows, all belong to current user`);
-        ctx.assert(true, 'backups RLS scoped correctly to current user');
       },
     },
 

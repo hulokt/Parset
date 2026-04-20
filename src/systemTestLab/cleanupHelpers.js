@@ -126,15 +126,6 @@ export async function runCleanupForRun(userId, runIdOrManifest) {
   } catch { /* sweep is best-effort */ }
 
   try {
-    const { data: bRows } = await supabase.from('backups').select('id, data_type').eq('user_id', userId).like('data_type', `${TEST_PREFIX}%`);
-    if (bRows?.length) {
-      const ids = bRows.map((r) => r.id);
-      const { data, error } = await supabase.from('backups').delete().eq('user_id', userId).in('id', ids).select('id');
-      results.push({ type: 'backups', success: !error, error: error?.message, rowCount: Array.isArray(data) ? data.length : 0 });
-    }
-  } catch { /* sweep is best-effort */ }
-
-  try {
     const { data: catRows } = await supabase.from('catalog_questions').select('id').like('id', `${TEST_PREFIX}%`);
     if (catRows?.length) {
       const ids = catRows.map((r) => r.id);

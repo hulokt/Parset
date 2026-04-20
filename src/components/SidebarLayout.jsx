@@ -53,13 +53,6 @@ const AdminIcon = ({ className }) => (
     <path d="M12 8v4M12 14h.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
   </svg>
 );
-const BackupIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <ellipse cx="12" cy="6" rx="8" ry="3" stroke="currentColor" strokeWidth="1.4" />
-    <path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6" stroke="currentColor" strokeWidth="1.4" />
-    <path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" stroke="currentColor" strokeWidth="1.4" />
-  </svg>
-);
 const TestLabIcon = ({ className }) => (
   <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
     <path d="M9 3v6m0 0l3-3m-3 3L6 6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
@@ -177,7 +170,6 @@ export function SidebarLayout({
 
   const adminLinks = isAdmin ? [
     { label: "Admin Logger",   href: "/admin",            icon: AdminIcon   },
-    { label: "Backup System",  href: "/backups",          icon: BackupIcon  },
     { label: "System Test Lab",href: "/system-test-lab",  icon: TestLabIcon },
   ] : [];
 
@@ -204,7 +196,6 @@ export function SidebarLayout({
       '/profile': 'Profile',
       '/account': 'Account',
       '/admin': 'Admin Logger',
-      '/backups': 'Backup System',
       '/system-test-lab': 'System Test Lab',
     };
     return map[location.pathname] || 'Dashboard';

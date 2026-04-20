@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import { useQuestionAnswers } from '../hooks/useUserData';
 import { useQuizManager } from './QuizManager';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
-import { supabase, DATA_TYPES } from '../lib/supabaseClient';
-import { useIsAdmin } from '../hooks/useCatalogGlobal';
+import { supabase } from '../lib/supabaseClient';
 import NewtonsCradle from './ui/NewtonsCradle';
 import { validatePasswordChange, MIN_PASSWORD_LENGTH } from '../lib/passwordValidation';
 
@@ -77,28 +76,6 @@ const AccountPage = ({ onBack }) => {
     improvementRate: 0
   });
 
-  // Admin status — checked against the public.admins table server-side.
-  // Previously this used user_metadata.role which is client-controlled and
-  // bypassable. useIsAdmin() queries the admins table through RLS instead.
-  const { isAdmin } = useIsAdmin();
-  const [backups, setBackups] = useState({
-    [DATA_TYPES.ALL_QUIZZES]: { json: '', updatedAt: null },
-    user_questions: { json: '', updatedAt: null },
-    [DATA_TYPES.CALENDAR_EVENTS]: { json: '', updatedAt: null },
-    [DATA_TYPES.QUESTION_ANSWERS]: { json: '', updatedAt: null },
-    [DATA_TYPES.CATALOG_QUESTIONS]: { json: '', updatedAt: null },
-    catalog_questions_table: { json: '', updatedAt: null },
-  });
-  const [backupsLoading, setBackupsLoading] = useState(false);
-  const [backupsError, setBackupsError] = useState(null);
-  const [backupsTableLoading, setBackupsTableLoading] = useState(false);
-  const backupTimerRef = useRef(null);
-  const countdownTimerRef = useRef(null);
-  const [nowTs, setNowTs] = useState(Date.now());
-  const [copied, setCopied] = useState({});
-  const [showCopyToast, setShowCopyToast] = useState(false);
-  const [copyToastText, setCopyToastText] = useState('');
-  const [syncing, setSyncing] = useState({});
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -115,437 +92,6 @@ const AccountPage = ({ onBack }) => {
   const [exportError, setExportError] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-
-  const backupTypes = useMemo(() => {
-    const base = [
-      DATA_TYPES.ALL_QUIZZES,
-      'user_questions',
-      DATA_TYPES.CALENDAR_EVENTS,
-      DATA_TYPES.QUESTION_ANSWERS,
-      DATA_TYPES.CATALOG_QUESTIONS, // all users get their per-user catalog backup
-    ];
-    if (isAdmin) base.push('catalog_questions_table');
-    return base;
-  }, [isAdmin]);
-
-  const loadBackups = async (force = false, background = false) => {
-    if (!user?.id) return;
-    setBackupsError(null);
-    if (!background) setBackupsLoading(true);
-    setBackupsTableLoading(true);
-
-    try {
-      const userId = user.id;
-      const now = Date.now();
-      const ONE_HOUR = 60 * 60 * 1000;
-      
-      // Check localStorage first
-      const localStorageKey = `backups_${userId}`;
-      const cachedBackups = localStorage.getItem(localStorageKey);
-      let cachedData = {};
-      let hasCachedData = false;
-      
-      if (cachedBackups && !force) {
-        try {
-          cachedData = JSON.parse(cachedBackups);
-          hasCachedData = true;
-        } catch (e) {
-          // Invalid cache, ignore
-        }
-      }
-
-      const updated = { ...backups };
-      for (const type of backupTypes) {
-        
-        // Check if we have valid cached data for this type (for display purposes only)
-        const cachedEntry = cachedData[type];
-        const lastUpdated = cachedEntry?.updatedAt ? new Date(cachedEntry.updatedAt).getTime() : 0;
-        const isStale = now - lastUpdated >= ONE_HOUR;
-        
-        // Always read from backups table to get the most current data
-        // Only use cache as fallback if database read fails
-        
-        // Read from backups table; upsert if missing or stale beyond 1 hour (or force)
-        const { data: backupRow, error: readErr } = await supabase
-          .from('backups')
-          .select('id, snapshot, updated_at')
-          .eq('user_id', userId)
-          .eq('data_type', type)
-          .maybeSingle();
-
-        if (readErr) {
-          setBackupsError(readErr.message || 'Failed to load backups');
-          // Fall back to cached data if available
-          if (hasCachedData && cachedEntry) {
-            updated[type] = cachedEntry;
-          }
-          continue;
-        }
-
-        const dbLastUpdated = backupRow?.updated_at ? new Date(backupRow.updated_at).getTime() : 0;
-        const dbIsStale = now - dbLastUpdated >= ONE_HOUR;
-
-        // Only write to backups table if force=true (manual refresh)
-        // For regular refresh button, just read existing data, never write
-        if (force) {
-          // Pull fresh source from the right place
-          let payload;
-          let sourceUpdatedAt = null;
-          if (type === 'user_questions') {
-            const { data: tableRows, error: tblErr } = await supabase
-              .from('user_questions')
-              .select('*')
-              .eq('user_id', userId)
-              .order('createdat', { ascending: false });
-            if (tblErr) {
-              setBackupsError(tblErr.message || 'Failed to refresh backup');
-            }
-            payload = tableRows || [];
-            sourceUpdatedAt = new Date().toISOString();
-          } else if (type === 'catalog_questions_table') {
-            // Admin-only global catalog table snapshot
-            const { data: tableRows, error: tblErr } = await supabase
-              .from('catalog_questions')
-              .select('*')
-              .order('lastupdated', { ascending: false });
-            if (tblErr) {
-              setBackupsError(tblErr.message || 'Failed to refresh backup');
-            }
-            payload = tableRows || [];
-            sourceUpdatedAt = new Date().toISOString();
-          } else {
-            const { data: sourceRow, error: srcErr } = await supabase
-              .from('user_data')
-              .select('data, updated_at')
-              .eq('user_id', userId)
-              .eq('data_type', type)
-              .maybeSingle();
-            if (srcErr) {
-              setBackupsError(srcErr.message || 'Failed to refresh backup');
-            }
-            payload = sourceRow?.data ?? (type === DATA_TYPES.QUESTION_ANSWERS ? {} : []);
-            sourceUpdatedAt = sourceRow?.updated_at || new Date().toISOString();
-          }
-
-          const { data: upsertRes, error: upsertErr } = await supabase
-            .from('backups')
-            .upsert({
-              user_id: userId,
-              data_type: type,
-              snapshot: payload,
-              updated_at: new Date().toISOString(),
-            }, { onConflict: 'user_id,data_type' })
-            .select('snapshot, updated_at')
-            .maybeSingle();
-
-          const effective = upsertErr ? backupRow : upsertRes;
-          const pretty = JSON.stringify(effective?.snapshot ?? payload, null, 2);
-          updated[type] = {
-            json: pretty,
-            updatedAt: effective?.updated_at || sourceUpdatedAt || new Date().toISOString(),
-          };
-        } else if (backupRow) {
-          // Backup exists - just read the existing data (even if stale)
-          const pretty = JSON.stringify(backupRow.snapshot ?? (type === DATA_TYPES.QUESTION_ANSWERS ? {} : []), null, 2);
-          updated[type] = {
-            json: pretty,
-            updatedAt: backupRow.updated_at,
-          };
-        } else {
-          // Backup doesn't exist - show empty data instead of creating new backup
-          updated[type] = {
-            json: type === DATA_TYPES.QUESTION_ANSWERS ? '{}' : '[]',
-            updatedAt: null,
-          };
-        }
-      }
-
-      setBackups(updated);
-      
-      // Always store the latest data in localStorage for immediate access
-      const cacheObject = {};
-      for (const type of backupTypes) {
-        const entry = updated[type];
-        if (!entry) continue;
-        
-        // Store complete data for immediate display
-        cacheObject[type] = { 
-          json: entry.json || '', 
-          updatedAt: entry.updatedAt 
-        };
-      }
-      
-      // Store in localStorage - this will be the source of truth for next tab open
-      try {
-        localStorage.setItem(localStorageKey, JSON.stringify(cacheObject));
-      } catch (e) {
-        // If localStorage fails, try storing just timestamps
-        try { localStorage.removeItem(localStorageKey); } catch {}
-        const timestampsOnly = {};
-        for (const type of backupTypes) {
-          const entry = updated[type];
-          if (!entry) continue;
-          timestampsOnly[type] = { updatedAt: entry.updatedAt };
-        }
-        try { localStorage.setItem(localStorageKey, JSON.stringify(timestampsOnly)); } catch {}
-      }
-      
-    } finally {
-      if (!background) setBackupsLoading(false);
-      setBackupsTableLoading(false);
-    }
-  };
-
-  // Load backups when tab is opened: only show cached data, no database calls
-  useEffect(() => {
-    if (activeTab !== 'backups') return;
-    if (!user?.id) return;
-    const localStorageKey = `backups_${user.id}`;
-    const cachedStr = localStorage.getItem(localStorageKey);
-
-    // Only show cached data, no database calls
-    if (cachedStr) {
-      try {
-        const cached = JSON.parse(cachedStr);
-        if (cached && typeof cached === 'object') {
-          const hydrated = { ...backups };
-          backupTypes.forEach((type) => {
-            const c = cached[type];
-            if (!c) return;
-            let pretty = c.json;
-            if (pretty && typeof pretty === 'string') {
-              try { const parsed = JSON.parse(pretty); pretty = JSON.stringify(parsed, null, 2); } catch {}
-            } else {
-              pretty = hydrated[type]?.json || '';
-            }
-            hydrated[type] = { json: pretty, updatedAt: c.updatedAt || null };
-          });
-          setBackups(hydrated);
-        }
-      } catch {}
-    } else {
-      // No cached data - show empty state
-      const emptyBackups = {};
-      backupTypes.forEach((type) => {
-        emptyBackups[type] = { json: '', updatedAt: null };
-      });
-      setBackups(emptyBackups);
-    }
-  }, [activeTab, user?.id, backupTypes.join('|')]);
-
-  // Auto-refresh at the exact next window (12h after last update)
-  useEffect(() => {
-    if (activeTab !== 'backups') return;
-    if (backupTimerRef.current) {
-      clearTimeout(backupTimerRef.current);
-    }
-    const ONE_HOUR = 60 * 60 * 1000;
-    // Compute earliest next refresh across types (only for initialized entries)
-    const nextTimes = backupTypes
-      .map((type) => backups[type]?.updatedAt ? new Date(backups[type].updatedAt).getTime() + ONE_HOUR : null)
-      .filter((t) => Number.isFinite(t));
-    if (nextTimes.length === 0) return;
-    const nextInMs = Math.max(0, Math.min(...nextTimes) - Date.now());
-    backupTimerRef.current = setTimeout(() => {
-      loadBackups(false, true);
-    }, nextInMs || 1000);
-    return () => {
-      if (backupTimerRef.current) clearTimeout(backupTimerRef.current);
-    };
-  }, [activeTab, backups, backupTypes.join('|')]);
-
-  // Live countdown tick
-  useEffect(() => {
-    if (activeTab !== 'backups') return;
-    if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
-    countdownTimerRef.current = setInterval(() => setNowTs(Date.now()), 1000);
-    return () => { if (countdownTimerRef.current) clearInterval(countdownTimerRef.current); };
-  }, [activeTab]);
-
-  const ONE_HOUR_MS = 60 * 60 * 1000;
-  const formatDuration = (ms) => {
-    if (ms <= 0) return '0s';
-    const totalSeconds = Math.floor(ms / 1000);
-    const h = Math.floor(totalSeconds / 3600);
-    const m = Math.floor((totalSeconds % 3600) / 60);
-    const s = totalSeconds % 60;
-    const parts = [];
-    if (h) parts.push(`${h}h`);
-    if (m || h) parts.push(`${m}m`);
-    parts.push(`${s}s`);
-    return parts.join(' ');
-  };
-
-  const getTimeToNextUpdateMs = (updatedAt) => {
-    if (!updatedAt) return 0;
-    const nextAt = new Date(updatedAt).getTime() + ONE_HOUR_MS;
-    return Math.max(0, nextAt - nowTs);
-  };
-
-  const anyTypeStale = useMemo(() => {
-    return backupTypes.some((type) => getTimeToNextUpdateMs(backups[type]?.updatedAt) === 0);
-  }, [backupTypes, backups, nowTs]);
-
-  const globalNextMs = useMemo(() => {
-    const times = backupTypes.map((type) => getTimeToNextUpdateMs(backups[type]?.updatedAt));
-    if (times.length === 0) return 0;
-    return Math.min(...times);
-  }, [backupTypes, backups, nowTs]);
-
-  const handleCopy = async (type, text) => {
-    try {
-      await navigator.clipboard.writeText(text || '');
-      setCopied(prev => ({ ...prev, [type]: true }));
-      setCopyToastText('Copied to clipboard');
-      setShowCopyToast(true);
-      setTimeout(() => setShowCopyToast(false), 1500);
-      setTimeout(() => setCopied(prev => ({ ...prev, [type]: false })), 1200);
-    } catch {}
-  };
-
-  const syncFromBackup = async (type) => {
-    try {
-      const entry = backups[type];
-      if (!entry || !entry.json) return;
-      const confirmMsg = `This will overwrite your current data for "${type}" with the backed up snapshot. Continue?`;
-      if (!window.confirm(confirmMsg)) return;
-
-      setSyncing(prev => ({ ...prev, [type]: true }));
-
-      let snapshot;
-      try {
-        snapshot = JSON.parse(entry.json);
-      } catch (e) {
-        setCopyToastText('Backup JSON is invalid');
-        setShowCopyToast(true);
-        setTimeout(() => setShowCopyToast(false), 2000);
-        return;
-      }
-
-      if (type === 'user_questions') {
-        // Replace only this user's user_questions
-        const userId = user?.id;
-        if (!userId) return;
-        const rows = Array.isArray(snapshot) ? snapshot : [];
-        const nowIso = new Date().toISOString();
-        const normalizedRows = rows.map((row, idx) => ({
-          id: row?.id || `${Date.now()}-${idx}`,
-          user_id: userId,
-          origin: row?.origin ?? 'user',
-          section: row?.section ?? null,
-          domain: row?.domain ?? null,
-          questiontype: row?.questiontype ?? row?.questionType ?? null,
-          passagetext: row?.passagetext ?? row?.passageText ?? null,
-          passageimage: row?.passageimage ?? row?.passageImage ?? null,
-          questiontext: row?.questiontext ?? row?.questionText ?? null,
-          answerchoices: row?.answerchoices ?? row?.answerChoices ?? null,
-          correctanswer: row?.correctanswer ?? row?.correctAnswer ?? null,
-          explanation: row?.explanation ?? null,
-          explanationimage: row?.explanationimage ?? row?.explanationImage ?? null,
-          difficulty: row?.difficulty ?? null,
-          hidden: row?.hidden ?? false,
-          createdat: row?.createdat ?? row?.createdAt ?? nowIso,
-          lastupdated: row?.lastupdated ?? row?.lastUpdated ?? nowIso,
-        }));
-
-        // Delete all current rows for this user, then insert snapshot
-        const { error: delErr } = await supabase
-          .from('user_questions')
-          .delete()
-          .eq('user_id', userId);
-        if (delErr) {
-          setCopyToastText('Sync failed');
-          setShowCopyToast(true);
-          setTimeout(() => setShowCopyToast(false), 2000);
-          return;
-        }
-        if (normalizedRows.length > 0) {
-          const { error: insErr } = await supabase
-            .from('user_questions')
-            .insert(normalizedRows);
-          if (insErr) {
-            setCopyToastText('Sync failed');
-            setShowCopyToast(true);
-            setTimeout(() => setShowCopyToast(false), 2000);
-            return;
-          }
-        }
-      } else if (type === 'catalog_questions_table') {
-        // Admin-only: replace entire catalog_questions table
-        if (!isAdmin) {
-          setCopyToastText('Admin only action');
-          setShowCopyToast(true);
-          setTimeout(() => setShowCopyToast(false), 1500);
-          return;
-        }
-        const rows = Array.isArray(snapshot) ? snapshot : [];
-        const nowIso = new Date().toISOString();
-        const normalizedRows = rows.map((row, idx) => ({
-          id: row?.id || `${Date.now()}-${idx}`,
-          origin: row?.origin ?? 'catalog',
-          section: row?.section ?? null,
-          domain: row?.domain ?? null,
-          questiontype: row?.questiontype ?? row?.questionType ?? null,
-          passagetext: row?.passagetext ?? row?.passageText ?? null,
-          passageimage: row?.passageimage ?? row?.passageImage ?? null,
-          questiontext: row?.questiontext ?? row?.questionText ?? null,
-          answerchoices: row?.answerchoices ?? row?.answerChoices ?? null,
-          correctanswer: row?.correctanswer ?? row?.correctAnswer ?? null,
-          explanation: row?.explanation ?? null,
-          explanationimage: row?.explanationimage ?? row?.explanationImage ?? null,
-          difficulty: row?.difficulty ?? null,
-          hidden: row?.hidden ?? false,
-          createdat: row?.createdat ?? row?.createdAt ?? nowIso,
-          lastupdated: row?.lastupdated ?? row?.lastUpdated ?? nowIso,
-        }));
-
-        const { error: delAll } = await supabase
-          .from('catalog_questions')
-          .delete()
-          .neq('id', ''); // delete all rows
-        if (delAll) {
-          setCopyToastText('Sync failed');
-          setShowCopyToast(true);
-          setTimeout(() => setShowCopyToast(false), 2000);
-          return;
-        }
-        if (normalizedRows.length > 0) {
-          const { error: insAll } = await supabase
-            .from('catalog_questions')
-            .insert(normalizedRows);
-          if (insAll) {
-            setCopyToastText('Sync failed');
-            setShowCopyToast(true);
-            setTimeout(() => setShowCopyToast(false), 2000);
-            return;
-          }
-        }
-      } else {
-        // Other data types stored in user_data JSONB per user
-        const { error } = await supabase
-          .from('user_data')
-          .upsert([
-            {
-              user_id: user?.id,
-              data_type: type,
-              data: snapshot,
-            }
-          ], { onConflict: 'user_id,data_type' });
-        if (error) {
-          setCopyToastText('Sync failed');
-          setShowCopyToast(true);
-          setTimeout(() => setShowCopyToast(false), 2000);
-          return;
-        }
-      }
-
-      setCopyToastText('Synced from backup');
-      setShowCopyToast(true);
-      setTimeout(() => setShowCopyToast(false), 1500);
-    } finally {
-      setSyncing(prev => ({ ...prev, [type]: false }));
-    }
-  };
 
   const downloadJson = (filename, text) => {
     try {
@@ -1042,7 +588,6 @@ const AccountPage = ({ onBack }) => {
   const tabs = [
     { id: 'overview', label: 'Overview', icon: User },
     { id: 'settings', label: 'Settings', icon: Settings },
-    { id: 'backups', label: 'Backups', icon: FileText },
     { id: 'data', label: 'Data & Privacy', icon: Database },
     { id: 'notifications', label: 'Notifications', icon: Bell }
   ];
@@ -1069,15 +614,6 @@ const AccountPage = ({ onBack }) => {
         </p>
         <hr className="divider" />
       </div>
-      {/* Copy Toast */}
-      {showCopyToast && (
-        <div className="fixed top-4 right-4 z-50">
-          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-2.5 px-4 text-[13.5px] text-slate-700 dark:text-slate-200">
-            {copyToastText}
-          </div>
-        </div>
-      )}
-
       <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-4">
         {/* Clean header — no gradient */}
         <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 sm:p-6 app-fade-up">
@@ -1387,80 +923,6 @@ const AccountPage = ({ onBack }) => {
               </div>
             )}
 
-            {activeTab === 'backups' && (
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Backups</h3>
-                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">Automatic snapshots every hour. Next update in {formatDuration(globalNextMs)}.</p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (!user?.id) return;
-                      try { localStorage.removeItem(`backups_${user.id}`); } catch {}
-                      loadBackups(false, false);
-                    }}
-                    disabled={backupsLoading}
-                    className="app-btn-secondary h-8 text-[13px] flex-shrink-0"
-                  >
-                    {backupsLoading ? 'Refreshing…' : 'Refresh'}
-                  </button>
-                </div>
-                {backupsError && <p className="text-[13px] text-red-600 dark:text-red-400">{backupsError}</p>}
-                <div className="space-y-2.5">
-                  {backupTypes.map((type) => {
-                    const entry = backups[type] || { json: '', updatedAt: null };
-                    const filename = `${type}_${new Date(entry.updatedAt || Date.now()).toISOString().slice(0,10)}.json`;
-                    const hasData = entry.json && entry.json.length > 0;
-                    return (
-                      <div key={type} className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
-                        <div className="flex items-start justify-between gap-3 mb-3">
-                          <div>
-                            <h4 className="text-[13.5px] font-medium text-slate-800 dark:text-slate-200">{type}</h4>
-                            <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-                              {entry.updatedAt ? `Backed up ${new Date(entry.updatedAt).toLocaleString()}` : 'Not yet backed up'}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <button
-                              onClick={() => handleCopy(type, entry.json)}
-                              disabled={!hasData}
-                              className={`h-7 px-2.5 rounded-md text-[12px] font-medium border transition-colors ${!hasData ? 'opacity-40 cursor-not-allowed' : ''} ${copied[type] ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:border-slate-300'}`}
-                            >{copied[type] ? 'Copied' : 'Copy'}</button>
-                            <button
-                              onClick={() => downloadJson(filename, entry.json)}
-                              disabled={!hasData}
-                              className={`app-btn-secondary h-7 px-2.5 text-[12px] ${!hasData ? 'opacity-40 cursor-not-allowed' : ''}`}
-                            >Download</button>
-                            <button
-                              onClick={() => syncFromBackup(type)}
-                              disabled={syncing[type] || (type === 'catalog_questions_table' && !isAdmin) || !hasData}
-                              className={`app-btn-secondary h-7 px-2.5 text-[12px] ${(!hasData || (type === 'catalog_questions_table' && !isAdmin)) ? 'opacity-40 cursor-not-allowed' : ''}`}
-                            >{syncing[type] ? 'Syncing…' : 'Restore'}</button>
-                          </div>
-                        </div>
-                        <div className="hidden"><pre>{entry.json || ''}</pre></div>
-                        <div className="bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg p-2.5 relative">
-                          {backupsTableLoading && !hasData && (
-                            <div className="absolute inset-0 bg-white/80 dark:bg-slate-800/80 rounded-lg flex items-center justify-center z-10">
-                              <div className="flex items-center gap-2">
-                                <div className="w-3.5 h-3.5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                                <span className="text-[12px] text-slate-500">Loading...</span>
-                              </div>
-                            </div>
-                          )}
-                          <div className="flex items-center justify-between text-[12px] text-slate-500 dark:text-slate-400">
-                            <span>{entry.json ? `${Math.round(entry.json.length / 1024)} KB` : '0 KB'}</span>
-                            <span className="text-slate-400 dark:text-slate-500">Next update in {formatDuration(getTimeToNextUpdateMs(entry.updatedAt))}</span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {activeTab === 'data' && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1606,10 +1068,10 @@ const AccountPage = ({ onBack }) => {
                       <Upload className="w-4 h-4 text-slate-400" />
                       Import Data
                     </h3>
-                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">Import questions and data from backup files.</p>
+                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">Import questions and data from exported files.</p>
                     <div className="space-y-2">
                       <button className="app-btn-secondary w-full justify-center text-[13px]"><Upload className="w-3.5 h-3.5" />Import Questions (CSV)</button>
-                      <button className="app-btn-secondary w-full justify-center text-[13px]"><Database className="w-3.5 h-3.5" />Import Backup (JSON)</button>
+                      <button className="app-btn-secondary w-full justify-center text-[13px]"><Database className="w-3.5 h-3.5" />Import Data (JSON)</button>
                     </div>
                   </div>
 
@@ -1709,7 +1171,7 @@ const AccountPage = ({ onBack }) => {
                         onClick={async () => {
                           if (!user?.id) return;
                           const confirmDelete = window.confirm(
-                            'This will permanently delete your Thinklytics data (questions, stats, backups, settings). Your login account will remain, but this workspace will be reset. Continue?'
+                            'This will permanently delete your Thinklytics data (questions, stats, settings). Your login account will remain, but this workspace will be reset. Continue?'
                           );
                           if (!confirmDelete) return;
                           setDeleteError('');
@@ -1719,7 +1181,6 @@ const AccountPage = ({ onBack }) => {
                             await Promise.all([
                               supabase.from('user_questions').delete().eq('user_id', userId),
                               supabase.from('user_data').delete().eq('user_id', userId),
-                              supabase.from('backups').delete().eq('user_id', userId),
                               supabase.from('user_stats').delete().eq('user_id', userId),
                               supabase.from('admins').delete().eq('user_id', userId).catch(() => {}),
                             ]);

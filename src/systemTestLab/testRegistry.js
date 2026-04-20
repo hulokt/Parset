@@ -17,7 +17,6 @@ import { buildCatalogQuestionsTests } from './featureTests/catalogQuestions.test
 import { buildQuizFlowTests } from './featureTests/quizFlows.tests';
 import { buildCalendarFlowTests } from './featureTests/calendarFlows.tests';
 import { buildAnalyticsTests } from './featureTests/analytics.tests';
-import { buildBackupSystemTests } from './featureTests/backupSystem.tests';
 import { buildAccountFlowTests } from './featureTests/accountFlows.tests';
 import { buildAdminFeatureTests } from './featureTests/adminFeatures.tests';
 import { buildSchemaIntegrityTests } from './featureTests/schemaIntegrity.tests';
@@ -79,7 +78,6 @@ export function buildTestRegistry(userId, strictnessLevel = LEVELS.EASY) {
     ...buildQuizFlowTests(userId, runId),
     ...buildCalendarFlowTests(userId, runId),
     ...buildAnalyticsTests(userId),
-    ...buildBackupSystemTests(userId),
     ...buildAccountFlowTests(userId, runId),
     ...buildAdminFeatureTests(userId, runId),
     ...buildSchemaIntegrityTests(userId, runId),

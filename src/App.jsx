@@ -48,7 +48,6 @@ import StatusPage from './pages/StatusPage';
 import FeaturesPage from './pages/FeaturesPage';
 import PricingPage from './pages/PricingPage';
 import AdminPage from './components/AdminPage';
-import BackupPage from './components/BackupPage';
 import SystemTestLab from './components/SystemTestLab';
 import ResetPasswordPage from './components/ResetPasswordPage';
 
@@ -1097,20 +1096,6 @@ function AppContent() {
               onHomeClick={handleLogoClick}
             >
               <AdminPage />
-            </SidebarLayout>
-          </ProtectedRoute>
-        } />
-        <Route path="/backups" element={
-          <ProtectedRoute>
-            <SidebarLayout 
-              currentPage="backups" 
-              onPageChange={handlePageChange} 
-              onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
-              onHomeClick={handleLogoClick}
-            >
-              <BackupPage />
             </SidebarLayout>
           </ProtectedRoute>
         } />

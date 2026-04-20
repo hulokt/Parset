@@ -12,7 +12,6 @@ export const CATEGORIES = {
   CALENDAR: 'calendar',
   MY_RANK: 'my_rank',
   ACCOUNT: 'account',
-  BACKUP: 'backup',
   ADMIN: 'admin',
   SUPABASE: 'supabase',
   UI_SYSTEM: 'ui_system',
@@ -29,13 +28,12 @@ export const CATEGORY_META = {
   [CATEGORIES.ANALYTICS]: { name: 'Analytics', order: 6 },
   [CATEGORIES.CALENDAR]: { name: 'Calendar', order: 7 },
   [CATEGORIES.MY_RANK]: { name: 'My Rank & Stats', order: 8 },
-  [CATEGORIES.ACCOUNT]: { name: 'Account & Backups', order: 9 },
-  [CATEGORIES.BACKUP]: { name: 'Backup System (Admin)', order: 10 },
-  [CATEGORIES.ADMIN]: { name: 'Admin Features', order: 11 },
-  [CATEGORIES.SUPABASE]: { name: 'Supabase Integration', order: 12 },
-  [CATEGORIES.UI_SYSTEM]: { name: 'UI & System Integrity', order: 13 },
-  [CATEGORIES.SCHEMA]: { name: 'Schema Integrity', order: 14 },
-  [CATEGORIES.CROSS_FEATURE]: { name: 'Cross-Feature Consistency', order: 15 },
+  [CATEGORIES.ACCOUNT]: { name: 'Account', order: 9 },
+  [CATEGORIES.ADMIN]: { name: 'Admin Features', order: 10 },
+  [CATEGORIES.SUPABASE]: { name: 'Supabase Integration', order: 11 },
+  [CATEGORIES.UI_SYSTEM]: { name: 'UI & System Integrity', order: 12 },
+  [CATEGORIES.SCHEMA]: { name: 'Schema Integrity', order: 13 },
+  [CATEGORIES.CROSS_FEATURE]: { name: 'Cross-Feature Consistency', order: 14 },
 };
 
 export const TEST_TYPES = {

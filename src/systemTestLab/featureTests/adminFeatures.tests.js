@@ -1,6 +1,6 @@
 /**
  * Feature Tests: Admin Features
- * Covers: admins table, admin check, backup_history access, catalog write
+ * Covers: admins table, admin check, catalog write
  */
 import { supabase } from '../../lib/supabaseClient';
 import { CATEGORIES, TEST_TYPES, ASSERTION_LEVEL, LEVELS } from '../testCategories';
@@ -52,44 +52,6 @@ export function buildAdminFeatureTests(userId, runId) {
         const isAdmin = data !== null && data?.user_id === userId;
         ctx.log('info', `Admin check result: ${isAdmin ? 'ADMIN' : 'NOT ADMIN'}`);
         ctx.assert(typeof isAdmin === 'boolean', `isAdmin is boolean: ${isAdmin}`);
-      },
-    },
-
-    {
-      id: 'adm_backup_history_access',
-      name: 'Backup history accessible to admin',
-      category: CATEGORIES.ADMIN,
-      featureId: 'admin.backup_history_access',
-      description: 'Checks if backup_history is accessible. If admin: must succeed. If non-admin: expected to get permission denied.',
-      tags: ['admin', 'backup', 'medium'],
-      type: TEST_TYPES.READ,
-      level: LEVELS.MEDIUM,
-      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
-      verifies: ['admins can access backup_history', 'non-admins are blocked (permission enforced)'],
-      doesNotVerify: ['data quality of backup_history'],
-      execution: async (ctx) => {
-        if (!userId) { ctx.skip('No userId'); return; }
-        // Check admin status first
-        const { data: adminData } = await supabase.from('admins').select('user_id').eq('user_id', userId).maybeSingle();
-        const isAdmin = adminData !== null;
-
-        const { data, error } = await supabase.from('backup_history').select('id').limit(1);
-        ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'backup_history', response: data, error, rowCount: Array.isArray(data) ? data.length : 0 });
-
-        if (isAdmin) {
-          if (error) throw new Error(`Admin should access backup_history but got error: ${error.message}`);
-          ctx.log('info', 'Admin confirmed: backup_history accessible');
-          ctx.assert(true, 'Admin can access backup_history');
-        } else {
-          if (!error) {
-            // RLS may be too permissive
-            ctx.log('info', 'Non-admin can access backup_history (RLS may be open or policy missing)');
-            ctx.assert(true, 'Non-admin access noted (may be intentional or policy gap)');
-          } else {
-            ctx.log('info', `Non-admin blocked from backup_history (correct): ${error.message}`);
-            ctx.assert(true, 'Non-admin correctly blocked from backup_history');
-          }
-        }
       },
     },
 
