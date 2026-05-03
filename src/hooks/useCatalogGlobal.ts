@@ -1,5 +1,9 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../contexts/AuthContext'
+
+const CATALOG_SELECT_COLUMNS =
+  'id, origin, section, domain, questiontype, passagetext, passageimage, questiontext, answerchoices, correctanswer, explanation, explanationimage, difficulty, hidden, createdat, lastupdated'
 
 export interface CatalogQuestion {
   id: string
@@ -32,9 +36,12 @@ type UseGlobalCatalogResult = {
 }
 
 export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
+  const { user, loading: authLoading } = useAuth()
   const [data, setData] = useState<CatalogQuestion[] | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
+  const [retryTick, setRetryTick] = useState(0)
+  const emptyHydrationRetryRef = useRef(false)
 
   const toDb = (q: Partial<CatalogQuestion>) => ({
     id: q.id,
@@ -73,25 +80,37 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
   })
 
   const load = useCallback(async () => {
+    if (authLoading) {
+      setLoading(true)
+      return
+    }
     setLoading(true)
     setError(null)
     const { data: rows, error: err } = await supabase
       .from('catalog_questions')
-      .select('*')
+      .select(CATALOG_SELECT_COLUMNS)
       .order('createdat', { ascending: false })
 
     if (err) {
       setError(err.message)
+      if (import.meta.env.DEV) console.error('Catalog fetch failed:', err)
       setData([])
     } else {
-      setData((rows || []).map(fromDb))
+      const mapped = (rows || []).map(fromDb)
+      setData(mapped)
+      if (user?.id && mapped.length === 0 && !emptyHydrationRetryRef.current) {
+        emptyHydrationRetryRef.current = true
+        window.setTimeout(() => {
+          setRetryTick((value) => value + 1)
+        }, 350)
+      }
     }
     setLoading(false)
-  }, [])
+  }, [authLoading, user?.id])
 
   useEffect(() => {
     load()
-  }, [load])
+  }, [load, retryTick])
 
   // Realtime sync
   const channelRef = useRef<any | null>(null)

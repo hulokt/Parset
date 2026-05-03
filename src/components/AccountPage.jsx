@@ -119,16 +119,16 @@ const AccountPage = ({ onBack }) => {
         privacy: nextUserData.privacy,
       };
       const { error } = await supabase
-        .from('user_data')
+        .from('profiles')
         .upsert(
           [
             {
               user_id: user.id,
-              data_type: 'account_settings',
-              data: payload,
+              display_name: nextUserData.name,
+              settings: payload,
             },
           ],
-          { onConflict: 'user_id,data_type' }
+          { onConflict: 'user_id' }
         );
       if (error) {
         setSettingsError(error.message || 'Failed to save account settings.');
@@ -168,13 +168,12 @@ const AccountPage = ({ onBack }) => {
       if (!user?.id) return;
       try {
         const { data: row, error } = await supabase
-          .from('user_data')
-          .select('data')
+          .from('profiles')
+          .select('settings')
           .eq('user_id', user.id)
-          .eq('data_type', 'account_settings')
           .maybeSingle();
-        if (error || !row?.data) return;
-        const data = row.data;
+        if (error || !row?.settings) return;
+        const data = row.settings;
         setUserData((prev) => ({
           ...prev,
           timezone: data.timezone || prev.timezone,
@@ -942,13 +941,30 @@ const AccountPage = ({ onBack }) => {
                           setExportLoading(prev => ({ ...prev, all: true }));
                           try {
                             const userId = user.id;
-                            const [userDataRows, questionsRows, statsRow] = await Promise.all([
+                            const [profileRow, questionsRows, quizzesRows, quizQuestionsRows, quizResponsesRows, calendarRows, statsRow] = await Promise.all([
                               supabase
-                                .from('user_data')
-                                .select('data_type,data,updated_at')
-                                .eq('user_id', userId),
+                                .from('profiles')
+                                .select('*')
+                                .eq('user_id', userId)
+                                .maybeSingle(),
                               supabase
                                 .from('user_questions')
+                                .select('*')
+                                .eq('user_id', userId),
+                              supabase
+                                .from('quizzes')
+                                .select('*')
+                                .eq('user_id', userId),
+                              supabase
+                                .from('quiz_questions')
+                                .select('*')
+                                .eq('user_id', userId),
+                              supabase
+                                .from('quiz_responses')
+                                .select('*')
+                                .eq('user_id', userId),
+                              supabase
+                                .from('calendar_events')
                                 .select('*')
                                 .eq('user_id', userId),
                               supabase
@@ -959,8 +975,12 @@ const AccountPage = ({ onBack }) => {
                             ]);
 
                             const payload = {
-                              user_data: userDataRows.data || [],
+                              profile: profileRow.data || null,
                               user_questions: questionsRows.data || [],
+                              quizzes: quizzesRows.data || [],
+                              quiz_questions: quizQuestionsRows.data || [],
+                              quiz_responses: quizResponsesRows.data || [],
+                              calendar_events: calendarRows.data || [],
                               user_stats: statsRow.data || null,
                             };
 
@@ -1180,7 +1200,10 @@ const AccountPage = ({ onBack }) => {
                             const userId = user.id;
                             await Promise.all([
                               supabase.from('user_questions').delete().eq('user_id', userId),
-                              supabase.from('user_data').delete().eq('user_id', userId),
+                              supabase.from('quizzes').delete().eq('user_id', userId),
+                              supabase.from('quiz_responses').delete().eq('user_id', userId),
+                              supabase.from('calendar_events').delete().eq('user_id', userId),
+                              supabase.from('profiles').delete().eq('user_id', userId),
                               supabase.from('user_stats').delete().eq('user_id', userId),
                               supabase.from('admins').delete().eq('user_id', userId).catch(() => {}),
                             ]);

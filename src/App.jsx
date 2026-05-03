@@ -301,7 +301,7 @@ function AppContent() {
     };
   }, []);
   
-  // Use optimized user questions hook (uses existing sat_master_log_questions)
+  // Use optimized relational user_questions hook.
   const { 
     data: questions, 
     addQuestion, 

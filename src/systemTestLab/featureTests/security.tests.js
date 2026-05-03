@@ -9,7 +9,6 @@
  *
  * Key assertions:
  *   - catalog_questions mutations are admin-only (after 20260307 migration)
- *   - user_data rows are scoped to the authenticated user
  *   - admins table reflects only the current user (no cross-user leakage)
  *   - catalog SELECT is open to all authenticated users
  */
@@ -164,57 +163,6 @@ export function buildSecurityTests(userId, runId) {
         }
       },
     },
-
-    // ── STRICT ────────────────────────────────────────────────────────────────
-
-    {
-      id: 'sec_user_data_rls_own_scope',
-      name: 'user_data SELECT without explicit user_id filter returns only own rows',
-      category: CATEGORIES.SUPABASE,
-      featureId: 'user_data.rls',
-      description:
-        'Queries user_data without an explicit .eq("user_id") filter in the request.' +
-        ' RLS must ensure only the authenticated user\'s rows are returned.' +
-        ' Any row belonging to a different user_id is a data leak.',
-      tags: ['security', 'rls', 'user_data', 'strict'],
-      type: TEST_TYPES.READ,
-      level: LEVELS.STRICT,
-      assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
-      verifies: [
-        'user_data SELECT (no user_id filter) returns rows only for current user',
-        'RLS prevents cross-user data leakage on user_data',
-      ],
-      doesNotVerify: ['INSERT/UPDATE/DELETE RLS', 'row-level fields beyond user_id'],
-      execution: async (ctx) => {
-        if (!userId) { ctx.skip('No userId'); return; }
-        // Deliberately omit user_id filter to rely purely on RLS
-        const { data, error } = await supabase
-          .from('user_data')
-          .select('user_id, data_type')
-          .limit(50);
-        ctx.recordSupabaseCall({
-          callType: 'select',
-          method: 'select',
-          resource: 'user_data',
-          response: data,
-          error,
-          rowCount: Array.isArray(data) ? data.length : 0,
-        });
-        if (error) throw new Error(`user_data RLS scope check failed: ${error.message}`);
-        if (!Array.isArray(data)) throw new Error('Expected array from user_data SELECT');
-
-        const leaked = data.filter((row) => row.user_id !== userId);
-        if (leaked.length > 0) {
-          throw new Error(
-            `RLS LEAK: ${leaked.length} user_data row(s) from other users returned without filter!` +
-            ` Other user_ids: ${[...new Set(leaked.map((r) => r.user_id))].join(', ')}`
-          );
-        }
-        ctx.log('info', `user_data RLS: ${data.length} rows, all belong to current user`);
-        ctx.assert(true, 'user_data RLS scoped correctly to current user');
-      },
-    },
-
     {
       id: 'sec_admins_table_no_other_users',
       name: 'admins table SELECT returns only current user row (no cross-user leakage)',

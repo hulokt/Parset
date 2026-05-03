@@ -6,7 +6,7 @@
    composable primitives (.btn, .input, .card, .eyebrow, .page-shell, …)
    that every redesigned page reuses.
 
-   It also includes a focused "repaint" layer that re-skins legacy Tailwind
+   It also includes a focused "repaint" layer that re-skins older Tailwind
    utility classes still used by larger dashboard pages. We only repaint
    surfaces (backgrounds / borders / text / primary actions) — never layout.
 
@@ -742,7 +742,7 @@ select:focus {
 }
 .card-grid > * { background: var(--paper); padding: 26px; }
 
-/* ---------- 7. Repaint legacy Tailwind utilities ------------------------- */
+/* ---------- 7. Repaint older Tailwind utilities -------------------------- */
 /*
    Many older dashboard pages still use Tailwind utility classes for surfaces
    (e.g. .bg-white, .bg-gray-50, .bg-slate-900, .bg-blue-600). Rather than
@@ -860,7 +860,7 @@ select:focus {
 /* …but keep circles for avatars and small dots */
 .rounded-full { border-radius: 999px !important; }
 
-/* Inputs (legacy) */
+/* Inputs (older utility classes) */
 input.bg-gray-50, input.bg-white, input.bg-gray-100,
 textarea.bg-gray-50, textarea.bg-white, textarea.bg-gray-100,
 select.bg-gray-50, select.bg-white, select.bg-gray-100 {
@@ -892,7 +892,7 @@ input:focus, textarea:focus, select:focus {
 /* =========================================================================
    8. Aggressive blue / chromatic neutralization (global repaint, pass 2)
    -------------------------------------------------------------------------
-   Many legacy pages still use Tailwind utility classes that introduce blues,
+   Many pages still use Tailwind utility classes that introduce blues,
    indigos, gradients, color glows, and chart palettes that clash with the
    editorial palette. We do *not* try to remove these from every JSX file —
    instead we forcibly remap them at the CSS layer. Behavior, layout, and
@@ -1449,7 +1449,7 @@ input[type="radio"] {
 *::-webkit-scrollbar-track { background: transparent; }
 
 /* =========================================================================
-   10. Authenticated dashboard — premium paint for legacy Tailwind card
+   10. Authenticated dashboard — premium paint for older Tailwind card
         idioms used across every logged-in page. These rules transform
         the existing `bg-white + border-slate-200 + rounded-*` pattern
         into a real editorial card without touching any JSX.

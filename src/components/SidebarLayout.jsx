@@ -131,7 +131,7 @@ function NavGroup({ label, links, current, onPick }) {
 
 export function SidebarLayout({
   children,
-  // legacy props (kept for compatibility):
+  // older props (kept for compatibility):
   // currentPage, onPageChange, onAccountClick, onProfileClick,
   onLogout,
   onHomeClick,

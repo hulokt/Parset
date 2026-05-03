@@ -4,6 +4,7 @@ import { useDarkMode } from '../contexts/DarkModeContext';
 import Fuse from 'fuse.js/dist/fuse.esm.js';
 import { stripHtmlTags } from '../lib/utils';
 import NewtonsCradle from './ui/NewtonsCradle';
+import { normalizeQuestionForSearch } from '../lib/dataAccess/relationalMappers';
 
 const QuestionBank = () => {
   // Helper function to clean answer choices that start with letter prefixes
@@ -56,31 +57,31 @@ const QuestionBank = () => {
       }
       
       // Advanced fuzzy search with comprehensive data coverage
-      const fuse = new Fuse(arr, {
+      const searchable = arr.map((question) => ({
+        original: question,
+        search: normalizeQuestionForSearch(question)
+      }));
+      const fuse = new Fuse(searchable, {
         includeScore: true,
-        threshold: 0.3, // Stricter threshold for better relevance
+        threshold: 0.42,
         ignoreLocation: true,
         minMatchCharLength: 2,
         shouldSort: true,
         keys: [
-          { name: 'section', weight: 0.05 },
-          { name: 'domain', weight: 0.05 },
-          { name: 'questionType', weight: 0.05 },
-          { name: 'difficulty', weight: 0.02 },
-          { name: 'questionText', weight: 0.4 },
-          { name: 'passageText', weight: 0.35 },
-          { name: 'explanation', weight: 0.2 },
-          { name: 'answerChoices.A', weight: 0.08 },
-          { name: 'answerChoices.B', weight: 0.08 },
-          { name: 'answerChoices.C', weight: 0.08 },
-          { name: 'answerChoices.D', weight: 0.08 },
-          { name: 'correctAnswer', weight: 0.02 }
+          { name: 'search.section', weight: 0.1 },
+          { name: 'search.domain', weight: 0.18 },
+          { name: 'search.questionType', weight: 0.14 },
+          { name: 'search.difficulty', weight: 0.06 },
+          { name: 'search.questionText', weight: 0.38 },
+          { name: 'search.passageText', weight: 0.26 },
+          { name: 'search.answerChoicesText', weight: 0.18 },
+          { name: 'search.explanation', weight: 0.12 },
+          { name: 'search.correctAnswer', weight: 0.04 }
         ]
       });
       
       const results = fuse.search(search);
-      // Stricter filtering - only include highly relevant results
-      return results.filter(r => (r.score ?? 0) <= 0.4).map(r => r.item);
+      return results.map(r => r.item.original);
     }
     return arr;
   }, [questions, section, domain, questionType, difficulty, search]);

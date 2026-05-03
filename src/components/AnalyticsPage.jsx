@@ -9,6 +9,7 @@ import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import CountUp from './ui/CountUp';
 import InfoTooltip from './ui/tooltip';
 import { SAT_SECTIONS, MATH_DOMAINS, READING_WRITING_DOMAINS, getQuestionTypeOptions } from '../data';
+import { buildCompletedQuizIdSet, filterAnswersFromCompletedQuizzes } from '../lib/analyticsQuizIndex';
 
 // Register Chart.js components
 ChartJS.register(
@@ -156,16 +157,27 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     // Questions scoped to range (reuse questionsInRange but computed here to have local weekAgo)
     const questionsRangeArray = questionsInRange;
 
+    const allQuizById = new Map(
+      [...completedQuizzesArray, ...inProgressQuizzesArray].map((q) => [String(q.id), q])
+    );
+    const completedQuizIdSet = buildCompletedQuizIdSet(completedQuizzesArray);
+
     // Helper to filter answers map by date (only keep answers whose parent quiz is within selected range)
     const questionAnswersObjFiltered = {};
     Object.entries(questionAnswersObj).forEach(([qId, answers]) => {
-      questionAnswersObjFiltered[qId] = answers.filter(ans => {
-        // Find the parent quiz (could be completed or in-progress depending on status)
-        const parentQuiz = [...completedQuizzesArray, ...inProgressQuizzesArray].find(q => q.id === ans.quizId);
+      if (!Array.isArray(answers)) return;
+      questionAnswersObjFiltered[qId] = answers.filter((ans) => {
+        const parentQuiz = allQuizById.get(String(ans.quizId));
         if (!parentQuiz) return false;
         if (timeRange === 'custom') {
-          const quizDate = new Date(parentQuiz.date || parentQuiz.lastUpdated || parentQuiz.endTime || parentQuiz.startTime || 0).getTime();
-          return quizDate >= customAgo && quizDate > 0; // Exclude quizzes without proper timestamps
+          const quizDate = new Date(
+            parentQuiz.date ||
+              parentQuiz.lastUpdated ||
+              parentQuiz.endTime ||
+              parentQuiz.startTime ||
+              0
+          ).getTime();
+          return quizDate >= customAgo && quizDate > 0;
         }
         return true;
       });
@@ -185,13 +197,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
         const answers = questionAnswersObjFiltered[questionId];
         if (!answers || !Array.isArray(answers)) return false;
         // Check if any answer is from a completed quiz
-        return answers.some(answer => {
-          return completedQuizzesArray.some(quiz =>
-            quiz.id === answer.quizId &&
-            ((quiz.score !== undefined && quiz.score !== null && quiz.endTime !== undefined && quiz.endTime !== null) ||
-             quiz.status === 'completed')
-          );
-        });
+        return answers.some((answer) => completedQuizIdSet.has(String(answer.quizId)));
       })
       .length;
     
@@ -220,13 +226,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
       if (questionAnswersObjFiltered[question.id]) {
         const answers = questionAnswersObjFiltered[question.id];
         // Only count answers from completed quizzes
-        const completedAnswers = answers.filter(answer => {
-          return completedQuizzesArray.some(quiz => 
-            quiz.id === answer.quizId && 
-            ((quiz.score !== undefined && quiz.score !== null && quiz.endTime !== undefined && quiz.endTime !== null) || 
-             quiz.status === 'completed')
-          );
-        });
+        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
         
         if (completedAnswers.length > 0) {
           sectionStats[section].attempted++;
@@ -252,13 +252,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
       if (questionAnswersObjFiltered[question.id]) {
         const answers = questionAnswersObjFiltered[question.id];
         // Only count answers from completed quizzes
-        const completedAnswers = answers.filter(answer => {
-          return completedQuizzesArray.some(quiz => 
-            quiz.id === answer.quizId && 
-            ((quiz.score !== undefined && quiz.score !== null && quiz.endTime !== undefined && quiz.endTime !== null) || 
-             quiz.status === 'completed')
-          );
-        });
+        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
         
         if (completedAnswers.length > 0) {
           domainStats[domain].attempted++;
@@ -292,13 +286,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
       if (questionAnswersObjFiltered[question.id]) {
         const answers = questionAnswersObjFiltered[question.id];
         // Only count answers from completed quizzes
-        const completedAnswers = answers.filter(answer => {
-          return completedQuizzesArray.some(quiz => 
-            quiz.id === answer.quizId && 
-            ((quiz.score !== undefined && quiz.score !== null && quiz.endTime !== undefined && quiz.endTime !== null) || 
-             quiz.status === 'completed')
-          );
-        });
+        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
         
         if (completedAnswers.length > 0) {
           questionTypeStats[type].attempted++;
@@ -351,13 +339,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
         if (questionAnswersObjFiltered[question.id]) {
           const answers = questionAnswersObjFiltered[question.id];
           // Only count answers from completed quizzes
-          const completedAnswers = answers.filter(answer => {
-            return completedQuizzesArray.some(quiz => 
-              quiz.id === answer.quizId && 
-              ((quiz.score !== undefined && quiz.score !== null && quiz.endTime !== undefined && quiz.endTime !== null) || 
-               quiz.status === 'completed')
-            );
-          });
+          const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
           
           const correctAnswers = completedAnswers.filter(a => a.isCorrect === true).length;
           if (correctAnswers > 0) {
@@ -382,13 +364,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
         // Check if this catalog question has any incorrect answers in completed quizzes
         if (questionAnswersObjFiltered[question.id]) {
           const answers = questionAnswersObjFiltered[question.id];
-          const completedAnswers = answers.filter(answer => {
-            return completedQuizzesArray.some(quiz =>
-              quiz.id === answer.quizId &&
-              ((quiz.score !== undefined && quiz.score !== null && quiz.endTime !== undefined && quiz.endTime !== null) ||
-               quiz.status === 'completed')
-            );
-          });
+          const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
           includeInWrongOnly = completedAnswers.some(a => a.isCorrect === false);
         }
         // If no answers found for catalog question, don't include it (only include if it was actually answered incorrectly)
@@ -404,13 +380,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
 
       if (questionAnswersObjFiltered[question.id]) {
         const answers = questionAnswersObjFiltered[question.id];
-        const completedAnswers = answers.filter(answer => {
-          return completedQuizzesArray.some(quiz =>
-            quiz.id === answer.quizId &&
-            ((quiz.score !== undefined && quiz.score !== null && quiz.endTime !== undefined && quiz.endTime !== null) ||
-             quiz.status === 'completed')
-          );
-        });
+        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
         if (completedAnswers.length > 0) {
           wrongOnlyDomainStats[domain].attempted++;
           const correctAnswers = completedAnswers.filter(a => a.isCorrect === true).length;
@@ -428,13 +398,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
 
       if (questionAnswersObjFiltered[question.id]) {
         const answers = questionAnswersObjFiltered[question.id];
-        const completedAnswers = answers.filter(answer => {
-          return completedQuizzesArray.some(quiz =>
-            quiz.id === answer.quizId &&
-            ((quiz.score !== undefined && quiz.score !== null && quiz.endTime !== undefined && quiz.endTime !== null) ||
-             quiz.status === 'completed')
-          );
-        });
+        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
         if (completedAnswers.length > 0) {
           wrongOnlyQuestionTypeStats[type].attempted++;
           const correctAnswers = completedAnswers.filter(a => a.isCorrect === true).length;

@@ -168,7 +168,7 @@ export class QuizManager {
     //   • SVG data URIs are text-based and typically tiny — kept.
     //   • base64-encoded raster images (PNG/JPEG/GIF/WebP) are stripped.
     //     These can be 50–500 KB per image and are often duplicated across
-    //     user_questions, catalog_questions, user_data, and now
+    //     user_questions, catalog_questions, and
     //     quiz history. Stripping them here removes one of those copies.
     //     The original still exists in the question tables and can be loaded
     //     on demand. Quiz review will show a blank where a base64 image was;
@@ -255,8 +255,9 @@ export class QuizManager {
     dbLogSuccess('QuizManager.finishQuiz', logId, { upsertOk: true })
     this.allQuizzes = updatedQuizzes;
     if (typeof this.refreshAllQuizzes === 'function') {
-      await this.refreshAllQuizzes();
-      dbLogSuccess('QuizManager.finishQuiz', logId, { refreshed: true })
+      this.refreshAllQuizzes()
+        .then(() => dbLogSuccess('QuizManager.finishQuiz', logId, { refreshed: true }))
+        .catch((error) => dbLogError('QuizManager.finishQuiz', logId, error))
     }
     return completedQuiz;
   }
@@ -298,8 +299,9 @@ export class QuizManager {
     const logId = dbLogStart('QuizManager.completeQuiz', 'upsert all quizzes', { id: quizId })
     await this.upsertAllQuizzes(updatedQuizzes);
     dbLogSuccess('QuizManager.completeQuiz', logId, { upsertOk: true })
-    await this.refreshAllQuizzes();
-    dbLogSuccess('QuizManager.completeQuiz', logId, { refreshed: true })
+    this.refreshAllQuizzes()
+      .then(() => dbLogSuccess('QuizManager.completeQuiz', logId, { refreshed: true }))
+      .catch((error) => dbLogError('QuizManager.completeQuiz', logId, error))
     return completedQuiz;
   }
 

@@ -11,17 +11,12 @@ export function generateTestRunId() {
   return `${TEST_PREFIX}${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-/** Generate test data_type for user_data (e.g. __test_lab_1234567_abc) */
-export function testDataType(runId) {
-  return `${runId}_user_data`;
-}
-
 /** Generate test question id */
 export function testQuestionId(runId, suffix = '') {
   return `${runId}_q${suffix || Math.floor(Math.random() * 10000)}`;
 }
 
-/** Check if a record is test-created (by id or data_type) */
+/** Check if a record is test-created by id or email prefix. */
 export function isTestRecord(idOrType) {
   return typeof idOrType === 'string' && idOrType.startsWith(TEST_PREFIX);
 }

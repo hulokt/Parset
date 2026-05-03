@@ -1051,10 +1051,10 @@
    -----------------------------------------------------------------------------
    These rules exist because earlier rules in this file still paint a couple of
    blue hover borders and pack the preview cards too densely. Appending here
-   guarantees cascade victory without touching the legacy logic above.
+   guarantees cascade victory without touching the existing logic above.
    ========================================================================== */
 
-/* (a) Card hover border: kill every remaining blue. The legacy rule at ~line
+/* (a) Card hover border: kill every remaining blue. The earlier rule at ~line
        195 sets `border-color: rgba(59, 130, 246, 0.25)` without !important;
        pin it down at accent for good. */
 .magic-bento-card,

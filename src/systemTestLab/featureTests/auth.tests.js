@@ -189,30 +189,30 @@ export function buildAuthTests(userId) {
 
     {
       id: 'auth_protected_table_access',
-      name: 'RLS allows own user_data access',
+      name: 'RLS allows own profile access',
       category: CATEGORIES.AUTH,
       featureId: 'auth.admin_check',
-      description: 'Verifies RLS allows the authenticated user to read their own user_data rows. If this fails, all feature data is inaccessible.',
+      description: 'Verifies RLS allows the authenticated user to read their own profile row.',
       tags: ['auth', 'rls', 'strict'],
       type: TEST_TYPES.READ,
       level: LEVELS.STRICT,
       assertionLevel: ASSERTION_LEVEL.STRICT_INTEGRATION,
-      verifies: ['user_data SELECT via RLS returns without error', 'returned rows all belong to current user'],
+      verifies: ['profiles SELECT via RLS returns without error', 'returned rows all belong to current user'],
       doesNotVerify: ['insert/update/delete RLS'],
       execution: async (ctx) => {
         if (!userId) { ctx.skip('No userId - cannot verify RLS'); return; }
-        ctx.log('info', 'Testing user_data RLS with own userId');
-        const { data, error } = await supabase.from('user_data').select('user_id, data_type').eq('user_id', userId).limit(5);
+        ctx.log('info', 'Testing profiles RLS with own userId');
+        const { data, error } = await supabase.from('profiles').select('user_id').eq('user_id', userId).limit(5);
         ctx.recordSupabaseCall({
           callType: 'select',
           method: 'select',
-          resource: 'user_data',
+          resource: 'profiles',
           response: data,
           error,
           rowCount: Array.isArray(data) ? data.length : 0,
         });
-        if (error) throw new Error(`user_data RLS select failed: ${error.message}`);
-        if (!Array.isArray(data)) throw new Error('user_data select did not return an array');
+        if (error) throw new Error(`profiles RLS select failed: ${error.message}`);
+        if (!Array.isArray(data)) throw new Error('profiles select did not return an array');
         // Verify no rows leaked from other users
         const leaked = data.filter((row) => row.user_id !== userId);
         if (leaked.length > 0) {

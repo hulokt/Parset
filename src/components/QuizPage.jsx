@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuestionAnswers } from '../hooks/useUserData';
 import { useAuth } from '../contexts/AuthContext';
 import { useQuizManager, QUIZ_STATUS } from './QuizManager';
 import { awardPoints } from '../lib/userPoints';
@@ -114,7 +113,6 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
 
   // Use new QuizManager
   const { quizManager, allQuizzesLoading } = useQuizManager();
-  const { data: questionAnswers, upsertData: upsertQuestionAnswers } = useQuestionAnswers();
 
   // Function to play sound effects
   const playSound = (audioRef) => {
@@ -355,9 +353,9 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
 
   // Helper function to normalize question format
   const normalizeQuestion = (question) => {
-    // Handle legacy questions that only have questionText (no separate passage)
+    // Handle older question objects that only have questionText (no separate passage)
     if (!question.passageText && question.questionText) {
-      // For legacy questions, treat questionText as passage if it's long
+      // For older question objects, treat questionText as passage if it's long
       if (question.questionText.length > 200) {
         return {
           ...question,
@@ -507,6 +505,7 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
 
   const handleAnswerSelect = (answer) => {
     if (!currentQuestion) return;
+    if (checkedQuestions.has(currentQuestion.id) || currentQuestion.answerLocked || currentQuestion.hasCheckedAnswer) return;
     
     // Play select choice sound
     playSound(selectAudioRef);
@@ -585,6 +584,21 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         [currentQuestion.id]: true
       }));
     }
+    setQuizData(prev => ({
+      ...prev,
+      questions: prev.questions.map((q, index) =>
+        index === currentQuestionIndex
+          ? {
+              ...q,
+              userAnswer,
+              isCorrect,
+              hasCheckedAnswer: true,
+              showExplanation: Boolean(currentQuestion.explanation),
+              answerLocked: true
+            }
+          : q
+      )
+    }));
   };
 
   const handleFlagQuestion = () => {
@@ -631,15 +645,13 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       event.stopPropagation();
     }
     
-    console.log('handleSaveAndExit called');
-    console.log('quizData:', quizData);
-    console.log('quizManager:', quizManager);
+    if (import.meta.env.DEV) console.debug('handleSaveAndExit called');
     setIsSavingAndExiting(true);
     
     // Save current quiz progress before exiting
     if (quizData && quizManager) {
       try {
-        console.log('Saving quiz data...');
+        if (import.meta.env.DEV) console.debug('Saving quiz data...');
         const saveData = {
           ...quizData,
           userAnswers,
@@ -652,9 +664,8 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
           timeSpent: elapsedTime,
           lastUpdated: new Date().toISOString()
         };
-        console.log('Save data:', saveData);
         await quizManager.saveQuiz(saveData);
-        console.log('Quiz saved successfully');
+        if (import.meta.env.DEV) console.debug('Quiz saved successfully');
       } catch (error) {
         console.error('Error saving quiz:', error);
         alert('Failed to save quiz progress. Please try again.');
@@ -662,18 +673,18 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         return;
       }
     } else {
-      console.log('No quizData or quizManager available, proceeding with navigation');
+      if (import.meta.env.DEV) console.debug('No quizData or quizManager available, proceeding with navigation');
     }
     
     // Only close the menu and navigate after the save is complete
-    console.log('Closing menu and navigating to history');
+    if (import.meta.env.DEV) console.debug('Closing menu and navigating to history');
     setShowMoreMenu(false);
     
     // Hide the loading overlay before navigation
     setIsSavingAndExiting(false);
     
     // Navigate immediately
-    console.log('Navigating to history page');
+    if (import.meta.env.DEV) console.debug('Navigating to history page');
     navigate('/history');
   };
 
@@ -724,7 +735,10 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         return {
           ...q,
           userAnswer: userAnswerLetter,
-          isCorrect
+          isCorrect,
+          hasCheckedAnswer: checkedQuestions.has(q.id) || q.hasCheckedAnswer || Boolean(userAnswerLetter),
+          showExplanation: showExplanation[q.id] ?? q.showExplanation ?? checkedQuestions.has(q.id),
+          answerLocked: checkedQuestions.has(q.id) || q.answerLocked || Boolean(userAnswerLetter)
         };
       });
 
@@ -735,31 +749,7 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       
       const completedQuiz = await quizManager.finishQuiz(quizData, syncedQuestions, userAnswers, flaggedQuestions, elapsedTime);
 
-      // 5. Update question answers for analytics
-      const currentAnswers = questionAnswers || {};
-      const updatedAnswers = { ...currentAnswers };
-      syncedQuestions.forEach(question => {
-        if (question.userAnswer) {
-          if (!updatedAnswers[question.id]) {
-            updatedAnswers[question.id] = [];
-          }
-          
-          // Remove existing answer for this quiz
-          updatedAnswers[question.id] = updatedAnswers[question.id].filter(
-            answer => answer.quizId !== completedQuiz.id
-          );
-          
-          // Add new answer
-          updatedAnswers[question.id].push({
-            quizId: completedQuiz.id,
-            answer: question.userAnswer,
-            isCorrect: question.isCorrect,
-            date: completedQuiz.date
-          });
-        }
-      });
-      
-      await upsertQuestionAnswers(updatedAnswers);
+      // Relational quiz persistence writes quiz_questions and quiz_responses in one batch.
       
       // Clear any stored resume data
       localStorage.removeItem('satlog:resumeQuizId');

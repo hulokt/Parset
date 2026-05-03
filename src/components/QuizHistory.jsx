@@ -11,6 +11,7 @@ import ImageModal from './ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { getQuestionTypeOptionsByDomain, SAT_SECTIONS } from '../data';
 import NewtonsCradle from './ui/NewtonsCradle';
+import { dateMs, NO_DATE_LABEL, quizDisplayDate } from '../lib/dataAccess/relationalMappers';
 
 // Import sound files
 import quizFinishedSound from '../assets/quizFinishedSound.wav';
@@ -445,7 +446,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
   const inProgressQuizzesArray = inProgressQuizzes;
   const quizHistoryArray = completedQuizzes;
 
-  // Combine both completed and in-progress quizzes (for legacy code, not used in rendering)
+  // Combine both completed and in-progress quizzes (not used in rendering)
   const allQuizData = [
     ...quizHistoryArray,
     ...inProgressQuizzesArray.map(quiz => ({ ...quiz, isInProgress: true }))
@@ -937,6 +938,9 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
   };
 
   const formatDate = (dateString) => {
+    if (!dateString || dateString === NO_DATE_LABEL || dateMs(dateString) === 0) {
+      return NO_DATE_LABEL;
+    }
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
@@ -969,25 +973,31 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     }
     
     // Fallback: use index + 1 if quiz number is missing or invalid
-    const allQuizzesSorted = [...allQuizData].sort((a, b) => new Date(a.date || a.lastUpdated) - new Date(b.date || b.lastUpdated));
+    const allQuizzesSorted = [...allQuizData].sort((a, b) => dateMs(quizDisplayDate(a)) - dateMs(quizDisplayDate(b)));
     const index = allQuizzesSorted.findIndex(q => q.id === quiz.id);
     return index >= 0 ? index + 1 : 1;
   };
 
   // Separate in-progress and completed quizzes, sort by latest first
   const inProgressQuizzesSorted = inProgressQuizzes
-    .sort((a, b) => new Date(b.lastUpdated || b.date) - new Date(a.lastUpdated || a.date));
+    .sort((a, b) => dateMs(quizDisplayDate(b)) - dateMs(quizDisplayDate(a)));
 
   // Sort completed quizzes by latest first
   const completedQuizzesSorted = completedQuizzes
-    .sort((a, b) => new Date(b.date || b.lastUpdated) - new Date(a.date || a.lastUpdated));
+    .sort((a, b) => dateMs(quizDisplayDate(b)) - dateMs(quizDisplayDate(a)));
 
   // Group quizzes by date
   const groupQuizzesByDate = (quizzes) => {
     const groups = {};
     
     quizzes.forEach(quiz => {
-      const date = new Date(quiz.date || quiz.lastUpdated);
+      const displaySource = quizDisplayDate(quiz);
+      const date = displaySource === NO_DATE_LABEL ? null : new Date(displaySource);
+      if (!date || Number.isNaN(date.getTime())) {
+        if (!groups[NO_DATE_LABEL]) groups[NO_DATE_LABEL] = [];
+        groups[NO_DATE_LABEL].push(quiz);
+        return;
+      }
       const dateKey = date.toDateString(); // This gives us "Mon Dec 25 2023" format
       const today = new Date().toDateString();
       const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toDateString();
@@ -1015,6 +1025,8 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     // Sort groups by date (most recent first)
     return Object.entries(groups)
       .sort(([dateA], [dateB]) => {
+        if (dateA === NO_DATE_LABEL) return 1;
+        if (dateB === NO_DATE_LABEL) return -1;
         if (dateA === 'Today') return -1;
         if (dateB === 'Today') return 1;
         if (dateA === 'Yesterday') return -1;

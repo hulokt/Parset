@@ -4,7 +4,7 @@ import React from 'react';
  * Studenti editorial loader.
  *
  * Visually a thin ink ring with three small dots tracing it — minimal,
- * monochrome, no blue. We intentionally keep the legacy file name and
+ * monochrome, no blue. We intentionally keep the existing file name and
  * exported props (size, text, className) so every existing call-site
  * (`<NewtonsCradle size="lg" text="Loading..." />`) keeps working without
  * a refactor.

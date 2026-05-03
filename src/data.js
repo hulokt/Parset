@@ -88,7 +88,7 @@ export const getDomainOptions = (section) => {
   return [];
 };
 
-// Helper function to get question type options based on section (all new types, no legacy)
+// Helper function to get question type options based on section
 export const getQuestionTypeOptions = (section) => {
   if (section === SAT_SECTIONS.READING_WRITING) {
     // Aggregate all unique types from all RW domains

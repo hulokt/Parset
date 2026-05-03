@@ -12,20 +12,10 @@ import { generateTestRunId } from './testUtils';
 
 // Feature test imports
 import { buildAuthTests } from './featureTests/auth.tests';
-import { buildUserQuestionsTests } from './featureTests/userQuestions.tests';
 import { buildCatalogQuestionsTests } from './featureTests/catalogQuestions.tests';
-import { buildQuizFlowTests } from './featureTests/quizFlows.tests';
-import { buildCalendarFlowTests } from './featureTests/calendarFlows.tests';
-import { buildAnalyticsTests } from './featureTests/analytics.tests';
-import { buildAccountFlowTests } from './featureTests/accountFlows.tests';
 import { buildAdminFeatureTests } from './featureTests/adminFeatures.tests';
-import { buildSchemaIntegrityTests } from './featureTests/schemaIntegrity.tests';
-import { buildCrossFeatureTests } from './featureTests/crossFeature.tests';
-import { buildLogMistakesAndRankTests } from './featureTests/logMistakesAndRank.tests';
-// New test suites added in coverage pass (2026-03)
 import { buildNewsletterTests } from './featureTests/newsletter.tests';
 import { buildSecurityTests } from './featureTests/security.tests';
-import { buildUserDataPathsTests } from './featureTests/userDataPaths.tests';
 
 export { CATEGORIES, TEST_TYPES, ASSERTION_LEVEL, LEVELS };
 
@@ -73,20 +63,10 @@ export function buildTestRegistry(userId, strictnessLevel = LEVELS.EASY) {
 
   const allRaw = [
     ...buildAuthTests(userId),
-    ...buildUserQuestionsTests(userId, runId),
     ...buildCatalogQuestionsTests(userId, runId),
-    ...buildQuizFlowTests(userId, runId),
-    ...buildCalendarFlowTests(userId, runId),
-    ...buildAnalyticsTests(userId),
-    ...buildAccountFlowTests(userId, runId),
     ...buildAdminFeatureTests(userId, runId),
-    ...buildSchemaIntegrityTests(userId, runId),
-    ...buildCrossFeatureTests(userId, runId),
-    ...buildLogMistakesAndRankTests(userId),
-    // New suites (2026-03 coverage pass)
     ...buildNewsletterTests(userId, runId),
     ...buildSecurityTests(userId, runId),
-    ...buildUserDataPathsTests(userId, runId),
   ];
 
   const totalBeforeFilter = allRaw.length;

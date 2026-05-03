@@ -4,8 +4,7 @@
  * Single-source-of-truth hook for the user's personal question bank.
  * All reads and writes go directly to the `user_questions` table.
  *
- * The previous JSONB fallback path (user_data.sat_master_log_questions)
- * has been removed. The user_questions table has been the active storage
+ * The user_questions table is the active storage
  * path since deployment; the JSONB path was dead code triggered only on
  * table errors. Removing it eliminates dual-write complexity, reduces
  * storage duplication, and makes every operation predictable.
@@ -36,6 +35,13 @@ interface UserQuestion {
   hidden?: boolean
   createdAt?: string
   lastUpdated?: string
+}
+
+export interface UseUserQuestionsOptions {
+  /** When set with a positive number, loads only one page (offset + limit). */
+  pageSize?: number
+  pageOffset?: number
+  sortAscending?: boolean
 }
 
 interface UseUserQuestionsResult {
@@ -103,9 +109,12 @@ const generateId = (index = 0) =>
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
-export function useUserQuestions(): UseUserQuestionsResult {
+export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQuestionsResult {
   const { user } = useAuth()
   const userId = user?.id
+  const pageSize = options?.pageSize
+  const pageOffset = options?.pageOffset ?? 0
+  const sortAscending = options?.sortAscending ?? false
 
   const [data, setData] = useState<UserQuestion[] | null>(null)
   const [loading, setLoading] = useState(true)
@@ -127,11 +136,18 @@ export function useUserQuestions(): UseUserQuestionsResult {
       { userId }
     )
     try {
-      const { data: rows, error: err } = await supabase
+      let q = supabase
         .from('user_questions')
         .select(SELECTED_COLUMNS)
         .eq('user_id', userId)
-        .order('createdat', { ascending: false })
+        .order('createdat', { ascending: sortAscending })
+
+      if (typeof pageSize === 'number' && pageSize > 0) {
+        const end = pageOffset + pageSize - 1
+        q = q.range(pageOffset, end)
+      }
+
+      const { data: rows, error: err } = await q
 
       if (err) throw err
 
@@ -146,7 +162,7 @@ export function useUserQuestions(): UseUserQuestionsResult {
       isLoadingRef.current = false
       setLoading(false)
     }
-  }, [userId])
+  }, [userId, pageSize, pageOffset, sortAscending])
 
   // ── Add single question ─────────────────────────────────────────────────
 

@@ -2,7 +2,7 @@
  * userPoints.js
  *
  * Calculates user stats and persists them in the relational user_stats table.
- * Question count comes from user_questions; quiz/logins from user_data.
+ * Question, quiz, and activity counts come from relational tables.
  *
  * Refactor notes:
  *   • getLeaderboard has been removed. It called supabase.auth.admin.listUsers()
@@ -15,6 +15,7 @@
  */
 
 import { supabase } from './supabaseClient';
+import { fetchRelationalStats } from './dataAccess/statsRepository';
 
 // ─── Points configuration ──────────────────────────────────────────────────
 
@@ -30,7 +31,7 @@ export const POINTS_CONFIG = {
   STREAK_BONUS: 5,
 };
 
-// ─── Local counter keys (legacy localStorage counters) ─
+// ─── Local counter keys ─
 
 const EDIT_COUNTER_KEY = 'satlog_edit_counter';
 const HIGH_SCORE_COUNTER_KEY = 'satlog_high_score_counter';
@@ -66,40 +67,6 @@ export const resetCounters = () => {
   } catch { /* ignore */ }
 };
 
-async function getUserQuestionsTableCount(userId) {
-  if (!userId) return 0;
-  try {
-    const { count, error } = await supabase
-      .from('user_questions')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId);
-    if (error || typeof count !== 'number') return 0;
-    return count;
-  } catch {
-    return 0;
-  }
-}
-
-// ─── Derived helpers from user_data ─────────────────────────────────────────
-
-function getActualCompletedQuizzesCount(allUserData) {
-  // Check all_quizzes first (unified storage)
-  for (const dataType of ['sat_master_log_all_quizzes', 'all_quizzes']) {
-    const row = allUserData.find(item => item.data_type === dataType);
-    if (row?.data && Array.isArray(row.data)) {
-      return row.data.filter(q => q.status === 'completed').length;
-    }
-  }
-  // Fallback: quiz_history
-  for (const dataType of ['sat_master_log_quiz_history', 'quiz_history']) {
-    const row = allUserData.find(item => item.data_type === dataType);
-    if (row?.data && Array.isArray(row.data)) {
-      return row.data.filter(q => !q.isInProgress).length;
-    }
-  }
-  return 0;
-}
-
 function calculateLoginStats(allUserData) {
   const loginDates = new Set();
   allUserData.forEach(item => {
@@ -133,7 +100,7 @@ function calculateLoginStats(allUserData) {
 
 // ─── user_stats initialization and sync ─────────────────────────────────────
 
-async function ensureUserStatsRow(userId, allUserData, tableQuestionsCount) {
+async function ensureUserStatsRow(userId, quizzesCompleted, metaRows, tableQuestionsCount) {
   const { data: existing, error } = await supabase
     .from('user_stats')
     .select('*')
@@ -150,8 +117,7 @@ async function ensureUserStatsRow(userId, allUserData, tableQuestionsCount) {
 
   // Derive initial stats for users without a user_stats row
   const questionsCount = tableQuestionsCount;
-  const quizzesCompleted = getActualCompletedQuizzesCount(allUserData || []);
-  const loginData = calculateLoginStats(allUserData || []);
+  const loginData = calculateLoginStats(metaRows || []);
   const editsCount = getEditCounter();
   const highScoresCount = getHighScoreCounter();
 
@@ -198,82 +164,65 @@ export async function getUserStats(userId) {
   if (!userId) return null;
 
   try {
-    const { data: allUserData, error: dataError } = await supabase
-      .from('user_data')
-      .select('data_type, data, created_at, updated_at')
-      .eq('user_id', userId);
-
-    if (dataError) return null;
-
-    const questionsFromTable = await getUserQuestionsTableCount(userId);
-
-    let statsRow = await ensureUserStatsRow(userId, allUserData || [], questionsFromTable);
-    if (!statsRow) {
-      return null;
+    const relational = await fetchRelationalStats(userId);
+    if (relational && !relational.error) {
+        let statsRow = await ensureUserStatsRow(
+          userId,
+          relational.quizzesCompleted || 0,
+          relational.metaRows || [],
+          relational.questionsCount || 0
+        );
+        if (!statsRow) return null;
+        const loginData = calculateLoginStats(relational.metaRows || []);
+        const patch = {};
+        if ((statsRow.questions_added ?? 0) !== relational.questionsCount) {
+          patch.questions_added = relational.questionsCount;
+        }
+        if ((statsRow.quizzes_completed ?? 0) !== relational.quizzesCompleted) {
+          patch.quizzes_completed = relational.quizzesCompleted;
+        }
+        if (
+          (statsRow.daily_logins ?? 0) !== loginData.dailyLogins ||
+          (statsRow.streak_days ?? 0) !== loginData.streakDays ||
+          (statsRow.last_login ?? null) !== loginData.lastLogin
+        ) {
+          patch.daily_logins = loginData.dailyLogins;
+          patch.streak_days = loginData.streakDays;
+          patch.last_login = loginData.lastLogin;
+        }
+        if (Object.keys(patch).length > 0) {
+          const { data: updated } = await supabase
+            .from('user_stats')
+            .upsert({ user_id: userId, ...patch }, { onConflict: 'user_id' })
+            .select('*')
+            .maybeSingle();
+          if (updated) statsRow = updated;
+        }
+        const { data: profileResult } = await supabase.auth.getUser();
+        const userName =
+          profileResult?.user?.user_metadata?.name ||
+          profileResult?.user?.email?.split('@')[0] ||
+          'SAT User';
+        const points = statsRow.points ?? 0;
+        const rankFromPoints = Math.floor(points / 100) + 1;
+        return {
+          name: userName,
+          avatar: (userName?.charAt(0) || 'U').toUpperCase(),
+          points,
+          rank: statsRow.rank ?? rankFromPoints,
+          rank_position: statsRow.rank ?? rankFromPoints,
+          questions_added: relational.questionsCount || 0,
+          quizzes_completed: statsRow.quizzes_completed ?? relational.quizzesCompleted,
+          edits: statsRow.edits ?? 0,
+          high_scores: statsRow.high_scores ?? 0,
+          daily_logins: statsRow.daily_logins ?? loginData.dailyLogins,
+          streak_days: statsRow.streak_days ?? loginData.streakDays,
+          last_login: statsRow.last_login ?? loginData.lastLogin,
+          progressToNext: points % 100,
+          nextRankPoints: Math.floor(points / 100 + 1) * 100,
+        };
     }
-
-    // Always derive these current values from underlying data
-    const quizzesCompleted = getActualCompletedQuizzesCount(allUserData || []);
-    const loginData = calculateLoginStats(allUserData || []);
-
-    // Keep some aggregates in user_stats in sync with underlying data
-    const patch = {};
-    if ((statsRow.questions_added ?? 0) !== questionsFromTable) {
-      patch.questions_added = questionsFromTable;
-    }
-    if ((statsRow.quizzes_completed ?? 0) !== quizzesCompleted) {
-      patch.quizzes_completed = quizzesCompleted;
-    }
-    if (
-      (statsRow.daily_logins ?? 0) !== loginData.dailyLogins ||
-      (statsRow.streak_days ?? 0) !== loginData.streakDays ||
-      (statsRow.last_login ?? null) !== loginData.lastLogin
-    ) {
-      patch.daily_logins = loginData.dailyLogins;
-      patch.streak_days = loginData.streakDays;
-      patch.last_login = loginData.lastLogin;
-    }
-
-    if (Object.keys(patch).length > 0) {
-      const { data: updated } = await supabase
-        .from('user_stats')
-        .upsert(
-          { user_id: userId, ...patch },
-          { onConflict: 'user_id' }
-        )
-        .select('*')
-        .maybeSingle();
-
-      if (updated) {
-        statsRow = updated;
-      }
-    }
-
-    const { data: profileResult } = await supabase.auth.getUser();
-    const userName =
-      profileResult?.user?.user_metadata?.name ||
-      profileResult?.user?.email?.split('@')[0] ||
-      'SAT User';
-
-    const points = statsRow.points ?? 0;
-    const rankFromPoints = Math.floor(points / 100) + 1;
-
-    return {
-      name: userName,
-      avatar: (userName?.charAt(0) || 'U').toUpperCase(),
-      points,
-      rank: statsRow.rank ?? rankFromPoints,
-      rank_position: statsRow.rank ?? rankFromPoints,
-      questions_added: questionsFromTable,
-      quizzes_completed: statsRow.quizzes_completed ?? quizzesCompleted,
-      edits: statsRow.edits ?? 0,
-      high_scores: statsRow.high_scores ?? 0,
-      daily_logins: statsRow.daily_logins ?? loginData.dailyLogins,
-      streak_days: statsRow.streak_days ?? loginData.streakDays,
-      last_login: statsRow.last_login ?? loginData.lastLogin,
-      progressToNext: points % 100,
-      nextRankPoints: Math.floor(points / 100 + 1) * 100,
-    };
+    return null;
   } catch {
     return null;
   }

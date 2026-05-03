@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useCalendarEvents } from '../hooks/useUserData';
 import { useQuizManager } from './QuizManager';
 import { CheckCircle, Clock, Plus, Play, Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
@@ -11,6 +11,26 @@ import { motion, AnimatePresence } from 'framer-motion';
 // Suppress verbose calendar debug logging in production
 const dbg = () => {};
 
+/** Cheap dirty-check for calendar merge (avoids JSON.stringify on large payloads). */
+function calendarEventsFingerprint(events) {
+  if (!Array.isArray(events)) return '';
+  return events
+    .map((e) => {
+      const id = e?.id != null ? String(e.id) : '';
+      const t = `${e?.type ?? ''}`;
+      const st = `${e?.status ?? ''}`;
+      const qid = e?.quizId != null ? String(e.quizId) : '';
+      const d = `${e?.date ?? ''}`;
+      const lu = `${e?.lastUpdated ?? ''}`;
+      if (t === 'notes') {
+        const c = typeof e?.content === 'string' ? e.content : '';
+        return `notes|${id}|${d}|${c.length}|${lu}`;
+      }
+      return `evt|${id}|${t}|${st}|${qid}|${d}|${lu}`;
+    })
+    .join('\n');
+}
+
 const CalendarPage = ({ onStartQuiz }) => {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -18,6 +38,9 @@ const CalendarPage = ({ onStartQuiz }) => {
   const [toastMessage, setToastMessage] = useState('');
   const [toastType, setToastType] = useState('success');
   const [notes, setNotes] = useState('');
+  const notesDirtyRef = useRef(false);
+  const notesSaveTimeoutRef = useRef(null);
+  const notesSaveTokenRef = useRef(0);
   const [hoveredDate, setHoveredDate] = useState(null);
   const { isDarkMode } = useDarkMode();
   
@@ -53,6 +76,7 @@ const CalendarPage = ({ onStartQuiz }) => {
   };
 
   const saveNotesForDate = async (dateStr, content) => {
+    const token = ++notesSaveTokenRef.current;
     try {
       const existingEvents = calendarEvents || [];
       const existingNotesIndex = existingEvents.findIndex(event => 
@@ -82,6 +106,9 @@ const CalendarPage = ({ onStartQuiz }) => {
       }
 
       await mergeAndSaveCalendarEvents(updatedEvents);
+      if (token === notesSaveTokenRef.current) {
+        notesDirtyRef.current = false;
+      }
     } catch (error) {
       setToastMessage('Failed to save notes');
       setToastType('error');
@@ -93,9 +120,16 @@ const CalendarPage = ({ onStartQuiz }) => {
   // Load notes when date changes
   useEffect(() => {
     const dateStr = toLocalDateString(selectedDate);
+    if (notesDirtyRef.current) return;
     const currentNotes = getNotesForDate(dateStr);
     setNotes(currentNotes);
   }, [selectedDate, calendarEvents]);
+
+  useEffect(() => {
+    return () => {
+      if (notesSaveTimeoutRef.current) clearTimeout(notesSaveTimeoutRef.current);
+    };
+  }, []);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -420,7 +454,8 @@ const CalendarPage = ({ onStartQuiz }) => {
       return true;
     });
 
-    const hasChanged = JSON.stringify(cleanedEvents) !== JSON.stringify(calendarEvents);
+    const hasChanged =
+      calendarEventsFingerprint(cleanedEvents) !== calendarEventsFingerprint(eventsArr);
     if (hasChanged) {
       mergeAndSaveCalendarEvents(cleanedEvents);
     }
@@ -728,9 +763,10 @@ const CalendarPage = ({ onStartQuiz }) => {
                 <RichNotesEditor
                   value={notes}
                   onChange={(newValue) => {
+                    notesDirtyRef.current = true;
                     setNotes(newValue);
-                    clearTimeout(window.notesSaveTimeout);
-                    window.notesSaveTimeout = setTimeout(() => {
+                    if (notesSaveTimeoutRef.current) clearTimeout(notesSaveTimeoutRef.current);
+                    notesSaveTimeoutRef.current = setTimeout(() => {
                       saveNotesForDate(toLocalDateString(selectedDate), newValue);
                     }, 1000);
                   }}
