@@ -69,22 +69,47 @@ const NotFoundPage = () => (
   </div>
 );
 
-// Scroll to top component
+// Scroll to top on route changes and on full reload (same pathname).
+// Initializing prevPathRef to pathname skipped the first effect on refresh,
+// so the browser could apply scroll restoration and leave the view mid-page.
 function ScrollToTop() {
   const { pathname } = useLocation();
-  const prevPathRef = useRef(pathname);
+  const prevPathRef = useRef(null);
 
   useEffect(() => {
-    // Only scroll to top if we're actually navigating to a different page
-    // and not just switching tabs or returning to the same page
-    if (prevPathRef.current !== pathname) {
-      // Use a small delay to ensure the page has fully loaded
-      const timer = setTimeout(() => {
-        window.scrollTo(0, 0);
-      }, 100);
-      
+    if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+  }, []);
+
+  useEffect(() => {
+    const goTop = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    };
+
+    if (prevPathRef.current === null) {
       prevPathRef.current = pathname;
-      return () => clearTimeout(timer);
+      if (window.location.hash) {
+        const id = window.location.hash.slice(1);
+        requestAnimationFrame(() => {
+          goTop();
+          const el = id ? document.getElementById(id) : null;
+          if (el && "scrollIntoView" in el) {
+            el.scrollIntoView({ behavior: "auto", block: "start" });
+          }
+        });
+      } else {
+        requestAnimationFrame(() => {
+          goTop();
+        });
+      }
+      return;
+    }
+
+    if (prevPathRef.current !== pathname) {
+      prevPathRef.current = pathname;
+      const timer = window.setTimeout(goTop, 100);
+      return () => window.clearTimeout(timer);
     }
   }, [pathname]);
 

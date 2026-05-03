@@ -96,41 +96,47 @@ const AnimatedValue = ({ value, suffix = '', prefix = '', duration = 0.8, delay 
 // ── Product micro-UI previews ────────────────────────────────────────────────
 // Professional design system: navy primary, slate secondary, brand blue accent.
 
+/* Question Bank preview — 3 filter pills (down from 4 to give the chips
+   more breathing room on narrow 1×1 cards) plus 2 data rows. The narrow
+   1/4-width column on desktop made 4 chips wrap onto 2 lines, which is
+   what was reading as "cramped". */
 const QuestionBankPreview = () => (
   <div className="bento-preview">
-    {/* Filter strip — navy for active, neutral for rest */}
     <div className="bento-filter-row">
-      {['All', 'Math', 'Algebra', 'Hard'].map((label, i) => (
+      {['All', 'Math', 'Algebra'].map((label, i) => (
         <span key={label} className={`bento-pill ${i === 1 || i === 2 ? 'bento-pill--active' : ''}`}>
           {label}
         </span>
       ))}
     </div>
-    {/* Question rows — all neutral, difficulty as tiny dot-tag */}
     <div className="bento-rows">
       {[
-        { id: 'Q 142', domain: 'Geometry',    diff: 'Hard',   dot: 'bento-dot--strong' },
-        { id: 'Q 089', domain: 'Algebra',     diff: 'Medium', dot: 'bento-dot--mid'    },
+        { id: 'Q 142', domain: 'Geometry', diff: 'Hard',   dot: 'bento-dot--strong' },
+        { id: 'Q 089', domain: 'Algebra',  diff: 'Medium', dot: 'bento-dot--mid'    },
       ].map(r => (
         <div key={r.id} className="bento-row">
           <span className="bento-row__id">{r.id}</span>
           <span className="bento-row__tag">{r.domain}</span>
-          <span className={`bento-diff-dot ${r.dot}`} title={r.diff} />
-          <span className="bento-row__diff">{r.diff}</span>
+          <span className="bento-row__trail">
+            <span className={`bento-diff-dot ${r.dot}`} title={r.diff} aria-hidden="true" />
+            <span className="bento-row__diff">{r.diff}</span>
+          </span>
         </div>
       ))}
     </div>
   </div>
 );
 
+/* Wrong Log preview — 2 entries (was 3). Three rows + an actions footer
+   could not fit cleanly inside a narrow 1×1 card without squashing the
+   tag column to ellipsis on every row. Two rows + the actions footer
+   reads as a real product slice. */
 const WrongLogPreview = () => (
   <div className="bento-preview">
-    {/* Log entries */}
     <div className="bento-rows">
       {[
-        { id: 'Q 34', domain: 'Reading · Detail',    logged: true },
-        { id: 'Q 71', domain: 'Math · Systems',       logged: true },
-        { id: 'Q 22', domain: 'Writing · Transition', logged: false },
+        { id: 'Q 34', domain: 'Reading · Detail', logged: true },
+        { id: 'Q 71', domain: 'Math · Systems',   logged: true },
       ].map((r, i) => (
         <div key={i} className="bento-row">
           <span className="bento-row__id">{r.id}</span>
@@ -142,11 +148,10 @@ const WrongLogPreview = () => (
         </div>
       ))}
     </div>
-    {/* Export actions — plain text links, no competing chip colors */}
     <div className="bento-actions-row">
       <span className="bento-action">Export CSV</span>
       <span className="bento-action-sep">·</span>
-      <span className="bento-action">Export PDF</span>
+      <span className="bento-action">PDF</span>
       <span className="bento-action-sep">·</span>
       <span className="bento-action bento-action--primary">Import</span>
     </div>
@@ -274,25 +279,31 @@ const AnalyticsPreview = () => {
   );
 };
 
+/* History preview — 2 sessions (was 3). On narrow 1×1 cards the third
+   row pushed the score into ellipsis. Two sessions plus a quiet "view all"
+   footer line keeps the rhythm with Q-Bank / Wrong Log. */
 const HistoryPreview = () => (
   <div className="bento-preview">
     <div className="bento-sessions">
       {[
-        { name: 'Quiz #14', score: 1420, done: true,  date: 'Mar 5'  },
-        { name: 'Quiz #13', score: 1380, done: true,  date: 'Mar 2'  },
-        { name: 'Quiz #12', score: null, done: false, date: 'Feb 28' },
+        { name: 'Quiz #14', score: 1420, done: true,  date: 'Mar 5' },
+        { name: 'Quiz #13', score: 1380, done: true,  date: 'Mar 2' },
       ].map((s, i) => (
         <div key={i} className="bento-session-row">
           <div className="bento-session-row__left">
             <span className="bento-session-row__name">{s.name}</span>
             <span className="bento-session-row__date">{s.date}</span>
           </div>
-          <div className="bento-session-row__right">
-            {s.score && <span className="bento-session-row__score">{s.score}</span>}
-            <span className={`bento-session-dot ${s.done ? 'bento-session-dot--done' : 'bento-session-dot--wip'}`} />
-          </div>
+          {s.score != null && (
+            <span className="bento-session-row__score tabular-nums">{s.score}</span>
+          )}
         </div>
       ))}
+    </div>
+    <div className="bento-actions-row">
+      <span className="bento-action">View all</span>
+      <span className="bento-action-sep">·</span>
+      <span className="bento-action bento-action--primary">Latest</span>
     </div>
   </div>
 );

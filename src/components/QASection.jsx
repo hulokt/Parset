@@ -1,190 +1,666 @@
-import { useState } from "react";
-import { Plus } from "lucide-react";
+import { useEffect, useRef, useState, useLayoutEffect } from "react";
+import { Plus, ArrowUpRight } from "lucide-react";
 
-const faqs = [
+/* =============================================================================
+   QASection — editorial FAQ spread.
+   -----------------------------------------------------------------------------
+   The previous FAQ was a single-column accordion sitting on cream. It looked
+   broken because:
+     • the section sat on the same background as the section above, so the
+       seam disappeared,
+     • each answer was one short paragraph, dangling under a 2px line — the
+       layout had nothing to push against,
+     • the questions felt sparse and not particularly helpful.
+
+   This redesign:
+     • Lives on `--paper-warm` so the section asserts itself against
+       neighbouring cream stretches.
+     • Uses a true 2-column editorial layout (sticky TOC on the left,
+       expanded rich answer on the right).
+     • Each answer is a small composed object: a lede paragraph, a 2-3 item
+       "Key points" bullet list, and a "Related" footnote with related routes.
+     • Answers are richer and more practical — they actually tell the user
+       what they get.
+   ============================================================================= */
+
+const FAQS = [
   {
-    question: "How does SAT wrong answer logging work?",
-    answer:
-      "Log every wrong answer in seconds — section, domain, the answer you picked, and the correct one. Thinklytics groups them by topic so weak areas surface on their own instead of being buried in your notes."
+    q: "How does SAT wrong answer logging work?",
+    lede:
+      "Every wrong answer becomes a structured row, not a sticky note. You log section, domain, the choice you picked, the correct one — Thinklytics groups them by topic so weakness surfaces on its own.",
+    points: [
+      "Capture in seconds — no spreadsheet gymnastics, no markdown notes.",
+      "Tag each entry with elimination, careless, timing, or content gap.",
+      "Bulk import from CSV when you already have a results dump.",
+      "Auto-link entries to the matching SAT question bank reference."
+    ],
+    related: ["Wrong Log", "Question Bank", "CSV Import"]
   },
   {
-    question: "What kind of analytics do you provide?",
-    answer:
-      "Accuracy by section and domain, score trends over time, time-per-question, difficulty mix, and personalized recommendations driven by the patterns in your wrong log."
+    q: "What kind of analytics do you actually provide?",
+    lede:
+      "Analytics that map directly to test-day skills: accuracy by section and domain, trend lines, time-per-question, difficulty mix, and recommendations driven by your own log.",
+    points: [
+      "Domain × difficulty heatmap that flags weak cells automatically.",
+      "Score trend with rolling 7- and 30-day windows.",
+      "Time-per-question buckets — see which question types steal seconds.",
+      "Personalized 'what to drill next' built from your weak-spot list."
+    ],
+    related: ["Analytics", "Heatmap", "Recommendations"]
   },
   {
-    question: "Can I track multiple practice tests?",
-    answer:
-      "Yes — log unlimited tests and quizzes. Compare any two sittings side by side, watch your domain accuracy move week over week, and export the whole history as CSV or PDF whenever you want."
+    q: "Can I track multiple practice tests over time?",
+    lede:
+      "Yes — log unlimited practice tests, full quizzes, and shorter drills. Compare any two sittings side-by-side, watch your domain accuracy move week over week, and export the whole history any time.",
+    points: [
+      "Unlimited tests, drills, and timed sessions on every plan.",
+      "Compare two sittings on a single screen with delta indicators.",
+      "Filter history by date range, score band, or quiz type.",
+      "Export full history as CSV or PDF — your data, your file."
+    ],
+    related: ["Quiz History", "Compare", "Export"]
   },
   {
-    question: "How accurate are the study recommendations?",
-    answer:
-      "Recommendations are derived from your own data: the topics where your accuracy is lowest, the question types that consistently steal time, and the gains you've made recently. The more you log, the sharper they get."
+    q: "How accurate are the study recommendations?",
+    lede:
+      "Recommendations are derived from your own data — never generic curricula. The more you log, the sharper they get. They're a starting point for a tutor, not a replacement.",
+    points: [
+      "Built from your weakest accuracy buckets and slowest question types.",
+      "Recalculated after every quiz, drill, or wrong-log update.",
+      "Confidence indicator — recs based on <30 entries are marked 'early'.",
+      "Editable by you and your tutor — Thinklytics never overwrites notes."
+    ],
+    related: ["Recommendations", "Tutor mode", "Methodology"]
   },
   {
-    question: "Is my data secure and private?",
-    answer:
-      "All study data is encrypted at rest and in transit. We never sell or share study patterns with third parties. You can export or permanently delete everything in one click from your account page."
+    q: "Is my study data secure and private?",
+    lede:
+      "All study data is encrypted at rest and in transit. We do not sell, share, or train third-party models on your study patterns. You own the export and the delete switch.",
+    points: [
+      "AES-256 encryption at rest, TLS 1.3 in transit.",
+      "Row-level security — your data is segmented per account.",
+      "One-click full export (JSON + PDF) from your account page.",
+      "One-click permanent delete — gone within 24 hours, no grey areas."
+    ],
+    related: ["Security", "Privacy Policy", "Account & data"]
   },
   {
-    question: "Can I use this for other standardized tests?",
-    answer:
-      "Right now Thinklytics is tuned specifically for the digital SAT. ACT, PSAT, and graduate-level test support is on the roadmap — current users get access at no extra cost when they ship."
+    q: "Can I use this for other standardized tests?",
+    lede:
+      "Right now Thinklytics is tuned specifically for the digital SAT — the question taxonomy, the section model, and the recommendations all assume the SAT. ACT, PSAT, and graduate-level support is on the roadmap.",
+    points: [
+      "ACT support — Q3 2026 (closed beta opens earlier).",
+      "PSAT 8/9 and 10 — sharing the SAT engine, free for SAT users.",
+      "GRE / GMAT — exploratory; depends on demand from current users.",
+      "Founding-member pricing locks in for any new tests we ship."
+    ],
+    related: ["Roadmap", "ACT (beta)", "Founding plan"]
   }
 ];
 
 const QASection = () => {
+  /* `openIndex`   — what the user has selected (changes immediately).
+     `renderIndex` — what's currently painted in the answer panel.
+        We use a 2-stage transition: when `openIndex` changes we first fade the
+        current content OUT, then swap `renderIndex`, then fade the new content
+        IN. This avoids the React `key`-based remount that was causing visible
+        lag and per-click reflows. */
   const [openIndex, setOpenIndex] = useState(0);
+  const [renderIndex, setRenderIndex] = useState(0);
+  const [phase, setPhase] = useState("in"); // "in" | "out"
 
-  const toggleItem = (index) => {
-    setOpenIndex((prev) => (prev === index ? -1 : index));
-  };
+  const tocRef = useRef(null);
+  const answerInnerRef = useRef(null);
+  const answerWrapRef = useRef(null);
+  const measuredHeights = useRef({});
+  /** First paint must not align the TOC — that used to call scrollIntoView on
+   *  the active tab and scrolled the window toward #faq when the section was
+   *  still below the fold (refresh landed between testimonials and FAQ). */
+  const skipInitialTocAlignRef = useRef(true);
+
+  /* Crossfade choreography — when openIndex changes, fade out, then swap,
+     then fade in. Total duration ≈ 360ms. */
+  useEffect(() => {
+    if (openIndex === renderIndex) return;
+    setPhase("out");
+    const t = window.setTimeout(() => {
+      setRenderIndex(openIndex);
+      setPhase("in");
+    }, 180);
+    return () => window.clearTimeout(t);
+  }, [openIndex, renderIndex]);
+
+  /* Stable-height container — measure the natural height of the answer
+     content after each render and lock it onto the wrapper, so the page
+     never reflows when content swaps. We re-measure on resize too. */
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!answerInnerRef.current || !answerWrapRef.current) return;
+      const h = answerInnerRef.current.offsetHeight;
+      if (h > 0) {
+        measuredHeights.current[renderIndex] = h;
+        answerWrapRef.current.style.minHeight = `${h}px`;
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (answerInnerRef.current) ro.observe(answerInnerRef.current);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [renderIndex]);
+
+  /* Keep the active TOC item visible inside the sticky rail only — never
+     scrollIntoView on the button (that scrolls the document when #faq is
+     below the fold). Only adjust the aside’s own scrollTop when the rail
+     overflows, and only after the user has changed the topic at least once. */
+  useEffect(() => {
+    if (skipInitialTocAlignRef.current) {
+      skipInitialTocAlignRef.current = false;
+      return;
+    }
+    const inner = tocRef.current;
+    if (!inner) return;
+    const rail = inner.closest(".qa-toc");
+    const active = inner.querySelector(`[data-faq-tab="${openIndex}"]`);
+    if (!rail || !active) return;
+    if (rail.scrollHeight <= rail.clientHeight + 2) return;
+
+    const railRect = rail.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const pad = 12;
+    if (activeRect.top < railRect.top + pad) {
+      rail.scrollTop += activeRect.top - railRect.top - pad;
+    } else if (activeRect.bottom > railRect.bottom - pad) {
+      rail.scrollTop += activeRect.bottom - railRect.bottom + pad;
+    }
+  }, [openIndex]);
+
+  const current = FAQS[renderIndex] ?? FAQS[0];
 
   return (
-    <section id="faq" className="relative px-6 py-28 sm:py-32" style={{ background: "var(--cream)" }}>
-      {/* Decorative editorial markers */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{ background: "var(--line)" }}
-      />
+    <section
+      id="faq"
+      className="qa-section"
+      aria-labelledby="qa-heading"
+    >
+      {/* Hairline rules separating the section from neighbours. */}
+      <div aria-hidden="true" className="qa-rule qa-rule--top" />
+      <div aria-hidden="true" className="qa-rule qa-rule--bottom" />
 
-      <div className="mx-auto max-w-5xl">
-        {/* Section header — eyebrow + Fraunces headline (matches the rest of the page) */}
-        <header className="mb-16 grid grid-cols-1 gap-10 md:grid-cols-[1fr_2fr] md:items-end">
-          <div>
-            <span className="eyebrow" style={{ color: "var(--muted)" }}>
-              Questions, answered
-            </span>
-            <h2
-              className="mt-3 font-light leading-[1.05]"
-              style={{
-                fontFamily: "var(--font-display, 'Fraunces', serif)",
-                color: "var(--ink)",
-                fontSize: "clamp(2.4rem, 4vw, 3.5rem)",
-                letterSpacing: "-0.01em"
-              }}
-            >
-              Frequently <em style={{ fontStyle: "italic", color: "var(--accent)" }}>asked</em>.
+      <div className="hp-container">
+        {/* Editorial header — masthead style two-up */}
+        <header className="qa-head">
+          <div className="qa-head__lead">
+            <span className="hp-eyebrow">Questions, answered</span>
+            <h2 id="qa-heading" className="hp-display mt-4">
+              Frequently <em>asked</em>.
             </h2>
           </div>
-          <p
-            className="text-base leading-relaxed md:text-[1.0625rem]"
-            style={{ color: "var(--muted)", maxWidth: "44ch" }}
-          >
-            Everything you need to know about how Thinklytics turns each
-            wrong answer into a measurable, repeatable improvement in your
-            score. Still curious? Reach out anytime.
-          </p>
+          <div className="qa-head__right">
+            <p className="hp-lede">
+              Six honest answers — what you get, how the data flows, and what
+              we don't do. Still curious?{" "}
+              <a
+                href="mailto:support@thinklytics.com"
+                className="qa-head__link"
+              >
+                Email the team →
+              </a>
+            </p>
+            <div className="qa-head__meta">
+              <span className="qa-head__meta-k">Updated</span>
+              <span className="qa-head__meta-v">May 2026</span>
+              <span className="qa-head__meta-rule" aria-hidden="true" />
+              <span className="qa-head__meta-k">Avg. reply</span>
+              <span className="qa-head__meta-v">&lt; 1 day</span>
+            </div>
+          </div>
         </header>
 
-        {/* Accordion — ledger style: 1px rule between rows, no surface fill,
-            ink chevron that rotates, accent-tinted hover. */}
-        <div
-          className="border-y"
-          style={{ borderColor: "var(--line)" }}
-        >
-          {faqs.map((faq, index) => {
-            const isOpen = openIndex === index;
-            return (
-              <div
-                key={faq.question}
-                className={`group transition-colors duration-200 ${index !== 0 ? "border-t" : ""}`}
-                style={{ borderColor: "var(--line)" }}
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleItem(index)}
-                  aria-expanded={isOpen}
-                  aria-controls={`faq-panel-${index}`}
-                  className="flex w-full items-center justify-between gap-6 px-2 py-7 text-left transition-colors duration-200 sm:px-4"
-                  style={{ background: "transparent" }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "var(--paper)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "transparent";
-                  }}
-                >
-                  <div className="flex items-baseline gap-5">
-                    <span
-                      className="text-[0.7rem] font-medium tabular-nums"
-                      style={{
-                        color: "var(--muted-soft)",
-                        letterSpacing: "0.18em"
-                      }}
-                    >
-                      {String(index + 1).padStart(2, "0")}
+        {/* Two-column spread: TOC (left) · expanded answer (right) */}
+        <div className="qa-spread">
+          {/* ── Left: numbered TOC, sticky on desktop ────────────────────── */}
+          <aside className="qa-toc" aria-label="FAQ topics">
+            <div className="qa-toc__inner" ref={tocRef}>
+              <div className="qa-toc__title">Topics</div>
+              <ol className="qa-toc__list">
+                {FAQS.map((f, i) => {
+                  const isActive = i === openIndex;
+                  return (
+                    <li key={f.q} className={`qa-toc__item ${isActive ? "is-active" : ""}`}>
+                      <button
+                        type="button"
+                        data-faq-tab={i}
+                        onClick={() => setOpenIndex(i)}
+                        aria-expanded={isActive}
+                        aria-controls={`qa-panel-${i}`}
+                        className="qa-toc__btn hp-focusable"
+                      >
+                        <span className="qa-toc__num tabular-nums">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span className="qa-toc__q">{f.q}</span>
+                        <span className="qa-toc__chev" aria-hidden="true">
+                          <Plus
+                            className="h-3.5 w-3.5"
+                            strokeWidth={1.6}
+                            style={{
+                              transform: isActive ? "rotate(45deg)" : "rotate(0)",
+                              transition: "transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1)"
+                            }}
+                          />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+              <div className="qa-toc__footer">
+                <span>Need more?</span>
+                <a href="mailto:support@thinklytics.com" className="qa-toc__email">
+                  support@thinklytics.com
+                </a>
+              </div>
+            </div>
+          </aside>
+
+          {/* ── Right: expanded answer ──────────────────────────────────── */}
+          <div
+            id={`qa-panel-${renderIndex}`}
+            role="region"
+            aria-labelledby={`qa-tab-${renderIndex}`}
+            className="qa-answer"
+            ref={answerWrapRef}
+          >
+            <div
+              ref={answerInnerRef}
+              className="qa-answer__inner"
+              data-phase={phase}
+              aria-live="polite"
+            >
+              <div className="qa-answer__head">
+                <span className="qa-answer__num tabular-nums">
+                  {String(renderIndex + 1).padStart(2, "0")} / {String(FAQS.length).padStart(2, "0")}
+                </span>
+                <h3 id={`qa-tab-${renderIndex}`} className="qa-answer__q">
+                  {current.q}
+                </h3>
+              </div>
+
+              <p className="qa-answer__lede">{current.lede}</p>
+
+              <div className="qa-answer__points">
+                <span className="qa-answer__points-label">Key points</span>
+                <ul>
+                  {current.points.map((p, i) => (
+                    <li key={`${renderIndex}-${i}`}>
+                      <span className="qa-answer__bullet" aria-hidden="true">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span>{p}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="qa-answer__related">
+                <span className="qa-answer__related-label">Related</span>
+                <div className="qa-answer__related-chips">
+                  {current.related.map((r) => (
+                    <span key={r} className="qa-answer__chip">
+                      {r}
+                      <ArrowUpRight className="h-3 w-3" strokeWidth={1.6} aria-hidden="true" />
                     </span>
-                    <h3
-                      className="text-[1.05rem] sm:text-[1.15rem]"
-                      style={{
-                        fontFamily: "var(--font-display, 'Fraunces', serif)",
-                        fontWeight: 400,
-                        color: "var(--ink)",
-                        letterSpacing: "-0.005em",
-                        lineHeight: 1.35
-                      }}
-                    >
-                      {faq.question}
-                    </h3>
-                  </div>
-
-                  <span
-                    aria-hidden="true"
-                    className="flex h-9 w-9 flex-shrink-0 items-center justify-center border transition-transform duration-300"
-                    style={{
-                      borderColor: "var(--line)",
-                      color: "var(--ink)",
-                      background: "var(--cream)",
-                      transform: isOpen ? "rotate(45deg)" : "rotate(0deg)"
-                    }}
-                  >
-                    <Plus className="h-4 w-4" strokeWidth={1.5} />
-                  </span>
-                </button>
-
-                <div
-                  id={`faq-panel-${index}`}
-                  role="region"
-                  className="grid overflow-hidden transition-[grid-template-rows,opacity] duration-500 ease-out"
-                  style={{
-                    gridTemplateRows: isOpen ? "1fr" : "0fr",
-                    opacity: isOpen ? 1 : 0
-                  }}
-                >
-                  <div className="min-h-0 overflow-hidden">
-                    <div
-                      className="ml-[3.4rem] max-w-[58ch] pb-7 pr-6 text-[0.95rem] leading-relaxed sm:text-base"
-                      style={{ color: "var(--muted)" }}
-                    >
-                      {faq.answer}
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
-            );
-          })}
+            </div>
+          </div>
         </div>
-
-        {/* Soft footnote — gives the section breathing room without an
-            "atmosphere" gradient. */}
-        <p
-          className="mt-10 text-sm"
-          style={{ color: "var(--muted-soft)" }}
-        >
-          Have a question we didn't cover?{" "}
-          <a
-            href="mailto:support@thinklytics.com"
-            className="underline-offset-4 hover:underline"
-            style={{ color: "var(--ink)" }}
-          >
-            Email us
-          </a>{" "}
-          and we'll get back within a day.
-        </p>
       </div>
+
+      <style>{`
+        .qa-section {
+          position: relative;
+          padding: clamp(80px, 11vh, 140px) 0;
+          /* Cream bookends → paper-warm middle. Lets the section assert
+             itself with a different texture without leaving a hard seam
+             against the testimonials (above) or CTA (below), both cream. */
+          background:
+            linear-gradient(
+              180deg,
+              var(--cream)      0%,
+              var(--paper-warm) 14%,
+              var(--paper)      50%,
+              var(--paper-warm) 86%,
+              var(--cream)      100%
+            );
+        }
+        .qa-rule {
+          position: absolute;
+          left: 0; right: 0;
+          height: 1px;
+          background: var(--line);
+          opacity: 0.4;
+        }
+        .qa-rule--top    { top: 0;    }
+        .qa-rule--bottom { bottom: 0; }
+
+        /* Header */
+        .qa-head {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: clamp(20px, 3vw, 36px);
+          margin-bottom: clamp(40px, 6vw, 64px);
+        }
+        @media (min-width: 960px) {
+          .qa-head {
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+            align-items: end;
+          }
+        }
+        .qa-head__right { display: flex; flex-direction: column; gap: 16px; }
+        .qa-head__link { color: var(--accent); border-bottom: 1px solid currentColor; }
+        .qa-head__link:hover { color: var(--ink); }
+        .qa-head__meta {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 10px 14px;
+          padding-top: 14px;
+          border-top: 1px solid var(--line);
+          font-size: 11px;
+          letter-spacing: 0.16em;
+          text-transform: uppercase;
+        }
+        .qa-head__meta-k { color: var(--muted); }
+        .qa-head__meta-v { color: var(--ink); font-weight: 500; }
+        .qa-head__meta-rule {
+          flex: 0 0 auto;
+          width: 22px;
+          height: 1px;
+          background: var(--accent);
+          opacity: 0.7;
+        }
+
+        /* Two-column spread */
+        .qa-spread {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: clamp(28px, 4vw, 56px);
+        }
+        @media (min-width: 1024px) {
+          .qa-spread {
+            grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.15fr);
+            gap: clamp(40px, 5vw, 80px);
+          }
+        }
+
+        /* ── TOC ──────────────────────────────────────────────────────────── */
+        .qa-toc { position: relative; }
+        @media (min-width: 1024px) {
+          .qa-toc {
+            position: sticky;
+            top: clamp(20px, 4vh, 40px);
+            max-height: calc(100vh - 80px);
+            overflow: auto;
+          }
+        }
+        .qa-toc__inner {
+          background: var(--paper);
+          border: 1px solid var(--line);
+          padding: clamp(18px, 2vw, 24px);
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          box-shadow:
+            0 1px 0 rgba(255, 255, 255, 0.4) inset,
+            0 24px 50px -40px rgba(11, 11, 10, 0.18);
+        }
+        .qa-toc__title {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 10.5px;
+          letter-spacing: 0.2em;
+          text-transform: uppercase;
+          color: var(--muted);
+          padding-bottom: 12px;
+          border-bottom: 1px solid var(--line);
+        }
+        .qa-toc__title::before {
+          content: "";
+          display: inline-block;
+          width: 22px;
+          height: 1px;
+          background: var(--accent);
+        }
+        .qa-toc__list {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .qa-toc__item {
+          border-bottom: 1px solid var(--line);
+        }
+        .qa-toc__item:last-child { border-bottom: 0; }
+
+        .qa-toc__btn {
+          display: grid;
+          grid-template-columns: 28px 1fr 18px;
+          align-items: center;
+          gap: 12px;
+          width: 100%;
+          padding: 14px 6px;
+          background: transparent;
+          border: 0;
+          text-align: left;
+          color: var(--ink);
+          cursor: pointer;
+          transition: background 220ms ease, color 220ms ease;
+        }
+        .qa-toc__btn:hover { background: var(--paper-warm); }
+        .qa-toc__num {
+          font-family: ui-monospace, "JetBrains Mono", monospace;
+          font-size: 10.5px;
+          letter-spacing: 0.08em;
+          color: var(--muted);
+        }
+        .qa-toc__q {
+          font-size: 13.5px;
+          line-height: 1.5;
+          color: var(--ink-soft);
+          transition: color 220ms ease;
+        }
+        .qa-toc__chev {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--muted);
+          transition: color 220ms ease;
+        }
+        .qa-toc__item.is-active .qa-toc__btn { background: var(--paper-warm); }
+        .qa-toc__item.is-active .qa-toc__num   { color: var(--accent); }
+        .qa-toc__item.is-active .qa-toc__q     {
+          color: var(--ink);
+          font-family: var(--font-display, 'Fraunces', serif);
+          font-weight: 400;
+          font-size: 14.5px;
+          letter-spacing: -0.005em;
+          line-height: 1.4;
+        }
+        .qa-toc__item.is-active .qa-toc__chev  { color: var(--accent); }
+
+        .qa-toc__footer {
+          margin-top: 4px;
+          padding-top: 14px;
+          border-top: 1px solid var(--line);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          font-size: 11px;
+          letter-spacing: 0.06em;
+          color: var(--muted);
+        }
+        .qa-toc__email { color: var(--ink); border-bottom: 1px solid var(--line); }
+        .qa-toc__email:hover { color: var(--accent); border-color: currentColor; }
+
+        /* ── Answer ───────────────────────────────────────────────────────── */
+        /* The wrapper holds a measured min-height so the page never reflows
+           when content swaps. The inner element handles the crossfade via
+           data-phase ("in" | "out") — we DO NOT remount on click, so there
+           is no React reconciliation jank. */
+        .qa-answer {
+          position: relative;
+          background: var(--paper);
+          border: 1px solid var(--line);
+          padding: clamp(28px, 3.6vw, 48px) clamp(24px, 3vw, 44px);
+          box-shadow:
+            0 1px 0 rgba(255, 255, 255, 0.45) inset,
+            0 36px 72px -56px rgba(11, 11, 10, 0.25);
+          /* min-height is set inline via JS, but we also seed a generous
+             default for the very-first paint so the panel never appears
+             collapsed during measurement. */
+          min-height: 420px;
+          transition: min-height 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .qa-answer__inner {
+          transition: opacity 220ms ease;
+          opacity: 1;
+        }
+        .qa-answer__inner[data-phase="out"] {
+          opacity: 0;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .qa-answer,
+          .qa-answer__inner { transition: none !important; }
+        }
+
+        .qa-answer__head {
+          display: grid;
+          grid-template-columns: auto 1fr;
+          column-gap: 16px;
+          align-items: baseline;
+          padding-bottom: 18px;
+          border-bottom: 1px solid var(--line);
+          margin-bottom: 22px;
+        }
+        .qa-answer__num {
+          font-family: var(--font-display, 'Fraunces', serif);
+          font-style: italic;
+          font-weight: 300;
+          font-size: 14px;
+          color: var(--accent);
+          letter-spacing: 0;
+        }
+        .qa-answer__q {
+          font-family: var(--font-display, 'Fraunces', serif);
+          font-weight: 400;
+          font-size: clamp(1.4rem, 2.4vw, 1.85rem);
+          line-height: 1.2;
+          letter-spacing: -0.012em;
+          color: var(--ink);
+          margin: 0;
+          max-width: 38ch;
+        }
+        .qa-answer__lede {
+          font-size: clamp(15px, 1.05vw, 16.5px);
+          line-height: 1.75;
+          color: var(--ink-soft);
+          margin: 0 0 26px;
+          max-width: 60ch;
+        }
+
+        .qa-answer__points {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          padding: 22px 0 22px;
+          border-top: 1px solid var(--line);
+          border-bottom: 1px solid var(--line);
+        }
+        .qa-answer__points-label {
+          font-size: 10.5px;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+          color: var(--muted);
+        }
+        .qa-answer__points ul {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        @media (min-width: 720px) {
+          .qa-answer__points ul {
+            grid-template-columns: 1fr 1fr;
+            column-gap: 28px;
+            row-gap: 14px;
+          }
+        }
+        .qa-answer__points li {
+          display: grid;
+          grid-template-columns: 32px 1fr;
+          align-items: baseline;
+          gap: 10px;
+          font-size: 14px;
+          line-height: 1.6;
+          color: var(--ink-soft);
+        }
+        .qa-answer__bullet {
+          font-family: ui-monospace, "JetBrains Mono", monospace;
+          font-size: 10.5px;
+          letter-spacing: 0.08em;
+          color: var(--accent);
+          padding-top: 1px;
+        }
+
+        .qa-answer__related {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 14px;
+          padding-top: 22px;
+        }
+        .qa-answer__related-label {
+          font-size: 10.5px;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+          color: var(--muted);
+        }
+        .qa-answer__related-chips {
+          display: inline-flex;
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .qa-answer__chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 12px;
+          letter-spacing: 0.04em;
+          padding: 6px 10px;
+          background: var(--paper-warm);
+          border: 1px solid var(--line);
+          color: var(--ink);
+          transition: background 200ms ease, color 200ms ease, border-color 200ms ease;
+          cursor: default;
+        }
+        .qa-answer__chip:hover {
+          background: var(--ink);
+          color: var(--paper);
+          border-color: var(--ink);
+        }
+
+      `}</style>
     </section>
   );
 };

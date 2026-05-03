@@ -2,6 +2,21 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
+/* =============================================================================
+   CallToAction — final editorial CTA band.
+   -----------------------------------------------------------------------------
+   Layout:
+     • Left  — pitch / primary CTA / 3-up trust ledger.
+     • Right — composed live-impact panel:
+         (a) Editorial header (Live analytics summary · Live).
+         (b) NEW "average score lift" ink block with sparkline.
+            (kept from the redesign; user explicitly liked this).
+         (c) RESTORED original "This month" cream tile + body copy + bars.
+         (d) RESTORED original 2-row dl ledger with Active students &
+             Questions logged plus their progress fills.
+         (e) Footer note.
+   ============================================================================= */
+
 const CallToAction = () => {
   const navigate = useNavigate();
   const sectionRef = useRef(null);
@@ -27,22 +42,19 @@ const CallToAction = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative overflow-hidden px-6 py-28 sm:py-32"
+      className="relative overflow-hidden px-6 py-24 sm:py-28"
       style={{ background: 'var(--cream)' }}
     >
-      {/* Top + bottom rule */}
+      {/* Top rule only — the Footer's newsletter band carries its own
+          top border, so painting a bottom rule here would stack with it
+          into a visibly heavier 2px line at the section seam. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px"
         style={{ background: 'var(--line)' }}
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
-        style={{ background: 'var(--line)' }}
-      />
 
-      {/* Faint editorial grid lines (vertical) */}
+      {/* Faint editorial vertical crossline (desktop only) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-0 left-1/2 -ml-px hidden h-full w-px md:block"
@@ -50,7 +62,7 @@ const CallToAction = () => {
       />
 
       <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-14 md:grid-cols-2 md:gap-20">
-        {/* Left — number + body copy */}
+        {/* ── Left ──────────────────────────────────────────────────────── */}
         <div
           className={`transition-all duration-1000 ease-out ${
             isVisible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
@@ -105,8 +117,11 @@ const CallToAction = () => {
             </a>
           </div>
 
-          {/* Trust footnote — no green badges */}
-          <ul className="mt-10 flex flex-wrap gap-x-7 gap-y-2 text-xs sm:text-sm" style={{ color: 'var(--muted)' }}>
+          {/* Trust footnote */}
+          <ul
+            className="mt-10 flex flex-wrap gap-x-7 gap-y-2 text-xs sm:text-sm"
+            style={{ color: 'var(--muted)' }}
+          >
             {['No credit card', 'Free forever', '30-second sign-up'].map((item) => (
               <li key={item} className="inline-flex items-center gap-2">
                 <span
@@ -120,7 +135,7 @@ const CallToAction = () => {
           </ul>
         </div>
 
-        {/* Right — editorial stat ledger */}
+        {/* ── Right — composed Live analytics summary panel ─────────────── */}
         <div
           className={`transition-all delay-200 duration-1000 ease-out ${
             isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
@@ -128,14 +143,19 @@ const CallToAction = () => {
         >
           <div
             className="border"
-            style={{ borderColor: 'var(--line)', background: 'var(--paper)' }}
+            style={{
+              borderColor: 'rgba(177, 86, 31, 0.42)',
+              background: 'var(--paper)',
+              boxShadow: '0 34px 80px -66px rgba(11,11,10,0.45)'
+            }}
           >
+            {/* Header strip */}
             <div
-              className="flex items-center justify-between border-b px-6 py-4"
+              className="flex items-center justify-between border-b px-6 py-5"
               style={{ borderColor: 'var(--line)' }}
             >
               <span className="eyebrow" style={{ color: 'var(--muted)' }}>
-                Real numbers
+                Live analytics summary
               </span>
               <span
                 className="inline-flex items-center gap-1.5 text-xs"
@@ -150,55 +170,146 @@ const CallToAction = () => {
               </span>
             </div>
 
-            <dl className="divide-y" style={{ borderColor: 'var(--line)' }}>
-              {[
-                { label: 'Average score lift', value: '+150', unit: 'pts', detail: 'after 30 days of logging' },
-                { label: 'Active students',    value: '1,000+', unit: '',     detail: 'across all 50 states'    },
-                { label: 'Questions logged',   value: '15K+',   unit: '',     detail: 'and counting weekly'      }
-              ].map((stat, i) => (
-                <div
-                  key={stat.label}
-                  className="flex items-baseline justify-between gap-6 px-6 py-7"
-                  style={{
-                    borderColor: 'var(--line)',
-                    borderTop: i === 0 ? '0' : '1px solid var(--line)'
-                  }}
-                >
+            <div className="px-6 py-6">
+              {/* ── (b) New "Average score lift" ink block — kept from
+                     the redesign per user request. Replaces the old "Average
+                     score lift" stat row. ─────────────────────────────────── */}
+              <div className="cta-primary mb-6">
+                <div className="cta-primary__top">
+                  <span className="cta-primary__k">Average score lift</span>
+                  <span className="cta-primary__delta">↑ 30 days</span>
+                </div>
+                <div className="cta-primary__row">
+                  <div className="cta-primary__big tabular-nums">
+                    +150
+                    <span className="cta-primary__unit">pts</span>
+                  </div>
+                  <div className="cta-primary__spark" aria-hidden="true">
+                    {[34, 46, 40, 58, 64, 72, 86, 100].map((h, i) => (
+                      <span
+                        key={i}
+                        className="cta-primary__bar"
+                        style={{
+                          height: `${h}%`,
+                          opacity: i === 7 ? 1 : 0.18 + i * 0.09,
+                          background: i === 7 ? 'var(--accent)' : 'var(--paper)'
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <div className="cta-primary__foot">
+                  After 30 days of consistent logging — measured across 1,000+ students.
+                </div>
+              </div>
+
+              {/* ── (c) RESTORED "This month" cream tile + bars ─────────── */}
+              <div
+                className="mb-6"
+                style={{
+                  background: 'var(--cream)',
+                  border: '1px solid var(--line)',
+                  padding: '18px'
+                }}
+              >
+                <div className="flex items-end justify-between gap-5">
                   <div>
-                    <dt
-                      className="text-[0.75rem] uppercase"
-                      style={{ color: 'var(--muted)', letterSpacing: '0.14em' }}
-                    >
-                      {stat.label}
-                    </dt>
-                    <p className="mt-2 text-xs" style={{ color: 'var(--muted-soft)' }}>
-                      {stat.detail}
+                    <p className="eyebrow" style={{ color: 'var(--muted)' }}>This month</p>
+                    <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>
+                      Progress from logged questions, timed drills, and review sessions.
                     </p>
                   </div>
-                  <dd
-                    className="flex items-baseline gap-1 text-right tabular-nums"
+                  <div className="flex items-end gap-[3px]" style={{ height: 42, minWidth: 110 }}>
+                    {[34, 46, 40, 58, 64, 72, 86, 100].map((height, index) => (
+                      <span
+                        key={index}
+                        aria-hidden="true"
+                        className="flex-1"
+                        style={{
+                          height: `${height}%`,
+                          background: index === 7 ? 'var(--accent)' : 'var(--ink)',
+                          opacity: index === 7 ? 1 : 0.18 + index * 0.08
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* ── (d) RESTORED stat ledger — Active students + Questions
+                     logged. The "Average score lift" row is intentionally
+                     removed because it's covered by the ink block above. ── */}
+              <dl className="grid gap-3">
+                {[
+                  {
+                    label: 'Active students',
+                    value: '1,000+',
+                    unit: '',
+                    detail: 'using analytics-led SAT review',
+                    progress: 68
+                  },
+                  {
+                    label: 'Questions logged',
+                    value: '15K+',
+                    unit: '',
+                    detail: 'feeding targeted practice sessions',
+                    progress: 91
+                  }
+                ].map((stat, i) => (
+                  <div
+                    key={stat.label}
+                    className="grid gap-4 px-5 py-5 sm:grid-cols-[1fr_auto]"
                     style={{
-                      fontFamily: "var(--font-display, 'Fraunces', serif)",
-                      fontWeight: 300,
-                      fontSize: 'clamp(2rem, 3.5vw, 3rem)',
-                      color: 'var(--ink)',
-                      letterSpacing: '-0.02em',
-                      lineHeight: 1
+                      border: '1px solid var(--line)',
+                      background: i === 0 ? 'var(--cream)' : 'rgba(250,247,239,0.62)'
                     }}
                   >
-                    {stat.value}
-                    {stat.unit && (
-                      <span
-                        className="text-base font-normal"
-                        style={{ color: 'var(--muted)', fontFamily: "'Inter', sans-serif" }}
+                    <div>
+                      <dt
+                        className="text-[0.75rem] uppercase"
+                        style={{ color: 'var(--muted)', letterSpacing: '0.14em' }}
                       >
-                        {stat.unit}
-                      </span>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+                        {stat.label}
+                      </dt>
+                      <p className="mt-2 text-xs" style={{ color: 'var(--muted-soft)' }}>
+                        {stat.detail}
+                      </p>
+                      <div className="mt-4" style={{ height: 4, background: 'var(--paper-warm)' }}>
+                        <span
+                          aria-hidden="true"
+                          className="block h-full"
+                          style={{
+                            width: `${stat.progress}%`,
+                            background: 'var(--ink)'
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <dd
+                      className="flex items-baseline gap-1 text-right tabular-nums"
+                      style={{
+                        fontFamily: "var(--font-display, 'Fraunces', serif)",
+                        fontWeight: 300,
+                        fontSize: 'clamp(2rem, 3.5vw, 3rem)',
+                        color: 'var(--ink)',
+                        letterSpacing: '-0.02em',
+                        lineHeight: 1
+                      }}
+                    >
+                      {stat.value}
+                      {stat.unit && (
+                        <span
+                          className="text-base font-normal"
+                          style={{ color: 'var(--muted)', fontFamily: "'Inter', sans-serif" }}
+                        >
+                          {stat.unit}
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
 
             <div
               className="border-t px-6 py-4 text-xs"
@@ -209,6 +320,80 @@ const CallToAction = () => {
           </div>
         </div>
       </div>
+
+      <style>{`
+        /* Ink-block "Average score lift" — kept from the redesign per user
+           feedback. Sits at the top of the right panel as the page's
+           biggest editorial number. */
+        .cta-primary {
+          background: var(--ink);
+          color: var(--paper);
+          padding: clamp(18px, 2.2vw, 24px);
+          position: relative;
+          overflow: hidden;
+        }
+        .cta-primary::before {
+          content: "";
+          position: absolute;
+          top: 0; left: 0;
+          width: 32px; height: 2px;
+          background: var(--accent);
+        }
+        .cta-primary__top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font-size: 10.5px;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+        }
+        .cta-primary__k     { color: var(--muted-soft); }
+        .cta-primary__delta { color: var(--accent); }
+        .cta-primary__row {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          gap: 24px;
+          margin-top: 10px;
+        }
+        .cta-primary__big {
+          font-family: var(--font-display, 'Fraunces', serif);
+          font-weight: 300;
+          font-size: clamp(2.6rem, 5vw, 4rem);
+          line-height: 1;
+          letter-spacing: -0.025em;
+          color: var(--paper);
+        }
+        .cta-primary__unit {
+          margin-left: 8px;
+          font-family: var(--font-ui, 'Inter', sans-serif);
+          font-weight: 400;
+          font-size: 0.32em;
+          color: var(--muted-soft);
+          letter-spacing: 0.04em;
+          vertical-align: middle;
+        }
+        .cta-primary__spark {
+          display: flex;
+          align-items: flex-end;
+          gap: 4px;
+          height: 56px;
+          width: clamp(100px, 16vw, 150px);
+        }
+        .cta-primary__bar {
+          flex: 1;
+          background: var(--paper);
+          opacity: 0.4;
+          transition: opacity 200ms ease;
+        }
+        .cta-primary__foot {
+          margin-top: 14px;
+          padding-top: 12px;
+          border-top: 1px solid rgba(245, 242, 234, 0.12);
+          font-size: 11.5px;
+          color: var(--muted-soft);
+        }
+      `}</style>
     </section>
   );
 };

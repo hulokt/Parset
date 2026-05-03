@@ -110,19 +110,45 @@
 .magic-bento-card__title {
   font-family: var(--font-display, "Fraunces", serif) !important;
   font-weight: 400 !important;
-  letter-spacing: -0.01em !important;
+  font-size: clamp(1.1rem, 1.4vw, 1.35rem) !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.012em !important;
   color: var(--ink, #0B0B0A) !important;
+  margin-bottom: 4px !important;
+}
+.magic-bento-card__description {
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+  color: var(--muted, #6C6A60) !important;
+}
+.magic-bento-card__top {
+  padding-bottom: 14px !important;
+  margin-bottom: 4px !important;
+  border-bottom: 1px solid var(--line, #D9D4C4) !important;
 }
 .magic-bento-card__label {
-  letter-spacing: 0.14em !important;
+  font-family: var(--font-ui, "Inter", sans-serif) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.18em !important;
+  text-transform: uppercase !important;
   color: var(--muted, #6C6A60) !important;
 }
 .magic-bento-card__icon-sm {
+  width: 30px !important;
+  height: 30px !important;
   border-radius: 0 !important;
   background: var(--paper-warm, #EDE8DB) !important;
-  border-color: var(--line, #D9D4C4) !important;
+  border: 1px solid var(--line, #D9D4C4) !important;
   color: var(--ink, #0B0B0A) !important;
+  transition: background 200ms ease, border-color 200ms ease !important;
 }
+.magic-bento-card:hover .magic-bento-card__icon-sm {
+  background: var(--ink, #0B0B0A) !important;
+  border-color: var(--ink, #0B0B0A) !important;
+}
+.magic-bento-card:hover .magic-bento-card__icon-sm svg [stroke="#94a3b8"] { stroke: var(--accent, #B1561F) !important; }
+.magic-bento-card:hover .magic-bento-card__icon-sm svg [fill="#94a3b8"]   { fill:   var(--accent, #B1561F) !important; }
 .magic-bento-card__icon-sm svg [stroke="#94a3b8"] { stroke: var(--ink, #0B0B0A) !important; }
 .magic-bento-card__icon-sm svg [fill="#94a3b8"]   { fill:   var(--ink, #0B0B0A) !important; }
 
@@ -153,7 +179,9 @@
 
 .card-grid {
   display: grid;
-  gap: 1.25rem;
+  /* Larger gap so cards don't visually merge — they read as a set of
+     individual paper tiles rather than one mosaic. */
+  gap: clamp(1.25rem, 1.6vw, 1.75rem);
   padding: 0;
   max-width: 100%;
   font-size: clamp(1rem, 0.9rem + 0.5vw, 1.5rem);
@@ -830,8 +858,11 @@
 }
 
 @media (min-width: 1024px) {
+  /* Wider first two columns so 1×1 cards (Question Bank, Wrong Log, History,
+     Planning) are not squeezed; large tiles stay on the denser half. */
   .card-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1.22fr) minmax(0, 0.78fr) minmax(0, 0.78fr);
+    gap: clamp(1.35rem, 1.85vw, 2rem);
   }
 
   .magic-bento-card:nth-child(3) {
@@ -1054,24 +1085,55 @@
    guarantees cascade victory without touching the existing logic above.
    ========================================================================== */
 
-/* (a) Card hover border: kill every remaining blue. The earlier rule at ~line
-       195 sets `border-color: rgba(59, 130, 246, 0.25)` without !important;
-       pin it down at accent for good. */
+/* (a) Card surface — premium editorial paper card with a thin inner highlight,
+       a hairline shadow, and an accent rule that drops in across the top of
+       the card on hover. This replaces the pale "no-border / no-shadow"
+       look that made the cards read as placeholders.
+
+       Layout & behavior elsewhere are untouched; we only paint the card
+       chrome (background, border, shadow, top-rule). */
 .magic-bento-card,
-.magic-bento-card:hover,
-.magic-bento-card:focus-within,
-.magic-bento-card--border-glow,
-.magic-bento-card--border-glow:hover,
-.magic-bento-card--border-glow:focus-within {
+.magic-bento-card--border-glow {
+  position: relative !important;
   transform: none !important;
-  box-shadow: none !important;
+  background: var(--paper, #F5F2EA) !important;
+  border: 1px solid var(--line, #D9D4C4) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset,
+    0 14px 32px -22px rgba(11, 11, 10, 0.18),
+    0 1px 2px rgba(11, 11, 10, 0.04) !important;
+  transition:
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 200ms ease !important;
+}
+/* The accent rule that drops in on hover. Pseudo-element so we don't have to
+   touch the JSX. Sits on the card top edge, animates in from 0 → 28px. */
+.magic-bento-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 18px;
+  height: 2px;
+  width: 0;
+  background: var(--accent, #B1561F);
+  transition: width 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: 2;
+}
+.magic-bento-card:hover::before,
+.magic-bento-card:focus-within::before {
+  width: 32px;
 }
 .magic-bento-card:hover,
 .magic-bento-card--border-glow:hover,
 .magic-bento-card:focus-within,
 .magic-bento-card--border-glow:focus-within {
-  border-color: var(--accent, #B1561F) !important;
+  border-color: var(--ink, #0B0B0A) !important;
   background: var(--paper, #F5F2EA) !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 26px 50px -26px rgba(11, 11, 10, 0.28),
+    0 2px 4px rgba(11, 11, 10, 0.06) !important;
 }
 
 /* (b) Breathing room — the cards felt overly crowded. Give the preview its
@@ -1119,12 +1181,14 @@
   display: flex !important;
   flex-direction: column !important;
 }
+/* Fixed 3-column ledger: id | domain (flex) | difficulty or status — same grid
+   for Question Bank and Wrong Log so text lines up vertically across rows. */
 .bento-row {
   display: grid !important;
-  grid-template-columns: 56px 1fr auto !important;
+  grid-template-columns: minmax(2.75rem, 3.5rem) minmax(0, 1fr) minmax(3.75rem, max-content) !important;
   align-items: center !important;
-  gap: 12px !important;
-  padding: 12px 4px !important;
+  column-gap: 0.65rem !important;
+  padding: 0.65rem 2px !important;
   border-top: 1px solid var(--line, #D9D4C4) !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -1136,21 +1200,44 @@
   letter-spacing: 0.08em !important;
   color: var(--muted, #6C6A60) !important;
   font-weight: 500 !important;
+  justify-self: start !important;
+  text-align: left !important;
 }
 .bento-row__tag {
   font-size: 13px !important;
   color: var(--ink, #0B0B0A) !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.bento-row__trail {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 0.35rem !important;
+  min-width: 0 !important;
+  justify-self: end !important;
+}
+.bento-row__trail .bento-diff-dot {
+  flex-shrink: 0 !important;
+  display: block !important;
+  width: 5px !important;
+  height: 5px !important;
 }
 .bento-row__diff {
-  font-size: 11px !important;
+  font-size: 10.5px !important;
   color: var(--muted, #6C6A60) !important;
-  letter-spacing: 0.08em !important;
+  letter-spacing: 0.12em !important;
   text-transform: uppercase !important;
+  text-align: right !important;
+  white-space: nowrap !important;
 }
-/* Remove the tiny difficulty dot — the label alone is quieter. */
-.bento-diff-dot { display: none !important; }
+.bento-row > .bento-status {
+  justify-self: end !important;
+}
 
 /* (e) Status chips — flat, square, single accent dot for "logged". */
 .bento-status {
@@ -1337,12 +1424,12 @@
 .bento-chart__bar--mid { background: var(--muted-soft, #9B998F) !important; }
 .bento-chart__bar--highlight { background: var(--ink, #0B0B0A) !important; }
 
-/* (j) Session / history rows — same editorial treatment as .bento-rows. */
+/* (j) Session / history — title block + score (two columns; see PASS 3). */
 .bento-session-row {
   display: grid !important;
-  grid-template-columns: auto 1fr auto !important;
+  grid-template-columns: minmax(0, 1fr) minmax(3.25rem, max-content) !important;
   align-items: center !important;
-  gap: 12px !important;
+  column-gap: 0.75rem !important;
   padding: 11px 4px !important;
   border-top: 1px solid var(--line, #D9D4C4) !important;
   background: transparent !important;
@@ -1401,4 +1488,332 @@
 
 .particle::before {
   background: transparent !important;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   PASS 3 — Premium card sizing & per-preview polish.
+   ────────────────────────────────────────────────────────────────────────────
+   The earlier passes still left every card on a 4:3 aspect ratio with a
+   260px min-height, which is what made the inner content look cramped /
+   "vibe-coded". This pass:
+     1. Drops aspect-ratio entirely and gives 1×1 cards real vertical room.
+     2. Re-paints each preview (rows, status chips, quiz UI, analytics, history,
+        calendar) so they read as small product screenshots, not dense data
+        dumps.
+     3. Tightens the title/desc rhythm so the body has room to breathe.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* 1×1 cards — more vertical room, tighter body, generous preview area.
+   The narrow ¼-width column on desktop is what was making the inner rows
+   read as cramped. Bumping min-height and clamping the description to
+   two lines hands the difference back to the preview region. */
+.magic-bento-card {
+  aspect-ratio: auto !important;
+  min-height: 420px !important;
+  padding: 24px !important;
+  gap: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.magic-bento-card__top {
+  border-bottom: 1px solid var(--line, #D9D4C4) !important;
+  padding: 0 0 14px !important;
+  margin-bottom: 16px !important;
+}
+.magic-bento-card__body {
+  flex-shrink: 0;
+  margin-bottom: 14px !important;
+}
+.magic-bento-card__description {
+  -webkit-line-clamp: 2 !important;
+  line-clamp: 2 !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  color: var(--muted, #6C6A60) !important;
+  margin: 0 !important;
+}
+.magic-bento-card .bento-preview {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  gap: 16px !important;
+  margin-top: 6px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+}
+
+/* Larger cards (3rd & 4th span 2×2) — uplift internal scale a little. */
+@media (min-width: 1024px) {
+  .magic-bento-card:nth-child(3),
+  .magic-bento-card:nth-child(4) {
+    min-height: 580px !important;
+    padding: 28px !important;
+  }
+  .magic-bento-card:nth-child(3) .magic-bento-card__title,
+  .magic-bento-card:nth-child(4) .magic-bento-card__title {
+    font-size: clamp(1.3rem, 1.6vw, 1.55rem) !important;
+  }
+}
+
+/* ── Question Bank / Wrong Log — preview flex (row chrome is in (d) above) ─ */
+.bento-rows {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+}
+
+/* Filter pill row — give it room and a hairline above to align with rows. */
+.bento-filter-row {
+  margin-bottom: 6px !important;
+  padding-bottom: 0 !important;
+}
+
+/* Status chips — make them feel like editorial badges, not chat pills. */
+.bento-status {
+  font-size: 9.5px !important;
+  letter-spacing: 0.18em !important;
+  padding: 4px 8px !important;
+}
+
+/* Actions row (Wrong Log) — keep editorial, but space them properly */
+.bento-actions-row {
+  padding-top: 16px !important;
+  margin-top: 10px !important;
+  gap: 12px !important;
+  font-size: 10.5px !important;
+}
+
+/* ── Practice quiz preview ─────────────────────────────────────────────── */
+.bento-preview--quiz {
+  gap: 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.bento-quiz-header {
+  padding-bottom: 12px !important;
+  margin-bottom: 0 !important;
+}
+.bento-quiz-timer { padding: 6px 11px !important; }
+.bento-progress-track {
+  height: 3px !important;
+  margin: 0 !important;
+}
+.bento-question-stub {
+  padding: 14px 0 !important;
+  border-top: 1px solid var(--line, #D9D4C4) !important;
+  border-bottom: 1px solid var(--line, #D9D4C4) !important;
+}
+.bento-question-text {
+  font-size: clamp(15px, 1.4vw, 17px) !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  letter-spacing: -0.005em !important;
+  margin: 0 !important;
+}
+.bento-choices {
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  margin-top: 4px !important;
+}
+.bento-choice {
+  padding: 11px 14px !important;
+  gap: 12px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+.bento-choice__letter {
+  font-family: var(--font-display, "Fraunces", serif) !important;
+  font-style: italic !important;
+  font-weight: 400 !important;
+  font-size: 13.5px !important;
+  width: 14px !important;
+  text-align: center !important;
+  line-height: 1 !important;
+}
+.bento-choice--selected {
+  background: var(--ink, #0B0B0A) !important;
+  border-color: var(--ink, #0B0B0A) !important;
+  color: var(--cream, #FAF7EF) !important;
+}
+.bento-choice--selected .bento-choice__letter { color: var(--accent, #B1561F) !important; opacity: 1 !important; }
+.bento-choice__val {
+  font-family: var(--font-display, "Fraunces", serif) !important;
+  font-weight: 400 !important;
+  font-size: 14.5px !important;
+  letter-spacing: -0.005em !important;
+}
+
+/* ── Analytics preview ─────────────────────────────────────────────────── */
+.bento-preview--analytics {
+  gap: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.bento-stats-row {
+  padding-bottom: 16px !important;
+}
+.bento-stat__val {
+  font-size: clamp(20px, 2.2vw, 26px) !important;
+  font-weight: 300 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.012em !important;
+}
+.bento-stat__label {
+  font-size: 10px !important;
+  letter-spacing: 0.16em !important;
+  margin-top: 6px !important;
+}
+.bento-chart {
+  height: clamp(60px, 9vh, 88px) !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  border-bottom: 1px solid var(--line, #D9D4C4) !important;
+  padding-bottom: 14px !important;
+}
+.bento-chart__bar {
+  background: var(--paper-warm, #EDE8DB) !important;
+  border: 1px solid var(--line, #D9D4C4) !important;
+}
+.bento-chart__bar--mid {
+  background: rgba(155, 153, 143, 0.45) !important;
+  border-color: rgba(155, 153, 143, 0.5) !important;
+}
+.bento-chart__bar--highlight {
+  background: var(--ink, #0B0B0A) !important;
+  border-color: var(--ink, #0B0B0A) !important;
+}
+.bento-domains {
+  gap: 12px !important;
+  flex: 1 1 auto !important;
+}
+.bento-domain-row {
+  display: grid !important;
+  grid-template-columns: 64px 1fr 36px !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+.bento-domain-row__name {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  color: var(--ink-soft, #1C1C1A) !important;
+  min-width: 0 !important;
+}
+.bento-domain-row__pct {
+  font-family: ui-monospace, "JetBrains Mono", monospace !important;
+  font-size: 11px !important;
+  color: var(--muted, #6C6A60) !important;
+}
+
+/* ── History preview — quiz session rows ───────────────────────────────── */
+.bento-sessions {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+}
+.bento-session-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(3.25rem, max-content) !important;
+  column-gap: 0.75rem !important;
+  align-items: center !important;
+  padding: 0.65rem 2px !important;
+  min-height: 48px !important;
+}
+.bento-session-row__left {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+.bento-session-row__name {
+  font-family: var(--font-display, "Fraunces", serif) !important;
+  font-weight: 400 !important;
+  font-size: 14px !important;
+  color: var(--ink, #0B0B0A) !important;
+  letter-spacing: -0.005em !important;
+}
+.bento-session-row__date {
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase !important;
+  color: var(--muted, #6C6A60) !important;
+}
+.bento-session-row__score {
+  font-family: var(--font-display, "Fraunces", serif) !important;
+  font-weight: 400 !important;
+  font-size: 16px !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--ink, #0B0B0A) !important;
+  letter-spacing: -0.005em !important;
+  justify-self: end !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+}
+
+/* ── Calendar preview ──────────────────────────────────────────────────── */
+.bento-week {
+  gap: 4px !important;
+  padding-bottom: 14px !important;
+  border-bottom: 1px solid var(--line, #D9D4C4) !important;
+}
+.bento-week__label {
+  font-size: 9.5px !important;
+  letter-spacing: 0.16em !important;
+  font-weight: 500 !important;
+  color: var(--muted, #6C6A60) !important;
+}
+.bento-week__cell {
+  border: 1px solid var(--line, #D9D4C4) !important;
+  font-size: 12px !important;
+  font-family: var(--font-display, "Fraunces", serif) !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.005em !important;
+}
+.bento-cal-sessions {
+  gap: 10px !important;
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.bento-cal-item {
+  display: grid !important;
+  grid-template-columns: 8px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 6px 0 !important;
+}
+.bento-cal-dot {
+  width: 6px !important;
+  height: 6px !important;
+  background: var(--accent, #B1561F) !important;
+  opacity: 1 !important;
+}
+.bento-cal-item__label {
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  color: var(--ink, #0B0B0A) !important;
+}
+.bento-cal-item__dur {
+  font-family: ui-monospace, "JetBrains Mono", monospace !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.04em !important;
+  color: var(--muted, #6C6A60) !important;
+}
+
+/* Mobile / tablet — full-bleed cards have more room, but we still keep
+   them comfortably tall so the previews never compress. */
+@media (max-width: 1023px) {
+  .magic-bento-card {
+    min-height: 360px !important;
+  }
+}
+@media (max-width: 599px) {
+  .magic-bento-card {
+    min-height: 340px !important;
+    padding: 20px !important;
+  }
 }

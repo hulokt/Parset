@@ -1406,6 +1406,138 @@ input[type="radio"] {
 }
 .hp-wash > * { position: relative; z-index: 1; }
 
+/* ── Sandpaper section: tactile grain on a paper canvas with soft cream
+   bookends so the section eases into its neighbours instead of slamming
+   in. The grain is intentionally finer and lower-contrast than before so
+   it reads as a textured sheet of paper, not a different surface entirely. */
+.hp-sandpaper {
+  position: relative;
+  /* Eases from cream → paper-warm → cream so the top and bottom of the
+     section blend with whatever is above/below. */
+  background:
+    linear-gradient(
+      180deg,
+      var(--cream) 0%,
+      var(--paper-warm) 14%,
+      var(--paper-warm) 86%,
+      var(--cream) 100%
+    );
+  isolation: isolate;
+}
+.hp-sandpaper::before {
+  content: "";
+  position: absolute;
+  /* Inset so the grain itself stays inside the warm middle band of the
+     gradient — the cream bookends remain texture-free for a clean blend. */
+  top: 14%;
+  bottom: 14%;
+  left: 0; right: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.34;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'>\
+<filter id='g'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' stitchTiles='stitch'/>\
+<feColorMatrix values='0 0 0 0 0.042  0 0 0 0 0.042  0 0 0 0 0.039  0 0 0 0.45 0'/></filter>\
+<rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+  background-size: 220px 220px;
+  /* Fade the grain in/out at the gradient seam so the texture never
+     terminates with a visible edge. */
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+          mask-image:
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+.hp-sandpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  /* Slow, off-axis warm wash — bronze + ink only, kept very low-opacity. */
+  background:
+    radial-gradient(60% 50% at 12% 14%, rgba(177, 86, 31, 0.06), transparent 70%),
+    radial-gradient(50% 45% at 92% 88%, rgba(11, 11, 10, 0.045), transparent 70%);
+}
+.hp-sandpaper > * { position: relative; z-index: 1; }
+/* Edge rules are now optional decorations — the gradient bookends already
+   blend the section into its neighbours. We keep the helper classes for
+   layout consumers but make them visually quiet. */
+.hp-sandpaper-edge-top,
+.hp-sandpaper-edge-bottom {
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: var(--line);
+  opacity: 0.4;
+  z-index: 2;
+  pointer-events: none;
+}
+.hp-sandpaper-edge-top    { top: 0; }
+.hp-sandpaper-edge-bottom { bottom: 0; }
+
+/* ── Ink section: full-bleed dark editorial canvas with soft transitions
+   on the top + bottom edges so the section eases in/out of cream
+   neighbours rather than slamming. Internally we layer a bronze glow and
+   a subtle paper-grain so the panel reads as a sheet of black newsprint
+   rather than a flat panel. */
+.hp-ink-section {
+  position: relative;
+  /* The ink fill itself is solid; the .hp-ink-section::before pseudo
+     handles the soft entry/exit. */
+  background: var(--ink);
+  color: var(--paper);
+  isolation: isolate;
+}
+/* Atmospheric layer — soft glow + edge fades. */
+.hp-ink-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    /* Top edge: cream-tinted fade so the seam with the cream section above
+       reads as a soft handover, not a wall. */
+    linear-gradient(180deg, rgba(250, 247, 239, 0.18) 0%, transparent 8%),
+    /* Bottom edge mirrors it so the exit to the next cream section also
+       blends. */
+    linear-gradient(0deg,   rgba(250, 247, 239, 0.18) 0%, transparent 8%),
+    radial-gradient(55% 50% at 12% 8%,  rgba(245, 242, 234, 0.06), transparent 60%),
+    radial-gradient(50% 50% at 92% 96%, rgba(177, 86, 31, 0.18),   transparent 65%),
+    radial-gradient(70% 60% at 50% 50%, rgba(28, 28, 26, 0.6),     transparent 80%);
+}
+/* Paper grain on the dark canvas — kept low-opacity so the section reads
+   as ink-on-newsprint, not as flat #0B0B0A. */
+.hp-ink-section::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.16;
+  mix-blend-mode: screen;
+  background-image: url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'>\
+<filter id='gi'><feTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/>\
+<feColorMatrix values='0 0 0 0 0.96  0 0 0 0 0.95  0 0 0 0 0.92  0 0 0 0.5 0'/></filter>\
+<rect width='100%25' height='100%25' filter='url(%23gi)'/></svg>");
+  background-size: 220px 220px;
+  /* Fade the grain near the section edges so it never visibly tiles
+     against the cream sections above/below. */
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+          mask-image:
+    linear-gradient(180deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+.hp-ink-section > * { position: relative; z-index: 1; }
+.hp-ink-section .hp-eyebrow { color: var(--paper); }
+.hp-ink-section .hp-eyebrow::before { background: var(--accent); }
+.hp-ink-section .hp-display { color: var(--paper); }
+.hp-ink-section .hp-display em { color: var(--accent); }
+.hp-ink-section .hp-lede { color: var(--muted-soft); }
+
 /* Vertical accent hairline — drops a 1px accent-tinted rule that makes a
    section feel deliberate when used at an edge. */
 .hp-edge-accent::before {
@@ -1877,6 +2009,203 @@ input[type="radio"] {
   .app-content::before { left: 0; }
 }
 .app-content > * { position: relative; z-index: 1; }
+
+/* =========================================================================
+   13.5  Editorial skeleton loading primitives
+   -------------------------------------------------------------------------
+   Used by Analytics (and other dashboards) while data is still being
+   fetched. Everything uses the paper/ink palette so the skeleton looks
+   like part of the editorial sheet — never a stock gray SaaS shimmer.
+
+   Composition:
+     .skel         — base block (sets the background + shimmer sweep).
+     .skel--text   — line of text (short, medium, long variants).
+     .skel--circle — round glyph placeholder for icons.
+     .skel--chart  — large block for a chart area (with hairline baseline).
+     .skel--bar    — horizontal progress bar placeholder.
+     .skel-grid    — a responsive grid of tiles for the "mini tile" rows
+                     (recent quiz activity / key metrics).
+   ========================================================================= */
+
+@keyframes skel-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skel {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--paper-warm);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(250, 247, 239, 0.85) 45%,
+    rgba(250, 247, 239, 0.95) 50%,
+    rgba(250, 247, 239, 0.85) 55%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skel-shimmer 1.8s ease-in-out infinite;
+  border-radius: 0;
+  display: block;
+  color: transparent;
+  user-select: none;
+}
+
+.skel--line       { height: 10px; width: 100%; }
+.skel--line-xs    { height: 9px;  width: 40%; }
+.skel--line-sm    { height: 10px; width: 60%; }
+.skel--line-md    { height: 11px; width: 75%; }
+.skel--line-lg    { height: 12px; width: 90%; }
+.skel--title      { height: 16px; width: 45%; }
+
+.skel--circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+}
+.skel--square {
+  width: 44px;
+  height: 44px;
+}
+
+.skel--bar {
+  height: 10px;
+  width: 100%;
+  background-color: var(--paper-warm);
+  border: 1px solid var(--line);
+}
+
+.skel--chart {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: var(--paper-warm);
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(250, 247, 239, 0.75) 45%,
+      rgba(250, 247, 239, 0.95) 50%,
+      rgba(250, 247, 239, 0.75) 55%,
+      transparent 100%
+    );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skel-shimmer 1.8s ease-in-out infinite;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+/* Editorial hairlines inside the chart block so it reads like axes. */
+.skel--chart::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 6%;
+  bottom: 18%;
+  height: 1px;
+  background: var(--line);
+}
+.skel--chart::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  top: 12%;
+  bottom: 18%;
+  width: 1px;
+  background: var(--line);
+}
+
+.skel-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6%;
+  padding: 22% 10% 20%;
+  height: 100%;
+  width: 100%;
+}
+.skel-bars > span {
+  display: block;
+  flex: 1 1 0;
+  background-color: var(--line);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+.skel-tiles {
+  display: grid;
+  gap: 8px;
+}
+.skel-tile {
+  aspect-ratio: 1.6 / 1;
+  background-color: var(--paper-warm);
+  border: 1px solid var(--line);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(250, 247, 239, 0.85) 45%,
+    rgba(250, 247, 239, 0.95) 50%,
+    rgba(250, 247, 239, 0.85) 55%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skel-shimmer 1.8s ease-in-out infinite;
+}
+
+/* Empty-state glyph tile — replaces the old emoji circle. A small square
+   frame with a hairline stroke, neutral background, and a plain 18×18
+   stroke icon centered inside. Use by giving the container class
+   `.app-empty-glyph` and putting an SVG inside it. */
+.app-empty-glyph {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper-warm);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.app-empty-glyph svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+}
+
+/* Respect reduced motion: stop the shimmer animation. */
+@media (prefers-reduced-motion: reduce) {
+  .skel,
+  .skel--chart,
+  .skel-tile {
+    animation: none !important;
+  }
+}
+
+/* ── Analytics list rows — hover stays on-palette ────────────────────────
+   Previously these rows (Question Types Math / R&W lists) nested a
+   saturated gradient overlay that the global "ink-on-hover" repaint
+   caught, causing the whole card to go black and hide the label text.
+   The new row markup uses inline editorial styles; this hover rule is
+   the single place where we soften the surface to paper-warm on hover,
+   keeping text and numerals fully readable.                           */
+.analytics-type-row:hover,
+.analytics-type-row:focus-within {
+  background: var(--paper-warm) !important;
+  border-color: var(--ink) !important;
+}
+.analytics-type-row,
+.analytics-type-row * {
+  color: var(--ink) !important;
+}
+.analytics-type-row .analytics-type-row__count,
+.analytics-type-row span[style*="var(--accent)"] {
+  color: var(--accent) !important;
+}
 
 /* =========================================================================
    14. Signed-in polish pass (round 2)

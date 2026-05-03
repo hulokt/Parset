@@ -67,12 +67,23 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     difficultyStats: {},
   });
 
-  const { completedQuizzes, inProgressQuizzes } = useQuizManager();
-  const { data: questionAnswers } = useQuestionAnswers();
-  
+  const { completedQuizzes, inProgressQuizzes, allQuizzesLoading } = useQuizManager();
+  const { data: questionAnswers, loading: questionAnswersLoading } = useQuestionAnswers();
+
   // Import hooks to get fresh data directly
-  const { data: userQuestions } = useUserQuestions();
-  const { data: catalogQuestions } = useGlobalCatalogQuestions();
+  const { data: userQuestions, loading: userQuestionsLoading } = useUserQuestions();
+  const { data: catalogQuestions, loading: catalogLoading } = useGlobalCatalogQuestions();
+
+  // While any of the primary data sources are still loading AND no cached
+  // result is in hand yet, we render skeleton placeholders instead of the
+  // static "no data" empty state. This avoids the flash of the garbage
+  // fallback icons the moment the page mounts.
+  const isInitialLoading = (
+    (questionAnswersLoading && !questionAnswers) ||
+    (userQuestionsLoading && !userQuestions) ||
+    (catalogLoading && !catalogQuestions) ||
+    (allQuizzesLoading && !completedQuizzes)
+  );
   
   // Compute questions list fresh every render, combining user questions with attempted catalog questions
   const questions = useMemo(() => {
@@ -1349,6 +1360,172 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     }
   };
 
+  // ── Skeleton loading placeholders (editorial shimmer) ─────────────────
+  // Composed from the `.skel*` primitives in tokens.css so they always
+  // sit on the cream/paper palette and never introduce a new color.
+
+  const SkelChart = ({ className = '' }) => (
+    <div className={`skel--chart ${className}`} aria-hidden="true">
+      <div className="skel-bars">
+        <span style={{ height: '62%' }} />
+        <span style={{ height: '84%' }} />
+        <span style={{ height: '46%' }} />
+        <span style={{ height: '72%' }} />
+        <span style={{ height: '54%' }} />
+        <span style={{ height: '90%' }} />
+      </div>
+    </div>
+  );
+
+  const SkelLines = ({ rows = 4 }) => (
+    <div className="space-y-3" aria-hidden="true">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-3"
+          style={{
+            padding: 10,
+            border: '1px solid var(--line)',
+            background: 'var(--paper)',
+          }}
+        >
+          <span className="skel skel--square" style={{ width: 26, height: 26 }} />
+          <span className="skel skel--line-md" />
+          <span className="skel skel--line-xs" style={{ marginLeft: 'auto', width: 32 }} />
+        </div>
+      ))}
+    </div>
+  );
+
+  const SkelBars = ({ rows = 3 }) => (
+    <div className="space-y-4" aria-hidden="true">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div
+          key={i}
+          style={{
+            padding: 14,
+            border: '1px solid var(--line)',
+            background: 'var(--paper)',
+          }}
+        >
+          <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
+            <span className="skel skel--line-sm" style={{ width: '28%' }} />
+            <span className="skel skel--line-xs" style={{ width: '10%' }} />
+          </div>
+          <span className="skel skel--bar" />
+          <div className="flex items-center justify-between" style={{ marginTop: 10 }}>
+            <span className="skel skel--line-xs" style={{ width: '22%' }} />
+            <span className="skel skel--line-xs" style={{ width: '22%' }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  const SkelQuizTiles = () => (
+    <div className="space-y-3" aria-hidden="true">
+      {[0, 1, 2, 3].map((row) => (
+        <div
+          key={row}
+          className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2"
+        >
+          {Array.from({ length: 7 }).map((_, i) => (
+            <div key={i} className="text-center">
+              <span
+                className="skel"
+                style={{ width: '70%', height: 9, margin: '0 auto 6px' }}
+              />
+              <span
+                className="skel skel-tile"
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  aspectRatio: 'auto',
+                  height: '2.5rem',
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+
+  const SkelMetricTiles = () => (
+    <div className="grid grid-cols-2 grid-rows-2 gap-3 sm:gap-4 flex-1" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          style={{
+            padding: '20px 18px',
+            border: '1px solid var(--line)',
+            background: 'var(--paper-warm)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+          }}
+        >
+          <span className="skel skel--square" style={{ width: 40, height: 40 }} />
+          <span className="skel skel--title" style={{ width: '55%', height: 20 }} />
+          <span className="skel skel--line-xs" style={{ width: '40%' }} />
+        </div>
+      ))}
+    </div>
+  );
+
+  // Editorial empty-state helpers (no garbage emoji). Each accepts a small
+  // 18×18 stroke icon and a caption. Used wherever we previously had a
+  // "📚 / 📈 / 🏷️ / 🔧 / 📊" block.
+  const EmptyState = ({ icon, title, hint }) => (
+    <div className="app-empty-state" style={{ padding: '24px 16px' }}>
+      <span className="app-empty-glyph">{icon}</span>
+      <p style={{ color: 'var(--ink)', fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 15, margin: 0 }}>
+        {title}
+      </p>
+      {hint && (
+        <p style={{ color: 'var(--muted)', fontSize: 12, margin: '4px 0 0', maxWidth: '36ch' }}>
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+
+  // Minimal icon set (stroke, editorial). Kept inline so each empty state
+  // can pick the right glyph without dragging in a whole icon library.
+  const IconChart = (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 19h16M6 15l4-6 4 4 4-8" />
+    </svg>
+  );
+  const IconBars = (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 20V10m6 10V4m6 16v-7m6 7V8" />
+    </svg>
+  );
+  const IconTag = (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M20 12l-8 8-8-8V4h8l8 8z" />
+      <circle cx="9" cy="9" r="1.2" />
+    </svg>
+  );
+  const IconGauge = (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 14a8 8 0 0 1 16 0M12 14l4-4" />
+    </svg>
+  );
+  const IconBook = (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5zM4 5v14" />
+    </svg>
+  );
+  const IconList = (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+    </svg>
+  );
+
   return (
     <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
       {/* Decorative background — disabled for the editorial redesign */}
@@ -1720,13 +1897,15 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                 <div className="absolute inset-0 bg-gradient-to-t from-gray-50/50 to-transparent pointer-events-none rounded-lg"></div>
                 {Object.keys(analytics.sectionStats).length > 0 ? (
                   <Bar data={sectionChartData} options={chartOptions} />
+                ) : isInitialLoading ? (
+                  <SkelChart />
                 ) : (
-                  <div className="flex items-center justify-center h-full text-gray-500">
-                    <div className="text-center">
-                      <div className="text-4xl mb-2">📚</div>
-                      <p className="text-sm">No section data available</p>
-                      <p className="text-xs text-gray-400">Complete quizzes to see section performance</p>
-                    </div>
+                  <div className="flex items-center justify-center h-full">
+                    <EmptyState
+                      icon={IconBook}
+                      title="No section data yet"
+                      hint="Complete a quiz to see how you perform by section."
+                    />
                   </div>
                 )}
               </div>
@@ -1756,12 +1935,15 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                 <div className="absolute inset-0 bg-gradient-to-t from-green-50/30 to-transparent pointer-events-none rounded-lg"></div>
                 {analytics.recentQuizzes.length > 0 ? (
                   <Line data={progressChartData} options={lineChartOptions} />
+                ) : isInitialLoading ? (
+                  <SkelChart />
                 ) : (
-                  <div className="flex items-center justify-center h-full text-gray-500">
-                    <div className="text-center">
-                      <div className="text-4xl mb-2">📈</div>
-                      <p>No quiz data available</p>
-                    </div>
+                  <div className="flex items-center justify-center h-full">
+                    <EmptyState
+                      icon={IconChart}
+                      title="No progress yet"
+                      hint="Your score trend appears after a few completed quizzes."
+                    />
                   </div>
                 )}
               </div>
@@ -1781,12 +1963,15 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                 <div className="absolute inset-0 bg-gradient-to-t from-indigo-50/30 to-transparent pointer-events-none rounded-lg"></div>
                 {Object.keys(domainStatsMath).length > 0 ? (
                   <Bar data={domainOccurrenceDataMath} options={occurrenceChartOptions} />
+                ) : isInitialLoading ? (
+                  <SkelChart />
                 ) : (
-                  <div className="flex items-center justify-center h-full text-gray-500">
-                    <div className="text-center">
-                      <div className="text-4xl mb-2">🏷️</div>
-                      <p>No domain data available</p>
-                    </div>
+                  <div className="flex items-center justify-center h-full">
+                    <EmptyState
+                      icon={IconTag}
+                      title="No math domain data"
+                      hint="Answer math questions to build out this distribution."
+                    />
                   </div>
                 )}
               </div>
@@ -1803,12 +1988,15 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                 <div className="absolute inset-0 bg-gradient-to-t from-indigo-50/30 to-transparent pointer-events-none rounded-lg"></div>
                 {Object.keys(domainStatsRW).length > 0 ? (
                   <Bar data={domainOccurrenceDataRW} options={occurrenceChartOptions} />
+                ) : isInitialLoading ? (
+                  <SkelChart />
                 ) : (
-                  <div className="flex items-center justify-center h-full text-gray-500">
-                    <div className="text-center">
-                      <div className="text-4xl mb-2">🏷️</div>
-                      <p>No domain data available</p>
-                    </div>
+                  <div className="flex items-center justify-center h-full">
+                    <EmptyState
+                      icon={IconTag}
+                      title="No reading & writing data"
+                      hint="Answer R&W questions to build out this distribution."
+                    />
                   </div>
                 )}
               </div>
@@ -1844,31 +2032,74 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                     .sort(([,a], [,b]) => b.total - a.total)
                     .slice(0, 5)
                     .map(([type, stats], index) => (
-                      <div key={type} className="group relative bg-gradient-to-br from-emerald-50 to-teal-50 rounded-lg p-2 border border-emerald-200 hover:shadow-md transition-all duration-200 hover:scale-[1.01]">
-                        <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-teal-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-lg"></div>
-                        <div className="relative z-10 flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-lg flex items-center justify-center text-xs font-bold shadow-sm">
-                              {index + 1}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-semibold text-gray-900 truncate" title={type}>{type}</p>
-                            </div>
-                          </div>
-                          <div className="text-right flex-shrink-0">
-                            <p className="text-sm font-bold text-emerald-600">{stats.total}</p>
-                          </div>
+                      <div
+                        key={type}
+                        className="analytics-type-row"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 12,
+                          padding: '10px 12px',
+                          background: 'var(--paper)',
+                          border: '1px solid var(--line)',
+                          transition: 'background 150ms ease, border-color 150ms ease',
+                        }}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            style={{
+                              flex: '0 0 auto',
+                              width: 22,
+                              height: 22,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              background: 'var(--ink)',
+                              color: 'var(--cream)',
+                              fontFamily: 'var(--font-ui)',
+                              fontSize: 11,
+                              fontWeight: 600,
+                              letterSpacing: '0.02em',
+                            }}
+                          >
+                            {index + 1}
+                          </span>
+                          <p
+                            className="truncate"
+                            title={type}
+                            style={{
+                              margin: 0,
+                              fontSize: 13,
+                              color: 'var(--ink)',
+                              fontWeight: 500,
+                            }}
+                          >
+                            {type}
+                          </p>
                         </div>
+                        <span
+                          style={{
+                            flex: '0 0 auto',
+                            fontFamily: 'var(--font-display)',
+                            fontSize: 18,
+                            fontWeight: 300,
+                            color: 'var(--accent)',
+                            letterSpacing: '-0.01em',
+                          }}
+                        >
+                          {stats.total}
+                        </span>
                       </div>
                     ))
+                ) : isInitialLoading ? (
+                  <SkelLines rows={5} />
                 ) : (
-                  <div className="col-span-full text-center py-8 text-gray-500">
-                    <div className="w-16 h-16 bg-gradient-to-br from-emerald-100 to-emerald-200 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                      <div className="text-2xl">🔧</div>
-                    </div>
-                    <p className="text-sm font-semibold text-gray-700 mb-1">No math question types available</p>
-                    <p className="text-xs text-gray-600">Add math questions to see type distribution</p>
-                  </div>
+                  <EmptyState
+                    icon={IconList}
+                    title="No math question types yet"
+                    hint="Add math questions to see their distribution."
+                  />
                 )}
               </div>
             </div>
@@ -1900,31 +2131,74 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                     .sort(([,a], [,b]) => b.total - a.total)
                     .slice(0, 5)
                     .map(([type, stats], index) => (
-                      <div key={type} className="group relative bg-gradient-to-br from-purple-50 to-indigo-50 rounded-lg p-2 border border-purple-200 hover:shadow-md transition-all duration-200 hover:scale-[1.01]">
-                        <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-indigo-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-lg"></div>
-                        <div className="relative z-10 flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 bg-gradient-to-br from-purple-500 to-indigo-600 text-white rounded-lg flex items-center justify-center text-xs font-bold shadow-sm">
-                              {index + 1}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-semibold text-gray-900 truncate" title={type}>{type}</p>
-                            </div>
-                          </div>
-                          <div className="text-right flex-shrink-0">
-                            <p className="text-sm font-bold text-purple-600">{stats.total}</p>
-                          </div>
+                      <div
+                        key={type}
+                        className="analytics-type-row"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 12,
+                          padding: '10px 12px',
+                          background: 'var(--paper)',
+                          border: '1px solid var(--line)',
+                          transition: 'background 150ms ease, border-color 150ms ease',
+                        }}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            style={{
+                              flex: '0 0 auto',
+                              width: 22,
+                              height: 22,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              background: 'var(--ink)',
+                              color: 'var(--cream)',
+                              fontFamily: 'var(--font-ui)',
+                              fontSize: 11,
+                              fontWeight: 600,
+                              letterSpacing: '0.02em',
+                            }}
+                          >
+                            {index + 1}
+                          </span>
+                          <p
+                            className="truncate"
+                            title={type}
+                            style={{
+                              margin: 0,
+                              fontSize: 13,
+                              color: 'var(--ink)',
+                              fontWeight: 500,
+                            }}
+                          >
+                            {type}
+                          </p>
                         </div>
+                        <span
+                          style={{
+                            flex: '0 0 auto',
+                            fontFamily: 'var(--font-display)',
+                            fontSize: 18,
+                            fontWeight: 300,
+                            color: 'var(--accent)',
+                            letterSpacing: '-0.01em',
+                          }}
+                        >
+                          {stats.total}
+                        </span>
                       </div>
                     ))
+                ) : isInitialLoading ? (
+                  <SkelLines rows={5} />
                 ) : (
-                  <div className="col-span-full text-center py-8 text-gray-500">
-                    <div className="w-16 h-16 bg-gradient-to-br from-purple-100 to-purple-200 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                      <div className="text-2xl">🔧</div>
-                    </div>
-                    <p className="text-sm font-semibold text-gray-700 mb-1">No R&W question types available</p>
-                    <p className="text-xs text-gray-600">Add reading & writing questions to see type distribution</p>
-                  </div>
+                  <EmptyState
+                    icon={IconList}
+                    title="No R&W question types yet"
+                    hint="Add reading & writing questions to see their distribution."
+                  />
                 )}
               </div>
             </div>
@@ -1959,13 +2233,36 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                 <div className="absolute inset-0 bg-gradient-to-t from-purple-50/30 to-transparent pointer-events-none rounded-lg"></div>
                 {Object.values(analytics.difficultyStats).some(stat => stat.total > 0) ? (
                   <Doughnut data={difficultyChartData} options={doughnutOptions} />
+                ) : isInitialLoading ? (
+                  <div
+                    className="mx-auto"
+                    style={{
+                      width: 140,
+                      height: 140,
+                      borderRadius: 999,
+                      border: '14px solid var(--paper-warm)',
+                      background: 'var(--paper)',
+                      marginTop: 12,
+                    }}
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="skel"
+                      style={{
+                        display: 'block',
+                        width: '100%',
+                        height: '100%',
+                        borderRadius: 999,
+                      }}
+                    />
+                  </div>
                 ) : (
-                  <div className="flex items-center justify-center h-full text-gray-500">
-                    <div className="text-center">
-                      <div className="text-4xl mb-2">📊</div>
-                      <p className="text-sm">No difficulty data available</p>
-                      <p className="text-xs text-gray-400">Complete quizzes to see performance by difficulty</p>
-                    </div>
+                  <div className="flex items-center justify-center h-full">
+                    <EmptyState
+                      icon={IconGauge}
+                      title="No difficulty data yet"
+                      hint="Complete quizzes to see accuracy by difficulty."
+                    />
                   </div>
                 )}
               </div>
@@ -1995,46 +2292,87 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                 {Object.entries(analytics.sectionStats).length > 0 ? (
                   Object.entries(analytics.sectionStats).map(([section, stats]) => {
                     const sectionAccuracy = stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0;
-                    const getSectionColor = (section) => {
-                      switch(section.toLowerCase()) {
-                        case 'reading': return 'from-green-500 to-emerald-600';
-                        case 'writing': return 'from-blue-500 to-cyan-600';
-                        case 'math': return 'from-purple-500 to-violet-600';
-                        default: return 'from-indigo-500 to-blue-600';
-                      }
+                    // Editorial palette colours for the bar itself — replaces
+                    // the old Tailwind gradient that was getting stripped by
+                    // the global repaint and rendering as an empty white bar.
+                    const getBarColor = (s) => {
+                      const key = (s || '').toLowerCase();
+                      if (key === 'reading' || key === 'reading & writing' || key === 'writing') return '#3F5A2A';
+                      if (key === 'math') return 'var(--ink)';
+                      return 'var(--accent)';
                     };
                     return (
-                      <div key={section} className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl p-4 border border-gray-200 hover:shadow-md transition-all duration-200">
+                      <div
+                        key={section}
+                        style={{
+                          padding: 16,
+                          background: 'var(--paper)',
+                          border: '1px solid var(--line)',
+                        }}
+                      >
                         <div className="flex items-center justify-between mb-3">
-                          <span className="text-sm font-semibold text-gray-900">{section}</span>
-                          <div className="flex items-center gap-2">
-                            <span className="text-lg font-bold text-gray-900">{sectionAccuracy}%</span>
-                            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                          </div>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-3 mb-2 overflow-hidden">
-                          <div
-                            className={`bg-gradient-to-r ${getSectionColor(section)} h-3 rounded-full transition-all duration-1000 ease-out shadow-sm relative`}
-                            style={{ width: `${sectionAccuracy}%` }}
+                          <span
+                            style={{
+                              fontFamily: 'var(--font-ui)',
+                              fontSize: 13,
+                              fontWeight: 600,
+                              color: 'var(--ink)',
+                              letterSpacing: '0.01em',
+                            }}
                           >
-                            <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
-                          </div>
+                            {section}
+                          </span>
+                          <span
+                            style={{
+                              fontFamily: 'var(--font-display)',
+                              fontSize: 22,
+                              fontWeight: 300,
+                              color: 'var(--ink)',
+                              letterSpacing: '-0.015em',
+                            }}
+                          >
+                            {sectionAccuracy}
+                            <span style={{ fontSize: 13, color: 'var(--muted)', marginLeft: 2 }}>%</span>
+                          </span>
                         </div>
-                        <div className="flex justify-between text-xs text-gray-600">
-                          <span className="font-medium">{stats.correct} correct answers</span>
-                          <span className="font-medium">{stats.attempted} attempted questions</span>
+                        <div
+                          style={{
+                            position: 'relative',
+                            width: '100%',
+                            height: 8,
+                            background: 'var(--paper-warm)',
+                            border: '1px solid var(--line)',
+                            overflow: 'hidden',
+                            marginBottom: 8,
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${sectionAccuracy}%`,
+                              height: '100%',
+                              background: getBarColor(section),
+                              transition: 'width 900ms cubic-bezier(0.22, 1, 0.36, 1)',
+                            }}
+                          />
+                        </div>
+                        <div
+                          className="flex justify-between"
+                          style={{ color: 'var(--muted)', fontSize: 11.5, letterSpacing: '0.02em' }}
+                        >
+                          <span>{stats.correct} correct</span>
+                          <span>{stats.attempted} attempted</span>
                         </div>
                       </div>
                     );
                   })
+                ) : isInitialLoading ? (
+                  <SkelBars rows={3} />
                 ) : (
-                  <div className="text-center py-8 text-gray-500">
-                    <div className="w-16 h-16 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                      <div className="text-2xl">📚</div>
-                    </div>
-                    <p className="text-sm font-semibold text-gray-700 mb-1">No section data available</p>
-                    <p className="text-xs text-gray-600">Complete quizzes to see section performance</p>
-                  </div>
+                  <EmptyState
+                    icon={IconBook}
+                    title="No section data yet"
+                    hint="Complete quizzes to see your section accuracy."
+                  />
                 )}
               </div>
             </div>
@@ -2132,135 +2470,147 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
               </div>
               <div className="space-y-4 flex-1 flex flex-col">
                 {analytics.recentQuizzes.length > 0 ? (
-                  <div className="space-y-3 flex-1 flex flex-col justify-around">
-                    {/* First row - quizzes 1-7 (oldest) */}
-                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2">
-                      {analytics.recentQuizzes.slice(0, 7).map((quiz, i) => (
-                        <div key={`first-${i}`} className="text-center">
-                          <div className="text-xs text-gray-600 font-medium mb-1 sm:mb-2">
-                            Q{quiz.quiz}
+                  (() => {
+                    // Editorial palette — no black tiles. Each score bucket
+                    // gets a studied on-brand surface with cream numerals.
+                    const quizColor = (score) => {
+                      if (score >= 80) return { bg: '#3F5A2A', fg: 'var(--cream)' };
+                      if (score >= 60) return { bg: 'var(--accent)', fg: 'var(--cream)' };
+                      return { bg: '#8C2E1E', fg: 'var(--cream)' };
+                    };
+                    const rows = [0, 7, 14, 21];
+                    return (
+                      <div className="space-y-3 flex-1 flex flex-col justify-around">
+                        {rows.map((start, rowIdx) => (
+                          <div
+                            key={`row-${rowIdx}`}
+                            className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2"
+                          >
+                            {analytics.recentQuizzes.slice(start, start + 7).map((quiz, i) => {
+                              const c = quizColor(quiz.score);
+                              return (
+                                <div key={`q-${start}-${i}`} className="text-center">
+                                  <div
+                                    style={{
+                                      fontFamily: 'var(--font-ui)',
+                                      fontSize: 10.5,
+                                      fontWeight: 500,
+                                      letterSpacing: '0.1em',
+                                      textTransform: 'uppercase',
+                                      color: 'var(--muted)',
+                                      marginBottom: 4,
+                                    }}
+                                  >
+                                    Q{quiz.quiz}
+                                  </div>
+                                  <div
+                                    style={{
+                                      height: '2.5rem',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      background: c.bg,
+                                      color: c.fg,
+                                      border: '1px solid transparent',
+                                      fontFamily: 'var(--font-display)',
+                                      fontWeight: 400,
+                                      fontSize: 14,
+                                      letterSpacing: '-0.01em',
+                                    }}
+                                  >
+                                    {quiz.score}%
+                                  </div>
+                                </div>
+                              );
+                            })}
+                            {Array.from(
+                              {
+                                length: Math.max(
+                                  0,
+                                  7 - Math.min(Math.max(0, analytics.recentQuizzes.length - start), 7),
+                                ),
+                              },
+                              (_, i) => (
+                                <div key={`empty-${rowIdx}-${i}`} className="text-center">
+                                  <div
+                                    style={{
+                                      fontSize: 10.5,
+                                      color: 'var(--muted-soft)',
+                                      marginBottom: 4,
+                                    }}
+                                  >
+                                    —
+                                  </div>
+                                  <div
+                                    style={{
+                                      height: '2.5rem',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      background: 'var(--paper-warm)',
+                                      color: 'var(--muted-soft)',
+                                      border: '1px solid var(--line)',
+                                      fontSize: 12,
+                                    }}
+                                  >
+                                    —
+                                  </div>
+                                </div>
+                              ),
+                            )}
                           </div>
-                          <div className={`h-8 sm:h-12 rounded-lg flex items-center justify-center text-xs font-bold ${
-                            quiz.score >= 80 
-                              ? 'bg-gradient-to-br from-green-400 to-green-600 text-white' 
-                              : quiz.score >= 60 
-                              ? 'bg-gradient-to-br from-yellow-400 to-yellow-600 text-white'
-                              : 'bg-gradient-to-br from-red-400 to-red-600 text-white'
-                          }`}>
-                            {quiz.score}%
-                          </div>
-                        </div>
-                      ))}
-                      {/* Fill remaining slots in first row if less than 7 quizzes */}
-                      {Array.from({length: Math.max(0, 7 - Math.min(analytics.recentQuizzes.length, 7))}, (_, i) => (
-                        <div key={`empty-first-${i}`} className="text-center">
-                          <div className="text-xs text-gray-400 font-medium mb-1 sm:mb-2">-</div>
-                          <div className="h-8 sm:h-12 rounded-lg flex items-center justify-center text-xs bg-gray-100 text-gray-400">
-                            --
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    
-                    {/* Second row - quizzes 8-14 */}
-                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2">
-                      {analytics.recentQuizzes.slice(7, 14).map((quiz, i) => (
-                        <div key={`second-${i}`} className="text-center">
-                          <div className="text-xs text-gray-600 font-medium mb-1 sm:mb-2">
-                            Q{quiz.quiz}
-                          </div>
-                          <div className={`h-8 sm:h-12 rounded-lg flex items-center justify-center text-xs font-bold ${
-                            quiz.score >= 80 
-                              ? 'bg-gradient-to-br from-green-400 to-green-600 text-white' 
-                              : quiz.score >= 60 
-                              ? 'bg-gradient-to-br from-yellow-400 to-yellow-600 text-white'
-                              : 'bg-gradient-to-br from-red-400 to-red-600 text-white'
-                          }`}>
-                            {quiz.score}%
-                          </div>
-                        </div>
-                      ))}
-                      {/* Fill remaining slots in second row if less than 7 quizzes */}
-                      {Array.from({length: Math.max(0, 7 - Math.min(Math.max(0, analytics.recentQuizzes.length - 7), 7))}, (_, i) => (
-                        <div key={`empty-second-${i}`} className="text-center">
-                          <div className="text-xs text-gray-400 font-medium mb-1 sm:mb-2">-</div>
-                          <div className="h-8 sm:h-12 rounded-lg flex items-center justify-center text-xs bg-gray-100 text-gray-400">
-                            --
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Third row - quizzes 15-21 */}
-                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2">
-                      {analytics.recentQuizzes.slice(14, 21).map((quiz, i) => (
-                        <div key={`third-${i}`} className="text-center">
-                          <div className="text-xs text-gray-600 font-medium mb-1 sm:mb-2">
-                            Q{quiz.quiz}
-                          </div>
-                          <div className={`h-8 sm:h-12 rounded-lg flex items-center justify-center text-xs font-bold ${
-                            quiz.score >= 80 
-                              ? 'bg-gradient-to-br from-green-400 to-green-600 text-white' 
-                              : quiz.score >= 60 
-                              ? 'bg-gradient-to-br from-yellow-400 to-yellow-600 text-white'
-                              : 'bg-gradient-to-br from-red-400 to-red-600 text-white'
-                          }`}>
-                            {quiz.score}%
-                          </div>
-                        </div>
-                      ))}
-                      {/* Fill remaining slots in third row if less than 7 quizzes */}
-                      {Array.from({length: Math.max(0, 7 - Math.min(Math.max(0, analytics.recentQuizzes.length - 14), 7))}, (_, i) => (
-                        <div key={`empty-third-${i}`} className="text-center">
-                          <div className="text-xs text-gray-400 font-medium mb-1 sm:mb-2">-</div>
-                          <div className="h-8 sm:h-12 rounded-lg flex items-center justify-center text-xs bg-gray-100 text-gray-400">
-                            --
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Fourth row - quizzes 22-28 (most recent) */}
-                    <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2">
-                      {analytics.recentQuizzes.slice(21, 28).map((quiz, i) => (
-                        <div key={`fourth-${i}`} className="text-center">
-                          <div className="text-xs text-gray-600 font-medium mb-1 sm:mb-2">
-                            Q{quiz.quiz}
-                          </div>
-                          <div className={`h-8 sm:h-12 rounded-lg flex items-center justify-center text-xs font-bold ${
-                            quiz.score >= 80 
-                              ? 'bg-gradient-to-br from-green-400 to-green-600 text-white' 
-                              : quiz.score >= 60 
-                              ? 'bg-gradient-to-br from-yellow-400 to-yellow-600 text-white'
-                              : 'bg-gradient-to-br from-red-400 to-red-600 text-white'
-                          }`}>
-                            {quiz.score}%
-                          </div>
-                        </div>
-                      ))}
-                      {/* Fill remaining slots in fourth row if less than 7 quizzes */}
-                      {Array.from({length: Math.max(0, 7 - Math.min(Math.max(0, analytics.recentQuizzes.length - 21), 7))}, (_, i) => (
-                        <div key={`empty-fourth-${i}`} className="text-center">
-                          <div className="text-xs text-gray-400 font-medium mb-1 sm:mb-2">-</div>
-                          <div className="h-8 sm:h-12 rounded-lg flex items-center justify-center text-xs bg-gray-100 text-gray-400">
-                            --
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                        ))}
+                      </div>
+                    );
+                  })()
+                ) : isInitialLoading ? (
+                  <SkelQuizTiles />
                 ) : (
-                  <div className="text-center py-8 text-gray-500">
-                    <div className="text-2xl mb-2">📊</div>
-                    <p className="text-sm">No quiz activity yet</p>
+                  <div className="flex items-center justify-center flex-1 py-6">
+                    <EmptyState
+                      icon={IconBars}
+                      title="No quiz activity yet"
+                      hint="Completed quizzes land here, colour-coded by score."
+                    />
                   </div>
                 )}
-                <div className="flex justify-between items-center text-xs text-gray-600 mt-auto pt-4">
-                  <span>Poor (0-59%)</span>
-                  <div className="flex gap-1">
-                    <div className="w-3 h-3 bg-red-400 rounded"></div>
-                    <div className="w-3 h-3 bg-yellow-400 rounded"></div>
-                    <div className="w-3 h-3 bg-green-400 rounded"></div>
+                <div
+                  className="flex justify-between items-center mt-auto"
+                  style={{
+                    paddingTop: 14,
+                    borderTop: '1px solid var(--line)',
+                    color: 'var(--muted)',
+                    fontSize: 11,
+                    letterSpacing: '0.1em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  <span>Poor (0–59%)</span>
+                  <div className="flex" style={{ gap: 6 }}>
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        background: '#8C2E1E',
+                        display: 'inline-block',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        background: 'var(--accent)',
+                        display: 'inline-block',
+                      }}
+                    />
+                    <span
+                      style={{
+                        width: 10,
+                        height: 10,
+                        background: '#3F5A2A',
+                        display: 'inline-block',
+                      }}
+                    />
                   </div>
                   <span>Excellent (80%+)</span>
                 </div>
@@ -2287,79 +2637,135 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                   }
                 />
               </div>
-              <div className="grid grid-cols-2 grid-rows-2 gap-3 sm:gap-4 flex-1">
-                <div className="text-center p-3 sm:p-5 bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200 flex flex-col justify-center">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl mx-auto mb-2 sm:mb-3 flex items-center justify-center shadow-lg">
-                    <svg className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
-                  </div>
-                  <div className="text-xl sm:text-2xl font-bold text-blue-700 mb-1">
-                    {analytics.recentQuizzes.length > 0 ? (
-                      (() => {
-                        const recentQuizzes = analytics.recentQuizzes.slice(-3);
-                        const recentAvg = recentQuizzes.length > 0 
-                          ? Math.round(recentQuizzes.reduce((sum, quiz) => sum + quiz.score, 0) / recentQuizzes.length)
-                          : 0;
-                        
-                        // If we have 3 or fewer quizzes total, compare recent vs first quiz
-                        // If we have more than 3 quizzes, compare recent vs overall average
-                        let comparisonValue;
-                        if (analytics.recentQuizzes.length <= 3) {
-                          // Compare recent average vs first quiz score
-                          comparisonValue = analytics.recentQuizzes[0]?.score || 0;
-                        } else {
-                          // Compare recent average vs overall average (excluding recent 3)
-                          const olderQuizzes = analytics.recentQuizzes.slice(0, -3);
-                          comparisonValue = olderQuizzes.length > 0 
-                            ? Math.round(olderQuizzes.reduce((sum, quiz) => sum + quiz.score, 0) / olderQuizzes.length)
-                            : analytics.averageScore;
-                        }
-                        
-                        const trend = recentAvg - comparisonValue;
-                        return trend > 0 ? `+${trend}%` : `${trend}%`;
-                      })()
-                    ) : '0%'}
-                  </div>
-                  <div className="text-sm text-blue-600 font-medium">Score Trend</div>
-                </div>
-                
-                <div className="text-center p-3 sm:p-5 bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200 flex flex-col justify-center">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-green-500 to-green-600 rounded-xl mx-auto mb-2 sm:mb-3 flex items-center justify-center shadow-lg">
-                    <svg className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div className="text-xl sm:text-2xl font-bold text-green-700 mb-1">
-                    {analytics.totalStudyTime}m
-                  </div>
-                  <div className="text-sm text-green-600 font-medium">Study Time</div>
-                </div>
-                
-                <div className="text-center p-3 sm:p-5 bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl border border-purple-200 flex flex-col justify-center">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl mx-auto mb-2 sm:mb-3 flex items-center justify-center shadow-lg">
-                    <svg className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                    </svg>
-                  </div>
-                  <div className="text-2xl font-bold text-purple-700 mb-1">
-                    {analytics.totalQuestions > 0 ? Math.round((analytics.answeredQuestions / analytics.totalQuestions) * 100) : 0}%
-                  </div>
-                  <div className="text-sm text-purple-600 font-medium">Questions Tried</div>
-                </div>
-                
-                <div className="text-center p-5 bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl border border-orange-200 flex flex-col justify-center">
-                  <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-orange-600 rounded-xl mx-auto mb-3 flex items-center justify-center shadow-lg">
-                    <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 11l5-5m0 0l5 5m-5-5v12" />
-                    </svg>
-                  </div>
-                  <div className="text-2xl font-bold text-orange-700 mb-1">
-                    {analytics.totalDomains}
-                  </div>
-                  <div className="text-sm text-orange-600 font-medium">Domains</div>
-                </div>
-              </div>
+              {isInitialLoading && analytics.totalQuizzes === 0 && analytics.totalQuestions === 0 ? (
+                <SkelMetricTiles />
+              ) : (
+                (() => {
+                  // Single canonical "editorial metric tile" so all four icons
+                  // have the same ink square, same size, same cream border —
+                  // fixing the inconsistency where the Domains tile used to
+                  // read as transparent.
+                  const metricTile = (iconPath, value, label) => (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        textAlign: 'center',
+                        padding: '18px 14px',
+                        background: 'var(--paper)',
+                        border: '1px solid var(--line)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 44,
+                          height: 44,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'var(--ink)',
+                          color: 'var(--cream)',
+                          marginBottom: 12,
+                        }}
+                      >
+                        <svg
+                          width="20"
+                          height="20"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth={1.6}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          viewBox="0 0 24 24"
+                        >
+                          {iconPath}
+                        </svg>
+                      </div>
+                      <div
+                        style={{
+                          fontFamily: 'var(--font-display)',
+                          fontWeight: 300,
+                          fontSize: 28,
+                          letterSpacing: '-0.02em',
+                          color: 'var(--ink)',
+                          lineHeight: 1.05,
+                        }}
+                      >
+                        {value}
+                      </div>
+                      <div
+                        style={{
+                          fontFamily: 'var(--font-ui)',
+                          fontSize: 10.5,
+                          fontWeight: 500,
+                          letterSpacing: '0.14em',
+                          textTransform: 'uppercase',
+                          color: 'var(--muted)',
+                          marginTop: 8,
+                        }}
+                      >
+                        {label}
+                      </div>
+                    </div>
+                  );
+
+                  const scoreTrend = (() => {
+                    if (analytics.recentQuizzes.length === 0) return '0%';
+                    const recent = analytics.recentQuizzes.slice(-3);
+                    const recentAvg = Math.round(
+                      recent.reduce((s, q) => s + q.score, 0) / recent.length,
+                    );
+                    let comparison;
+                    if (analytics.recentQuizzes.length <= 3) {
+                      comparison = analytics.recentQuizzes[0]?.score || 0;
+                    } else {
+                      const older = analytics.recentQuizzes.slice(0, -3);
+                      comparison = older.length > 0
+                        ? Math.round(older.reduce((s, q) => s + q.score, 0) / older.length)
+                        : analytics.averageScore;
+                    }
+                    const trend = recentAvg - comparison;
+                    return trend > 0 ? `+${trend}%` : `${trend}%`;
+                  })();
+
+                  const questionsTried = analytics.totalQuestions > 0
+                    ? Math.round((analytics.answeredQuestions / analytics.totalQuestions) * 100)
+                    : 0;
+
+                  return (
+                    <div className="grid grid-cols-2 grid-rows-2 gap-3 sm:gap-4 flex-1">
+                      {metricTile(
+                        <path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />,
+                        scoreTrend,
+                        'Score Trend',
+                      )}
+                      {metricTile(
+                        <>
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 8v4l3 2" />
+                        </>,
+                        `${analytics.totalStudyTime}m`,
+                        'Study Time',
+                      )}
+                      {metricTile(
+                        <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />,
+                        `${questionsTried}%`,
+                        'Questions Tried',
+                      )}
+                      {metricTile(
+                        <>
+                          <path d="M20 12l-8 8-8-8V4h8l8 8z" />
+                          <circle cx="9" cy="9" r="1.2" />
+                        </>,
+                        analytics.totalDomains,
+                        'Domains',
+                      )}
+                    </div>
+                  );
+                })()
+              )}
             </div>
           </div>
           </div>
