@@ -3,13 +3,176 @@ import { Bar, Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, PointElement, LineElement, ArcElement, Filler } from 'chart.js';
 import { useQuestionAnswers } from '../hooks/useUserData';
 import { useQuizManager } from './QuizManager';
-import { useDarkMode } from '../contexts/DarkModeContext';
 import { useUserQuestions } from '../hooks/useUserQuestions';
 import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import CountUp from './ui/CountUp';
 import InfoTooltip from './ui/tooltip';
 import { SAT_SECTIONS, MATH_DOMAINS, READING_WRITING_DOMAINS, getQuestionTypeOptions } from '../data';
-import { buildCompletedQuizIdSet, filterAnswersFromCompletedQuizzes } from '../lib/analyticsQuizIndex';
+/*
+  Analytics (2026)
+  - Performance: graded question rows from completed quizzes only (`quiz.questions` with boolean isCorrect,
+    else quiz_responses + bank metadata). Each row is one attempt; repeats across quizzes count separately.
+  - Quiz rollups: completed quizzes — score, timeSpent, counts.
+  - Library: user questions + catalog rows used only for labels where noted (e.g. hidden inventory), not for accuracy.
+*/
+
+const DEBUG_ANALYTICS = false;
+
+/** Formats completed-quiz study time (stored as minutes) for display. */
+function formatStudyTimeDisplay(totalMinutes) {
+  const m = Math.max(0, Math.round(Number(totalMinutes) || 0));
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  const rem = m % 60;
+  if (rem === 0) return `${h}h`;
+  return `${h}h ${rem}m`;
+}
+
+/** Math first, then Reading & Writing, then other section names. */
+function sortSectionPerformanceEntries(entries) {
+  const rank = (name) => {
+    const s = (name || '').toLowerCase().trim();
+    if (s === 'math') return 0;
+    if (s.includes('reading') && s.includes('writing')) return 1;
+    return 2;
+  };
+  return [...entries].sort(
+    (a, b) => rank(a[0]) - rank(b[0]) || String(a[0]).localeCompare(String(b[0])),
+  );
+}
+
+function quizIsCompletedRecord(quiz) {
+  if (!quiz) return false;
+  return (
+    (quiz.score !== undefined &&
+      quiz.score !== null &&
+      quiz.endTime !== undefined &&
+      quiz.endTime !== null) ||
+    quiz.status === 'completed'
+  );
+}
+
+/**
+ * Aggregates performance from completed quizzes using graded outcomes only (isCorrect true|false).
+ */
+function aggregateGradedPerformanceFromCompletedQuizzes(
+  completedQuizzesArray,
+  questionAnswersByQuestionId = {},
+  questionBankById = new Map()
+) {
+  const bankMap =
+    questionBankById instanceof Map
+      ? questionBankById
+      : new Map(
+          Array.isArray(questionBankById)
+            ? questionBankById.map((q) => [String(q.id), q])
+            : []
+        );
+
+  const sectionStats = {};
+  const domainStats = {};
+  const questionTypeStats = {};
+  const difficultyStats = {
+    Easy: { total: 0, correct: 0 },
+    Medium: { total: 0, correct: 0 },
+    Hard: { total: 0, correct: 0 },
+  };
+
+  const quizzes = Array.isArray(completedQuizzesArray) ? completedQuizzesArray : [];
+
+  const ingestRow = (meta, isCorrect) => {
+    const section = meta.section || 'Unknown';
+    const domain = meta.domain || 'Unknown';
+    const qType = meta.questionType || meta.questiontype || 'Unknown';
+    const diffRaw = meta.difficulty || 'Medium';
+    const difficulty = difficultyStats[diffRaw] ? diffRaw : 'Medium';
+
+    if (!sectionStats[section]) {
+      sectionStats[section] = { total: 0, correct: 0, attempted: 0 };
+    }
+    sectionStats[section].total += 1;
+    sectionStats[section].attempted += 1;
+    if (isCorrect) sectionStats[section].correct += 1;
+
+    if (!domainStats[domain]) {
+      domainStats[domain] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
+    }
+    domainStats[domain].total += 1;
+    domainStats[domain].attempted += 1;
+    if (isCorrect) domainStats[domain].correct += 1;
+    else domainStats[domain].wrong += 1;
+
+    if (!questionTypeStats[qType]) {
+      questionTypeStats[qType] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
+    }
+    questionTypeStats[qType].total += 1;
+    questionTypeStats[qType].attempted += 1;
+    if (isCorrect) questionTypeStats[qType].correct += 1;
+    else questionTypeStats[qType].wrong += 1;
+
+    difficultyStats[difficulty].total += 1;
+    if (isCorrect) difficultyStats[difficulty].correct += 1;
+  };
+
+  for (const quiz of quizzes) {
+    if (!quizIsCompletedRecord(quiz)) continue;
+    const quizLegacyId = String(quiz.id);
+    const ql = quiz.questions;
+
+    if (Array.isArray(ql) && ql.length > 0) {
+      for (const q of ql) {
+        if (q?.hidden) continue;
+        if (typeof q?.isCorrect !== 'boolean') continue;
+        ingestRow(q, q.isCorrect);
+      }
+      continue;
+    }
+
+    const qa = questionAnswersByQuestionId || {};
+    for (const [qid, answers] of Object.entries(qa)) {
+      const list = Array.isArray(answers) ? answers : [];
+      for (const a of list) {
+        if (String(a.quizId) !== quizLegacyId) continue;
+        if (typeof a?.isCorrect !== 'boolean') continue;
+        const bank = bankMap.get(String(qid));
+        if (!bank) continue;
+        if (bank.hidden) continue;
+        ingestRow({ ...bank }, a.isCorrect);
+      }
+    }
+  }
+
+  return { sectionStats, domainStats, questionTypeStats, difficultyStats };
+}
+
+function buildSectionPerformanceAuditRows(completedQuizzesArray, sectionStats) {
+  const quizIdsBySection = {};
+  const quizzes = Array.isArray(completedQuizzesArray) ? completedQuizzesArray : [];
+  for (const quiz of quizzes) {
+    if (!quizIsCompletedRecord(quiz)) continue;
+    const id = String(quiz.id);
+    const ql = quiz.questions;
+    if (!Array.isArray(ql)) continue;
+    for (const q of ql) {
+      if (q?.hidden) continue;
+      if (typeof q?.isCorrect !== 'boolean') continue;
+      const sec = q.section || 'Unknown';
+      if (!quizIdsBySection[sec]) quizIdsBySection[sec] = new Set();
+      quizIdsBySection[sec].add(id);
+    }
+  }
+
+  return Object.entries(sectionStats || {}).map(([section, stats]) => ({
+    section,
+    correct: stats.correct,
+    attempted: stats.attempted,
+    totalQuestions: stats.total,
+    accuracy:
+      stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0,
+    source: 'graded quiz question rows (quiz.questions + quiz_responses fallback)',
+    quizIdsUsed: Array.from(quizIdsBySection[section] || []).sort(),
+  }));
+}
 
 // Register Chart.js components
 ChartJS.register(
@@ -26,7 +189,6 @@ ChartJS.register(
 );
 
 const AnalyticsPage = ({ questions: questionsProp }) => {
-  const { isDarkMode } = useDarkMode();
   // Add CSS to hide number input spinners
   React.useEffect(() => {
     const style = document.createElement('style');
@@ -52,22 +214,21 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     totalQuizzes: 0,
     completedQuizzes: 0,
     inProgressQuizzes: 0,
-    totalQuestions: 0,
-    answeredQuestions: 0,
+    gradedAttempts: 0,
+    libraryQuestionCount: 0,
+    overallAccuracyPct: 0,
     averageScore: 0,
     totalStudyTime: 0,
     sectionStats: {},
     domainStats: {},
-    wrongOnlyDomainStats: {},
     questionTypeStats: {},
-    wrongOnlyQuestionTypeStats: {},
     strugglingDomains: [],
     strugglingTypes: [],
     recentQuizzes: [],
     difficultyStats: {},
   });
 
-  const { completedQuizzes, inProgressQuizzes, allQuizzesLoading } = useQuizManager();
+  const { completedQuizzes, inProgressQuizzes, allQuizzes, allQuizzesLoading } = useQuizManager();
   const { data: questionAnswers, loading: questionAnswersLoading } = useQuestionAnswers();
 
   // Import hooks to get fresh data directly
@@ -171,8 +332,6 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     const allQuizById = new Map(
       [...completedQuizzesArray, ...inProgressQuizzesArray].map((q) => [String(q.id), q])
     );
-    const completedQuizIdSet = buildCompletedQuizIdSet(completedQuizzesArray);
-
     // Helper to filter answers map by date (only keep answers whose parent quiz is within selected range)
     const questionAnswersObjFiltered = {};
     Object.entries(questionAnswersObj).forEach(([qId, answers]) => {
@@ -198,20 +357,8 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
 
     // Basic stats
     const totalQuizzes = completedQuizzesArray.length + inProgressQuizzesArray.length;
-    const totalQuestions = questionsRangeArray.length;
-    
-    // Calculate answered questions based on completed quizzes only (restricted to filtered questions in range)
-    const filteredQuestionIdSet = new Set(questionsRangeArray.map(q => q.id));
-    const answeredQuestions = Object.keys(questionAnswersObjFiltered)
-      .filter(questionId => {
-        if (!filteredQuestionIdSet.has(questionId)) return false;
-        const answers = questionAnswersObjFiltered[questionId];
-        if (!answers || !Array.isArray(answers)) return false;
-        // Check if any answer is from a completed quiz
-        return answers.some((answer) => completedQuizIdSet.has(String(answer.quizId)));
-      })
-      .length;
-    
+    const libraryQuestionCount = questionsRangeArray.length;
+
     // Calculate average score (only for completed quizzes)
     const averageScore = completedQuizzesArray.length > 0 
       ? Math.round(completedQuizzesArray.reduce((sum, quiz) => sum + (quiz.score || 0), 0) / completedQuizzesArray.length)
@@ -223,256 +370,114 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     );
 
 
+    /* Section / domain / question-type / difficulty performance
+       ------------------------------------------------------------------
+       Source: completed quiz rows from Supabase `quizzes` + joined `quiz_questions` /
+       `quiz_responses` (see useRelationalData.ts). Legacy quiz id on each answer matches
+       quiz.id from mapRelationalQuizToLegacy.
 
-    // Performance by section - calculate based on completed quiz results only
-    const sectionStats = {};
-    questionsRangeArray.forEach(question => {
-      const section = question.section || 'Unknown';
-      if (!sectionStats[section]) {
-        sectionStats[section] = { total: 0, correct: 0, attempted: 0 };
-      }
-      sectionStats[section].total++;
-      
-      // Check if this question has been answered in any completed quiz
-      if (questionAnswersObjFiltered[question.id]) {
-        const answers = questionAnswersObjFiltered[question.id];
-        // Only count answers from completed quizzes
-        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
-        
-        if (completedAnswers.length > 0) {
-          sectionStats[section].attempted++;
-          // Count how many times this question was answered correctly in completed quizzes
-          const correctAnswers = completedAnswers.filter(a => a.isCorrect === true).length;
-          if (correctAnswers > 0) {
-            sectionStats[section].correct++;
-          }
-        }
-      }
-    });
+       Old logic iterated the user's question *bank* (user_questions + attempted catalog
+       rows). For each bank row it set attempted if any completed answer existed, and
+       correct if *any* completed answer was correct — so accuracy became
+       “questions ever correct ÷ questions ever attempted”, which inflates toward 100%
+       vs mean(quiz.score). New logic counts each graded question row on each completed
+       quiz (boolean isCorrect only), matching SQL over quiz_responses. */
 
-    // Domain statistics - include all questions in current dataset, not just answered ones
-    const domainStats = {};
-    questionsRangeArray.forEach(question => {
-      const domain = question.domain || 'Unknown';
-      if (!domainStats[domain]) {
-        domainStats[domain] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
-      }
-      domainStats[domain].total++;
-      
-      // Check if this question has been answered in completed quizzes
-      if (questionAnswersObjFiltered[question.id]) {
-        const answers = questionAnswersObjFiltered[question.id];
-        // Only count answers from completed quizzes
-        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
-        
-        if (completedAnswers.length > 0) {
-          domainStats[domain].attempted++;
-          
-          // Count correct vs incorrect answers from completed quizzes only
-          const correctAnswers = completedAnswers.filter(a => a.isCorrect === true).length;
-          const incorrectAnswers = completedAnswers.filter(a => a.isCorrect === false).length;
-          
-          // Track correct and wrong answers separately
-          if (correctAnswers > 0) {
-            domainStats[domain].correct++;
-          }
-          if (incorrectAnswers > 0) {
-            domainStats[domain].wrong++;
-          }
-        }
-      }
-    });
+    const questionBankByIdMap = new Map(questionsRangeArray.map((q) => [String(q.id), q]));
+    const {
+      sectionStats,
+      domainStats,
+      questionTypeStats,
+      difficultyStats,
+    } = aggregateGradedPerformanceFromCompletedQuizzes(
+      completedQuizzesArray,
+      questionAnswersObjFiltered,
+      questionBankByIdMap
+    );
 
-    // Question type statistics - include all questions in current dataset, not just answered ones
-    const questionTypeStats = {};
-    
-    questionsRangeArray.forEach(question => {
-      const type = question.questionType || 'Unknown';
-      if (!questionTypeStats[type]) {
-        questionTypeStats[type] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
-      }
-      questionTypeStats[type].total++;
-      
-      // Check if this question has been answered in completed quizzes
-      if (questionAnswersObjFiltered[question.id]) {
-        const answers = questionAnswersObjFiltered[question.id];
-        // Only count answers from completed quizzes
-        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
-        
-        if (completedAnswers.length > 0) {
-          questionTypeStats[type].attempted++;
-          
-          // Count correct vs incorrect answers from completed quizzes only
-          const correctAnswers = completedAnswers.filter(a => a.isCorrect === true).length;
-          const incorrectAnswers = completedAnswers.filter(a => a.isCorrect === false).length;
-          
-          // Track correct and wrong answers separately
-          if (correctAnswers > 0) {
-            questionTypeStats[type].correct++;
-          }
-          if (incorrectAnswers > 0) {
-            questionTypeStats[type].wrong++;
-          }
-        }
-      }
-    });
-    
-    // Debug: Log the final question type stats
+    const gradedAttempts = Object.values(sectionStats).reduce(
+      (sum, s) => sum + (s.attempted || 0),
+      0,
+    );
+    const gradedCorrect = Object.values(sectionStats).reduce(
+      (sum, s) => sum + (s.correct || 0),
+      0,
+    );
+    const overallAccuracyPct =
+      gradedAttempts > 0 ? Math.round((gradedCorrect / gradedAttempts) * 100) : 0;
 
-    // Performance over time (last 10 completed quizzes) - only show real data
+    const completionTs = (q) =>
+      new Date(q.endTime || q.date || q.lastUpdated || 0).getTime();
+
+    // Last 10 completed quizzes by completion time (chronological for trend chart)
     const recentQuizzes = completedQuizzesArray
-      .sort((a, b) => new Date(a.date || a.lastUpdated) - new Date(b.date || b.lastUpdated))
+      .slice()
+      .sort((a, b) => completionTs(a) - completionTs(b))
       .slice(-10)
       .map((quiz, index) => ({
         quiz: quiz.quizNumber || index + 1,
         score: quiz.score || 0,
-        date: new Date(quiz.date || quiz.lastUpdated).toLocaleDateString()
+        date: new Date(quiz.endTime || quiz.date || quiz.lastUpdated || 0).toLocaleDateString(),
       }));
 
-    // Recent quizzes data
-
-    // Question difficulty analysis - calculate based on completed quiz results only
-    const difficultyStats = {
-      'Easy': { total: 0, correct: 0 },
-      'Medium': { total: 0, correct: 0 },
-      'Hard': { total: 0, correct: 0 }
-    };
-
-    // Only consider non-hidden questions in difficulty analysis
-    const visibleQuestions = questionsRangeArray.filter(q => !q.hidden);
-
-    visibleQuestions.forEach(question => {
-      const difficulty = question.difficulty || 'Medium';
-      if (difficultyStats[difficulty]) {
-        difficultyStats[difficulty].total++;
-        
-        // Check if this question has been answered correctly in completed quizzes
-        if (questionAnswersObjFiltered[question.id]) {
-          const answers = questionAnswersObjFiltered[question.id];
-          // Only count answers from completed quizzes
-          const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
-          
-          const correctAnswers = completedAnswers.filter(a => a.isCorrect === true).length;
-          if (correctAnswers > 0) {
-            difficultyStats[difficulty].correct++;
-          }
-        }
-      }
-    });
-
-    // Wrong-only statistics (wrong log questions + catalog questions that were answered incorrectly in completed quizzes)
-    const wrongOnlyDomainStats = {};
-    const wrongOnlyQuestionTypeStats = {};
-    questionsRangeArray.forEach(question => {
-      const origin = (question.origin || '').toString().trim().toLowerCase();
-      const isCatalog = origin === 'catalog';
-      let includeInWrongOnly = false;
-      
-      if (!isCatalog) {
-        includeInWrongOnly = true; // user wrong log - include all
-      } else {
-        // For catalog questions, include ALL that were answered incorrectly
-        // Check if this catalog question has any incorrect answers in completed quizzes
-        if (questionAnswersObjFiltered[question.id]) {
-          const answers = questionAnswersObjFiltered[question.id];
-          const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
-          includeInWrongOnly = completedAnswers.some(a => a.isCorrect === false);
-        }
-        // If no answers found for catalog question, don't include it (only include if it was actually answered incorrectly)
-      }
-
-      if (!includeInWrongOnly) return;
-
-      const domain = question.domain || 'Unknown';
-      if (!wrongOnlyDomainStats[domain]) {
-        wrongOnlyDomainStats[domain] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
-      }
-      wrongOnlyDomainStats[domain].total++;
-
-      if (questionAnswersObjFiltered[question.id]) {
-        const answers = questionAnswersObjFiltered[question.id];
-        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
-        if (completedAnswers.length > 0) {
-          wrongOnlyDomainStats[domain].attempted++;
-          const correctAnswers = completedAnswers.filter(a => a.isCorrect === true).length;
-          const incorrectAnswers = completedAnswers.filter(a => a.isCorrect === false).length;
-          if (correctAnswers > 0) wrongOnlyDomainStats[domain].correct++;
-          if (incorrectAnswers > 0) wrongOnlyDomainStats[domain].wrong++;
-        }
-      }
-
-      const type = question.questionType || 'Unknown';
-      if (!wrongOnlyQuestionTypeStats[type]) {
-        wrongOnlyQuestionTypeStats[type] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
-      }
-      wrongOnlyQuestionTypeStats[type].total++;
-
-      if (questionAnswersObjFiltered[question.id]) {
-        const answers = questionAnswersObjFiltered[question.id];
-        const completedAnswers = filterAnswersFromCompletedQuizzes(answers, completedQuizIdSet);
-        if (completedAnswers.length > 0) {
-          wrongOnlyQuestionTypeStats[type].attempted++;
-          const correctAnswers = completedAnswers.filter(a => a.isCorrect === true).length;
-          const incorrectAnswers = completedAnswers.filter(a => a.isCorrect === false).length;
-          if (correctAnswers > 0) wrongOnlyQuestionTypeStats[type].correct++;
-          if (incorrectAnswers > 0) wrongOnlyQuestionTypeStats[type].wrong++;
-        }
-      }
-    });
-
-    // Find most struggling areas (max 3 each) - only for domains/types with 2+ wrong answers
-    // Use wrong-only stats for struggling areas since they should focus on areas where you're getting wrong answers
-    const strugglingDomains = Object.entries(wrongOnlyDomainStats)
-      .filter(([_, stats]) => stats.wrong >= 2) // Only consider domains with at least 2 wrong answers
+    const strugglingDomains = Object.entries(domainStats)
+      .filter(([_, stats]) => stats.wrong >= 2)
       .map(([domain, stats]) => ({
         domain,
-        incorrectPercentage: stats.attempted > 0 ? Math.round((stats.wrong / stats.attempted) * 100) : 0,
+        incorrectPercentage:
+          stats.attempted > 0 ? Math.round((stats.wrong / stats.attempted) * 100) : 0,
         attempted: stats.attempted,
-        wrong: stats.wrong
+        wrong: stats.wrong,
       }))
-      .sort((a, b) => b.incorrectPercentage - a.incorrectPercentage || b.wrong - a.wrong) // Sort by highest incorrect percentage first
+      .sort(
+        (a, b) =>
+          b.incorrectPercentage - a.incorrectPercentage || b.wrong - a.wrong,
+      )
       .slice(0, 3);
 
-    const strugglingTypes = Object.entries(wrongOnlyQuestionTypeStats)
-      .filter(([_, stats]) => stats.wrong >= 2) // Only consider types with at least 2 wrong answers
+    const strugglingTypes = Object.entries(questionTypeStats)
+      .filter(([_, stats]) => stats.wrong >= 2)
       .map(([type, stats]) => ({
         type,
-        incorrectPercentage: stats.attempted > 0 ? Math.round((stats.wrong / stats.attempted) * 100) : 0,
+        incorrectPercentage:
+          stats.attempted > 0 ? Math.round((stats.wrong / stats.attempted) * 100) : 0,
         attempted: stats.attempted,
-        wrong: stats.wrong
+        wrong: stats.wrong,
       }))
-      .sort((a, b) => b.incorrectPercentage - a.incorrectPercentage || b.wrong - a.wrong) // Sort by highest incorrect percentage first
+      .sort(
+        (a, b) =>
+          b.incorrectPercentage - a.incorrectPercentage || b.wrong - a.wrong,
+      )
       .slice(0, 3);
-
-    // Analytics generated
-
-    // Debug struggling domains calculation
-
-    // Debug section performance calculation
-
-    // Debug question type performance calculation
 
     setAnalytics({
       totalQuizzes,
       completedQuizzes: completedQuizzesArray.length,
       inProgressQuizzes: inProgressQuizzesArray.length,
-      totalQuestions,
-      answeredQuestions,
+      gradedAttempts,
+      libraryQuestionCount,
+      overallAccuracyPct,
       averageScore,
       totalStudyTime,
       sectionStats,
       domainStats,
-      wrongOnlyDomainStats,
       questionTypeStats,
-      wrongOnlyQuestionTypeStats,
       strugglingDomains,
       strugglingTypes,
       recentQuizzes,
       difficultyStats,
       totalDomains: Object.keys(domainStats).length,
-      totalQuestionTypes: Object.keys(questionTypeStats).length
+      totalQuestionTypes: Object.keys(questionTypeStats).length,
     });
-  }, [allCompletedQuizzesArray, allInProgressQuizzesArray, questionsArray, questionAnswersObj, timeRange, questionsInRange.length]);
+  }, [
+    allCompletedQuizzesArray,
+    allInProgressQuizzesArray,
+    allQuizzes,
+    questionsArray,
+    questionAnswersObj,
+    timeRange,
+    questionsInRange.length,
+  ]);
 
   // Call generateAnalytics when data changes
   useEffect(() => {
@@ -493,6 +498,73 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     // Also trigger on quiz updates (not just count changes)
     allCompletedQuizzesArray.map(q => `${q.id}-${q.score}-${q.endTime}`).join(','),
     generateAnalytics
+  ]);
+
+  // Optional audit when DEBUG_ANALYTICS is true (dev only).
+  useEffect(() => {
+    if (!DEBUG_ANALYTICS || !import.meta.env.DEV) return;
+    if (isInitialLoading || allQuizzesLoading) return;
+
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      const validDays = customDays === '' ? 1 : parseInt(customDays, 10) || 1;
+      const customAgo = now - validDays * 24 * 60 * 60 * 1000;
+      const completedFiltered =
+        timeRange === 'custom'
+          ? allCompletedQuizzesArray.filter((q) => {
+              const quizDate = new Date(q.date || q.lastUpdated || q.endTime || 0).getTime();
+              return quizDate >= customAgo && quizDate > 0;
+            })
+          : allCompletedQuizzesArray;
+
+      const hiddenBankCount = questionsArray.filter((q) => q.hidden).length;
+
+      console.group('[Thinklytics] Analytics data audit');
+      console.log(
+        'PIPELINE: useRelationalAllQuizzes → public.quizzes + quiz_questions + quiz_responses; useRelationalQuestionAnswers → quiz_responses grouped by question_id; answer.quizId = legacy_quiz_id. Signed-in — no localStorage quiz mirror.',
+      );
+      console.log('raw allQuizzes', allQuizzes);
+      console.log('completedQuizzes (range filter)', completedFiltered);
+      console.log('inProgressQuizzes', allInProgressQuizzesArray);
+      console.log('questionAnswers map', questionAnswersObj);
+      console.table(buildSectionPerformanceAuditRows(completedFiltered, analytics.sectionStats));
+      console.log('auditAnalyticsData()', {
+        sourceName: 'Supabase relational (quizzes, quiz_questions, quiz_responses)',
+        rawQuizCount: Array.isArray(allQuizzes) ? allQuizzes.length : 0,
+        completedQuizCount: completedFiltered.length,
+        hiddenBankCount,
+        inProgressQuizCount: allInProgressQuizzesArray.length,
+        averageScoreInputs: completedFiltered.map((q) => ({
+          quizNumber: q.quizNumber,
+          id: q.id,
+          score: q.score,
+        })),
+        sectionPerformanceInputs:
+          'Per completed quiz: each graded question (boolean isCorrect) counts once; accuracy = correctResponses / attemptedGradedResponses by section.',
+        domainInputs: 'Same per-domain rollups from graded rows',
+        questionTypeInputs: 'Same per-questionType rollups',
+        recentQuizInputs: completedFiltered
+          .slice()
+          .sort((a, b) => new Date(a.date || a.lastUpdated) - new Date(b.date || b.lastUpdated))
+          .slice(-10)
+          .map((q) => ({ quiz: q.quizNumber, score: q.score })),
+      });
+      console.groupEnd();
+    }, 400);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    isInitialLoading,
+    allQuizzesLoading,
+    timeRange,
+    customDays,
+    allCompletedQuizzesArray,
+    allInProgressQuizzesArray,
+    allQuizzes,
+    questionAnswersObj,
+    questionsArray,
+    analytics.sectionStats,
+    analytics.averageScore,
   ]);
 
   // PDF Report Generation
@@ -635,11 +707,11 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
       addSectionHeader('Summary Statistics', [[34, 197, 94], [16, 185, 129]], true);
       
       const summaryStats = [
-        ['Total Questions', analytics.totalQuestions.toString(), [59, 130, 246]],
-        ['Completed Quizzes', analytics.completedQuizzes.toString(), [34, 197, 94]],
-        ['Average Score', `${analytics.averageScore}%`, [168, 85, 247]],
-        ['Total Study Time', `${analytics.totalStudyTime} minutes`, [245, 101, 101]],
-        ['Questions Attempted', analytics.answeredQuestions.toString(), [251, 191, 36]]
+        ['Library questions (in range)', analytics.libraryQuestionCount.toString(), [59, 130, 246]],
+        ['Questions attempted (graded)', analytics.gradedAttempts.toString(), [251, 191, 36]],
+        ['Completed quizzes', analytics.completedQuizzes.toString(), [34, 197, 94]],
+        ['Average score', `${analytics.averageScore}%`, [168, 85, 247]],
+        ['Study time (completed quizzes)', formatStudyTimeDisplay(analytics.totalStudyTime), [245, 101, 101]],
       ];
 
       // Create modern stat cards
@@ -668,6 +740,17 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
       });
 
       yPosition += summaryStats.length * 18 + 15;
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'italic');
+      doc.setTextColor(107, 114, 128);
+      doc.text(
+        'Sections below that reference your library count saved questions by date added — not graded attempts from quizzes.',
+        margin,
+        yPosition,
+        { maxWidth: pageWidth - 2 * margin },
+      );
+      yPosition += 14;
 
       // Helper function to organize questions by weeks
       const organizeQuestionsByWeeks = () => {
@@ -756,7 +839,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
            // Reading & Writing Question Types for this week (FIRST)
            const rwDistribution = calculateQuestionTypeDistribution(week.questions, 'Reading & Writing');
            if (rwDistribution.length > 0) {
-             addSubsectionHeader('Reading & Writing Question Types', [99, 102, 241]);
+             addSubsectionHeader('Library · R&W question types (inventory)', [99, 102, 241]);
              
              // Limit to top 8 items to fit on one page
              rwDistribution.slice(0, 8).forEach((item, i) => {
@@ -798,7 +881,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
            // Math Question Types for this week (SECOND)
            const mathDistribution = calculateQuestionTypeDistribution(week.questions, 'Math');
            if (mathDistribution.length > 0) {
-             addSubsectionHeader('Math Question Types', [168, 85, 247]);
+             addSubsectionHeader('Library · Math question types (inventory)', [168, 85, 247]);
              
              // Limit to top 8 items to fit on one page
              mathDistribution.slice(0, 8).forEach((item, i) => {
@@ -839,12 +922,12 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
        }
 
                           // All-Time Report - Start on new page
-      addSectionHeader('All-Time Question Type Distribution', [[107, 114, 128], [75, 85, 99]]);
+      addSectionHeader('Library · all-time question types (inventory)', [[107, 114, 128], [75, 85, 99]]);
       
       // All-time Reading & Writing Distribution (FIRST)
       const allTimeRWDistribution = calculateQuestionTypeDistribution(questionsArray, 'Reading & Writing');
       if (allTimeRWDistribution.length > 0) {
-        addSubsectionHeader('Reading & Writing Question Types - All Time', [59, 130, 246]);
+        addSubsectionHeader('Library · R&W question types — all time', [59, 130, 246]);
         
         // Show up to 30 items with compact spacing to fit on one page
         allTimeRWDistribution.slice(0, 30).forEach((item, i) => {
@@ -886,7 +969,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
       // All-time Math Distribution (SECOND)
       const allTimeMathDistribution = calculateQuestionTypeDistribution(questionsArray, 'Math');
       if (allTimeMathDistribution.length > 0) {
-        addSubsectionHeader('Math Question Types - All Time', [168, 85, 247]);
+        addSubsectionHeader('Library · Math question types — all time', [168, 85, 247]);
         
         // Show up to 30 items with compact spacing to fit on one page
         allTimeMathDistribution.slice(0, 30).forEach((item, i) => {
@@ -978,23 +1061,41 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
   const EDITORIAL_ACCENT_FILL = 'rgba(177, 86, 31, 0.78)';
   const EDITORIAL_PAPER = 'rgba(249, 246, 239, 1)';
 
-  const sectionChartData = {
-    labels: Object.keys(analytics.sectionStats),
-    datasets: [
-      {
-        label: 'Accuracy %',
-        data: Object.values(analytics.sectionStats).map(stat =>
-          stat.attempted > 0 ? Math.round((stat.correct / stat.attempted) * 100) : 0
-        ),
-        backgroundColor: EDITORIAL_INK_FILL,
-        borderColor: EDITORIAL_INK,
-        borderWidth: 1,
-        borderRadius: 0,
-        borderSkipped: false,
-        hoverBackgroundColor: EDITORIAL_ACCENT_FILL,
-      },
-    ],
+  /** One scale for every accuracy-based control: bar chart, section detail, activity tiles. */
+  const PERF = { strong: '#3F5A2A', build: '#B1561F', weak: '#8C2E1E' };
+  const accuracyBarColor = (pct) => {
+    if (pct >= 80) return PERF.strong;
+    if (pct >= 60) return PERF.build;
+    return PERF.weak;
   };
+  const accuracyBarFill = (pct) => {
+    if (pct >= 80) return 'rgba(63, 90, 42, 0.9)';
+    if (pct >= 60) return 'rgba(177, 86, 31, 0.85)';
+    return 'rgba(140, 46, 30, 0.82)';
+  };
+
+  const sectionChartData = useMemo(() => {
+    const labels = Object.keys(analytics.sectionStats);
+    const values = Object.values(analytics.sectionStats);
+    const data = values.map((stat) =>
+      stat.attempted > 0 ? Math.round((stat.correct / stat.attempted) * 100) : 0
+    );
+    return {
+      labels,
+      datasets: [
+        {
+          label: 'Accuracy %',
+          data,
+          backgroundColor: data.map(accuracyBarFill),
+          borderColor: data.map(accuracyBarColor),
+          borderWidth: 1,
+          borderRadius: 0,
+          borderSkipped: false,
+          hoverBackgroundColor: data.map((d) => accuracyBarFill(d)),
+        },
+      ],
+    };
+  }, [analytics.sectionStats]);
 
   const progressChartData = {
     labels: analytics.recentQuizzes.map(quiz => `Quiz ${quiz.quiz}`),
@@ -1030,39 +1131,41 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
           );
         })(),
         backgroundColor: [
-          'rgba(11, 11, 10, 0.88)',
-          'rgba(177, 86, 31, 0.82)',
-          'rgba(140, 46, 30, 0.75)',
+          'rgba(63, 90, 42, 0.88)',
+          'rgba(177, 86, 31, 0.84)',
+          'rgba(140, 46, 30, 0.8)',
         ],
-        borderColor: [EDITORIAL_PAPER, EDITORIAL_PAPER, EDITORIAL_PAPER],
+        borderColor: [PERF.strong, PERF.build, PERF.weak],
         borderWidth: 2,
       },
     ],
   };
 
-  /* Single-accent palette for every "occurrence" chart. We keep two clear
-     roles — ink for the reference series, bronze for the active series —
-     instead of 8 rainbow colors fighting each other. */
+  /* Domain charts: attempted vs correct from completed quizzes only. */
   const colorPalette = [
-    { bg: 'rgba(11, 11, 10, 0.85)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
-    { bg: 'rgba(11, 11, 10, 0.70)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
-    { bg: 'rgba(11, 11, 10, 0.55)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
-    { bg: 'rgba(11, 11, 10, 0.40)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
-    { bg: 'rgba(11, 11, 10, 0.85)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
-    { bg: 'rgba(11, 11, 10, 0.70)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
-    { bg: 'rgba(11, 11, 10, 0.55)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
-    { bg: 'rgba(11, 11, 10, 0.40)', border: EDITORIAL_INK, hover: EDITORIAL_INK },
+    { bg: 'rgba(60, 58, 52, 0.35)', border: 'rgba(11, 11, 10, 0.45)', hover: 'rgba(60, 58, 52, 0.5)' },
+    { bg: 'rgba(60, 58, 52, 0.3)', border: 'rgba(11, 11, 10, 0.4)', hover: 'rgba(60, 58, 52, 0.45)' },
+    { bg: 'rgba(60, 58, 52, 0.25)', border: 'rgba(11, 11, 10, 0.35)', hover: 'rgba(60, 58, 52, 0.4)' },
+    { bg: 'rgba(60, 58, 52, 0.2)', border: 'rgba(11, 11, 10, 0.3)', hover: 'rgba(60, 58, 52, 0.35)' },
+    { bg: 'rgba(60, 58, 52, 0.35)', border: 'rgba(11, 11, 10, 0.45)', hover: 'rgba(60, 58, 52, 0.5)' },
+    { bg: 'rgba(60, 58, 52, 0.3)', border: 'rgba(11, 11, 10, 0.4)', hover: 'rgba(60, 58, 52, 0.45)' },
+    { bg: 'rgba(60, 58, 52, 0.25)', border: 'rgba(11, 11, 10, 0.35)', hover: 'rgba(60, 58, 52, 0.4)' },
+    { bg: 'rgba(60, 58, 52, 0.2)', border: 'rgba(11, 11, 10, 0.3)', hover: 'rgba(60, 58, 52, 0.35)' },
   ];
 
-  const createOccurrenceData = (statsMap) => {
-    const labels = Object.keys(statsMap).slice(0, 8);
-    const dataArr = Object.values(statsMap).slice(0, 8);
+  const createDomainPerformanceBarData = (statsMap) => {
+    const entries = Object.entries(statsMap || {})
+      .filter(([, s]) => (s.attempted || 0) > 0)
+      .sort((a, b) => (b[1].attempted || 0) - (a[1].attempted || 0))
+      .slice(0, 8);
+    const labels = entries.map(([k]) => k);
+    const dataArr = entries.map(([, v]) => v);
     return {
       labels,
       datasets: [
         {
-          label: 'Total Questions',
-          data: dataArr.map(stat => stat.total),
+          label: 'Attempted',
+          data: dataArr.map((s) => s.attempted || 0),
           backgroundColor: dataArr.map((_, index) => colorPalette[index % colorPalette.length].bg),
           borderColor: EDITORIAL_INK,
           borderWidth: 1,
@@ -1071,10 +1174,10 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
           hoverBackgroundColor: dataArr.map((_, index) => colorPalette[index % colorPalette.length].hover),
         },
         {
-          label: 'Attempted Questions',
-          data: dataArr.map(stat => stat.attempted || 0),
-          backgroundColor: EDITORIAL_ACCENT_FILL,
-          borderColor: EDITORIAL_ACCENT,
+          label: 'Correct',
+          data: dataArr.map((s) => s.correct || 0),
+          backgroundColor: 'rgba(63, 90, 42, 0.55)',
+          borderColor: PERF.strong,
           borderWidth: 1,
           borderRadius: 0,
           borderSkipped: false,
@@ -1086,19 +1189,28 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
   // Split stats by section
   const mathDomainSet = new Set(Object.values(MATH_DOMAINS));
   const rwDomainSet = new Set(Object.values(READING_WRITING_DOMAINS));
-  // Use WRONG-ONLY stats for distributions per requirement
-  const domainStatsMath = Object.fromEntries(Object.entries(analytics.wrongOnlyDomainStats || {}).filter(([d]) => mathDomainSet.has(d)));
-  const domainStatsRW = Object.fromEntries(Object.entries(analytics.wrongOnlyDomainStats || {}).filter(([d]) => rwDomainSet.has(d)));
+  const domainStatsMath = Object.fromEntries(
+    Object.entries(analytics.domainStats || {}).filter(([d]) => mathDomainSet.has(d)),
+  );
+  const domainStatsRW = Object.fromEntries(
+    Object.entries(analytics.domainStats || {}).filter(([d]) => rwDomainSet.has(d)),
+  );
 
   const mathTypeSet = new Set(getQuestionTypeOptions(SAT_SECTIONS.MATH));
   const rwTypeSet = new Set(getQuestionTypeOptions(SAT_SECTIONS.READING_WRITING));
-  const questionTypeStatsMath = Object.fromEntries(Object.entries(analytics.wrongOnlyQuestionTypeStats || {}).filter(([t]) => mathTypeSet.has(t)));
-  const questionTypeStatsRW = Object.fromEntries(Object.entries(analytics.wrongOnlyQuestionTypeStats || {}).filter(([t]) => rwTypeSet.has(t)));
+  const questionTypeStatsMath = Object.fromEntries(
+    Object.entries(analytics.questionTypeStats || {}).filter(([t]) => mathTypeSet.has(t)),
+  );
+  const questionTypeStatsRW = Object.fromEntries(
+    Object.entries(analytics.questionTypeStats || {}).filter(([t]) => rwTypeSet.has(t)),
+  );
 
-  const domainOccurrenceDataMath = createOccurrenceData(domainStatsMath);
-  const domainOccurrenceDataRW = createOccurrenceData(domainStatsRW);
-  const questionTypeOccurrenceDataMath = createOccurrenceData(questionTypeStatsMath);
-  const questionTypeOccurrenceDataRW = createOccurrenceData(questionTypeStatsRW);
+  const domainOccurrenceDataMath = createDomainPerformanceBarData(domainStatsMath);
+  const domainOccurrenceDataRW = createDomainPerformanceBarData(domainStatsRW);
+
+  const chartUiFont = '"Inter", "Noto Sans", system-ui, sans-serif';
+  const chartMuted = '#6C6A60';
+  const chartGrid = 'rgba(11, 11, 10, 0.07)';
 
   const chartOptions = {
     responsive: true,
@@ -1114,38 +1226,41 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     plugins: {
       legend: {
         position: 'top',
+        align: 'start',
         labels: {
-          color: '#374151',
+          color: chartMuted,
           font: {
-            size: 13,
-            family: 'Inter, system-ui, sans-serif',
+            size: 12,
+            family: chartUiFont,
             weight: '500'
           },
-          padding: 25,
+          padding: 18,
           usePointStyle: true,
-          pointStyle: 'roundRect',
-          boxWidth: 12,
-          boxHeight: 12
+          pointStyle: 'rect',
+          boxWidth: 10,
+          boxHeight: 10
         }
       },
       tooltip: {
-        backgroundColor: 'rgba(17, 24, 39, 0.95)',
-        titleColor: '#f9fafb',
-        bodyColor: '#e5e7eb',
-        borderColor: 'rgba(59, 130, 246, 0.2)',
+        backgroundColor: 'rgba(11, 11, 10, 0.94)',
+        titleColor: '#FAF7EF',
+        bodyColor: '#EDE8DB',
+        borderColor: 'rgba(217, 212, 196, 0.35)',
         borderWidth: 1,
-        cornerRadius: 12,
-        padding: 16,
+        cornerRadius: 0,
+        padding: 14,
         displayColors: true,
         titleFont: {
-          size: 14,
-          weight: 'bold'
+          size: 13,
+          weight: '600',
+          family: chartUiFont,
         },
         bodyFont: {
-          size: 13
+          size: 12.5,
+          family: chartUiFont,
         },
         caretPadding: 10,
-        caretSize: 8,
+        caretSize: 6,
         titleMarginBottom: 8,
         bodySpacing: 6,
         usePointStyle: true,
@@ -1164,17 +1279,17 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
         beginAtZero: true,
         max: 100,
         grid: {
-          color: 'rgba(156, 163, 175, 0.2)',
+          color: chartGrid,
           lineWidth: 1,
           drawBorder: false
         },
         ticks: {
-          color: '#6b7280',
+          color: chartMuted,
           font: {
-            size: 12,
-            family: 'Inter, system-ui, sans-serif'
+            size: 11.5,
+            family: chartUiFont,
           },
-          padding: 8,
+          padding: 10,
           callback: function(value) {
             return value + '%';
           }
@@ -1189,12 +1304,12 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
           drawBorder: false
         },
         ticks: {
-          color: '#6b7280',
+          color: chartMuted,
           font: {
-            size: 12,
-            family: 'Inter, system-ui, sans-serif'
+            size: 11.5,
+            family: chartUiFont,
           },
-          padding: 8,
+          padding: 10,
           maxRotation: 45,
           minRotation: 0
         },
@@ -1209,14 +1324,14 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     ...chartOptions,
     elements: {
       point: {
-        radius: 6,
-        hoverRadius: 8,
-        backgroundColor: '#22c55e',
-        borderColor: '#fff',
+        radius: 5,
+        hoverRadius: 7,
+        backgroundColor: EDITORIAL_ACCENT,
+        borderColor: EDITORIAL_PAPER,
         borderWidth: 2
       },
       line: {
-        tension: 0.4
+        tension: 0.35
       }
     }
   };
@@ -1228,17 +1343,17 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
       y: {
         beginAtZero: true,
         grid: {
-          color: 'rgba(156, 163, 175, 0.2)',
+          color: chartGrid,
           lineWidth: 1,
           drawBorder: false
         },
         ticks: {
-          color: '#6b7280',
+          color: chartMuted,
           font: {
-            size: 12,
-            family: 'Inter, system-ui, sans-serif'
+            size: 11.5,
+            family: chartUiFont,
           },
-          padding: 8,
+          padding: 10,
           callback: function(value) {
             return value; // No percentage for count data
           }
@@ -1253,12 +1368,12 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
           drawBorder: false
         },
         ticks: {
-          color: '#6b7280',
+          color: chartMuted,
           font: {
             size: 11,
-            family: 'Inter, system-ui, sans-serif'
+            family: chartUiFont,
           },
-          padding: 8,
+          padding: 10,
           maxRotation: 45,
           minRotation: 0,
           callback: function(value) {
@@ -1307,38 +1422,41 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     plugins: {
       legend: {
         position: 'bottom',
+        align: 'center',
         labels: {
-          color: '#374151',
+          color: chartMuted,
           font: {
-            size: 13,
-            family: 'Inter, system-ui, sans-serif',
+            size: 12,
+            family: chartUiFont,
             weight: '500'
           },
-          padding: 20,
+          padding: 16,
           usePointStyle: true,
           pointStyle: 'circle',
-          boxWidth: 15,
-          boxHeight: 15
+          boxWidth: 9,
+          boxHeight: 9
         }
       },
       tooltip: {
-        backgroundColor: 'rgba(17, 24, 39, 0.95)',
-        titleColor: '#f9fafb',
-        bodyColor: '#e5e7eb',
-        borderColor: 'rgba(59, 130, 246, 0.2)',
+        backgroundColor: 'rgba(11, 11, 10, 0.94)',
+        titleColor: '#FAF7EF',
+        bodyColor: '#EDE8DB',
+        borderColor: 'rgba(217, 212, 196, 0.35)',
         borderWidth: 1,
-        cornerRadius: 12,
-        padding: 16,
+        cornerRadius: 0,
+        padding: 14,
         displayColors: true,
         titleFont: {
-          size: 14,
-          weight: 'bold'
+          size: 13,
+          weight: '600',
+          family: chartUiFont,
         },
         bodyFont: {
-          size: 13
+          size: 12.5,
+          family: chartUiFont,
         },
         caretPadding: 10,
-        caretSize: 8,
+        caretSize: 6,
         titleMarginBottom: 8,
         bodySpacing: 6,
         usePointStyle: true,
@@ -1349,30 +1467,187 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
         }
       }
     },
-    cutout: '65%',
+    cutout: '62%',
     elements: {
       arc: {
-        borderWidth: 3,
-        borderColor: '#ffffff',
-        hoverBorderWidth: 4,
-        hoverBorderColor: '#ffffff'
+        borderWidth: 2,
+        borderColor: '#FAF7EF',
+        hoverBorderWidth: 3,
+        hoverBorderColor: '#FAF7EF'
       }
     }
   };
 
-  // ── Skeleton loading placeholders (editorial shimmer) ─────────────────
-  // Composed from the `.skel*` primitives in tokens.css so they always
-  // sit on the cream/paper palette and never introduce a new color.
+  // ── Skeleton loading: neutral warm grays only (no performance / brand colors)
+  const SKEL_GROUPED_CLUSTERS = [
+    [86, 70],
+    [74, 58],
+    [68, 52],
+    [80, 64],
+  ];
+  const SKEL_NEU = {
+    area: 'rgba(11, 11, 10, 0.05)',
+    line: 'rgba(11, 11, 10, 0.22)',
+    point: 'rgba(11, 11, 10, 0.12)',
+    pointRing: 'rgba(11, 11, 10, 0.2)',
+  };
 
-  const SkelChart = ({ className = '' }) => (
-    <div className={`skel--chart ${className}`} aria-hidden="true">
-      <div className="skel-bars">
-        <span style={{ height: '62%' }} />
-        <span style={{ height: '84%' }} />
-        <span style={{ height: '46%' }} />
-        <span style={{ height: '72%' }} />
-        <span style={{ height: '54%' }} />
-        <span style={{ height: '90%' }} />
+  const SkelLegendThreeTiers = () => (
+    <div
+      className="app-chart-card__legend analytics-skel-legend"
+      style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}
+      aria-hidden="true"
+    >
+      {[72, 88, 76].map((w, i) => (
+        <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <span className="skel" style={{ width: 10, height: 10, flexShrink: 0 }} />
+          <span className="skel skel--line-xs" style={{ width: w, maxWidth: '38%' }} />
+        </span>
+      ))}
+    </div>
+  );
+
+  const SkelLegendPair = () => (
+    <div
+      className="app-chart-card__legend analytics-skel-legend"
+      style={{ borderTop: '1px solid var(--line)' }}
+      aria-hidden="true"
+    >
+      {[68, 64].map((w, i) => (
+        <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <span className="skel" style={{ width: 10, height: 10, flexShrink: 0 }} />
+          <span className="skel skel--line-xs" style={{ width: w, maxWidth: '36%' }} />
+        </span>
+      ))}
+    </div>
+  );
+
+  const SkelChartSection = () => (
+    <div className="analytics-skel analytics-skel--stacked" aria-hidden="true">
+      <div className="analytics-skel__top-key">
+        <span className="skel" style={{ width: 10, height: 10, flexShrink: 0 }} />
+        <span className="skel skel--line-xs" style={{ width: 56, maxWidth: '40%' }} />
+      </div>
+      <div className="analytics-skel__chart-inner">
+        <div className="analytics-skel__grid-bg" />
+        <div className="analytics-skel__bars-row analytics-skel__bars-row--pair">
+          <div className="analytics-skel__bar-slot">
+            <span className="skel analytics-skel__bar-skel analytics-skel__bar-skel--section-a" />
+          </div>
+          <div className="analytics-skel__bar-slot">
+            <span className="skel analytics-skel__bar-skel analytics-skel__bar-skel--section-b" />
+          </div>
+        </div>
+        <div className="analytics-skel__x-axis">
+          <span className="skel skel--line-xs analytics-skel__x-tick" />
+          <span className="skel skel--line-xs analytics-skel__x-tick" />
+        </div>
+      </div>
+    </div>
+  );
+
+  const SkelChartLine = () => (
+    <div className="analytics-skel analytics-skel--line analytics-skel--stacked" aria-hidden="true">
+      <div className="analytics-skel__top-key">
+        <span className="skel" style={{ width: 10, height: 10, flexShrink: 0 }} />
+        <span className="skel skel--line-xs" style={{ width: 52, maxWidth: '36%' }} />
+      </div>
+      <div className="analytics-skel__chart-inner">
+        <div className="analytics-skel__grid-bg" />
+        <div className="analytics-skel__plot">
+          <svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 400 168"
+            preserveAspectRatio="none"
+            style={{ display: 'block' }}
+          >
+            <path
+              fill={SKEL_NEU.area}
+              d="M0,125 L40,108 L80,115 L120,98 L160,102 L200,88 L240,92 L280,78 L320,82 L360,72 L400,68 L400,168 L0,168 Z"
+            />
+            <polyline
+              fill="none"
+              stroke={SKEL_NEU.line}
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points="0,125 40,108 80,115 120,98 160,102 200,88 240,92 280,78 320,82 360,72 400,68"
+            />
+            {[
+              [0, 125],
+              [40, 108],
+              [80, 115],
+              [120, 98],
+              [160, 102],
+              [200, 88],
+              [240, 92],
+              [280, 78],
+              [320, 82],
+              [360, 72],
+              [400, 68],
+            ].map(([x, y], i) => (
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r="4"
+                fill={SKEL_NEU.point}
+                stroke={SKEL_NEU.pointRing}
+                strokeWidth="1.5"
+              />
+            ))}
+          </svg>
+        </div>
+        <div className="analytics-skel__x-axis">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <span key={i} className="skel skel--line-xs analytics-skel__x-tick" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const SkelChartGrouped = () => (
+    <div className="analytics-skel analytics-skel--grouped analytics-skel--stacked" aria-hidden="true">
+      <div className="analytics-skel__top-key analytics-skel__top-key--pair">
+        <div className="analytics-skel__top-key-item">
+          <span className="skel" style={{ width: 10, height: 10 }} />
+          <span className="skel skel--line-xs" style={{ width: 56 }} />
+        </div>
+        <div className="analytics-skel__top-key-item">
+          <span className="skel" style={{ width: 10, height: 10 }} />
+          <span className="skel skel--line-xs" style={{ width: 48 }} />
+        </div>
+      </div>
+      <div className="analytics-skel__chart-inner">
+        <div className="analytics-skel__grid-bg" />
+        <div className="analytics-skel__bars-row analytics-skel__bars-row--grouped">
+          {SKEL_GROUPED_CLUSTERS.map(([hAttempted, hCorrect], i) => (
+            <div key={i} className="analytics-skel__cluster">
+              <span
+                className="analytics-skel__cluster-fill"
+                style={{ height: `${hAttempted}%` }}
+              />
+              <span
+                className="analytics-skel__cluster-fill analytics-skel__cluster-fill--muted"
+                style={{ height: `${hCorrect}%` }}
+              />
+            </div>
+          ))}
+        </div>
+        <div
+          className="analytics-skel__x-axis"
+          style={{ gap: '4%', flexWrap: 'wrap', rowGap: 6 }}
+        >
+          {Array.from({ length: 4 }).map((_, i) => (
+            <span
+              key={i}
+              className="skel skel--line-xs"
+              style={{ width: 44, flex: '1 1 18%', maxWidth: '24%' }}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -1527,166 +1802,30 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
   );
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
-      {/* Decorative background — disabled for the editorial redesign */}
-      <div className="absolute inset-0 pointer-events-none" style={{ display: 'none' }}>
-        {/* Base gradient */}
-        <div className={`absolute inset-0 ${
-          isDarkMode 
-            ? 'bg-gradient-to-br from-blue-950/20 via-indigo-950/10 to-purple-950/20' 
-            : 'bg-gradient-to-br from-blue-100/60 via-indigo-100/40 to-purple-100/60'
-        }`}></div>
-        
-        {/* Main Floating Orbs */}
-        <div className={`absolute top-1/4 left-1/4 w-96 h-96 rounded-full blur-3xl animate-pulse ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20' 
-            : 'bg-gradient-to-r from-blue-500/15 to-cyan-500/15'
-        }`}></div>
-        <div className={`absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full blur-3xl animate-pulse delay-1000 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-indigo-500/20 to-purple-500/20' 
-            : 'bg-gradient-to-r from-indigo-500/15 to-purple-500/15'
-        }`}></div>
-        
-        {/* Additional Floating Elements */}
-        <div className={`absolute top-1/3 right-1/3 w-64 h-64 rounded-full blur-3xl animate-pulse delay-500 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-purple-500/15 to-pink-500/15' 
-            : 'bg-gradient-to-r from-purple-500/12 to-pink-500/12'
-        }`}></div>
-        <div className={`absolute bottom-1/3 left-1/4 w-48 h-48 rounded-full blur-3xl animate-pulse delay-1500 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-cyan-500/15 to-blue-500/15' 
-            : 'bg-gradient-to-r from-cyan-500/12 to-blue-500/12'
-        }`}></div>
-        
-        {/* Geometric Shapes */}
-        <div className={`absolute top-20 left-10 w-32 h-32 border-2 rounded-2xl rotate-12 animate-float ${
-          isDarkMode 
-            ? 'border-blue-400/30 bg-transparent' 
-            : 'border-blue-400/25 bg-white/10'
-        } backdrop-blur-sm`}></div>
-        <div className={`absolute top-40 right-20 w-24 h-24 rounded-full animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-gradient-to-br from-blue-500/20 to-indigo-500/20' 
-            : 'bg-gradient-to-br from-blue-500/15 to-indigo-500/15'
-        }`}></div>
-        <div className={`absolute bottom-32 left-20 w-20 h-20 border-2 rounded-lg rotate-45 animate-float-slow ${
-          isDarkMode 
-            ? 'border-purple-400/30 bg-transparent' 
-            : 'border-purple-400/25 bg-white/10'
-        } backdrop-blur-sm`}></div>
-        
-        {/* Modern Abstract Shapes */}
-        <div className={`absolute top-1/3 left-16 w-24 h-32 rounded-tl-3xl rounded-br-3xl animate-float delay-800 ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-blue-400/20 to-cyan-400/20' 
-            : 'bg-gradient-to-r from-blue-400/15 to-cyan-400/15'
-        }`}></div>
-        <div className={`absolute bottom-1/3 right-16 w-32 h-24 rounded-tr-3xl rounded-bl-3xl animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-gradient-to-r from-purple-400/20 to-indigo-400/20' 
-            : 'bg-gradient-to-r from-purple-400/15 to-indigo-400/15'
-        }`}></div>
-        
-        {/* Star-like Shapes */}
-        <div className={`absolute top-1/3 right-1/6 w-8 h-8 transform rotate-45 animate-float delay-900 ${
-          isDarkMode 
-            ? 'bg-amber-400/25' 
-            : 'bg-amber-400/20'
-        }`} style={{clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)'}}></div>
-        <div className={`absolute bottom-2/5 left-1/8 w-6 h-6 transform -rotate-15 animate-float-slow delay-1100 ${
-          isDarkMode 
-            ? 'bg-lime-400/25' 
-            : 'bg-lime-400/20'
-        }`} style={{clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)'}}></div>
-        
-        {/* Triangle Accents */}
-        <div className={`absolute top-1/4 right-1/4 w-8 h-8 transform rotate-45 animate-float delay-1000 ${
-          isDarkMode 
-            ? 'bg-cyan-400/20' 
-            : 'bg-cyan-400/15'
-        }`} style={{clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)'}}></div>
-        <div className={`absolute bottom-1/4 left-1/3 w-12 h-12 transform -rotate-30 animate-float-delayed ${
-          isDarkMode 
-            ? 'bg-rose-400/20' 
-            : 'bg-rose-400/15'
-        }`} style={{clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)'}}></div>
-        
-        {/* Shining Light Effects */}
-        <div className={`absolute top-1/5 right-1/4 w-2 h-2 rounded-full animate-ping delay-500 ${
-          isDarkMode ? 'bg-white/60' : 'bg-blue-300/70'
-        }`}></div>
-        <div className={`absolute bottom-1/5 left-1/4 w-1 h-1 rounded-full animate-ping delay-1200 ${
-          isDarkMode ? 'bg-yellow-300/80' : 'bg-yellow-300/70'
-        }`}></div>
-        <div className={`absolute top-2/5 left-3/4 w-1.5 h-1.5 rounded-full animate-ping delay-800 ${
-          isDarkMode ? 'bg-cyan-300/70' : 'bg-cyan-300/60'
-        }`}></div>
-        <div className={`absolute bottom-2/5 right-3/4 w-2.5 h-2.5 rounded-full animate-ping delay-1800 ${
-          isDarkMode ? 'bg-pink-300/60' : 'bg-pink-300/50'
-        }`}></div>
-        
-        {/* Particle Effect */}
-        <div className="absolute inset-0">
-          {useMemo(() => 
-            [...Array(15)].map((_, i) => {
-              const left = Math.random() * 100;
-              const top = Math.random() * 100;
-              const delay = Math.random() * 3;
-              const duration = 2 + Math.random() * 2;
-              const size = Math.random() * 3 + 1;
-              
-              return (
-                <div
-                  key={`particle-${i}`}
-                  className={`absolute rounded-full animate-ping ${
-                    isDarkMode ? 'bg-blue-500/40' : 'bg-blue-500/30'
-                  }`}
-                  style={{
-                    left: `${left}%`,
-                    top: `${top}%`,
-                    width: `${size}px`,
-                    height: `${size}px`,
-                    animationDelay: `${delay}s`,
-                    animationDuration: `${duration}s`
-                  }}
-                ></div>
-              );
-            }), [isDarkMode]
-          )}
-        </div>
-        
-        {/* Subtle Grid Pattern */}
-        <div className={`absolute inset-0 opacity-[0.03] dark:opacity-[0.05]`}>
-          <div className="absolute inset-0" style={{
-            backgroundImage: `radial-gradient(circle at 25% 25%, #3b82f6 1px, transparent 1px), 
-                             radial-gradient(circle at 75% 75%, #6366f1 1px, transparent 1px)`,
-            backgroundSize: '60px 60px',
-            backgroundPosition: '0 0, 30px 30px'
-          }}></div>
-        </div>
-        
-        {/* Floating Lines */}
-        <div className={`absolute top-1/4 left-0 w-32 h-px bg-gradient-to-r from-transparent via-blue-400/30 to-transparent transform rotate-45 animate-pulse delay-1000`}></div>
-        <div className={`absolute bottom-1/3 right-0 w-40 h-px bg-gradient-to-r from-transparent via-purple-400/30 to-transparent transform -rotate-45 animate-pulse delay-2000`}></div>
-        <div className={`absolute top-2/3 left-0 w-24 h-px bg-gradient-to-r from-transparent via-cyan-400/30 to-transparent transform rotate-12 animate-pulse delay-500`}></div>
-        
-        {/* Corner Accents */}
-        <div className={`absolute top-0 left-0 w-20 h-20 border-l-2 border-t-2 rounded-tl-3xl ${
-          isDarkMode ? 'border-blue-400/20' : 'border-blue-400/15'
-        }`}></div>
-        <div className={`absolute top-0 right-0 w-20 h-20 border-r-2 border-t-2 rounded-tr-3xl ${
-          isDarkMode ? 'border-purple-400/20' : 'border-purple-400/15'
-        }`}></div>
-        <div className={`absolute bottom-0 left-0 w-20 h-20 border-l-2 border-b-2 rounded-bl-3xl ${
-          isDarkMode ? 'border-cyan-400/20' : 'border-cyan-400/15'
-        }`}></div>
-        <div className={`absolute bottom-0 right-0 w-20 h-20 border-r-2 border-b-2 rounded-br-3xl ${
-          isDarkMode ? 'border-indigo-400/20' : 'border-indigo-400/15'
-        }`}></div>
-      </div>
+    <div
+      className="relative h-full overflow-hidden flex flex-col"
+      style={{
+        backgroundColor: 'var(--cream)',
+        backgroundImage: `
+          radial-gradient(ellipse 95% 60% at 50% -18%, rgba(177, 86, 31, 0.075), transparent 55%),
+          radial-gradient(ellipse 75% 50% at 100% 25%, rgba(63, 90, 42, 0.06), transparent 52%),
+          radial-gradient(ellipse 60% 45% at 0% 80%, rgba(11, 11, 10, 0.04), transparent 50%)`,
+      }}
+    >
+      <div
+        className="pointer-events-none absolute inset-0 z-0 opacity-[0.5]"
+        aria-hidden
+        style={{
+          backgroundImage: `linear-gradient(180deg, var(--paper-warm) 0%, transparent 32%),
+            repeating-linear-gradient(
+              0deg,
+              transparent,
+              transparent 23px,
+              rgba(11, 11, 10, 0.02) 23px,
+              rgba(11, 11, 10, 0.02) 24px
+            )`,
+        }}
+      />
 
       {/* Editorial page hero */}
       <div className="flex-shrink-0 relative z-10" style={{
@@ -1823,557 +1962,613 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
         <div className="w-full px-3 sm:px-6 py-4 sm:py-6 pb-20 sm:pb-6">
           <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
       
-          {/* Editorial stat strip */}
+          {/* Summary metrics — wired to .stat-value / .stat-label in index.css */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6 sm:mb-8">
-            <div className="app-stat-card">
-              <div className="app-stat-card__label">Total Questions</div>
-              <div className="app-stat-card__value">
-                <CountUp from={0} to={questionsInRange.filter(q => !q.hidden).length} duration={0.8} />
+            <div className="app-stat-card min-w-0">
+              <div className="stat-value">
+                <CountUp from={0} to={analytics.gradedAttempts} duration={0.8} />
               </div>
-              <div className="app-stat-card__hint">Added to your library</div>
+              <div className="stat-label">Questions attempted</div>
+              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
+                Graded items in completed quizzes
+              </p>
             </div>
-            <div className="app-stat-card">
-              <div className="app-stat-card__label">Total Quizzes</div>
-              <div className="app-stat-card__value">
+            <div className="app-stat-card min-w-0">
+              <div className="stat-value">
                 <CountUp from={0} to={analytics.totalQuizzes} duration={0.8} delay={0.1} />
               </div>
-              <div className="app-stat-card__hint">Sessions undertaken</div>
+              <div className="stat-label">Quiz sessions</div>
+              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
+                Started or completed
+              </p>
             </div>
-            <div className="app-stat-card">
-              <div className="app-stat-card__label">Completed</div>
-              <div className="app-stat-card__value">
+            <div className="app-stat-card min-w-0">
+              <div className="stat-value">
                 <CountUp from={0} to={analytics.completedQuizzes} duration={0.8} delay={0.15} />
               </div>
-              <div className="app-stat-card__hint">Finished attempts</div>
+              <div className="stat-label">Completed</div>
+              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
+                Finished attempts
+              </p>
             </div>
-            <div className="app-stat-card">
-              <div className="app-stat-card__label">Average Score</div>
-              <div className="app-stat-card__value">
+            <div className="app-stat-card min-w-0">
+              <div className="stat-value">
                 <CountUp from={0} to={analytics.averageScore} duration={0.8} delay={0.2} />
-                <span style={{ fontSize: '0.55em', color: 'var(--muted)', marginLeft: 2, fontWeight: 400 }}>%</span>
+                <span style={{ fontSize: '0.5em', color: 'var(--muted)', marginLeft: 3, fontWeight: 400 }}>%</span>
               </div>
-              <div className="app-stat-card__hint">Overall performance</div>
+              <div className="stat-label">Average score</div>
+              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
+                Across completed quizzes
+              </p>
             </div>
-            <div className="app-stat-card">
-              <div className="app-stat-card__label">Study Minutes</div>
-              <div className="app-stat-card__value">
-                <CountUp from={0} to={analytics.totalStudyTime} duration={0.8} delay={0.25} />
+            <div className="app-stat-card min-w-0">
+              <div className="stat-value" style={{ fontFamily: 'var(--font-display)', fontWeight: 300 }}>
+                {formatStudyTimeDisplay(analytics.totalStudyTime)}
               </div>
-              <div className="app-stat-card__hint">Time at the desk</div>
+              <div className="stat-label">Study time</div>
+              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
+                From completed quizzes
+              </p>
             </div>
-
-            <div className="app-stat-card">
-              <div className="app-stat-card__label">Hidden Questions</div>
-              <div className="app-stat-card__value">
+            <div className="app-stat-card min-w-0">
+              <div className="stat-value">
                 <CountUp from={0} to={questionsInRange.filter(q => q.hidden).length} duration={0.8} delay={0.3} />
               </div>
-              <div className="app-stat-card__hint">Drafts and incomplete</div>
+              <div className="stat-label">Hidden · library</div>
+              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
+                Drafts &amp; snoozed (not performance)
+              </p>
             </div>
           </div>
 
           {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
-            
-            {/* Performance by Section */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-4 sm:p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Performance by Section</h3>
+            <div className="app-chart-card app-card--accent">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Accuracy</div>
+                  <h3 className="app-chart-card__title">Performance by section</h3>
+                </div>
                 <InfoTooltip
                   content={
                     <div>
-                      <div className="font-semibold mb-2">Section Performance Analysis:</div>
+                      <div className="font-semibold mb-2">Section performance</div>
                       <ul className="space-y-1 text-xs">
-                        <li>• <strong>Calculation:</strong> (Correct answers ÷ Total questions) × 100</li>
-                        <li>• <strong>Data Source:</strong> All questions you've added to each section</li>
-                        <li>• <strong>Purpose:</strong> Shows which SAT sections you perform best/worst in</li>
+                        <li>• <strong>Calculation:</strong> (Correct ÷ Attempted in completed quizzes) × 100</li>
+                        <li>• Bars are coloured by accuracy tier so sections compare fairly.</li>
                       </ul>
                     </div>
                   }
                 />
               </div>
-              <div className="h-64 relative">
-                <div className="absolute inset-0 bg-gradient-to-t from-gray-50/50 to-transparent pointer-events-none rounded-lg"></div>
-                {Object.keys(analytics.sectionStats).length > 0 ? (
-                  <Bar data={sectionChartData} options={chartOptions} />
-                ) : isInitialLoading ? (
-                  <SkelChart />
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <EmptyState
-                      icon={IconBook}
-                      title="No section data yet"
-                      hint="Complete a quiz to see how you perform by section."
-                    />
-                  </div>
-                )}
+              <div className="app-chart-card__body" style={{ minHeight: 240 }}>
+                <div className="h-56 sm:h-60 relative">
+                  {Object.keys(analytics.sectionStats).length > 0 ? (
+                    <Bar data={sectionChartData} options={chartOptions} />
+                  ) : isInitialLoading ? (
+                    <SkelChartSection />
+                  ) : (
+                    <div className="flex items-center justify-center h-full">
+                      <EmptyState
+                        icon={IconBook}
+                        title="No section data yet"
+                        hint="Complete a quiz to see how you perform by section."
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
+              {isInitialLoading && Object.keys(analytics.sectionStats).length === 0 ? (
+                <SkelLegendThreeTiers />
+              ) : (
+                <div className="app-chart-card__legend" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+                  <span>
+                    <span className="dot" style={{ background: PERF.strong }} /> Strong · 80%+ 
+                  </span>
+                  <span>
+                    <span className="dot dot--accent" style={{ background: PERF.build }} /> Building · 60–79% 
+                  </span>
+                  <span>
+                    <span className="dot" style={{ background: PERF.weak }} /> Priority · under 60% 
+                  </span>
+                </div>
+              )}
             </div>
 
-            {/* Progress Over Time */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-4 sm:p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-400 via-emerald-500 to-teal-500"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Quiz Progress</h3>
+            <div className="app-chart-card">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Trend</div>
+                  <h3 className="app-chart-card__title">Quiz progress</h3>
+                </div>
                 <InfoTooltip
                   content={
                     <div>
-                      <div className="font-semibold mb-2">Quiz Progress Tracking:</div>
+                      <div className="font-semibold mb-2">Score trend</div>
                       <ul className="space-y-1 text-xs">
-                        <li>• <strong>Data Shown:</strong> Your last 10 completed quizzes</li>
-                        <li>• <strong>Y-Axis:</strong> Quiz score percentage (0-100%)</li>
-                        <li>• <strong>Trend Analysis:</strong> Shows improvement or decline over time</li>
-                        <li>• <strong>Purpose:</strong> Track your overall learning progression</li>
+                        <li>• Last 10 completed quizzes by completion time, oldest to newest on the axis.</li>
+                        <li>• Y-axis is <code className="text-xs">quiz.score</code> percentage.</li>
                       </ul>
                     </div>
                   }
                 />
               </div>
-              <div className="h-64 relative">
-                <div className="absolute inset-0 bg-gradient-to-t from-green-50/30 to-transparent pointer-events-none rounded-lg"></div>
-                {analytics.recentQuizzes.length > 0 ? (
-                  <Line data={progressChartData} options={lineChartOptions} />
-                ) : isInitialLoading ? (
-                  <SkelChart />
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <EmptyState
-                      icon={IconChart}
-                      title="No progress yet"
-                      hint="Your score trend appears after a few completed quizzes."
-                    />
-                  </div>
-                )}
+              <div className="app-chart-card__body" style={{ minHeight: 240 }}>
+                <div className="h-56 sm:h-60 relative">
+                  {analytics.recentQuizzes.length > 0 ? (
+                    <Line data={progressChartData} options={lineChartOptions} />
+                  ) : isInitialLoading ? (
+                    <SkelChartLine />
+                  ) : (
+                    <div className="flex items-center justify-center h-full">
+                      <EmptyState
+                        icon={IconChart}
+                        title="No progress yet"
+                        hint="Your score trend appears after a few completed quizzes."
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Domain and Question Type Occurrence Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            {/* Domain Distribution (Math) */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Domain Distribution (Math)</h3>
+          {/* Domain charts — graded attempts vs correct (completed quizzes) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
+            <div className="app-chart-card">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Math · domains</div>
+                  <h3 className="app-chart-card__title">Domain performance</h3>
+                </div>
               </div>
-              <div className="h-64 relative">
-                <div className="absolute inset-0 bg-gradient-to-t from-indigo-50/30 to-transparent pointer-events-none rounded-lg"></div>
-                {Object.keys(domainStatsMath).length > 0 ? (
-                  <Bar data={domainOccurrenceDataMath} options={occurrenceChartOptions} />
-                ) : isInitialLoading ? (
-                  <SkelChart />
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <EmptyState
-                      icon={IconTag}
-                      title="No math domain data"
-                      hint="Answer math questions to build out this distribution."
-                    />
-                  </div>
-                )}
+              <div className="app-chart-card__body">
+                <div className="h-56 sm:h-60 relative">
+                  {Object.keys(domainStatsMath).length > 0 ? (
+                    <Bar data={domainOccurrenceDataMath} options={occurrenceChartOptions} />
+                  ) : isInitialLoading ? (
+                    <SkelChartGrouped />
+                  ) : (
+                    <div className="flex items-center justify-center h-full">
+                      <EmptyState
+                        icon={IconTag}
+                        title="No math domain data"
+                        hint="Answer math questions to build out this distribution."
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
+              {isInitialLoading && Object.keys(domainStatsMath).length === 0 ? (
+                <SkelLegendPair />
+              ) : (
+                <div className="app-chart-card__legend" style={{ borderTop: '1px solid var(--line)' }}>
+                  <span><span className="dot" /> Attempted</span>
+                  <span><span className="dot" style={{ background: PERF.strong }} /> Correct</span>
+                </div>
+              )}
             </div>
 
-            {/* Domain Distribution (Reading & Writing) */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Domain Distribution (Reading & Writing)</h3>
+            <div className="app-chart-card">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Reading &amp; Writing · domains</div>
+                  <h3 className="app-chart-card__title">Domain performance</h3>
+                </div>
               </div>
-              <div className="h-64 relative">
-                <div className="absolute inset-0 bg-gradient-to-t from-indigo-50/30 to-transparent pointer-events-none rounded-lg"></div>
-                {Object.keys(domainStatsRW).length > 0 ? (
-                  <Bar data={domainOccurrenceDataRW} options={occurrenceChartOptions} />
-                ) : isInitialLoading ? (
-                  <SkelChart />
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <EmptyState
-                      icon={IconTag}
-                      title="No reading & writing data"
-                      hint="Answer R&W questions to build out this distribution."
-                    />
-                  </div>
-                )}
+              <div className="app-chart-card__body">
+                <div className="h-56 sm:h-60 relative">
+                  {Object.keys(domainStatsRW).length > 0 ? (
+                    <Bar data={domainOccurrenceDataRW} options={occurrenceChartOptions} />
+                  ) : isInitialLoading ? (
+                    <SkelChartGrouped />
+                  ) : (
+                    <div className="flex items-center justify-center h-full">
+                      <EmptyState
+                        icon={IconTag}
+                        title="No reading & writing data"
+                        hint="Answer R&W questions to build out this distribution."
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
+              {isInitialLoading && Object.keys(domainStatsRW).length === 0 ? (
+                <SkelLegendPair />
+              ) : (
+                <div className="app-chart-card__legend" style={{ borderTop: '1px solid var(--line)' }}>
+                  <span><span className="dot" /> Attempted</span>
+                  <span><span className="dot" style={{ background: PERF.strong }} /> Correct</span>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Question Type Distribution Lists */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            {/* Question Type Distribution (Math) */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Question Types (Math)</h3>
+          {/* Question type leaders — graded attempts in completed quizzes */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
+            <div className="app-chart-card">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Math · top types</div>
+                  <h3 className="app-chart-card__title">Attempted question types</h3>
+                </div>
                 <InfoTooltip
                   content={
                     <div>
-                      <div className="font-semibold mb-2">Math Question Type Distribution:</div>
-                      <ul className="space-y-1 text-xs">
-                        <li>• Shows count of questions for each math question type</li>
-                        <li>• <strong>Total:</strong> All questions in your library</li>
-                        <li>• <strong>Attempted:</strong> Questions you've answered in completed quizzes</li>
-                        <li>• Helps identify which types you practice most/least</li>
-                      </ul>
+                      <div className="font-semibold mb-2">Math question types</div>
+                      <p className="text-xs">Correct and attempted counts from completed quizzes only.</p>
                     </div>
                   }
                 />
               </div>
-              <div className="space-y-2">
-                {Object.keys(questionTypeStatsMath).length > 0 ? (
-                  Object.entries(questionTypeStatsMath)
-                    .filter(([, stats]) => stats.total >= 1)
-                    .sort(([,a], [,b]) => b.total - a.total)
-                    .slice(0, 5)
-                    .map(([type, stats], index) => (
-                      <div
-                        key={type}
-                        className="analytics-type-row"
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 12,
-                          padding: '10px 12px',
-                          background: 'var(--paper)',
-                          border: '1px solid var(--line)',
-                          transition: 'background 150ms ease, border-color 150ms ease',
-                        }}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span
-                            style={{
-                              flex: '0 0 auto',
-                              width: 22,
-                              height: 22,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              background: 'var(--ink)',
-                              color: 'var(--cream)',
-                              fontFamily: 'var(--font-ui)',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              letterSpacing: '0.02em',
-                            }}
-                          >
-                            {index + 1}
-                          </span>
-                          <p
-                            className="truncate"
-                            title={type}
-                            style={{
-                              margin: 0,
-                              fontSize: 13,
-                              color: 'var(--ink)',
-                              fontWeight: 500,
-                            }}
-                          >
-                            {type}
-                          </p>
-                        </div>
-                        <span
+              <div className="app-chart-card__body">
+                <div className="space-y-2.5">
+                  {Object.keys(questionTypeStatsMath).length > 0 ? (
+                    Object.entries(questionTypeStatsMath)
+                      .filter(([, stats]) => (stats.attempted || 0) >= 1)
+                      .sort(([, a], [, b]) => (b.attempted || 0) - (a.attempted || 0))
+                      .slice(0, 5)
+                      .map(([type, stats], index) => (
+                        <div
+                          key={type}
+                          className="analytics-type-row"
                           style={{
-                            flex: '0 0 auto',
-                            fontFamily: 'var(--font-display)',
-                            fontSize: 18,
-                            fontWeight: 300,
-                            color: 'var(--accent)',
-                            letterSpacing: '-0.01em',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 12,
+                            padding: '12px 14px',
+                            background: 'var(--cream)',
+                            border: '1px solid var(--line)',
+                            borderLeft: '3px solid rgba(177, 86, 31, 0.45)',
+                            transition: 'background 150ms ease, border-color 150ms ease',
                           }}
                         >
-                          {stats.total}
-                        </span>
-                      </div>
-                    ))
-                ) : isInitialLoading ? (
-                  <SkelLines rows={5} />
-                ) : (
-                  <EmptyState
-                    icon={IconList}
-                    title="No math question types yet"
-                    hint="Add math questions to see their distribution."
-                  />
-                )}
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className="analytics-type-row__rank"
+                              style={{
+                                flex: '0 0 auto',
+                                width: 28,
+                                height: 28,
+                                borderRadius: 999,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: 'var(--paper-warm)',
+                                border: '1px solid var(--line)',
+                                fontFamily: 'var(--font-ui)',
+                                fontSize: 12,
+                                fontWeight: 600,
+                                color: 'var(--ink)',
+                              }}
+                            >
+                              {index + 1}
+                            </span>
+                            <p
+                              className="truncate"
+                              title={type}
+                              style={{
+                                margin: 0,
+                                fontSize: 13.5,
+                                color: 'var(--ink)',
+                                fontWeight: 500,
+                                letterSpacing: '-0.01em',
+                              }}
+                            >
+                              {type}
+                            </p>
+                          </div>
+                          <span
+                            className="analytics-type-row__count"
+                            style={{
+                              flex: '0 0 auto',
+                              textAlign: 'right',
+                              fontFamily: 'var(--font-ui)',
+                              fontSize: 13,
+                              fontWeight: 500,
+                              color: 'var(--ink)',
+                              letterSpacing: '-0.01em',
+                            }}
+                          >
+                            {stats.correct}/{stats.attempted}
+                            <span style={{ color: 'var(--muted)', marginLeft: 6, fontSize: 12 }}>
+                              (
+                              {stats.attempted > 0
+                                ? Math.round((stats.correct / stats.attempted) * 100)
+                                : 0}
+                              %)
+                            </span>
+                          </span>
+                        </div>
+                      ))
+                  ) : isInitialLoading ? (
+                    <SkelLines rows={5} />
+                  ) : (
+                    <EmptyState
+                      icon={IconList}
+                      title="No math question types yet"
+                      hint="Add math questions to see their distribution."
+                    />
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* Question Type Distribution (Reading & Writing) */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-400 via-indigo-500 to-blue-500"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-purple-400 to-indigo-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Question Types (Reading & Writing)</h3>
+            <div className="app-chart-card">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Reading &amp; Writing · top types</div>
+                  <h3 className="app-chart-card__title">Attempted question types</h3>
+                </div>
                 <InfoTooltip
                   content={
                     <div>
-                      <div className="font-semibold mb-2">Reading & Writing Question Type Distribution:</div>
-                      <ul className="space-y-1 text-xs">
-                        <li>• Shows count of questions for each R&W question type</li>
-                        <li>• <strong>Total:</strong> All questions in your library</li>
-                        <li>• <strong>Attempted:</strong> Questions you've answered in completed quizzes</li>
-                        <li>• Helps identify which types you practice most/least</li>
-                      </ul>
+                      <div className="font-semibold mb-2">R&amp;W question types</div>
+                      <p className="text-xs">Correct and attempted counts from completed quizzes only.</p>
                     </div>
                   }
                 />
               </div>
-              <div className="space-y-2">
-                {Object.keys(questionTypeStatsRW).length > 0 ? (
-                  Object.entries(questionTypeStatsRW)
-                    .filter(([, stats]) => stats.total >= 1)
-                    .sort(([,a], [,b]) => b.total - a.total)
-                    .slice(0, 5)
-                    .map(([type, stats], index) => (
-                      <div
-                        key={type}
-                        className="analytics-type-row"
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 12,
-                          padding: '10px 12px',
-                          background: 'var(--paper)',
-                          border: '1px solid var(--line)',
-                          transition: 'background 150ms ease, border-color 150ms ease',
-                        }}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span
-                            style={{
-                              flex: '0 0 auto',
-                              width: 22,
-                              height: 22,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              background: 'var(--ink)',
-                              color: 'var(--cream)',
-                              fontFamily: 'var(--font-ui)',
-                              fontSize: 11,
-                              fontWeight: 600,
-                              letterSpacing: '0.02em',
-                            }}
-                          >
-                            {index + 1}
-                          </span>
-                          <p
-                            className="truncate"
-                            title={type}
-                            style={{
-                              margin: 0,
-                              fontSize: 13,
-                              color: 'var(--ink)',
-                              fontWeight: 500,
-                            }}
-                          >
-                            {type}
-                          </p>
-                        </div>
-                        <span
+              <div className="app-chart-card__body">
+                <div className="space-y-2.5">
+                  {Object.keys(questionTypeStatsRW).length > 0 ? (
+                    Object.entries(questionTypeStatsRW)
+                      .filter(([, stats]) => (stats.attempted || 0) >= 1)
+                      .sort(([, a], [, b]) => (b.attempted || 0) - (a.attempted || 0))
+                      .slice(0, 5)
+                      .map(([type, stats], index) => (
+                        <div
+                          key={type}
+                          className="analytics-type-row"
                           style={{
-                            flex: '0 0 auto',
-                            fontFamily: 'var(--font-display)',
-                            fontSize: 18,
-                            fontWeight: 300,
-                            color: 'var(--accent)',
-                            letterSpacing: '-0.01em',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 12,
+                            padding: '12px 14px',
+                            background: 'var(--cream)',
+                            border: '1px solid var(--line)',
+                            borderLeft: '3px solid rgba(63, 90, 42, 0.4)',
+                            transition: 'background 150ms ease, border-color 150ms ease',
                           }}
                         >
-                          {stats.total}
-                        </span>
-                      </div>
-                    ))
-                ) : isInitialLoading ? (
-                  <SkelLines rows={5} />
-                ) : (
-                  <EmptyState
-                    icon={IconList}
-                    title="No R&W question types yet"
-                    hint="Add reading & writing questions to see their distribution."
-                  />
-                )}
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className="analytics-type-row__rank"
+                              style={{
+                                flex: '0 0 auto',
+                                width: 28,
+                                height: 28,
+                                borderRadius: 999,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                background: 'var(--paper-warm)',
+                                border: '1px solid var(--line)',
+                                fontFamily: 'var(--font-ui)',
+                                fontSize: 12,
+                                fontWeight: 600,
+                                color: 'var(--ink)',
+                              }}
+                            >
+                              {index + 1}
+                            </span>
+                            <p
+                              className="truncate"
+                              title={type}
+                              style={{
+                                margin: 0,
+                                fontSize: 13.5,
+                                color: 'var(--ink)',
+                                fontWeight: 500,
+                                letterSpacing: '-0.01em',
+                              }}
+                            >
+                              {type}
+                            </p>
+                          </div>
+                          <span
+                            className="analytics-type-row__count"
+                            style={{
+                              flex: '0 0 auto',
+                              textAlign: 'right',
+                              fontFamily: 'var(--font-ui)',
+                              fontSize: 13,
+                              fontWeight: 500,
+                              color: 'var(--ink)',
+                              letterSpacing: '-0.01em',
+                            }}
+                          >
+                            {stats.correct}/{stats.attempted}
+                            <span style={{ color: 'var(--muted)', marginLeft: 6, fontSize: 12 }}>
+                              (
+                              {stats.attempted > 0
+                                ? Math.round((stats.correct / stats.attempted) * 100)
+                                : 0}
+                              %)
+                            </span>
+                          </span>
+                        </div>
+                      ))
+                  ) : isInitialLoading ? (
+                    <SkelLines rows={5} />
+                  ) : (
+                    <EmptyState
+                      icon={IconList}
+                      title="No R&W question types yet"
+                      hint="Add reading & writing questions to see their distribution."
+                    />
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
 
 
-          {/* Additional Modern Analytics */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-            
-            {/* Difficulty Analysis - Modern Design */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-400 via-pink-500 to-red-500"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Difficulty Analysis</h3>
+          {/* Difficulty + section detail */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-6">
+            <div className="app-chart-card">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Completed quizzes</div>
+                  <h3 className="app-chart-card__title">Difficulty distribution</h3>
+                </div>
                 <InfoTooltip
                   content={
                     <div>
-                      <div className="font-semibold mb-2">Question Difficulty Performance:</div>
-                      <ul className="space-y-1 text-xs">
-                        <li>• <strong>Easy:</strong> Basic concepts and straightforward problems</li>
-                        <li>• <strong>Medium:</strong> Intermediate complexity requiring analysis</li>
-                        <li>• <strong>Hard:</strong> Advanced problems requiring multiple steps</li>
-                        <li>• <strong>Calculation:</strong> (Correct answers ÷ Total questions) × 100</li>
-                      </ul>
+                      <div className="font-semibold mb-2">Difficulty bands</div>
+                      <p className="text-xs">Share of graded attempts in each difficulty label (completed quizzes).</p>
                     </div>
                   }
                 />
               </div>
-              <div className="h-48 relative">
-                <div className="absolute inset-0 bg-gradient-to-t from-purple-50/30 to-transparent pointer-events-none rounded-lg"></div>
-                {Object.values(analytics.difficultyStats).some(stat => stat.total > 0) ? (
-                  <Doughnut data={difficultyChartData} options={doughnutOptions} />
-                ) : isInitialLoading ? (
-                  <div
-                    className="mx-auto"
-                    style={{
-                      width: 140,
-                      height: 140,
-                      borderRadius: 999,
-                      border: '14px solid var(--paper-warm)',
-                      background: 'var(--paper)',
-                      marginTop: 12,
-                    }}
-                    aria-hidden="true"
-                  >
-                    <span
-                      className="skel"
+              <div className="app-chart-card__body">
+                <div className="h-52 relative flex items-center justify-center">
+                  {Object.values(analytics.difficultyStats).some(stat => stat.total > 0) ? (
+                    <Doughnut data={difficultyChartData} options={doughnutOptions} />
+                  ) : isInitialLoading ? (
+                    <div
+                      className="mx-auto"
                       style={{
-                        display: 'block',
-                        width: '100%',
-                        height: '100%',
+                        width: 140,
+                        height: 140,
                         borderRadius: 999,
+                        border: '12px solid var(--paper-warm)',
+                        background: 'var(--paper)',
                       }}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center h-full">
+                      aria-hidden="true"
+                    >
+                      <span
+                        className="skel"
+                        style={{
+                          display: 'block',
+                          width: '100%',
+                          height: '100%',
+                          borderRadius: 999,
+                        }}
+                      />
+                    </div>
+                  ) : (
                     <EmptyState
                       icon={IconGauge}
                       title="No difficulty data yet"
                       hint="Complete quizzes to see accuracy by difficulty."
                     />
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* Section Performance - Enhanced Design */}
-            <div className="lg:col-span-2 bg-white rounded-xl shadow-lg border border-gray-200 p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-400 via-blue-500 to-cyan-500"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-indigo-500 to-blue-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Section Performance Detail</h3>
+            <div className="lg:col-span-2 app-chart-card app-card--accent">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Quizzes</div>
+                  <h3 className="app-chart-card__title">Section performance</h3>
+                </div>
                 <InfoTooltip
                   content={
                     <div>
-                      <div className="font-semibold mb-2">SAT Section Performance:</div>
-                      <ul className="space-y-1 text-xs">
-                        <li>• <strong>Reading:</strong> Comprehension and analysis skills</li>
-                        <li>• <strong>Writing:</strong> Grammar, style, and expression</li>
-                        <li>• <strong>Math:</strong> Problem-solving and calculations</li>
-                        <li>• <strong>Progress bars</strong> show accuracy percentage</li>
-                      </ul>
+                      <div className="font-semibold mb-2">Accuracy by section</div>
+                      <p className="text-xs">Bar colour follows the same tiers as the chart above.</p>
                     </div>
                   }
                 />
               </div>
-              <div className="space-y-4">
-                {Object.entries(analytics.sectionStats).length > 0 ? (
-                  Object.entries(analytics.sectionStats).map(([section, stats]) => {
-                    const sectionAccuracy = stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0;
-                    // Editorial palette colours for the bar itself — replaces
-                    // the old Tailwind gradient that was getting stripped by
-                    // the global repaint and rendering as an empty white bar.
-                    const getBarColor = (s) => {
-                      const key = (s || '').toLowerCase();
-                      if (key === 'reading' || key === 'reading & writing' || key === 'writing') return '#3F5A2A';
-                      if (key === 'math') return 'var(--ink)';
-                      return 'var(--accent)';
-                    };
-                    return (
-                      <div
-                        key={section}
-                        style={{
-                          padding: 16,
-                          background: 'var(--paper)',
-                          border: '1px solid var(--line)',
-                        }}
-                      >
-                        <div className="flex items-center justify-between mb-3">
-                          <span
-                            style={{
-                              fontFamily: 'var(--font-ui)',
-                              fontSize: 13,
-                              fontWeight: 600,
-                              color: 'var(--ink)',
-                              letterSpacing: '0.01em',
-                            }}
-                          >
-                            {section}
-                          </span>
-                          <span
-                            style={{
-                              fontFamily: 'var(--font-display)',
-                              fontSize: 22,
-                              fontWeight: 300,
-                              color: 'var(--ink)',
-                              letterSpacing: '-0.015em',
-                            }}
-                          >
-                            {sectionAccuracy}
-                            <span style={{ fontSize: 13, color: 'var(--muted)', marginLeft: 2 }}>%</span>
-                          </span>
-                        </div>
+              <div className="app-chart-card__body">
+                <div className="grid grid-cols-1 gap-3 sm:gap-4">
+                  {Object.entries(analytics.sectionStats).length > 0 ? (
+                    sortSectionPerformanceEntries(Object.entries(analytics.sectionStats)).map(([section, stats]) => {
+                      const sectionAccuracy =
+                        stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0;
+                      const barTone = accuracyBarColor(sectionAccuracy);
+                      return (
                         <div
+                          key={section}
                           style={{
-                            position: 'relative',
-                            width: '100%',
-                            height: 8,
-                            background: 'var(--paper-warm)',
+                            padding: '14px 16px',
+                            background: 'var(--cream)',
                             border: '1px solid var(--line)',
-                            overflow: 'hidden',
-                            marginBottom: 8,
+                            boxShadow: '0 1px 0 rgba(255,255,255,0.5) inset',
                           }}
                         >
+                          <div className="flex items-start justify-between gap-3 mb-3">
+                            <span
+                              style={{
+                                fontFamily: 'var(--font-ui)',
+                                fontSize: 12.5,
+                                fontWeight: 600,
+                                letterSpacing: '0.12em',
+                                textTransform: 'uppercase',
+                                color: 'var(--muted)',
+                              }}
+                            >
+                              {section}
+                            </span>
+                            <span
+                              style={{
+                                fontFamily: 'var(--font-display)',
+                                fontSize: 26,
+                                fontWeight: 300,
+                                color: barTone,
+                                letterSpacing: '-0.02em',
+                                lineHeight: 1,
+                              }}
+                            >
+                              {sectionAccuracy}
+                              <span style={{ fontSize: 14, color: 'var(--muted)', marginLeft: 2 }}>%</span>
+                            </span>
+                          </div>
                           <div
                             style={{
-                              width: `${sectionAccuracy}%`,
-                              height: '100%',
-                              background: getBarColor(section),
-                              transition: 'width 900ms cubic-bezier(0.22, 1, 0.36, 1)',
+                              position: 'relative',
+                              width: '100%',
+                              height: 9,
+                              background: 'var(--paper-warm)',
+                              border: '1px solid var(--line)',
+                              overflow: 'hidden',
+                              marginBottom: 10,
                             }}
-                          />
+                          >
+                            <div
+                              style={{
+                                width: `${sectionAccuracy}%`,
+                                height: '100%',
+                                background: barTone,
+                                transition: 'width 900ms cubic-bezier(0.22, 1, 0.36, 1)',
+                              }}
+                            />
+                          </div>
+                          <div
+                            className="flex justify-between gap-2"
+                            style={{
+                              color: 'var(--muted)',
+                              fontSize: 12,
+                              letterSpacing: '0.02em',
+                              fontFamily: 'var(--font-ui)',
+                            }}
+                          >
+                            <span>{stats.correct} correct</span>
+                            <span>{stats.attempted} attempted</span>
+                          </div>
                         </div>
-                        <div
-                          className="flex justify-between"
-                          style={{ color: 'var(--muted)', fontSize: 11.5, letterSpacing: '0.02em' }}
-                        >
-                          <span>{stats.correct} correct</span>
-                          <span>{stats.attempted} attempted</span>
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : isInitialLoading ? (
-                  <SkelBars rows={3} />
-                ) : (
-                  <EmptyState
-                    icon={IconBook}
-                    title="No section data yet"
-                    hint="Complete quizzes to see your section accuracy."
-                  />
-                )}
+                      );
+                    })
+                  ) : isInitialLoading ? (
+                    <div className="w-full">
+                      <SkelBars rows={3} />
+                    </div>
+                  ) : (
+                    <div className="w-full flex justify-center py-4">
+                      <EmptyState
+                        icon={IconBook}
+                        title="No section data yet"
+                        hint="Complete quizzes to see your section accuracy."
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -2446,31 +2641,26 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
             </div>
           </div>
 
-          {/* New Advanced Analytics Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
-            
-            {/* Recent Quiz Activity */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-4 sm:p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden flex flex-col">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-400 via-blue-500 to-purple-600"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-green-400 to-blue-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Recent Quiz Activity</h3>
+            <div className="app-chart-card flex flex-col">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Last ten</div>
+                  <h3 className="app-chart-card__title">Recent quizzes</h3>
+                </div>
                 <InfoTooltip
                   content={
                     <div>
-                      <div className="font-semibold mb-2">Quiz Activity Overview:</div>
-                      <ul className="space-y-1 text-xs">
-                        <li>• <strong>Last 7 Quizzes:</strong> Your recent quiz scores</li>
-                        <li>• <strong>Trend:</strong> Shows improvement or decline</li>
-                        <li>• <strong>Goal:</strong> Aim for consistent high scores</li>
-                      </ul>
+                      <div className="font-semibold mb-2">Score tiles</div>
+                      <p className="text-xs">Colours match the accuracy tiers used elsewhere on this page.</p>
                     </div>
                   }
                 />
               </div>
-              <div className="space-y-4 flex-1 flex flex-col">
+              <div className="app-chart-card__body space-y-4 flex-1 flex flex-col" style={{ paddingBottom: 18 }}>
                 {analytics.recentQuizzes.length > 0 ? (
                   (() => {
+                    const displayQuizzes = [...analytics.recentQuizzes].reverse();
                     // Editorial palette — no black tiles. Each score bucket
                     // gets a studied on-brand surface with cream numerals.
                     const quizColor = (score) => {
@@ -2486,7 +2676,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                             key={`row-${rowIdx}`}
                             className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2"
                           >
-                            {analytics.recentQuizzes.slice(start, start + 7).map((quiz, i) => {
+                            {displayQuizzes.slice(start, start + 7).map((quiz, i) => {
                               const c = quizColor(quiz.score);
                               return (
                                 <div key={`q-${start}-${i}`} className="text-center">
@@ -2505,17 +2695,17 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                                   </div>
                                   <div
                                     style={{
-                                      height: '2.5rem',
+                                      minHeight: '2.65rem',
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
                                       background: c.bg,
                                       color: c.fg,
-                                      border: '1px solid transparent',
+                                      border: '1px solid rgba(250, 247, 239, 0.25)',
                                       fontFamily: 'var(--font-display)',
                                       fontWeight: 400,
-                                      fontSize: 14,
-                                      letterSpacing: '-0.01em',
+                                      fontSize: 15,
+                                      letterSpacing: '-0.02em',
                                     }}
                                   >
                                     {quiz.score}%
@@ -2527,7 +2717,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                               {
                                 length: Math.max(
                                   0,
-                                  7 - Math.min(Math.max(0, analytics.recentQuizzes.length - start), 7),
+                                  7 - Math.min(Math.max(0, displayQuizzes.length - start), 7),
                                 ),
                               },
                               (_, i) => (
@@ -2617,34 +2807,29 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
               </div>
             </div>
 
-            {/* Performance Metrics */}
-            <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-4 sm:p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02] relative overflow-hidden flex flex-col">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-400 via-pink-500 to-purple-600"></div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-3 h-3 bg-gradient-to-r from-rose-400 to-pink-500 rounded-full shadow-sm"></div>
-                <h3 className="text-lg font-semibold text-gray-900">Key Metrics</h3>
+            <div className="app-chart-card app-card--accent flex flex-col">
+              <div className="app-chart-card__header">
+                <div className="min-w-0">
+                  <div className="app-chart-card__sub">Signals</div>
+                  <h3 className="app-chart-card__title">Key metrics</h3>
+                </div>
                 <InfoTooltip
                   content={
                     <div>
-                      <div className="font-semibold mb-2">Performance Metrics:</div>
+                      <div className="font-semibold mb-2">How to read this</div>
                       <ul className="space-y-1 text-xs">
-                        <li>• <strong>Score Trend:</strong> Recent vs overall average</li>
-                        <li>• <strong>Study Time:</strong> Total minutes practiced</li>
-                        <li>• <strong>Question Coverage:</strong> % of questions attempted</li>
-                        <li>• <strong>Domain Coverage:</strong> Number of domains practiced</li>
+                        <li>Score trend compares your last three completed quizzes to earlier runs.</li>
+                        <li>Overall accuracy is correct ÷ attempted across graded items in completed quizzes.</li>
                       </ul>
                     </div>
                   }
                 />
               </div>
-              {isInitialLoading && analytics.totalQuizzes === 0 && analytics.totalQuestions === 0 ? (
+              <div className="app-chart-card__body flex-1 flex flex-col justify-center">
+              {isInitialLoading && analytics.completedQuizzes === 0 && analytics.gradedAttempts === 0 ? (
                 <SkelMetricTiles />
               ) : (
                 (() => {
-                  // Single canonical "editorial metric tile" so all four icons
-                  // have the same ink square, same size, same cream border —
-                  // fixing the inconsistency where the Domains tile used to
-                  // read as transparent.
                   const metricTile = (iconPath, value, label) => (
                     <div
                       style={{
@@ -2653,29 +2838,31 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                         alignItems: 'center',
                         justifyContent: 'center',
                         textAlign: 'center',
-                        padding: '18px 14px',
-                        background: 'var(--paper)',
+                        padding: '16px 12px',
+                        background: 'var(--cream)',
                         border: '1px solid var(--line)',
+                        boxShadow: '0 1px 0 rgba(255,255,255,0.5) inset',
                       }}
                     >
                       <div
                         style={{
-                          width: 44,
-                          height: 44,
+                          width: 40,
+                          height: 40,
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          background: 'var(--ink)',
-                          color: 'var(--cream)',
-                          marginBottom: 12,
+                          background: 'var(--paper-warm)',
+                          color: 'var(--accent)',
+                          border: '1px solid var(--line)',
+                          marginBottom: 10,
                         }}
                       >
                         <svg
-                          width="20"
-                          height="20"
+                          width="19"
+                          height="19"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth={1.6}
+                          strokeWidth={1.5}
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           viewBox="0 0 24 24"
@@ -2730,10 +2917,6 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                     return trend > 0 ? `+${trend}%` : `${trend}%`;
                   })();
 
-                  const questionsTried = analytics.totalQuestions > 0
-                    ? Math.round((analytics.answeredQuestions / analytics.totalQuestions) * 100)
-                    : 0;
-
                   return (
                     <div className="grid grid-cols-2 grid-rows-2 gap-3 sm:gap-4 flex-1">
                       {metricTile(
@@ -2746,13 +2929,13 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                           <circle cx="12" cy="12" r="9" />
                           <path d="M12 8v4l3 2" />
                         </>,
-                        `${analytics.totalStudyTime}m`,
-                        'Study Time',
+                        formatStudyTimeDisplay(analytics.totalStudyTime),
+                        'Study time',
                       )}
                       {metricTile(
                         <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />,
-                        `${questionsTried}%`,
-                        'Questions Tried',
+                        `${analytics.overallAccuracyPct}%`,
+                        'Overall accuracy',
                       )}
                       {metricTile(
                         <>
@@ -2766,12 +2949,13 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
                   );
                 })()
               )}
+              </div>
             </div>
-          </div>
           </div>
         </div>
       </div>
     </div>
+  </div>
   );
 };
 

@@ -121,6 +121,7 @@ CREATE TABLE public.quizzes (
   total_questions integer,
   correct_count integer,
   time_spent_seconds integer,
+  ai_analysis_json jsonb,
   metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()

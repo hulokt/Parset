@@ -419,6 +419,7 @@ export const useQuizManager = () => {
     allQuizzes,
     allQuizzesLoading,
     inProgressQuizzes,
-    completedQuizzes
+    completedQuizzes,
+    refreshQuizzes: refreshAllQuizzes,
   };
 }; 

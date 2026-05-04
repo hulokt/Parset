@@ -36,6 +36,19 @@ describe('relationalMappers', () => {
     expect(normalizeQuizDate(null, undefined, '', 'bad')).toBe(NO_DATE_LABEL)
   })
 
+  it('maps ai_analysis_json from row to aiAnalysisJson', () => {
+    const payload = { version: 'thinklytics_ai_analysis_v2', overall: { headline: 'Nice' } }
+    const quiz = mapRelationalQuizToLegacy({
+      id: 'rel-aij',
+      legacy_quiz_id: 'legacy-aij',
+      status: 'completed',
+      completed_at: '2026-05-02T18:00:00.000Z',
+      created_at: '2026-05-01T18:00:00.000Z',
+      ai_analysis_json: payload,
+    })
+    expect(quiz.aiAnalysisJson).toEqual(payload)
+  })
+
   it('restores checked answer review state from relational responses', () => {
     const quiz = mapRelationalQuizToLegacy(
       {

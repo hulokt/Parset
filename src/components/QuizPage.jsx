@@ -112,7 +112,7 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   const navigate = useNavigate();
 
   // Use new QuizManager
-  const { quizManager, allQuizzesLoading } = useQuizManager();
+  const { quizManager, allQuizzesLoading, refreshQuizzes } = useQuizManager();
 
   // Function to play sound effects
   const playSound = (audioRef) => {
@@ -757,13 +757,22 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       // Update local state & refs so unmount cleanup sees the COMPLETED status
       setQuizData(completedQuiz);
       quizDataRef.current = completedQuiz;
-      
-      // Navigate to quiz history with success state to trigger celebration
-      navigate('/history', { 
-        state: { 
+
+      const celebrationId = `quiz-${completedQuiz.id}-${Date.now()}`;
+      if (typeof refreshQuizzes === 'function') {
+        try {
+          await refreshQuizzes();
+        } catch {
+          // Non-fatal: history will load on next fetch
+        }
+      }
+
+      navigate('/history', {
+        state: {
           showCelebration: true,
-          celebrationId: `quiz-${completedQuiz.id}-${Date.now()}`
-        } 
+          celebrationId,
+          openQuizId: completedQuiz.id,
+        },
       });
       
     } catch (error) {

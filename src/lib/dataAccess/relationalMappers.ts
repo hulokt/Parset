@@ -117,6 +117,9 @@ export function mapRelationalQuizToLegacy(row: any, questions: any[] = []) {
   }
   return {
     id: row?.legacy_quiz_id ?? row?.id,
+    /** Matches `quizzes.legacy_quiz_id` when set; used for Edge Functions keyed by legacy id. */
+    legacyQuizId: row?.legacy_quiz_id ?? null,
+    legacy_quiz_id: row?.legacy_quiz_id ?? null,
     relationalId: row?.id,
     quizNumber: row?.quiz_number,
     status,
@@ -144,6 +147,7 @@ export function mapRelationalQuizToLegacy(row: any, questions: any[] = []) {
         return acc
       }, {}),
     categories: metadata.categories ?? {},
+    aiAnalysisJson: row?.ai_analysis_json ?? null,
   }
 }
 

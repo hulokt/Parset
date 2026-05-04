@@ -2133,6 +2133,178 @@ input[type="radio"] {
   border-bottom: 0;
 }
 
+/* ── Analytics chart skeletons (match bar / line / grouped layouts) ──── */
+.analytics-skel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  border: 1px solid var(--line);
+  background-color: var(--paper-warm);
+  overflow: hidden;
+}
+
+/* Stacked layout: chart.js–style top key + plot (matches real card rhythm). */
+.analytics-skel--stacked {
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+}
+
+.analytics-skel__chart-inner {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.analytics-skel__top-key {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12% 4px;
+  pointer-events: none;
+}
+
+.analytics-skel__top-key--pair {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.analytics-skel__top-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Neutral grouped bars (no brand / tier colors while loading). */
+.analytics-skel__cluster-fill {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: 1px solid rgba(11, 11, 10, 0.12);
+  border-radius: 0;
+  background-color: rgba(11, 11, 10, 0.06);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(250, 247, 239, 0.88) 48%,
+    rgba(250, 247, 239, 0.95) 50%,
+    rgba(250, 247, 239, 0.88) 52%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skel-shimmer 1.8s ease-in-out infinite;
+}
+
+.analytics-skel__cluster-fill--muted {
+  opacity: 0.92;
+  background-color: rgba(11, 11, 10, 0.045);
+}
+
+
+.analytics-skel__grid-bg {
+  position: absolute;
+  z-index: 0;
+  left: 11%;
+  right: 7%;
+  top: 10%;
+  bottom: 22%;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(25% - 1px),
+    rgba(11, 11, 10, 0.06) calc(25% - 1px),
+    rgba(11, 11, 10, 0.06) 25%
+  );
+  pointer-events: none;
+}
+
+.analytics-skel__plot {
+  position: absolute;
+  z-index: 1;
+  left: 12%;
+  right: 8%;
+  bottom: 22%;
+  top: 12%;
+  pointer-events: none;
+}
+
+.analytics-skel__bars-row {
+  position: absolute;
+  z-index: 1;
+  inset: 12% 10% 24% 12%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.analytics-skel__bars-row--pair {
+  gap: clamp(16px, 14%, 88px);
+}
+
+.analytics-skel__bar-slot {
+  flex: 1 1 0;
+  height: 100%;
+  max-width: 44%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.analytics-skel__bar-skel {
+  display: block;
+  width: 78%;
+  max-width: 120px;
+  min-height: 32px;
+  border: 1px solid var(--line);
+}
+
+.analytics-skel__bar-skel--section-a {
+  height: 82%;
+}
+
+.analytics-skel__bar-skel--section-b {
+  height: 74%;
+}
+
+.analytics-skel__bars-row--grouped {
+  gap: 2%;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 2%;
+}
+
+.analytics-skel__cluster {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8%;
+}
+
+.analytics-skel__x-axis {
+  position: absolute;
+  z-index: 2;
+  left: 12%;
+  right: 8%;
+  bottom: 7%;
+  display: flex;
+  justify-content: center;
+  gap: clamp(24px, 18%, 120px);
+  pointer-events: none;
+}
+
+.analytics-skel__x-tick {
+  height: 8px;
+  width: 48px;
+  max-width: 28%;
+}
+
 .skel-tiles {
   display: grid;
   gap: 8px;
@@ -2181,7 +2353,8 @@ input[type="radio"] {
 @media (prefers-reduced-motion: reduce) {
   .skel,
   .skel--chart,
-  .skel-tile {
+  .skel-tile,
+  .analytics-skel__cluster-fill {
     animation: none !important;
   }
 }

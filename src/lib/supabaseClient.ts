@@ -3,8 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 // Cloud Supabase configuration - try both VITE_ and NEXT_PUBLIC_ prefixes
 export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 
                    import.meta.env.NEXT_PUBLIC_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 
-                       import.meta.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ||
+  import.meta.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(`Missing Supabase environment variables. 
@@ -35,12 +35,29 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     headers: {
       'x-my-custom-header': 'sat-master-log',
     },
-    fetch: (url, options = {}) => {
-      // Add retry logic and better error handling
-      return fetch(url, {
-        ...options,
-        // Add connection timeout
-        signal: AbortSignal.timeout(30000), // 30 second timeout
+    fetch: (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof Request
+            ? input.url
+            : input instanceof URL
+              ? input.toString()
+              : ''
+      const nextInit: RequestInit = { ...init }
+      if (
+        url.includes('/functions/v1/') &&
+        init.headers !== undefined &&
+        init.headers !== null
+      ) {
+        const headers = new Headers(init.headers)
+        headers.delete('x-my-custom-header')
+        headers.delete('X-My-Custom-Header')
+        nextInit.headers = headers
+      }
+      return fetch(input, {
+        ...nextInit,
+        signal: nextInit.signal ?? AbortSignal.timeout(30000),
       }).catch(error => {
         // Handle network errors more gracefully
         if (error.name === 'AbortError') {
