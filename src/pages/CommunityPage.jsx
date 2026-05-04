@@ -67,21 +67,21 @@ const CommunityPage = ({ onBack }) => {
       score: '1520',
       improvement: '+280 points',
       quote: 'The community support was incredible. I got help with every question and made lifelong friends!',
-      image: '/NEWLOGO.png'
+      image: '/branding/NEWLOGO.png'
     },
     {
       name: 'Michael Chen',
       score: '1480',
       improvement: '+320 points',
       quote: 'Study groups kept me motivated and accountable. I couldn\'t have done it without this community.',
-      image: '/NEWLOGO.png'
+      image: '/branding/NEWLOGO.png'
     },
     {
       name: 'Emily Rodriguez',
       score: '1560',
       improvement: '+240 points',
       quote: 'The peer review feature helped me improve my essay writing significantly.',
-      image: '/NEWLOGO.png'
+      image: '/branding/NEWLOGO.png'
     }
   ];
 

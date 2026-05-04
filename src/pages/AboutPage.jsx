@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Users, Target, Award, TrendingUp, BookOpen, Zap, Shield } from 'lucide-react';
-import logoImage from "/NEWLOGO.png";
+import logoImage from "/branding/NEWLOGO.png";
 
 const AboutPage = ({ onBack }) => {
   const stats = [

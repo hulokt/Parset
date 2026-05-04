@@ -59,21 +59,21 @@ const FeaturesPage = ({ onBack }) => {
       score: '1520',
       improvement: '+280 points',
       quote: 'The analytics feature helped me identify my weak areas and focus my study time effectively.',
-      image: '/NEWLOGO.png'
+      image: '/branding/NEWLOGO.png'
     },
     {
       name: 'Michael Chen',
       score: '1480',
       improvement: '+320 points',
       quote: 'The personalized study plans made all the difference in my preparation.',
-      image: '/NEWLOGO.png'
+      image: '/branding/NEWLOGO.png'
     },
     {
       name: 'Emily Rodriguez',
       score: '1560',
       improvement: '+240 points',
       quote: 'The community features kept me motivated throughout my entire prep journey.',
-      image: '/NEWLOGO.png'
+      image: '/branding/NEWLOGO.png'
     }
   ];
 

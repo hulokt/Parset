@@ -14,7 +14,7 @@ import {
   READING_WRITING_QUESTION_TYPES_BY_DOMAIN,
   MATH_QUESTION_TYPES_BY_DOMAIN,
   DIFFICULTY_LEVELS,
-} from '../data';
+} from './constants/satDomains';
 
 // --- Normalization ---
 

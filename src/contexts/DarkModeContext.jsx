@@ -24,7 +24,7 @@ export const DarkModeProvider = ({ children }) => {
     // Update favicon based on dark mode
     const faviconLink = document.querySelector("link[rel='icon']");
     const appleTouchIcon = document.querySelector("link[rel='apple-touch-icon']");
-    const newFavicon = '/Tfavicon.png';
+    const newFavicon = '/branding/Tfavicon.png';
     
     if (faviconLink) {
       faviconLink.href = newFavicon;

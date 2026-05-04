@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Play, Clock, User, BookOpen, Video, FileText, Target, Star, TrendingUp, Filter, Search } from 'lucide-react';
-import logoImage from "/NEWLOGO.png";
+import logoImage from "/branding/NEWLOGO.png";
 
 const TutorialsPage = ({ onBack }) => {
   const [searchTerm, setSearchTerm] = useState('');
