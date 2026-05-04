@@ -42,6 +42,7 @@ Thumbs.db
 build/
 dist/
 out/
+supabase/.temp/
 
 # Coverage directory used by tools like istanbul
 coverage/
