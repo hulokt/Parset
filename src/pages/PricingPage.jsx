@@ -1,5 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { routes } from '../app/routes';
 
 // Custom SVG Icons - Meaningful and Premium
 const QuestionLogIcon = () => (
@@ -79,6 +81,7 @@ const CommunityIcon = () => (
 );
 
 const PricingPage = ({ onBack }) => {
+  const navigate = useNavigate();
   const features = [
     {
       icon: QuestionLogIcon,
@@ -231,7 +234,7 @@ const PricingPage = ({ onBack }) => {
             Join thousands of students who are already achieving their target scores with Thinklytics.
           </p>
           <button
-            onClick={() => window.location.href = '/signup'}
+            onClick={() => navigate(routes.signup)}
             className="bg-white text-[var(--brand-60)] px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors duration-200"
           >
             Get Started Free

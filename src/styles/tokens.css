@@ -2504,13 +2504,13 @@ input[type="radio"] {
 /* Selected variant, Tailwind-idiom ("bg-slate-900", "bg-blue-600", or
    "bg-black" applied to the whole row on select): repaint any child
    row element that uses a dark-slate background → soft cream row. */
-.app-content [class*="bg-slate-900"],
-.app-content [class*="bg-slate-800"],
-.app-content [class*="bg-gray-900"],
-.app-content [class*="bg-gray-800"],
-.app-content [class*="bg-zinc-900"],
-.app-content [class*="bg-neutral-900"],
-.app-content [class*="bg-black"] {
+.app-content [class*="bg-slate-900"]:not(.app-modal),
+.app-content [class*="bg-slate-800"]:not(.app-modal),
+.app-content [class*="bg-gray-900"]:not(.app-modal),
+.app-content [class*="bg-gray-800"]:not(.app-modal),
+.app-content [class*="bg-zinc-900"]:not(.app-modal),
+.app-content [class*="bg-neutral-900"]:not(.app-modal),
+.app-content [class*="bg-black"]:not(.app-modal) {
   background-color: var(--cream) !important;
   color: var(--ink) !important;
   box-shadow: inset 4px 0 0 var(--accent);
@@ -2653,4 +2653,106 @@ input[type="radio"] {
    this adds a safety net for our custom month grid indicators. */
 .app-content .react-calendar__tile--now { background: var(--cream) !important; }
 .app-content .react-calendar__tile--active { background: var(--ink) !important; color: var(--paper) !important; }
+
+/* =========================================================================
+   15. Static marketing / footer routes — legacy homepage-* helpers
+   -------------------------------------------------------------------------
+   About, Pricing, Privacy, Careers, etc. still use index.css utilities
+   from an earlier blue-heavy brand. Homepage.jsx does not use these
+   classes, so remapping them here is safe and keeps every footer-linked
+   page on the editorial cream / paper / ink / accent system.
+   ========================================================================= */
+
+.homepage-bg {
+  background: var(--cream) !important;
+}
+.dark .homepage-bg {
+  background: var(--cream) !important;
+}
+
+.homepage-card {
+  background-color: var(--paper) !important;
+  border-color: var(--line) !important;
+  color: var(--ink);
+  box-shadow: none !important;
+}
+.dark .homepage-card {
+  background-color: var(--paper) !important;
+  border-color: var(--line) !important;
+  color: var(--ink);
+}
+
+.homepage-text-primary { color: var(--ink) !important; }
+.dark .homepage-text-primary { color: var(--ink) !important; }
+
+.homepage-text-secondary { color: var(--ink-soft) !important; }
+.dark .homepage-text-secondary { color: var(--ink-soft) !important; }
+
+.homepage-text-muted { color: var(--muted) !important; }
+.dark .homepage-text-muted { color: var(--muted) !important; }
+
+.homepage-gradient-text,
+.blue-gradient-text {
+  background: none !important;
+  -webkit-background-clip: unset !important;
+  background-clip: unset !important;
+  color: var(--accent) !important;
+}
+.dark .homepage-gradient-text {
+  background: none !important;
+  color: var(--accent) !important;
+}
+
+.homepage-feature-icon,
+.dark .homepage-feature-icon {
+  background: var(--ink) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.homepage-cta-primary,
+.dark .homepage-cta-primary {
+  background: var(--ink) !important;
+  background-image: none !important;
+  color: var(--cream) !important;
+  border: 1px solid var(--ink) !important;
+  box-shadow: none !important;
+}
+
+.homepage-cta-secondary {
+  background-color: var(--paper) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink-soft) !important;
+}
+.dark .homepage-cta-secondary {
+  background-color: var(--paper) !important;
+  border-color: var(--line) !important;
+  color: var(--ink-soft) !important;
+}
+
+.homepage-hover-glow,
+.dark .homepage-hover-glow {
+  transition:
+    border-color var(--t-base),
+    background-color var(--t-base),
+    box-shadow var(--t-base) !important;
+}
+.homepage-hover-glow:hover,
+.dark .homepage-hover-glow:hover {
+  box-shadow: none !important;
+  border-color: var(--ink) !important;
+  background-color: var(--paper-warm) !important;
+}
+
+.blue-gradient-bg {
+  background: var(--ink) !important;
+  background-image: none !important;
+  color: var(--paper) !important;
+  border: 1px solid var(--ink) !important;
+  box-shadow: none !important;
+}
+.blue-gradient-bg.text-white,
+.blue-gradient-bg .text-white {
+  color: var(--paper) !important;
+}
 

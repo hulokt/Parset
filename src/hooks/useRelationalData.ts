@@ -29,6 +29,45 @@ const statusFromDb = (status: string | undefined) =>
 
 const isoOrNull = validIsoOrNull
 
+/** Compact fingerprint for change detection — avoids JSON.stringify of full question snapshots (passages, etc.). */
+function quizPersistenceFingerprint(quiz: any): string {
+  const qs = Array.isArray(quiz.questions) ? quiz.questions : []
+  const qBits = qs
+    .map((q: any) =>
+      [
+        q?.id,
+        q?.userAnswer,
+        q?.isCorrect,
+        q?.hasCheckedAnswer,
+        q?.showExplanation,
+        q?.answerLocked,
+      ].join(':'),
+    )
+    .join('|')
+  return JSON.stringify({
+    n: quiz.quizNumber,
+    st: quiz.status,
+    cat: quiz.categories,
+    pd: quiz.plannedDate,
+    stt: quiz.startTime,
+    en: quiz.endTime,
+    lu: quiz.lastUpdated,
+    sc: quiz.score,
+    tq: quiz.totalQuestions,
+    ca: quiz.correctAnswers,
+    ts: quiz.timeSpent,
+    ix: quiz.currentQuestionIndex,
+    fg: quiz.flaggedQuestions,
+    el: quiz.eliminatedOptions,
+    em: quiz.eliminationMode,
+    ck: quiz.checkedQuestions,
+    se: quiz.showExplanation,
+    ua: quiz.userAnswers,
+    qb: qBits,
+    ql: qs.length,
+  })
+}
+
 function questionSource(q: any): 'user' | 'catalog' | 'snapshot' | 'unknown' {
   const v = String(q?.origin ?? q?.source ?? '').toLowerCase()
   if (v === 'catalog') return 'catalog'
@@ -41,9 +80,14 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
   const { user } = useAuth()
   const userId = user?.id
   const [data, setData] = useState<any[] | null>(null)
+  const dataRef = useRef<any[] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const loadingRef = useRef(false)
+
+  useEffect(() => {
+    dataRef.current = data
+  }, [data])
 
   const load = useCallback(async () => {
     if (!userId || loadingRef.current) return
@@ -122,50 +166,16 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
     setData(nextQuizzes)
     try {
       const nextList = Array.isArray(nextQuizzes) ? nextQuizzes : []
-      const previousById = new Map((data ?? []).map((quiz: any) => [String(quiz.id), quiz]))
+      const previousById = new Map(
+        (dataRef.current ?? []).map((quiz: any) => [String(quiz.id), quiz]),
+      )
       const seen = new Set<string>()
       const changedQuizzes = nextList.filter((quiz) => {
         const legacyId = String(quiz.id)
         seen.add(legacyId)
         const previous = previousById.get(legacyId)
         if (!previous) return true
-        return JSON.stringify({
-          quizNumber: previous.quizNumber,
-          status: previous.status,
-          plannedDate: previous.plannedDate,
-          startTime: previous.startTime,
-          endTime: previous.endTime,
-          lastUpdated: previous.lastUpdated,
-          score: previous.score,
-          totalQuestions: previous.totalQuestions,
-          correctAnswers: previous.correctAnswers,
-          timeSpent: previous.timeSpent,
-          questions: previous.questions,
-          userAnswers: previous.userAnswers,
-          currentQuestionIndex: previous.currentQuestionIndex,
-          flaggedQuestions: previous.flaggedQuestions,
-          eliminatedOptions: previous.eliminatedOptions,
-          checkedQuestions: previous.checkedQuestions,
-          showExplanation: previous.showExplanation,
-        }) !== JSON.stringify({
-          quizNumber: quiz.quizNumber,
-          status: quiz.status,
-          plannedDate: quiz.plannedDate,
-          startTime: quiz.startTime,
-          endTime: quiz.endTime,
-          lastUpdated: quiz.lastUpdated,
-          score: quiz.score,
-          totalQuestions: quiz.totalQuestions,
-          correctAnswers: quiz.correctAnswers,
-          timeSpent: quiz.timeSpent,
-          questions: quiz.questions,
-          userAnswers: quiz.userAnswers,
-          currentQuestionIndex: quiz.currentQuestionIndex,
-          flaggedQuestions: quiz.flaggedQuestions,
-          eliminatedOptions: quiz.eliminatedOptions,
-          checkedQuestions: quiz.checkedQuestions,
-          showExplanation: quiz.showExplanation,
-        })
+        return quizPersistenceFingerprint(previous) !== quizPersistenceFingerprint(quiz)
       })
 
       for (const quiz of changedQuizzes) {
@@ -273,16 +283,15 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
         const { error: delErr } = await supabase.from('quizzes').delete().in('id', removeIds)
         if (delErr) throw delErr
       }
-      if (changedQuizzes.length > 0 || removeIds.length > 0) {
-        load().catch(() => {})
-      }
+      // Do not call load() here: a full refetch of every quiz, quiz_question, and quiz_response
+      // scaled with account size and caused 15–20s saves. Local state is already set via setData(nextQuizzes).
       return true
     } catch (e: any) {
       setError(e.message)
       await load()
       return false
     }
-  }, [data, load, userId])
+  }, [load, userId])
 
   const deleteData = useCallback(async () => {
     if (!userId) return false

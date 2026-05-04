@@ -109,20 +109,20 @@ const AboutPage = ({ onBack }) => {
               </p>
             </div>
             <div className="space-y-4">
-              <div className="flex items-start space-x-3">
-                <div className="w-2 h-2 bg-gradient-to-r from-[var(--brand-60)] to-[var(--brand-70)] rounded-full mt-2"></div>
+              <div className="flex items-start gap-3">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 ring-1 ring-[color:var(--accent)]" style={{ background: 'var(--accent)' }} aria-hidden />
                 <p className="homepage-text-secondary">Personalized learning paths based on individual performance</p>
               </div>
-              <div className="flex items-start space-x-3">
-                <div className="w-2 h-2 bg-gradient-to-r from-[var(--brand-60)] to-[var(--brand-70)] rounded-full mt-2"></div>
+              <div className="flex items-start gap-3">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 ring-1 ring-[color:var(--accent)]" style={{ background: 'var(--accent)' }} aria-hidden />
                 <p className="homepage-text-secondary">Real-time analytics and progress tracking</p>
               </div>
-              <div className="flex items-start space-x-3">
-                <div className="w-2 h-2 bg-gradient-to-r from-[var(--brand-60)] to-[var(--brand-70)] rounded-full mt-2"></div>
+              <div className="flex items-start gap-3">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 ring-1 ring-[color:var(--accent)]" style={{ background: 'var(--accent)' }} aria-hidden />
                 <p className="homepage-text-secondary">Expert-curated content and strategies</p>
               </div>
-              <div className="flex items-start space-x-3">
-                <div className="w-2 h-2 bg-gradient-to-r from-[var(--brand-60)] to-[var(--brand-70)] rounded-full mt-2"></div>
+              <div className="flex items-start gap-3">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 ring-1 ring-[color:var(--accent)]" style={{ background: 'var(--accent)' }} aria-hidden />
                 <p className="homepage-text-secondary">Community support and peer learning</p>
               </div>
             </div>
@@ -180,21 +180,21 @@ const AboutPage = ({ onBack }) => {
               </p>
             </div>
             <div className="space-y-4">
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-white rounded-full"></div>
-                <span>2020 - Founded with a mission to democratize SAT prep</span>
+              <div className="flex items-center gap-3">
+                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(245,242,234,0.5)]" style={{ background: 'var(--accent)' }} aria-hidden />
+                <span>2020 — Founded with a mission to democratize SAT prep</span>
               </div>
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-white rounded-full"></div>
-                <span>2021 - Launched first AI-powered analytics</span>
+              <div className="flex items-center gap-3">
+                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(245,242,234,0.5)]" style={{ background: 'var(--accent)' }} aria-hidden />
+                <span>2021 — Launched first AI-powered analytics</span>
               </div>
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-white rounded-full"></div>
-                <span>2022 - Reached 1,000 active students</span>
+              <div className="flex items-center gap-3">
+                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(245,242,234,0.5)]" style={{ background: 'var(--accent)' }} aria-hidden />
+                <span>2022 — Reached 1,000 active students</span>
               </div>
-              <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-white rounded-full"></div>
-                <span>2024 - Expanded to serve 1,000+ students</span>
+              <div className="flex items-center gap-3">
+                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(245,242,234,0.5)]" style={{ background: 'var(--accent)' }} aria-hidden />
+                <span>2024 — Expanded to serve 1,000+ students</span>
               </div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { SidebarLayout } from '../components/layout/SidebarLayout';
 import Homepage from '../pages/Homepage';
 import LoginPage from '../pages/LoginPage';
@@ -50,13 +50,15 @@ import PricingPage from '../pages/PricingPage';
 import AdminPage from '../pages/AdminPage';
 import SystemTestLab from '../pages/SystemTestLab';
 import ResetPasswordPage from '../pages/ResetPasswordPage';
+import { routes } from './routes';
+import { CookieConsentBanner } from '../components/common/CookieConsentBanner';
 
 // Simple Coming Soon placeholder
 const ComingSoonPage = ({ title }) => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-blue-900">
     <h1 className="text-4xl font-bold mb-4 text-blue-700 dark:text-blue-300">Coming Soon</h1>
     <p className="text-lg text-gray-700 dark:text-gray-300 mb-8">{title ? title : 'This page is under construction.'}</p>
-    <a href="/" className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">Back to Home</a>
+    <Link to={routes.home} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">Back to Home</Link>
   </div>
 );
 
@@ -65,7 +67,7 @@ const NotFoundPage = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-blue-900">
     <h1 className="text-5xl font-extrabold mb-2 text-gray-900 dark:text-white">404</h1>
     <p className="text-lg text-gray-700 dark:text-gray-300 mb-6">Page not found</p>
-    <a href="/" className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">Go Home</a>
+    <Link to={routes.home} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">Go Home</Link>
   </div>
 );
 
@@ -172,7 +174,7 @@ function AuthCallback() {
           if (existingSession?.user) {
             // Session already present – skip exchange step
             setStatus('Email confirmed! Redirecting...');
-            setTimeout(() => navigate('/questions', { replace: true }), 1500);
+            setTimeout(() => navigate(routes.questions, { replace: true }), 1500);
             return;
           }
 
@@ -190,7 +192,7 @@ function AuthCallback() {
 
             if (retrySession?.user) {
               setStatus('Email confirmed! Redirecting...');
-              setTimeout(() => navigate('/questions', { replace: true }), 1500);
+              setTimeout(() => navigate(routes.questions, { replace: true }), 1500);
               return;
             }
 
@@ -201,7 +203,7 @@ function AuthCallback() {
 
           if (data?.user) {
             setStatus('Email confirmed! Redirecting...');
-            setTimeout(() => navigate('/questions', { replace: true }), 1500);
+            setTimeout(() => navigate(routes.questions, { replace: true }), 1500);
           }
         } else {
           setError('No authentication code found');
@@ -242,7 +244,7 @@ function AuthCallback() {
           )}
           
           <button
-            onClick={() => navigate('/home')}
+            onClick={() => navigate(routes.home)}
             className="w-full py-3 px-4 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors duration-200"
           >
             Go to Home
@@ -256,26 +258,19 @@ function AuthCallback() {
 // Protected Route Component
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
-  const location = useLocation();
-  
-  // DEBUG: Track protected route behavior
-  console.error('[PROTECTED_DEBUG] Route:', location.pathname, 'loading:', loading, 'hasUser:', !!user)
-  
+
   if (loading) {
-    console.error('[PROTECTED_DEBUG] Showing loading spinner...')
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-slate-900">
         <NewtonsCradle size="lg" text="Loading..." />
       </div>
     );
   }
-  
+
   if (!user) {
-    console.error('[PROTECTED_DEBUG] NO USER - redirecting to /login from', location.pathname)
-    return <Navigate to="/login" replace />;
+    return <Navigate to={routes.login} replace />;
   }
-  
-  console.error('[PROTECTED_DEBUG] User authenticated, rendering content')
+
   return children;
 }
 
@@ -345,6 +340,18 @@ function AppContent() {
     inProgressQuizzes 
   } = useQuizManager();
 
+  const findQuizByRouteId = (id) => {
+    if (id == null || id === '') return null;
+    const raw = String(id);
+    const numeric = Number(raw);
+    const direct =
+      quizManager?.findQuizById(Number.isFinite(numeric) ? numeric : raw) ||
+      quizManager?.findQuizById(raw);
+    if (direct) return direct;
+    const allInProgress = Array.isArray(inProgressQuizzes) ? inProgressQuizzes : [];
+    return allInProgress.find((quiz) => String(quiz?.id) === raw) || null;
+  };
+
   // Calendar data (for planned quizzes)
   const { data: calendarEvents, upsertData: upsertCalendarEvents } = useCalendarEvents();
 
@@ -370,22 +377,21 @@ function AppContent() {
     const savedResumeId = localStorage.getItem('satlog:resumeQuizId');
 
     // Only attempt auto-resume if we are on the public home page (fresh load) or root
-    const atHome = location.pathname === '/home' || location.pathname === '/';
+    const atHome = location.pathname === routes.home || location.pathname === '/';
 
     if (user && savedResumeId && atHome) {
-      const idNum = parseInt(savedResumeId, 10);
-      const existing = quizManager?.findQuizById(idNum);
+      const existing = findQuizByRouteId(savedResumeId);
       if (existing) {
         setCurrentQuiz(existing.questions);
         setIsResumingQuiz(true);
         setResumingQuizData(existing);
-        navigate('/quiz');
+        navigate(routes.quizById(existing.id));
         return;
       } else {
         localStorage.removeItem('satlog:resumeQuizId');
       }
     }
-  }, [user, quizManager, location.pathname, navigate]);
+  }, [user, quizManager, inProgressQuizzes, location.pathname, navigate]);
 
   // Log data loading status
   useEffect(() => {
@@ -416,7 +422,7 @@ function AppContent() {
       }
       
 
-      navigateWithScroll('/questions');
+      navigateWithScroll(routes.questions);
       return { success: true };
     } catch (error) {
 
@@ -491,7 +497,7 @@ function AppContent() {
       }
       
       // Navigate to home after logout is complete
-      navigateWithScroll('/home');
+      navigateWithScroll(routes.home);
       
 
     } catch (error) {
@@ -500,7 +506,7 @@ function AppContent() {
       setCurrentQuiz(null);
       setIsResumingQuiz(false);
       setResumingQuizData(null);
-      navigateWithScroll('/home');
+      navigateWithScroll(routes.home);
     }
   };
 
@@ -693,11 +699,16 @@ function AppContent() {
     }
   };
 
-  const handleStartQuiz = (selectedQuestions) => {
-    setCurrentQuiz(selectedQuestions);
-    setIsResumingQuiz(false);
-    setResumingQuizData(null);
-    navigateWithScroll('/quiz');
+  const handleStartQuiz = async (selectedQuestions) => {
+    if (!quizManager || !Array.isArray(selectedQuestions) || selectedQuestions.length === 0) {
+      return;
+    }
+    const newQuiz = quizManager.createNewQuiz(selectedQuestions);
+    await quizManager.addQuiz(newQuiz);
+    setCurrentQuiz(newQuiz.questions);
+    setIsResumingQuiz(true);
+    setResumingQuizData(newQuiz);
+    navigateWithScroll(routes.quizById(newQuiz.id));
   };
 
   const handleStartQuizFromCalendar = async (event) => {
@@ -760,7 +771,7 @@ function AppContent() {
         setCurrentQuiz(inProgressQuiz.questions);
         setIsResumingQuiz(true);
         setResumingQuizData(inProgressQuiz);
-        navigateWithScroll('/quiz');
+        navigateWithScroll(routes.quizById(inProgressQuiz.id));
         return;
       }
 
@@ -785,17 +796,21 @@ function AppContent() {
           setCurrentQuiz(existingQuiz.questions);
           setIsResumingQuiz(true);
           setResumingQuizData(existingQuiz);
-          navigateWithScroll('/quiz');
+          navigateWithScroll(routes.quizById(existingQuiz.id));
           return;
         }
       }
 
       
       const adHocQuestions = event.questions || [];
-      setCurrentQuiz(adHocQuestions);
-      setIsResumingQuiz(false);
-      setResumingQuizData(null);
-      navigateWithScroll('/quiz');
+      if (adHocQuestions.length > 0 && quizManager) {
+        const adHocQuiz = quizManager.createNewQuiz(adHocQuestions);
+        await quizManager.addQuiz(adHocQuiz);
+        setCurrentQuiz(adHocQuiz.questions);
+        setIsResumingQuiz(true);
+        setResumingQuizData(adHocQuiz);
+        navigateWithScroll(routes.quizById(adHocQuiz.id));
+      }
     } catch (err) {
       
     }
@@ -805,7 +820,7 @@ function AppContent() {
     setCurrentQuiz(quizData.questions);
     setIsResumingQuiz(true);
     setResumingQuizData(quizData);
-    navigateWithScroll('/quiz');
+    navigateWithScroll(routes.quizById(quizData.id));
   };
 
   // Clear quiz state after completion
@@ -833,70 +848,112 @@ function AppContent() {
     localStorage.removeItem('satlog:resumeQuizId');
     
     
-    navigateWithScroll('/home');
+    navigateWithScroll(routes.home);
     
 
   };
 
   // When entering quiz page store resume id, clear on leave/finish
   useEffect(() => {
-    if (location.pathname === '/quiz' && resumingQuizData) {
+    if (location.pathname.startsWith(routes.quiz) && resumingQuizData) {
       localStorage.setItem('satlog:resumeQuizId', String(resumingQuizData.id));
-    } else if (location.pathname !== '/quiz') {
+    } else if (!location.pathname.startsWith(routes.quiz)) {
       localStorage.removeItem('satlog:resumeQuizId');
     }
   }, [location.pathname, resumingQuizData]);
 
+  const QuizIndexRedirect = () => {
+    const savedResumeId = localStorage.getItem('satlog:resumeQuizId');
+    const existing = savedResumeId ? findQuizByRouteId(savedResumeId) : null;
+    const fallbackActiveQuiz = existing || (Array.isArray(inProgressQuizzes) ? inProgressQuizzes[0] : null);
+    if (fallbackActiveQuiz) {
+      return <Navigate to={routes.quizById(fallbackActiveQuiz.id)} replace />;
+    }
+    return <Navigate to={routes.selector} replace />;
+  };
+
+  const QuizRoute = () => {
+    const { quizId } = useParams();
+    const routeQuiz = quizId ? findQuizByRouteId(quizId) : null;
+    const stateQuiz = quizId && String(resumingQuizData?.id) === String(quizId) ? resumingQuizData : null;
+    const activeQuiz = routeQuiz || stateQuiz || null;
+
+    if (allQuizzesLoading) {
+      return (
+        <div className="flex items-center justify-center h-full min-h-0">
+          <NewtonsCradle size="lg" text="Loading quiz..." />
+        </div>
+      );
+    }
+
+    if (!activeQuiz) {
+      return <Navigate to={routes.selector} replace />;
+    }
+
+    return (
+      <QuizPage
+        questions={activeQuiz.questions}
+        onBack={() => {
+          clearQuizState();
+          navigateWithScroll(routes.selector);
+        }}
+        isResuming={true}
+        initialQuizData={activeQuiz}
+      />
+    );
+  };
+
   return (
     <>
       <ScrollToTop />
+      <CookieConsentBanner />
       <Routes>
         {/* Public Routes */}
-         <Route path="/" element={<Navigate to="/home" replace />} />
+         <Route path={routes.root} element={<Navigate to={routes.home} replace />} />
         
-        <Route path="/home" element={
+        <Route path={routes.home} element={
           <PublicRoute>
             <Homepage 
-              onGetStarted={() => navigateWithScroll('/signup')} 
-              onLogin={() => navigateWithScroll('/login')} 
+              onGetStarted={() => navigateWithScroll(routes.signup)} 
+              onLogin={() => navigateWithScroll(routes.login)} 
             />
           </PublicRoute>
         } />
         
-        <Route path="/login" element={
+        <Route path={routes.login} element={
           <PublicRoute>
             <LoginPage 
               onLogin={handleLogin} 
-              onSwitchToSignup={() => navigateWithScroll('/signup')}
-              onBack={() => navigateWithScroll('/home')} 
+              onSwitchToSignup={() => navigateWithScroll(routes.signup)}
+              onBack={() => navigateWithScroll(routes.home)} 
             />
           </PublicRoute>
         } />
         
-        <Route path="/signup" element={
+        <Route path={routes.signup} element={
           <PublicRoute>
             <SignupPage 
               onSignup={handleSignup} 
-              onSwitchToLogin={() => navigateWithScroll('/login')}
-              onBack={() => navigateWithScroll('/home')} 
+              onSwitchToLogin={() => navigateWithScroll(routes.login)}
+              onBack={() => navigateWithScroll(routes.home)} 
             />
           </PublicRoute>
         } />
 
         {/* Auth Callback Route */}
-        <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route path="/404" element={<NotFoundPage />} />
+        <Route path={routes.authCallback} element={<AuthCallback />} />
+        <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
+        <Route path={routes.notFoundPage} element={<NotFoundPage />} />
 
         {/* Protected Routes */}
-        <Route path="/questions" element={
+        <Route path={routes.questions} element={
           <ProtectedRoute>
             <SidebarLayout 
               currentPage="questions" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
+              onAccountClick={() => navigateWithScroll(routes.account)}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
               {((questionsLoading && (!questionsArray || questionsArray.length === 0)) ||
@@ -920,14 +977,14 @@ function AppContent() {
           </ProtectedRoute>
         } />
 
-        <Route path="/selector" element={
+        <Route path={routes.selector} element={
           <ProtectedRoute>
             <SidebarLayout 
               currentPage="selector" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
+              onAccountClick={() => navigateWithScroll(routes.account)}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
               {(((questionsLoading && (!questionsArray || questionsArray.length === 0)) ||
@@ -956,55 +1013,46 @@ function AppContent() {
           </ProtectedRoute>
         } />
 
-        <Route path="/quiz" element={
+        <Route path={routes.quiz} element={
+          <ProtectedRoute>
+            <QuizIndexRedirect />
+          </ProtectedRoute>
+        } />
+
+        <Route path={routes.quizById(':quizId')} element={
           <ProtectedRoute>
             <div className="h-screen w-full overflow-hidden">
-              <QuizPage
-                questions={currentQuiz}
-                onBack={() => {
-                  clearQuizState();
-                  navigateWithScroll('/selector');
-                }}
-                isResuming={isResumingQuiz}
-                initialQuizData={resumingQuizData}
-              />
+              <QuizRoute />
             </div>
           </ProtectedRoute>
         } />
 
-        <Route path="/history" element={
+        <Route path={routes.historyWithOptionalQuizId} element={
           <ProtectedRoute>
-            <SidebarLayout 
-              currentPage="history" 
-              onPageChange={handlePageChange} 
+            <SidebarLayout
+              currentPage="history"
+              onPageChange={handlePageChange}
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
+              onAccountClick={() => navigateWithScroll(routes.account)}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
-              {((questionsLoading && (!questionsArray || questionsArray.length === 0)) ||
-                (allQuizzesLoading && !inProgressQuizzes)) ? (
-                <div className="flex items-center justify-center h-full min-h-0">
-                  <NewtonsCradle size="lg" text="Loading..." />
-                </div>
-              ) : (
-                <QuizHistory
-                  onBack={() => navigateWithScroll('/selector')}
-                  onResumeQuiz={handleResumeQuiz}
-                />
-              )}
+              <QuizHistory
+                onBack={() => navigateWithScroll(routes.selector)}
+                onResumeQuiz={handleResumeQuiz}
+              />
             </SidebarLayout>
           </ProtectedRoute>
         } />
 
-        <Route path="/analytics" element={
+        <Route path={routes.analytics} element={
           <ProtectedRoute>
             <SidebarLayout 
               currentPage="analytics" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
+              onAccountClick={() => navigateWithScroll(routes.account)}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
               {(((questionsLoading && (!questionsArray || questionsArray.length === 0)) ||
@@ -1044,14 +1092,14 @@ function AppContent() {
           </ProtectedRoute>
         } />
 
-        <Route path="/calendar" element={
+        <Route path={routes.calendar} element={
           <ProtectedRoute>
             <SidebarLayout 
               currentPage="calendar" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
+              onAccountClick={() => navigateWithScroll(routes.account)}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
               <CalendarPage onStartQuiz={handleStartQuizFromCalendar} />
@@ -1059,79 +1107,79 @@ function AppContent() {
           </ProtectedRoute>
         } />
 
-        <Route path="/profile" element={
+        <Route path={routes.profile} element={
           <ProtectedRoute>
             <SidebarLayout 
               currentPage="profile" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
+              onAccountClick={() => navigateWithScroll(routes.account)}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
-              <Profile onBack={() => navigateWithScroll('/questions')} />
+              <Profile onBack={() => navigateWithScroll(routes.questions)} />
             </SidebarLayout>
           </ProtectedRoute>
         } />
 
-        <Route path="/account" element={
+        <Route path={routes.account} element={
           <ProtectedRoute>
             <SidebarLayout 
               currentPage="account" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
+              onAccountClick={() => navigateWithScroll(routes.account)}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
-              <AccountPage onBack={() => navigateWithScroll('/questions')} />
+              <AccountPage onBack={() => navigateWithScroll(routes.questions)} />
             </SidebarLayout>
           </ProtectedRoute>
         } />
 
         {/* Footer/Legal/Company pages */}
-        <Route path="/about" element={<AboutPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/careers" element={<CareersPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/contact" element={<ContactPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/privacy-policy" element={<PrivacyPolicyPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/terms" element={<TermsPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/help" element={<HelpCenterPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/blog" element={<BlogPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/cookies" element={<CookiePolicyPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/press" element={<PressPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/dashboard" element={<DashboardPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/study-plans" element={<StudyPlansPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/practice-tests" element={<PracticeTestsPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/mobile" element={<MobileAppPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/gdpr" element={<GDPRPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/community" element={<CommunityPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/tutorials" element={<TutorialsPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/api-docs" element={<APIDocsPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/status" element={<StatusPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/features" element={<FeaturesPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/pricing" element={<PricingPage onBack={() => navigateWithScroll('/home')} />} />
-        <Route path="/admin" element={
+        <Route path={routes.about} element={<AboutPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.careers} element={<CareersPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.contact} element={<ContactPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.privacyPolicy} element={<PrivacyPolicyPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.terms} element={<TermsPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.help} element={<HelpCenterPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.blog} element={<BlogPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.cookies} element={<CookiePolicyPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.press} element={<PressPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.dashboard} element={<DashboardPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.studyPlans} element={<StudyPlansPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.practiceTests} element={<PracticeTestsPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.mobile} element={<MobileAppPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.gdpr} element={<GDPRPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.community} element={<CommunityPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.tutorials} element={<TutorialsPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.apiDocs} element={<APIDocsPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.status} element={<StatusPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.features} element={<FeaturesPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.pricing} element={<PricingPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.admin} element={
           <ProtectedRoute>
             <SidebarLayout 
               currentPage="admin" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
+              onAccountClick={() => navigateWithScroll(routes.account)}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
               <AdminPage />
             </SidebarLayout>
           </ProtectedRoute>
         } />
-        <Route path="/system-test-lab" element={
+        <Route path={routes.systemTestLab} element={
           <ProtectedRoute>
             <SidebarLayout 
               currentPage="system-test-lab" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll('/account')}
-              onProfileClick={() => navigateWithScroll('/profile')}
+              onAccountClick={() => navigateWithScroll(routes.account)}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
               <SystemTestLab />
@@ -1139,10 +1187,10 @@ function AppContent() {
           </ProtectedRoute>
         } />
         {/* Placeholder for remaining /coming-soon/:slug */}
-        <Route path="/coming-soon/:slug" element={<ComingSoonPage title={null} />} />
+        <Route path={routes.comingSoonBySlug(':slug')} element={<ComingSoonPage title={null} />} />
 
         {/* Redirect any unknown routes */}
-         <Route path="*" element={<Navigate to={user ? "/selector" : "/home"} replace />} />
+         <Route path={routes.notFound} element={<Navigate to={user ? routes.selector : routes.home} replace />} />
       </Routes>
       
       {/* Undo Toast */}

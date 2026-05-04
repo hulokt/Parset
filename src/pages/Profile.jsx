@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useDarkMode } from '../contexts/DarkModeContext';
 import { getUserStats } from '../lib/userPoints';
 import { motion } from 'framer-motion';
 import CountUp from '../components/ui/CountUp';
@@ -8,54 +7,8 @@ import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import rankingLoadedSound from '../assets/audio/rankingLoadedPage.wav';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 
-// Custom refined icons
-const QuestionsIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M7 8h10M7 12h6M7 16h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-  </svg>
-);
-
-const QuizIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M9 12l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
-const TrophyIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M7 7H4a1 1 0 00-1 1v1a3 3 0 003 3M17 7h3a1 1 0 011 1v1a3 3 0 01-3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
-const EditIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <path d="M16.474 5.408l2.118 2.117m-.756-3.982L12.109 9.27a2.118 2.118 0 00-.58 1.082L11 13l2.648-.53c.41-.082.786-.283 1.082-.579l5.727-5.727a1.853 1.853 0 10-2.621-2.621z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M19 15v3a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
-const CalendarIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" strokeWidth="1.5"/>
-    <path d="M3 9h18M8 2v4M16 2v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
-    <circle cx="8" cy="14" r="1" fill="currentColor"/>
-    <circle cx="12" cy="14" r="1" fill="currentColor"/>
-    <circle cx="16" cy="14" r="1" fill="currentColor"/>
-  </svg>
-);
-
-const FlameIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" className="w-6 h-6">
-    <path d="M12 22c4.418 0 8-3.134 8-7 0-2.5-1.5-4.5-3-6 0 2-1.5 3-3 3-1 0-2-.5-2-2 0-1 .5-2 1-3-2 0-5 2.5-5 6 0 1 .5 2 1 3-.5-1-1-2-1-3 0 3.866 1.582 9 4 9z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
 const Profile = () => {
   const { user } = useAuth();
-  const { isDarkMode } = useDarkMode();
   const { soundEnabled } = useSoundSettings();
   const [userStats, setUserStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -73,6 +26,21 @@ const Profile = () => {
     const loadUserStats = async () => {
       if (user?.id) {
         setLoading(true);
+        const fallback = {
+          name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
+          avatar: user.email?.charAt(0).toUpperCase() || 'U',
+          rank: 1,
+          rank_position: 1,
+          points: 0,
+          questions_added: 0,
+          quizzes_completed: 0,
+          edits: 0,
+          high_scores: 0,
+          daily_logins: 0,
+          streak_days: 0,
+          progressToNext: 0,
+          nextRankPoints: 100,
+        };
         try {
           const stats = await getUserStats(user.id);
           if (stats) {
@@ -83,39 +51,11 @@ const Profile = () => {
             }
             setTimeout(() => setAnimationStarted(true), 300);
           } else {
-            setUserStats({
-              name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
-              avatar: user.email?.charAt(0).toUpperCase() || 'U',
-              rank: 1,
-              rank_position: 1,
-              points: 0,
-              questions_added: 0,
-              quizzes_completed: 0,
-              edits: 0,
-              high_scores: 0,
-              daily_logins: 0,
-              streak_days: 0,
-              progressToNext: 0,
-              nextRankPoints: 100
-            });
+            setUserStats(fallback);
             setTimeout(() => setAnimationStarted(true), 300);
           }
-        } catch (error) {
-          setUserStats({
-            name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
-            avatar: user.email?.charAt(0).toUpperCase() || 'U',
-            rank: 1,
-            rank_position: 1,
-            points: 0,
-            questions_added: 0,
-            quizzes_completed: 0,
-            edits: 0,
-            high_scores: 0,
-            daily_logins: 0,
-            streak_days: 0,
-            progressToNext: 0,
-            nextRankPoints: 100
-          });
+        } catch {
+          setUserStats(fallback);
           setTimeout(() => setAnimationStarted(true), 300);
         } finally {
           setLoading(false);
@@ -136,273 +76,206 @@ const Profile = () => {
   };
 
   const levelInfo = getLevelInfo(userStats?.rank_position || 1);
+  const email = user?.email || '';
 
-  const stats = [
-    {
-      label: 'Questions Logged',
-      value: userStats?.questions_added || 0,
-      icon: QuestionsIcon,
-      description: 'In your question bank',
-    },
-    {
-      label: 'Quizzes Completed',
-      value: userStats?.quizzes_completed || 0,
-      icon: QuizIcon,
-      description: 'Practice sessions done',
-    },
-    {
-      label: 'High Scores',
-      value: userStats?.high_scores || 0,
-      icon: TrophyIcon,
-      description: 'Personal bests achieved',
-    },
-    {
-      label: 'Edits Made',
-      value: userStats?.edits || 0,
-      icon: EditIcon,
-      description: 'Questions improved',
-    }
+  const statRows = [
+    { label: 'Questions logged', value: userStats?.questions_added ?? 0 },
+    { label: 'Quizzes completed', value: userStats?.quizzes_completed ?? 0 },
+    { label: 'High scores', value: userStats?.high_scores ?? 0 },
+    { label: 'Edits made', value: userStats?.edits ?? 0 },
+  ];
+
+  const pointRules = [
+    { action: 'Log a question', points: '+5' },
+    { action: 'Complete a quiz', points: '+10' },
+    { action: 'High score', points: '+15' },
+    { action: 'Edit a question', points: '+2' },
   ];
 
   if (loading) {
     return (
-      <div className="relative h-full flex items-center justify-center" style={{ background: 'var(--cream)' }}>
-        <NewtonsCradle size="lg" text="Loading your stats..." />
+      <div className="relative flex h-full items-center justify-center" style={{ background: 'var(--cream)' }}>
+        <NewtonsCradle size="lg" text="Loading your stats…" />
       </div>
     );
   }
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
-      <div className="relative z-10 h-full overflow-hidden flex flex-col">
-      {/* Editorial page hero */}
-      <div className="flex-shrink-0" style={{
-        padding: 'var(--shell-pad-y) var(--shell-pad-x)',
-        borderBottom: '1px solid var(--line)',
-        background: 'var(--cream)',
-      }}>
-        <span className="eyebrow">Account · My rank</span>
-        <h1 className="headline-lg" style={{ marginTop: 8 }}>
-          Your <em>study</em> in numbers.
-        </h1>
-        <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
-          Points, streaks, and a quiet nod to consistency.
-        </p>
-      </div>
+    <div
+      className="relative max-md:h-auto max-md:min-h-0 max-md:overflow-visible md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden"
+      style={{ background: 'var(--cream)' }}
+    >
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[min(360px,48vh)] bg-gradient-to-b from-[color-mix(in_srgb,var(--accent)_07%,var(--cream))] to-transparent max-md:hidden"
+        aria-hidden
+      />
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col md:min-h-0 md:overflow-hidden">
+        <header
+          className="shrink-0 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_12%,var(--cream))]"
+          style={{ padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}
+        >
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">My rank</p>
+          <h1 className="mt-2 font-[family-name:var(--font-display)] text-[clamp(26px,3.5vw,40px)] font-light tracking-tight text-[var(--ink)]">
+            Performance <em className="not-italic text-[var(--accent)]">overview</em>
+          </h1>
+          <p className="mt-2 max-w-[54ch] text-[13px] leading-relaxed text-[var(--muted)]">
+            Points and activity in a single view — tuned for wide screens, still readable on a phone.
+          </p>
+        </header>
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-        <div className="max-w-4xl mx-auto space-y-4">
-          
-          {/* Profile Identity Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl shadow-sm overflow-hidden"
+        <div className="min-h-0 flex-1 overflow-y-auto max-md:overflow-visible md:overscroll-contain">
+          <div
+            className="mx-auto max-w-[1100px] px-[var(--shell-pad-x)] py-8 md:py-6 lg:py-8"
+            style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
           >
-            {/* Thin top accent — single blue only */}
-            <div className="h-px bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" />
-            
-            <div className="p-6 sm:p-7">
-              <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-                {/* Avatar — neutral, clean */}
-                <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center flex-shrink-0">
-                  <span className="text-2xl sm:text-3xl font-bold text-slate-700 dark:text-slate-200">
+            <section className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-8">
+              <div className="flex flex-col rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_28%,var(--cream))] p-6 shadow-[0_16px_40px_rgba(11,11,10,0.05)] sm:p-8 lg:col-span-7">
+                <div className="flex flex-wrap items-start justify-between gap-6">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Learner</p>
+                    <h2 className="mt-2 font-[family-name:var(--font-display)] text-[clamp(28px,4vw,44px)] font-light leading-[1.05] tracking-tight text-[var(--ink)]">
+                      {userStats?.name}
+                    </h2>
+                    {email ? (
+                      <p className="mt-2 truncate text-[13px] text-[var(--muted)]" title={email}>
+                        {email}
+                      </p>
+                    ) : null}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      <span className="inline-flex items-center rounded-sm border border-[var(--line)] bg-[var(--cream)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
+                        Level {userStats?.rank_position || 1}
+                      </span>
+                      <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--accent)_32%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_08%,var(--cream))] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--accent)]">
+                        {levelInfo.title}
+                      </span>
+                    </div>
+                  </div>
+                  <div
+                    className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[var(--line)] bg-[var(--cream)] font-[family-name:var(--font-display)] text-[26px] font-light text-[var(--accent)] sm:h-[72px] sm:w-[72px] sm:text-[30px]"
+                    aria-hidden
+                  >
                     {userStats?.avatar}
-                  </span>
-                </div>
-
-                {/* User Info */}
-                <div className="flex-1 text-center sm:text-left">
-                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mb-2">
-                    {userStats?.name}
-                  </h2>
-                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
-                      Level {userStats?.rank_position || 1}
-                    </span>
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-500/25">
-                      {levelInfo.title}
-                    </span>
                   </div>
                 </div>
 
-                {/* Points — clean, blue accent */}
-                <div className="text-center sm:text-right">
-                  <div className="text-4xl sm:text-5xl font-bold text-blue-600 dark:text-blue-400 tabular-nums tracking-tight">
-                    <CountUp 
-                      from={0} 
-                      to={userStats?.points || 0} 
-                      duration={1.5} 
-                      delay={0.3}
+                <div className="mt-8 border-t border-[var(--line)] pt-6 sm:mt-10 sm:pt-8">
+                  <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+                        Progress to next level
+                      </p>
+                      <p className="mt-1 font-[family-name:var(--font-display)] text-[22px] font-light tabular-nums text-[var(--ink)]">
+                        {userStats?.points || 0}
+                        <span className="text-[15px] font-light text-[var(--muted)]">
+                          {' '}
+                          / {userStats?.nextRankPoints || 100}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--muted)_10%,var(--line))]">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(userStats?.progressToNext || 0, 100)}%` }}
+                      transition={{ duration: 1, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                      className="h-full rounded-full bg-[var(--accent)]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-4 lg:col-span-5">
+                <div className="rounded-2xl border border-[var(--line)] bg-[var(--cream)] p-6 shadow-[0_12px_32px_rgba(11,11,10,0.04)] sm:p-7">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Total points</p>
+                  <div className="mt-2 font-[family-name:var(--font-display)] text-[clamp(40px,6vw,56px)] font-light tabular-nums leading-none tracking-tight text-[var(--accent)]">
+                    <CountUp
+                      from={0}
+                      to={userStats?.points || 0}
+                      duration={1.4}
+                      delay={0.25}
                       startWhen={animationStarted}
                     />
                   </div>
-                  <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1">Total Points</p>
                 </div>
-              </div>
 
-              {/* Progress bar */}
-              <div className="mt-6">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[13px] text-slate-500 dark:text-slate-400">
-                    Progress to Level {(userStats?.rank_position || 1) + 1}
-                  </span>
-                  <span className="text-[13px] font-medium text-slate-700 dark:text-slate-300">
-                    {userStats?.points || 0} / {userStats?.nextRankPoints || 100}
-                  </span>
-                </div>
-                <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
-                  <motion.div 
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(userStats?.progressToNext || 0, 100)}%` }}
-                    transition={{ duration: 1, delay: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                    className="h-full bg-blue-500 rounded-full"
-                  />
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Stats Grid — neutral cards, consistent */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {stats.map((stat, index) => (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1 + index * 0.06, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5"
-              >
-                <div className="text-slate-400 dark:text-slate-500 mb-3">
-                  <stat.icon />
-                </div>
-                <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums tracking-tight mb-0.5">
-                  <CountUp 
-                    from={0} 
-                    to={stat.value} 
-                    duration={1.2} 
-                    delay={0.4 + index * 0.08}
-                    startWhen={animationStarted}
-                  />
-                </div>
-                <p className="text-[13px] font-medium text-slate-700 dark:text-slate-300 leading-tight">{stat.label}</p>
-                <p className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-0.5">{stat.description}</p>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Activity & Streak — consistent neutral cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.35, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400">
-                  <CalendarIcon />
-                </div>
-                <div>
-                  <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Daily Activity</h3>
-                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">Total days active</p>
-                </div>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-4xl font-bold text-slate-900 dark:text-white tabular-nums">
-                  <CountUp 
-                    from={0} 
-                    to={userStats?.daily_logins || 0} 
-                    duration={1.2} 
-                    delay={0.6}
-                    startWhen={animationStarted}
-                  />
-                </span>
-                <span className="text-[15px] text-slate-400 dark:text-slate-500 font-medium">days</span>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-              className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400">
-                  <FlameIcon />
-                </div>
-                <div>
-                  <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Current Streak</h3>
-                  <p className="text-[11.5px] text-slate-500 dark:text-slate-400">Consecutive days</p>
-                </div>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-4xl font-bold text-slate-900 dark:text-white tabular-nums">
-                  <CountUp 
-                    from={0} 
-                    to={userStats?.streak_days || 0} 
-                    duration={1.2} 
-                    delay={0.7}
-                    startWhen={animationStarted}
-                  />
-                </span>
-                <span className="text-[15px] text-slate-400 dark:text-slate-500 font-medium">
-                  {userStats?.streak_days === 1 ? 'day' : 'days'}
-                </span>
-              </div>
-              {(userStats?.streak_days || 0) > 0 && (
-                <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
-                  Keep the momentum going
-                </p>
-              )}
-            </motion.div>
-          </div>
-
-          {/* How Points Work */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.45, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5"
-          >
-            <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-4">How to Earn Points</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {[
-                { action: 'Log a question', points: '+5' },
-                { action: 'Complete a quiz', points: '+10' },
-                { action: 'Get a high score', points: '+15' },
-                { action: 'Edit a question', points: '+2' }
-              ].map((item, index) => (
-                <div 
-                  key={index}
-                  className="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-700/40 border border-slate-100 dark:border-slate-700/60"
-                >
-                  <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20 flex items-center justify-center flex-shrink-0">
-                    <span className="text-[12px] font-bold text-blue-600 dark:text-blue-400">{item.points}</span>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_22%,var(--cream))] p-4 sm:p-5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Streak</p>
+                    <p className="mt-2 font-[family-name:var(--font-display)] text-[28px] font-light tabular-nums text-[var(--ink)] sm:text-[32px]">
+                      <CountUp
+                        from={0}
+                        to={userStats?.streak_days || 0}
+                        duration={1.1}
+                        delay={0.45}
+                        startWhen={animationStarted}
+                      />
+                    </p>
+                    <p className="mt-1 text-[12px] text-[var(--muted)]">Consecutive days</p>
                   </div>
-                  <p className="text-[13px] font-medium text-slate-700 dark:text-slate-300">{item.action}</p>
+                  <div className="rounded-xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_22%,var(--cream))] p-4 sm:p-5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Active days</p>
+                    <p className="mt-2 font-[family-name:var(--font-display)] text-[28px] font-light tabular-nums text-[var(--ink)] sm:text-[32px]">
+                      <CountUp
+                        from={0}
+                        to={userStats?.daily_logins || 0}
+                        duration={1.1}
+                        delay={0.5}
+                        startWhen={animationStarted}
+                      />
+                    </p>
+                    <p className="mt-1 text-[12px] text-[var(--muted)]">All-time</p>
+                  </div>
                 </div>
-              ))}
-            </div>
-          </motion.div>
+              </div>
+            </section>
 
-          {/* Live stats note */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60"
-          >
-            <div className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0"></div>
-            <p className="text-[13px] text-slate-500 dark:text-slate-400">
-              Stats update in real-time from your question bank and quiz history
+            <section className="mt-10 grid grid-cols-1 gap-8 border-t border-[var(--line)] pt-10 lg:mt-12 lg:grid-cols-12 lg:gap-10 lg:pt-12">
+              <div className="lg:col-span-5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Activity totals</h3>
+                <p className="mt-1 text-[12px] text-[var(--muted)]">Figures from your saved rank profile.</p>
+                <dl className="mt-5 divide-y divide-[var(--line)] border-y border-[var(--line)]">
+                  {statRows.map((row) => (
+                    <div key={row.label} className="flex items-baseline justify-between gap-4 py-3.5 first:pt-4 last:pb-4">
+                      <dt className="text-[13px] text-[var(--muted)]">{row.label}</dt>
+                      <dd className="font-[family-name:var(--font-display)] text-[20px] font-light tabular-nums text-[var(--ink)]">
+                        <CountUp
+                          from={0}
+                          to={row.value}
+                          duration={1}
+                          delay={0.35}
+                          startWhen={animationStarted}
+                        />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              <div className="lg:col-span-7">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Point economy</h3>
+                <p className="mt-1 text-[12px] text-[var(--muted)]">How actions translate into points.</p>
+                <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {pointRules.map((item) => (
+                    <div
+                      key={item.action}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--cream)] px-4 py-3.5"
+                    >
+                      <span className="text-[13px] text-[var(--ink-soft)]">{item.action}</span>
+                      <span className="shrink-0 rounded-sm border border-[color-mix(in_srgb,var(--accent)_28%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_06%,var(--cream))] px-2.5 py-1 text-[12px] font-semibold tabular-nums text-[var(--accent)]">
+                        {item.points}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <p className="mt-10 max-w-[62ch] border-t border-[var(--line)] pt-6 text-[12px] leading-relaxed text-[var(--muted)] lg:mt-12 lg:pt-8">
+              Rank totals follow your workspace point rules; live counts on other pages may move before this view
+              refreshes.
             </p>
-          </motion.div>
+          </div>
         </div>
-      </div>
       </div>
     </div>
   );

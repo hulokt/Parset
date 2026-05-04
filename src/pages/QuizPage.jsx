@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { awardPoints } from '../lib/userPoints';
@@ -7,6 +7,7 @@ import PointsAnimation from '../components/common/PointsAnimation';
 import ImageModal from '../components/common/ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
+import { routes } from '../app/routes';
 
 // Import sound files
 import onclickV2 from '../assets/audio/onclickV2.mp3';
@@ -52,6 +53,8 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   const eliminatedOptionsRef = useRef({});
   const checkedQuestionsRef = useRef(new Set());
   const showExplanationRef = useRef({});
+  const finishInFlightRef = useRef(false);
+  const saveExitInFlightRef = useRef(false);
 
   // Audio refs for sound effects
   const selectAudioRef = useRef(null);
@@ -110,9 +113,17 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   // Get user for display name and points
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { quizId } = useParams();
 
   // Use new QuizManager
-  const { quizManager, allQuizzesLoading, refreshQuizzes } = useQuizManager();
+  const { quizManager, allQuizzesLoading } = useQuizManager();
+
+  useEffect(() => {
+    if (!quizId || !initialQuizData) return;
+    if (String(initialQuizData.id) !== String(quizId)) {
+      navigate(routes.selector, { replace: true });
+    }
+  }, [quizId, initialQuizData, navigate]);
 
   // Function to play sound effects
   const playSound = (audioRef) => {
@@ -644,48 +655,48 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       event.preventDefault();
       event.stopPropagation();
     }
-    
+
+    if (saveExitInFlightRef.current || isSavingAndExiting) return;
+    saveExitInFlightRef.current = true;
+
     if (import.meta.env.DEV) console.debug('handleSaveAndExit called');
     setIsSavingAndExiting(true);
-    
-    // Save current quiz progress before exiting
-    if (quizData && quizManager) {
-      try {
-        if (import.meta.env.DEV) console.debug('Saving quiz data...');
-        const saveData = {
-          ...quizData,
-          userAnswers,
-          currentQuestionIndex,
-          flaggedQuestions: Array.from(flaggedQuestions),
-          eliminatedOptions,
-          eliminationMode,
-          checkedQuestions: Array.from(checkedQuestions),
-          showExplanation,
-          timeSpent: elapsedTime,
-          lastUpdated: new Date().toISOString()
-        };
-        await quizManager.saveQuiz(saveData);
-        if (import.meta.env.DEV) console.debug('Quiz saved successfully');
-      } catch (error) {
-        console.error('Error saving quiz:', error);
-        alert('Failed to save quiz progress. Please try again.');
-        setIsSavingAndExiting(false);
-        return;
+
+    try {
+      if (quizData && quizManager) {
+        try {
+          if (import.meta.env.DEV) console.debug('Saving quiz data...');
+          const saveData = {
+            ...quizData,
+            userAnswers,
+            currentQuestionIndex,
+            flaggedQuestions: Array.from(flaggedQuestions),
+            eliminatedOptions,
+            eliminationMode,
+            checkedQuestions: Array.from(checkedQuestions),
+            showExplanation,
+            timeSpent: elapsedTime,
+            lastUpdated: new Date().toISOString()
+          };
+          await quizManager.saveQuiz(saveData);
+          if (import.meta.env.DEV) console.debug('Quiz saved successfully');
+        } catch (error) {
+          console.error('Error saving quiz:', error);
+          alert('Failed to save quiz progress. Please try again.');
+          return;
+        }
+      } else if (import.meta.env.DEV) {
+        console.debug('No quizData or quizManager available, proceeding with navigation');
       }
-    } else {
-      if (import.meta.env.DEV) console.debug('No quizData or quizManager available, proceeding with navigation');
+
+      if (import.meta.env.DEV) console.debug('Closing menu and navigating to history');
+      setShowMoreMenu(false);
+      if (import.meta.env.DEV) console.debug('Navigating to history page');
+      navigate(routes.history);
+    } finally {
+      saveExitInFlightRef.current = false;
+      setIsSavingAndExiting(false);
     }
-    
-    // Only close the menu and navigate after the save is complete
-    if (import.meta.env.DEV) console.debug('Closing menu and navigating to history');
-    setShowMoreMenu(false);
-    
-    // Hide the loading overlay before navigation
-    setIsSavingAndExiting(false);
-    
-    // Navigate immediately
-    if (import.meta.env.DEV) console.debug('Navigating to history page');
-    navigate('/history');
   };
 
   // Close dropdown when clicking outside
@@ -709,10 +720,10 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   }, [showMoreMenu]);
 
   const handleFinishQuiz = async () => {
-    if (!quizData || !quizData.questions || isFinishing) {
+    if (!quizData || !quizData.questions || isFinishing || finishInFlightRef.current) {
       return;
     }
-    
+    finishInFlightRef.current = true;
     setIsFinishing(true);
     try {
       // 1. Sync all answers from userAnswers to quizData.questions and recalculate isCorrect
@@ -759,19 +770,11 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       quizDataRef.current = completedQuiz;
 
       const celebrationId = `quiz-${completedQuiz.id}-${Date.now()}`;
-      if (typeof refreshQuizzes === 'function') {
-        try {
-          await refreshQuizzes();
-        } catch {
-          // Non-fatal: history will load on next fetch
-        }
-      }
 
-      navigate('/history', {
+      navigate(routes.historyById(completedQuiz.id), {
         state: {
           showCelebration: true,
           celebrationId,
-          openQuizId: completedQuiz.id,
         },
       });
       
@@ -780,8 +783,9 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       alert('There was an error completing the quiz. Please try again.');
       
       // Still navigate to history to prevent getting stuck
-      navigate('/history');
+      navigate(routes.history);
     } finally {
+      finishInFlightRef.current = false;
       setIsFinishing(false);
     }
   };

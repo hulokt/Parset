@@ -240,6 +240,9 @@ const FooterGrid = () => {
               <li key={link.name}>
                 <Link
                   to={link.to}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Opens in a new tab"
                   className="group inline-flex items-center gap-2 text-[0.95rem] transition-colors duration-150"
                   style={{ color: 'var(--ink-soft)' }}
                   onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--accent)'; }}
@@ -293,6 +296,9 @@ const FooterBottom = () => {
             <li key={item.name}>
               <Link
                 to={item.to}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Opens in a new tab"
                 className="text-xs transition-colors duration-150"
                 style={{ color: 'var(--muted-soft)' }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--ink)'; }}
@@ -315,6 +321,8 @@ const FooterBottom = () => {
             <li key={label}>
               <a
                 href={href}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label={label}
                 className="flex h-8 w-8 items-center justify-center transition-colors duration-150"
                 style={{ color: 'var(--muted)' }}

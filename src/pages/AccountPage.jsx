@@ -1,47 +1,75 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useDarkMode } from '../contexts/DarkModeContext';
-import { useQuestionAnswers } from '../hooks/useUserData';
-import { useQuizManager } from '../features/quiz/QuizManager';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { supabase } from '../lib/supabaseClient';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { validatePasswordChange, MIN_PASSWORD_LENGTH } from '../lib/passwordValidation';
+import { AccountToggle } from '../components/account/AccountToggle';
 
-import { 
-  User, 
-  Mail, 
-  Calendar, 
-  Shield, 
-  Edit2, 
-  Save, 
-  X, 
+import {
+  Mail,
+  Save,
   Settings,
   Bell,
   Download,
   Upload,
-  Trash2,
   Eye,
   EyeOff,
   Lock,
-  Globe,
   Clock,
-  Target,
-  TrendingUp,
-  Award,
-  Activity,
   Database,
   FileText,
-  CheckCircle,
-  AlertCircle,
-  Info
+  LayoutDashboard,
 } from 'lucide-react';
+
+const MS_PER_DAY = 86400000;
+
+function startOfLocalDayMs(isoOrDate) {
+  const d = new Date(isoOrDate);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+function uniqueSortedStudyDays(completedRows) {
+  const s = new Set();
+  for (const q of completedRows) {
+    const ms = startOfLocalDayMs(q.completed_at || q.created_at);
+    if (ms != null) s.add(ms);
+  }
+  return Array.from(s).sort((a, b) => a - b);
+}
+
+/** @param {number[]} sortedDayMs */
+function streakMetricsFromDays(sortedDayMs) {
+  if (!sortedDayMs.length) return { currentStreak: 0, bestStreak: 0 };
+  let run = 1;
+  let best = 1;
+  for (let i = 1; i < sortedDayMs.length; i++) {
+    const diff = (sortedDayMs[i] - sortedDayMs[i - 1]) / MS_PER_DAY;
+    if (diff === 1) run += 1;
+    else {
+      best = Math.max(best, run);
+      run = 1;
+    }
+  }
+  best = Math.max(best, run);
+
+  const todayStart = startOfLocalDayMs(new Date());
+  const yestStart = todayStart - MS_PER_DAY;
+  const last = sortedDayMs[sortedDayMs.length - 1];
+  let currentStreak = 0;
+  if (last === todayStart || last === yestStart) {
+    currentStreak = 1;
+    for (let i = sortedDayMs.length - 2; i >= 0; i--) {
+      if ((sortedDayMs[i + 1] - sortedDayMs[i]) / MS_PER_DAY === 1) currentStreak += 1;
+      else break;
+    }
+  }
+  return { currentStreak, bestStreak: best };
+}
 
 const AccountPage = ({ onBack }) => {
   const { user, signOut } = useAuth();
-  const { isDarkMode } = useDarkMode();
-  const { completedQuizzes } = useQuizManager();
-  const { data: questionAnswers } = useQuestionAnswers();
   const { soundEnabled, toggleSound } = useSoundSettings();
   
   const [userData, setUserData] = useState({
@@ -61,10 +89,14 @@ const AccountPage = ({ onBack }) => {
       publicProfile: false,
     },
   });
-  const [isEditing, setIsEditing] = useState(false);
-  const [tempData, setTempData] = useState({});
+  const [settingsDraft, setSettingsDraft] = useState({
+    name: '',
+  });
+  const [settingsSuccess, setSettingsSuccess] = useState('');
+  const prevTabRef = useRef('overview');
   const [showPassword, setShowPassword] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
+  /** Overview metrics: `totalStudyTime` is total minutes in completed quizzes (matches Analytics). */
   const [stats, setStats] = useState({
     questionsLogged: 0,
     quizzesCompleted: 0,
@@ -73,7 +105,8 @@ const AccountPage = ({ onBack }) => {
     currentStreak: 0,
     bestStreak: 0,
     accuracyRate: 0,
-    improvementRate: 0
+    improvementRate: 0,
+    hasPerfectScore: false,
   });
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -90,9 +123,6 @@ const AccountPage = ({ onBack }) => {
     analytics: false,
   });
   const [exportError, setExportError] = useState('');
-  const [deleteLoading, setDeleteLoading] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
-
   const downloadJson = (filename, text) => {
     try {
       const blob = new Blob([text || ''], { type: 'application/json;charset=utf-8' });
@@ -107,10 +137,10 @@ const AccountPage = ({ onBack }) => {
     } catch {}
   };
 
+  /** Writes profiles.settings + display_name. Does not manage settingsSaving (caller decides). */
   const persistAccountSettings = async (nextUserData) => {
-    if (!user?.id) return;
+    if (!user?.id) return false;
     setSettingsError('');
-    setSettingsSaving(true);
     try {
       const payload = {
         timezone: nextUserData.timezone,
@@ -118,25 +148,24 @@ const AccountPage = ({ onBack }) => {
         notifications: nextUserData.notifications,
         privacy: nextUserData.privacy,
       };
-      const { error } = await supabase
-        .from('profiles')
-        .upsert(
-          [
-            {
-              user_id: user.id,
-              display_name: nextUserData.name,
-              settings: payload,
-            },
-          ],
-          { onConflict: 'user_id' }
-        );
+      const { error } = await supabase.from('profiles').upsert(
+        [
+          {
+            user_id: user.id,
+            display_name: nextUserData.name?.trim() || user.email?.split('@')[0] || 'User',
+            settings: payload,
+          },
+        ],
+        { onConflict: 'user_id' },
+      );
       if (error) {
         setSettingsError(error.message || 'Failed to save account settings.');
+        return false;
       }
+      return true;
     } catch (e) {
       setSettingsError('Failed to save account settings.');
-    } finally {
-      setSettingsSaving(false);
+      return false;
     }
   };
 
@@ -169,13 +198,19 @@ const AccountPage = ({ onBack }) => {
       try {
         const { data: row, error } = await supabase
           .from('profiles')
-          .select('settings')
+          .select('display_name, settings')
           .eq('user_id', user.id)
           .maybeSingle();
-        if (error || !row?.settings) return;
-        const data = row.settings;
+        if (error) return;
+        const data = row?.settings && typeof row.settings === 'object' ? row.settings : {};
+        const profileName =
+          (typeof row?.display_name === 'string' && row.display_name.trim()) ||
+          user.user_metadata?.name ||
+          user.email?.split('@')[0] ||
+          'User';
         setUserData((prev) => ({
           ...prev,
+          name: profileName,
           timezone: data.timezone || prev.timezone,
           language: data.language || prev.language,
           notifications: {
@@ -187,285 +222,258 @@ const AccountPage = ({ onBack }) => {
             ...(data.privacy || {}),
           },
         }));
+        setSettingsDraft((d) => ({ ...d, name: profileName }));
       } catch {
         // ignore load errors for account settings
       }
     };
     loadAccountSettings();
-  }, [user?.id]);
+  }, [user?.id, user?.email, user?.user_metadata?.name]);
 
-  // Calculate comprehensive statistics
+  // Overview stats from Supabase (same sources as Analytics: seconds → minutes for time).
   useEffect(() => {
-    if (completedQuizzes !== undefined && questionAnswers !== undefined) {
-      const completedArray = Array.isArray(completedQuizzes) ? completedQuizzes : [];
-      const questionAnswersObj = questionAnswers && typeof questionAnswers === 'object' ? questionAnswers : {};
+    if (!user?.id) return;
+    let cancelled = false;
+    const uid = user.id;
 
-      // Calculate average score from completed quizzes
-      const avgScore = completedArray.length > 0
-        ? Math.round(
-            completedArray.reduce((sum, quiz) => sum + (quiz.score || 0), 0) / completedArray.length
-          )
-        : 0;
+    (async () => {
+      const [
+        uqCountRes,
+        quizzesRes,
+        gradedTotalRes,
+        gradedCorrectRes,
+      ] = await Promise.all([
+        supabase.from('user_questions').select('id', { count: 'exact', head: true }).eq('user_id', uid),
+        supabase
+          .from('quizzes')
+          .select('score,time_spent_seconds,status,completed_at,created_at')
+          .eq('user_id', uid)
+          .eq('status', 'completed'),
+        supabase
+          .from('quiz_responses')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', uid)
+          .not('is_correct', 'is', null),
+        supabase
+          .from('quiz_responses')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', uid)
+          .eq('is_correct', true)
+          .not('is_correct', 'is', null),
+      ]);
 
-      // Count questions answered (unique questions)
-      const questionsAnswered = Object.keys(questionAnswersObj).length;
+      if (cancelled) return;
 
-      // Calculate total study time (sum of all quiz timeSpent values)
-      const totalStudyTime = completedArray.reduce((total, quiz) => total + (quiz.timeSpent || 0), 0);
+      const completed = quizzesRes.data || [];
+      const n = completed.length;
+      const avgScore =
+        n > 0
+          ? Math.round(
+              completed.reduce((sum, q) => sum + (Number(q.score) || 0), 0) / n
+            )
+          : 0;
+      const totalStudyMinutes = Math.round(
+        completed.reduce((sum, q) => sum + (Number(q.time_spent_seconds) || 0), 0) / 60
+      );
 
-      // Calculate accuracy rate from question answers
-      const allAnswers = Object.values(questionAnswersObj).flat();
-      const totalAnswers = allAnswers.length;
-      const correctAnswers = allAnswers.filter(answer => answer.isCorrect).length;
-      const accuracyRate = totalAnswers > 0 ? Math.round((correctAnswers / totalAnswers) * 100) : 0;
+      const totalGraded = gradedTotalRes.count ?? 0;
+      const correctGraded = gradedCorrectRes.count ?? 0;
+      const accuracyRate =
+        totalGraded > 0 ? Math.round((correctGraded / totalGraded) * 100) : 0;
 
-      // Calculate improvement rate (compare recent vs older quizzes)
-      const recentQuizzes = completedArray.slice(-5);
-      const olderQuizzes = completedArray.slice(-10, -5);
-      const recentAvg = recentQuizzes.length > 0 ? recentQuizzes.reduce((sum, quiz) => sum + (quiz.score || 0), 0) / recentQuizzes.length : 0;
-      const olderAvg = olderQuizzes.length > 0 ? olderQuizzes.reduce((sum, quiz) => sum + (quiz.score || 0), 0) / olderQuizzes.length : 0;
-      const improvementRate = olderAvg > 0 ? Math.round(((recentAvg - olderAvg) / olderAvg) * 100) : 0;
+      const byDate = [...completed].sort(
+        (a, b) =>
+          new Date(a.completed_at || a.created_at).getTime() -
+          new Date(b.completed_at || b.created_at).getTime()
+      );
+      const scores = byDate.map((q) => Number(q.score) || 0);
+      const last5 = scores.slice(-5);
+      const prev5 = scores.slice(-10, -5);
+      const recentAvg = last5.length ? last5.reduce((a, b) => a + b, 0) / last5.length : 0;
+      const olderAvg = prev5.length ? prev5.reduce((a, b) => a + b, 0) / prev5.length : 0;
+      const improvementRate =
+        olderAvg > 0 ? Math.round(((recentAvg - olderAvg) / olderAvg) * 100) : 0;
 
-      // Calculate real streaks based on quiz completion dates
-      const calculateStreaks = () => {
-        if (completedArray.length === 0) return { currentStreak: 0, bestStreak: 0 };
+      const dayMs = uniqueSortedStudyDays(completed);
+      const { currentStreak, bestStreak } = streakMetricsFromDays(dayMs);
 
-        // Get unique dates when quizzes were completed
-        const quizDates = completedArray
-          .map(quiz => {
-            const date = new Date(quiz.completedAt || quiz.createdAt || Date.now());
-            return date.toDateString(); // Get just the date part
-          })
-          .filter((date, index, arr) => arr.indexOf(date) === index) // Remove duplicates
-          .sort(); // Sort chronologically
-
-        let currentStreak = 0;
-        let bestStreak = 0;
-        let tempStreak = 0;
-
-        // Calculate streaks
-        for (let i = 0; i < quizDates.length; i++) {
-          const currentDate = new Date(quizDates[i]);
-          const previousDate = i > 0 ? new Date(quizDates[i - 1]) : null;
-
-          if (i === 0 || (previousDate && isConsecutiveDay(previousDate, currentDate))) {
-            tempStreak++;
-          } else {
-            tempStreak = 1;
-          }
-
-          // Check if this is the current streak (last date is today or yesterday)
-          const today = new Date();
-          const yesterday = new Date(today);
-          yesterday.setDate(yesterday.getDate() - 1);
-          
-          if (currentDate.toDateString() === today.toDateString() || 
-              currentDate.toDateString() === yesterday.toDateString()) {
-            currentStreak = tempStreak;
-          }
-
-          bestStreak = Math.max(bestStreak, tempStreak);
-        }
-
-        // If no recent activity, current streak is 0
-        if (currentStreak === 0 && tempStreak > 0) {
-          const lastQuizDate = new Date(quizDates[quizDates.length - 1]);
-          const today = new Date();
-          const daysSinceLastQuiz = Math.floor((today - lastQuizDate) / (1000 * 60 * 60 * 24));
-          
-          if (daysSinceLastQuiz <= 1) {
-            currentStreak = tempStreak;
-          }
-        }
-
-        return { currentStreak, bestStreak };
-      };
-
-      const { currentStreak, bestStreak } = calculateStreaks();
+      const hasPerfectScore = completed.some((q) => Number(q.score) === 100);
 
       setStats({
-        questionsLogged: questionsAnswered,
-        quizzesCompleted: completedArray.length,
+        questionsLogged: uqCountRes.count ?? 0,
+        quizzesCompleted: n,
         averageScore: avgScore,
-        totalStudyTime,
+        totalStudyTime: totalStudyMinutes,
         currentStreak,
         bestStreak,
         accuracyRate,
-        improvementRate
+        improvementRate,
+        hasPerfectScore,
       });
-    }
-  }, [completedQuizzes, questionAnswers]);
+    })();
 
-  // Helper function to check if two dates are consecutive days
-  const isConsecutiveDay = (date1, date2) => {
-    const diffTime = Math.abs(date2 - date1);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays === 1;
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
-  // Calculate real achievements based on user data
   const getRealAchievements = () => {
     const achievements = [];
-    
-    // Check for perfect score achievement
-    const hasPerfectScore = completedQuizzes?.some(quiz => quiz.score === 100);
-    if (hasPerfectScore) {
+
+    if (stats.hasPerfectScore) {
       achievements.push({
         id: 'perfect-score',
-        title: 'First Perfect Score',
-        description: 'Achieved 100% on a quiz',
-        icon: CheckCircle,
-        color: 'green',
-        unlocked: true
+        title: 'Perfect score',
+        description: 'You have completed at least one quiz at 100%.',
+        unlocked: true,
       });
     }
 
-    // Check for streak achievements
     if (stats.currentStreak >= 7) {
       achievements.push({
         id: 'week-streak',
-        title: '7-Day Streak',
-        description: `Studied for ${stats.currentStreak} consecutive days`,
-        icon: Activity,
-        color: 'blue',
-        unlocked: true
+        title: 'Week streak',
+        description: `${stats.currentStreak} consecutive days with a completed quiz.`,
+        unlocked: true,
       });
     }
 
     if (stats.bestStreak >= 30) {
       achievements.push({
         id: 'month-streak',
-        title: '30-Day Streak',
-        description: `Maintained a ${stats.bestStreak}-day study streak`,
-        icon: Activity,
-        color: 'purple',
-        unlocked: true
+        title: 'Deep streak',
+        description: `Best run: ${stats.bestStreak} days in a row.`,
+        unlocked: true,
       });
     }
 
-    // Check for question master achievement
     if (stats.questionsLogged >= 100) {
       achievements.push({
         id: 'question-master',
-        title: 'Question Master',
-        description: `Answered ${stats.questionsLogged}+ questions`,
-        icon: Target,
-        color: 'purple',
-        unlocked: true
+        title: 'Question bank depth',
+        description: `${stats.questionsLogged}+ questions saved in your bank.`,
+        unlocked: true,
       });
     } else if (stats.questionsLogged >= 50) {
       achievements.push({
         id: 'question-apprentice',
-        title: 'Question Apprentice',
-        description: `Answered ${stats.questionsLogged} questions`,
-        icon: Target,
-        color: 'blue',
-        unlocked: true
+        title: 'Growing bank',
+        description: `${stats.questionsLogged} questions in your bank.`,
+        unlocked: true,
       });
     }
 
-    // Check for quiz completion achievements
     if (stats.quizzesCompleted >= 50) {
       achievements.push({
         id: 'quiz-master',
-        title: 'Quiz Master',
-        description: `Completed ${stats.quizzesCompleted} quizzes`,
-        icon: CheckCircle,
-        color: 'green',
-        unlocked: true
+        title: 'Quiz regular',
+        description: `${stats.quizzesCompleted} completed quizzes.`,
+        unlocked: true,
       });
     } else if (stats.quizzesCompleted >= 10) {
       achievements.push({
         id: 'quiz-enthusiast',
-        title: 'Quiz Enthusiast',
-        description: `Completed ${stats.quizzesCompleted} quizzes`,
-        icon: CheckCircle,
-        color: 'blue',
-        unlocked: true
+        title: 'Quiz momentum',
+        description: `${stats.quizzesCompleted} completed quizzes.`,
+        unlocked: true,
       });
     }
 
-    // Check for accuracy achievement
     if (stats.accuracyRate >= 90) {
       achievements.push({
         id: 'accuracy-master',
-        title: 'Accuracy Master',
-        description: `Maintained ${stats.accuracyRate}% accuracy`,
-        icon: Target,
-        color: 'green',
-        unlocked: true
+        title: 'High accuracy',
+        description: `${stats.accuracyRate}% correct on graded quiz responses.`,
+        unlocked: true,
       });
     } else if (stats.accuracyRate >= 80) {
       achievements.push({
         id: 'accuracy-expert',
-        title: 'Accuracy Expert',
-        description: `Maintained ${stats.accuracyRate}% accuracy`,
-        icon: Target,
-        color: 'blue',
-        unlocked: true
+        title: 'Solid accuracy',
+        description: `${stats.accuracyRate}% correct on graded quiz responses.`,
+        unlocked: true,
       });
     }
 
-    // Check for improvement achievement
     if (stats.improvementRate > 0) {
       achievements.push({
         id: 'improvement',
-        title: 'On the Rise',
-        description: `Improved by ${stats.improvementRate}%`,
-        icon: TrendingUp,
-        color: 'green',
-        unlocked: true
+        title: 'Recent lift',
+        description: `Recent quiz scores are about ${stats.improvementRate}% higher than the prior stretch.`,
+        unlocked: true,
       });
     }
 
-    // If no achievements unlocked yet, show motivational ones
     if (achievements.length === 0) {
       achievements.push({
         id: 'first-quiz',
-        title: 'First Steps',
-        description: 'Complete your first quiz to unlock achievements',
-        icon: Target,
-        color: 'gray',
-        unlocked: false
+        title: 'First steps',
+        description: 'Complete a quiz to start filling this list.',
+        unlocked: false,
       });
     }
 
-    return achievements.slice(0, 3); // Show top 3 achievements
+    return achievements.slice(0, 4);
   };
 
-  const handleEdit = () => {
-    setTempData({ ...userData });
-    setIsEditing(true);
-  };
+  useEffect(() => {
+    if (activeTab === 'settings' && prevTabRef.current !== 'settings') {
+      setSettingsDraft({
+        name: userData.name,
+      });
+      setSettingsSuccess('');
+    }
+    prevTabRef.current = activeTab;
+  }, [activeTab, userData.name]);
 
-  const handleSave = async () => {
-    if (!user) return;
-    const merged = { ...userData, ...tempData };
-    setUserData(merged);
-    setIsEditing(false);
+  const settingsDirty = settingsDraft.name.trim() !== (userData.name || '').trim();
+
+  const handleSaveSettings = async () => {
+    if (!user?.id) return;
     setSettingsError('');
-
-    const displayName = merged.name || userData.name || user.email?.split('@')[0] || 'User';
-
+    setSettingsSuccess('');
+    setSettingsSaving(true);
     try {
-      await supabase.auth.updateUser({
+      const displayName =
+        settingsDraft.name?.trim() || user.email?.split('@')[0] || 'User';
+      const merged = {
+        ...userData,
+        name: displayName,
+      };
+
+      const { error: authErr } = await supabase.auth.updateUser({
         data: {
           name: displayName,
           display_name: displayName,
           full_name: displayName,
         },
       });
-    } catch (e) {
-      // non-fatal; keep going so local settings still persist
-      console.error('Error updating display name:', e);
-    }
+      if (authErr) {
+        setSettingsError(authErr.message || 'Could not update your display name.');
+        return;
+      }
 
-    await persistAccountSettings(merged);
+      const ok = await persistAccountSettings(merged);
+      if (!ok) return;
+
+      setUserData(merged);
+      setSettingsDraft({
+        name: displayName,
+      });
+      setSettingsSuccess('Your profile settings were saved.');
+    } catch (e) {
+      setSettingsError('Something went wrong while saving. Please try again.');
+    } finally {
+      setSettingsSaving(false);
+    }
   };
 
-  const handleCancel = () => {
-    setTempData({});
-    setIsEditing(false);
+  const handleResetSettingsForm = () => {
+    setSettingsDraft({
+      name: userData.name,
+    });
+    setSettingsError('');
+    setSettingsSuccess('');
   };
 
   const handleChangePassword = async (e) => {
@@ -532,25 +540,17 @@ const AccountPage = ({ onBack }) => {
     }
   };
 
-  const handleNotificationToggle = (type) => {
-    setUserData(prev => {
+  const handleNotificationToggle = (type, nextVal) => {
+    setUserData((prev) => {
       const next = {
         ...prev,
         notifications: {
           ...prev.notifications,
-          [type]: !prev.notifications[type]
-        }
+          [type]: nextVal,
+        },
       };
       void persistAccountSettings(next);
       return next;
-    });
-  };
-
-  const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
     });
   };
 
@@ -560,282 +560,343 @@ const AccountPage = ({ onBack }) => {
     return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
   };
 
-  if (!userData.name) {
+  if (!user) {
     return (
-      <div className="relative h-full flex items-center justify-center">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <div className={`absolute inset-0 ${isDarkMode ? 'bg-[#0b1120]' : 'bg-[#F9FAFB]'}`} />
-          {!isDarkMode && (
-            <>
-              <div className="absolute -top-24 left-[12%] h-[500px] w-[500px] rounded-full bg-blue-100/50 blur-[120px]" />
-              <div className="absolute top-[40%] right-[5%] h-[480px] w-[480px] rounded-full bg-indigo-100/40 blur-[110px]" />
-            </>
-          )}
-          {isDarkMode ? (
-            <div className="absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(circle, #334155 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-          ) : (
-            <div className="absolute inset-0 opacity-[0.4] [background-image:radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:28px_28px]" />
-          )}
-        </div>
-        <div className="relative z-10 flex items-center justify-center w-full h-full">
-          <NewtonsCradle size="lg" text="Loading account information..." />
-        </div>
+      <div
+        className="relative flex h-full items-center justify-center"
+        style={{ background: 'var(--cream)' }}
+      >
+        <NewtonsCradle size="lg" text="Loading account…" />
       </div>
     );
   }
 
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: User },
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'settings', label: 'Settings', icon: Settings },
-    { id: 'data', label: 'Data & Privacy', icon: Database },
+    { id: 'data', label: 'Data', icon: Database },
     { id: 'notifications', label: 'Notifications', icon: Bell }
   ];
 
-  // Shared toggle component
-  const Toggle = ({ checked, onChange }) => (
-    <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
-      <input type="checkbox" className="sr-only peer" checked={checked} onChange={onChange} />
-      <div className="w-10 h-[22px] bg-slate-200 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-[18px] peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-[18px] after:w-[18px] after:transition-all peer-checked:bg-blue-600 transition-colors"></div>
-    </label>
-  );
-
   return (
-    <div className="relative h-full overflow-auto" style={{ background: 'var(--cream)' }}>
-      <div className="relative z-10 h-full overflow-auto">
-      <div style={{ padding: 'var(--shell-pad-y) var(--shell-pad-x) 0' }}>
-        <span className="eyebrow">Account · Settings</span>
-        <h1 className="headline-lg" style={{ marginTop: 8 }}>
-          Your <em>account</em>, in detail.
-        </h1>
-        <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
-          Identity, preferences, and the small switches that change how
-          everything else looks.
-        </p>
-        <hr className="divider" />
-      </div>
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-4">
-        {/* Clean header — no gradient */}
-        <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl p-5 sm:p-6 app-fade-up">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 flex items-center justify-center flex-shrink-0">
-                <span className="text-2xl font-bold text-slate-600 dark:text-slate-300">
-                  {userData.name?.charAt(0)?.toUpperCase() || 'U'}
-                </span>
+    <div
+      className="relative w-full min-w-0 max-md:h-auto max-md:min-h-0 max-md:overflow-visible md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden"
+      style={{ background: 'var(--cream)' }}
+    >
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[min(420px,55vh)] bg-gradient-to-b from-[color-mix(in_srgb,var(--accent)_10%,var(--cream))] to-transparent max-md:hidden"
+        aria-hidden
+      />
+      <div className="relative z-10 mx-auto flex w-full min-w-0 max-w-[1120px] flex-col max-md:flex-none max-md:pb-10 md:h-full md:min-h-0 md:flex-1 px-[var(--shell-pad-x)] pb-3 pt-[var(--shell-pad-y)]">
+        <header className="mb-4 shrink-0 border-b border-[var(--line)] pb-4 md:mb-3 md:pb-3">
+          <p className="app-eyebrow text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">Workspace</p>
+          <h1 className="font-[family-name:var(--font-display)] text-[clamp(24px,3vw,34px)] font-light tracking-tight text-[var(--ink)] md:text-[clamp(22px,2.4vw,30px)]">
+            Account &amp; <em className="not-italic text-[var(--accent)]">preferences</em>
+          </h1>
+          <p className="mt-2 max-w-[60ch] text-[13px] leading-relaxed text-[var(--muted)] md:mt-1.5 md:max-w-[52ch] md:text-[12px]">
+            Your profile, study data controls, and how Thinklytics keeps in touch — organized in one place.
+          </p>
+        </header>
+
+        <section
+          className="mb-4 shrink-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_22%,var(--cream))] shadow-[0_20px_50px_rgba(11,11,10,0.07)] md:mb-3"
+          aria-label="Profile summary"
+        >
+          <div className="flex flex-col gap-4 p-5 md:gap-3 md:p-4 lg:px-6">
+            <div className="flex w-full min-w-0 items-start gap-4 sm:gap-5">
+              <div
+                className="flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-2xl border border-[var(--line)] bg-[var(--paper-warm)] font-[family-name:var(--font-display)] text-[26px] font-light text-[var(--accent)] md:h-[56px] md:w-[56px] md:text-[22px]"
+                aria-hidden
+              >
+                {userData.name?.charAt(0)?.toUpperCase() || 'U'}
               </div>
-              <div>
-                <h1 className="text-[18px] font-bold text-slate-900 dark:text-white tracking-tight leading-tight">{userData.name}</h1>
-                <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">{userData.email}</p>
-                <p className="text-[12px] text-slate-400 dark:text-slate-500 mt-0.5">Member since {userData.joinDate}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {!isEditing ? (
-                <button onClick={handleEdit} className="app-btn-secondary h-9 text-[13px]">
-                  <Edit2 className="w-3.5 h-3.5" />
-                  Edit Profile
-                </button>
-              ) : (
-                <div className="flex gap-2">
-                  <button onClick={handleSave} className="app-btn-primary h-9 text-[13px]">
-                    <Save className="w-3.5 h-3.5" />
-                    Save
-                  </button>
-                  <button onClick={handleCancel} className="app-btn-secondary h-9 text-[13px]">
-                    <X className="w-3.5 h-3.5" />
-                    Cancel
-                  </button>
+              <div className="min-w-0 flex-1 space-y-1.5 md:space-y-1">
+                <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)] md:text-[18px]">
+                  {userData.name}
+                </h2>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--muted)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+                    <span className="truncate text-[var(--ink-soft)]">{userData.email}</span>
+                  </span>
+                  <span className="hidden text-[var(--line)] sm:inline" aria-hidden>
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
+                    Member since <time dateTime={user?.created_at}>{userData.joinDate}</time>
+                  </span>
                 </div>
-              )}
+                <p className="text-[12.5px] leading-relaxed text-[var(--muted)] md:text-[12px]">
+                  Signed-in learner · adjust your display name and preferences in the{' '}
+                  <button
+                    type="button"
+                    className="font-medium text-[var(--accent)] underline decoration-[color-mix(in_srgb,var(--accent)_35%,transparent)] underline-offset-2 transition-colors hover:decoration-[var(--accent)]"
+                    onClick={() => setActiveTab('settings')}
+                  >
+                    Settings
+                  </button>{' '}
+                  tab.
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Tab Navigation */}
-        <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 rounded-2xl overflow-hidden app-fade-up app-fade-up-1">
-          <div className="flex border-b border-slate-200 dark:border-slate-700/60 overflow-x-auto">
+        <div className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_16px_40px_rgba(11,11,10,0.05)] max-md:grow-0 max-md:overflow-visible md:min-h-0 md:flex-1">
+          <nav
+            className="flex shrink-0 overflow-x-auto overflow-y-hidden border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_65%,var(--cream))] px-0.5 sm:px-2 [scrollbar-width:thin]"
+            aria-label="Account sections"
+          >
             {tabs.map((tab) => {
               const Icon = tab.icon;
+              const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 py-3.5 px-5 text-[13.5px] font-medium whitespace-nowrap transition-all duration-150 border-b-2 ${
-                    activeTab === tab.id
-                      ? 'border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-500/[0.07]'
-                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/[0.04]'
+                  className={`relative flex min-h-[48px] min-w-0 flex-1 shrink-0 basis-0 flex-col items-center justify-center gap-0.5 px-2 py-2.5 text-center text-[11px] font-medium leading-tight transition-colors sm:flex-none sm:flex-row sm:gap-2 sm:px-5 sm:py-3 sm:text-[13px] ${
+                    active
+                      ? 'text-[var(--ink)]'
+                      : 'text-[var(--muted)] hover:bg-[color-mix(in_srgb,var(--cream)_80%,transparent)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  {tab.label}
+                  {active ? (
+                    <span
+                      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--accent)] sm:inset-x-4"
+                      aria-hidden
+                    />
+                  ) : null}
+                  <Icon className={`h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 ${active ? 'text-[var(--accent)]' : ''}`} aria-hidden />
+                  <span className="max-w-[5.5rem] break-words sm:max-w-none sm:whitespace-nowrap">
+                    {tab.label}
+                  </span>
                 </button>
               );
             })}
-          </div>
+          </nav>
 
-          {/* Tab Content */}
-          <div className="p-5 sm:p-6">
+          <div className="w-full min-w-0 p-4 max-md:block max-md:overflow-visible sm:p-5 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:p-5 lg:p-6">
             {activeTab === 'overview' && (
-              <div className="space-y-5">
-                {/* Key Metrics — neutral cards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="space-y-8">
+                <div>
+                  <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)]">
+                    Study snapshot
+                  </h2>
+                  <p className="mt-1 max-w-[56ch] text-[13px] text-[var(--muted)]">
+                    Numbers below are read directly from your Thinklytics data (question bank, completed quizzes, and
+                    graded responses).
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                   {[
-                    { label: 'Total Questions', value: stats.questionsLogged, Icon: FileText },
-                    { label: 'Quizzes Done', value: stats.quizzesCompleted, Icon: CheckCircle },
-                    { label: 'Avg Score', value: `${stats.averageScore}%`, Icon: Target },
-                    { label: 'Study Time', value: formatTime(stats.totalStudyTime), Icon: Clock },
-                  ].map(({ label, value, Icon: Ic }) => (
-                    <div key={label} className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-[12px] text-slate-500 dark:text-slate-400 font-medium">{label}</span>
-                        <Ic className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                    { label: 'Questions in bank', value: stats.questionsLogged },
+                    { label: 'Quizzes completed', value: stats.quizzesCompleted },
+                    { label: 'Average score', value: `${stats.averageScore}%` },
+                    { label: 'Time in quizzes', value: formatTime(stats.totalStudyTime) },
+                  ].map(({ label, value }) => (
+                    <div
+                      key={label}
+                      className="group relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_18%,var(--cream))] p-4 shadow-[0_10px_30px_rgba(11,11,10,0.04)] transition-shadow hover:shadow-[0_14px_36px_rgba(11,11,10,0.07)] md:rounded-xl md:p-3"
+                    >
+                      <div
+                        className="absolute inset-y-0 left-0 w-1 bg-[var(--accent)] opacity-70 transition-opacity group-hover:opacity-100"
+                        aria-hidden
+                      />
+                      <div className="pl-2.5 md:pl-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] md:text-[9px]">
+                          {label}
+                        </span>
+                        <p className="mt-2 font-[family-name:var(--font-display)] text-[26px] font-light tabular-nums tracking-tight text-[var(--ink)] sm:text-[28px] md:mt-1 md:text-[20px]">
+                          {value}
+                        </p>
                       </div>
-                      <p className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums tracking-tight">{value}</p>
                     </div>
                   ))}
                 </div>
 
-                {/* Performance + Achievements */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
-                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-slate-400" />
-                      Performance
-                    </h3>
-                    <div className="space-y-2.5">
+                <div className="grid grid-cols-1 items-stretch gap-6 md:min-h-0 md:flex-1 md:grid md:grid-cols-12 md:gap-3 md:overflow-hidden">
+                  <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_38%,var(--cream))] p-6 shadow-sm md:col-span-7 md:rounded-xl md:p-3.5">
+                    <div className="mb-3 shrink-0 border-b border-[var(--line)] pb-3 md:mb-2 md:pb-2">
+                      <h3 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)] md:text-[15px]">
+                        Performance
+                      </h3>
+                      <p className="mt-0.5 text-[12px] text-[var(--muted)] md:text-[10.5px]">
+                        Same quiz rows as Analytics.
+                      </p>
+                    </div>
+                    <div className="min-h-0 flex-1 divide-y divide-[var(--line)] overflow-hidden">
                       {[
-                        { label: 'Accuracy Rate', value: `${stats.accuracyRate}%`, positive: true },
-                        { label: 'Improvement', value: `${stats.improvementRate >= 0 ? '+' : ''}${stats.improvementRate}%`, positive: stats.improvementRate >= 0 },
-                        { label: 'Current Streak', value: `${stats.currentStreak} days`, neutral: true },
-                        { label: 'Best Streak', value: `${stats.bestStreak} days`, neutral: true },
-                      ].map(({ label, value, positive, neutral }) => (
-                        <div key={label} className="flex items-center justify-between py-2.5 border-b border-slate-200 dark:border-slate-700/60 last:border-0">
-                          <span className="text-[13px] text-slate-600 dark:text-slate-400">{label}</span>
-                          <span className={`text-[13px] font-semibold ${
-                            neutral ? 'text-slate-700 dark:text-slate-300' :
-                            positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
-                          }`}>{value}</span>
+                        { label: 'Accuracy (graded responses)', value: `${stats.accuracyRate}%`, tone: 'ink' },
+                        {
+                          label: 'Recent vs prior quizzes',
+                          value: `${stats.improvementRate >= 0 ? '+' : ''}${stats.improvementRate}%`,
+                          tone: stats.improvementRate >= 0 ? 'accent' : 'warn',
+                        },
+                        { label: 'Current streak', value: `${stats.currentStreak} days`, tone: 'ink' },
+                        { label: 'Best streak', value: `${stats.bestStreak} days`, tone: 'ink' },
+                      ].map(({ label, value, tone }) => (
+                        <div key={label} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 md:py-2">
+                          <span className="text-[13px] text-[var(--muted)] md:text-[11.5px]">{label}</span>
+                          <span
+                            className={`text-[13px] font-semibold tabular-nums md:text-[11.5px] ${
+                              tone === 'accent'
+                                ? 'text-[var(--accent)]'
+                                : tone === 'warn'
+                                  ? 'text-[color-mix(in_srgb,#9A3412_90%,var(--ink))]'
+                                  : 'text-[var(--ink)]'
+                            }`}
+                          >
+                            {value}
+                          </span>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
-                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                      <Award className="w-4 h-4 text-slate-400" />
-                      Achievements
-                    </h3>
-                    <div className="space-y-2">
-                      {getRealAchievements().map((achievement) => {
-                        const Icon = achievement.icon;
-                        return (
-                          <div key={achievement.id} className={`flex items-center gap-3 p-3 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg ${!achievement.unlocked ? 'opacity-50' : ''}`}>
-                            <div className="w-8 h-8 bg-blue-50 dark:bg-blue-500/10 border border-blue-100 dark:border-blue-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                              <Icon className="w-4 h-4 text-blue-500 dark:text-blue-400" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-[13px] font-medium text-slate-900 dark:text-white leading-tight">{achievement.title}</p>
-                              <p className="text-[11.5px] text-slate-500 dark:text-slate-400">{achievement.description}</p>
-                            </div>
-                            {achievement.unlocked && <CheckCircle className="w-4 h-4 text-emerald-500 flex-shrink-0" />}
-                          </div>
-                        );
-                      })}
+                  <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_12%,var(--cream))] p-6 shadow-sm md:col-span-5 md:rounded-xl md:p-3.5">
+                    <div className="mb-3 shrink-0 border-b border-[var(--line)] pb-3 md:mb-2 md:pb-2">
+                      <h3 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)] md:text-[15px]">
+                        Highlights
+                      </h3>
+                      <p className="mt-0.5 text-[12px] text-[var(--muted)] md:text-[10.5px]">From your current stats.</p>
                     </div>
+                    <ul className="min-h-0 flex-1 space-y-0 divide-y divide-[var(--line)] overflow-hidden">
+                      {getRealAchievements().map((achievement) => (
+                        <li
+                          key={achievement.id}
+                          className={`flex gap-2.5 py-2.5 first:pt-0 md:py-2 ${!achievement.unlocked ? 'opacity-55' : ''}`}
+                        >
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[var(--accent)] md:mt-1" aria-hidden />
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-medium leading-snug text-[var(--ink)] md:text-[11.5px]">
+                              {achievement.title}
+                            </p>
+                            <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--muted)] md:text-[10.5px]">
+                              {achievement.description}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
               </div>
             )}
 
             {activeTab === 'settings' && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Profile Settings */}
-                  <div className="space-y-4">
-                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Profile Information</h3>
-                    
-                    <div>
-                      <label className="app-label">Display Name</label>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          value={tempData.name || ''}
-                          onChange={(e) => setTempData({ ...tempData, name: e.target.value })}
-                          className="app-input"
-                          placeholder="Enter your display name"
-                        />
-                      ) : (
-                        <div className="h-11 px-3.5 bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 rounded-lg flex items-center text-[14px] text-slate-700 dark:text-slate-300">
-                          {userData.name}
-                        </div>
-                      )}
-                    </div>
+              <div className="space-y-8 max-md:space-y-8 md:space-y-4 md:overflow-hidden md:pb-0">
+                <div className="flex flex-col gap-2 border-b border-[var(--line)] pb-4 max-md:pb-6 md:flex-row md:items-end md:justify-between md:pb-3">
+                  <div>
+                    <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)] md:text-[17px]">
+                      Settings
+                    </h2>
+                    <p className="mt-1 max-w-[52ch] text-[13px] text-[var(--muted)] md:text-[12px]">
+                      Display name, email, sound, and password.
+                    </p>
+                  </div>
+                  {settingsDirty ? (
+                    <span className="inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_8%,var(--cream))] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+                      Unsaved changes
+                    </span>
+                  ) : null}
+                </div>
 
-                    <div>
-                      <label className="app-label">Email Address</label>
-                      <div className="h-11 px-3.5 bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 rounded-lg flex items-center text-[14px] text-slate-500 dark:text-slate-400">
-                        {userData.email}
-                      </div>
-                      <p className="text-[11.5px] text-slate-400 dark:text-slate-500 mt-1">Email address cannot be changed</p>
-                    </div>
-
-                    <div>
-                      <label className="app-label">Timezone</label>
-                      <select
-                        value={userData.timezone}
-                        onChange={(e) => {
-                          const next = { ...userData, timezone: e.target.value };
-                          setUserData(next);
-                          void persistAccountSettings(next);
-                        }}
-                        className="app-select w-full"
-                      >
-                        <option value="America/New_York">Eastern Time (ET)</option>
-                        <option value="America/Chicago">Central Time (CT)</option>
-                        <option value="America/Denver">Mountain Time (MT)</option>
-                        <option value="America/Los_Angeles">Pacific Time (PT)</option>
-                        <option value="Europe/London">London (GMT)</option>
-                        <option value="Europe/Paris">Paris (CET)</option>
-                        <option value="Asia/Tokyo">Tokyo (JST)</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="app-label">Language</label>
-                      <select
-                        value={userData.language}
-                        onChange={(e) => {
-                          const next = { ...userData, language: e.target.value };
-                          setUserData(next);
-                          void persistAccountSettings(next);
-                        }}
-                        className="app-select w-full"
-                      >
-                        <option value="en">English</option>
-                        <option value="es">Español</option>
-                        <option value="fr">Français</option>
-                        <option value="de">Deutsch</option>
-                        <option value="zh">中文</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="app-label">Sound Effects</label>
-                      <div className="flex items-center justify-between p-3.5 bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 rounded-lg">
+                <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-2 md:gap-5">
+                  <div className="flex min-h-0 flex-col">
+                    <div className="flex flex-1 flex-col rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_40%,var(--cream))] p-6 md:rounded-xl md:p-4">
+                      <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] md:text-[11px]">
+                        Identity
+                      </h3>
+                      <div className="mt-4 space-y-4 md:mt-3 md:space-y-3">
                         <div>
-                          <p className="text-[13.5px] font-medium text-slate-800 dark:text-slate-200">Enable Sound Effects</p>
-                          <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-0.5">Plays sounds on interactions</p>
+                          <label className="app-label" htmlFor="account-display-name">
+                            Display name
+                          </label>
+                          <input
+                            id="account-display-name"
+                            type="text"
+                            autoComplete="nickname"
+                            value={settingsDraft.name}
+                            onChange={(e) => setSettingsDraft((d) => ({ ...d, name: e.target.value }))}
+                            className="app-input w-full"
+                            placeholder="Your name as shown in Thinklytics"
+                          />
+                          <p className="mt-1 text-[11.5px] text-[var(--muted)] md:text-[11px]">
+                            Saved to your profile and sign-in metadata.
+                          </p>
                         </div>
-                        <Toggle checked={soundEnabled} onChange={toggleSound} />
+
+                        <div>
+                          <label className="app-label">Email</label>
+                          <div className="flex min-h-[44px] items-center rounded-sm border border-[var(--line)] bg-[color-mix(in_srgb,var(--muted)_06%,var(--cream))] px-3.5 text-[14px] text-[var(--muted)] md:min-h-[40px] md:text-[13px]">
+                            {userData.email}
+                          </div>
+                          <p className="mt-1 text-[11.5px] text-[var(--muted)] md:text-[11px]">Read-only.</p>
+                        </div>
+
+                        <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)] p-3.5 md:p-3">
+                          <div className="flex items-center justify-between gap-4">
+                            <div className="min-w-0">
+                              <p className="text-[14px] font-medium text-[var(--ink)] md:text-[13px]">Sound effects</p>
+                              <p className="mt-0.5 text-[11.5px] text-[var(--muted)] md:text-[11px]">
+                                Quiz feedback on this device.
+                              </p>
+                            </div>
+                            <AccountToggle
+                              checked={soundEnabled}
+                              onChange={(v) => {
+                                if (v !== soundEnabled) toggleSound();
+                              }}
+                              label="Toggle sound effects"
+                            />
+                          </div>
+                        </div>
                       </div>
+
+                      <div className="mt-5 flex flex-col gap-2 border-t border-[var(--line)] pt-5 md:mt-4 md:flex-row md:items-center md:gap-2 md:pt-4">
+                        <button
+                          type="button"
+                          className="app-btn-primary justify-center md:min-h-0 md:px-4 md:py-2 md:text-[13px]"
+                          disabled={settingsSaving || !settingsDirty}
+                          onClick={handleSaveSettings}
+                        >
+                          <Save className="h-3.5 w-3.5" aria-hidden />
+                          {settingsSaving ? 'Saving…' : 'Save changes'}
+                        </button>
+                        <button
+                          type="button"
+                          className="app-btn-secondary justify-center md:min-h-0 md:px-4 md:py-2 md:text-[13px]"
+                          disabled={settingsSaving || !settingsDirty}
+                          onClick={handleResetSettingsForm}
+                        >
+                          Reset
+                        </button>
+                      </div>
+                      {settingsError ? (
+                        <p className="mt-2 text-[13px] text-[color-mix(in_srgb,#9A3412_92%,var(--ink))]" role="alert">
+                          {settingsError}
+                        </p>
+                      ) : null}
+                      {settingsSuccess ? (
+                        <p className="mt-2 text-[13px] text-[var(--accent)]" role="status">
+                          {settingsSuccess}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 
-                  {/* Security */}
-                  <div className="space-y-4">
-                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Security</h3>
-                    
-                    <form className="space-y-3.5" onSubmit={handleChangePassword}>
+                  <div className="flex min-h-0 flex-col">
+                    <div className="flex flex-1 flex-col rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_10%,var(--cream))] p-6 md:rounded-xl md:p-4">
+                      <div className="mb-5 flex items-center gap-2 border-b border-[var(--line)] pb-4">
+                        <Lock className="h-4 w-4 text-[var(--accent)]" aria-hidden />
+                        <h3 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
+                          Password
+                        </h3>
+                      </div>
+                    <form className="flex flex-1 flex-col gap-4" onSubmit={handleChangePassword}>
                       <div>
                         <label className="app-label">Current Password</label>
                         <div className="relative">
@@ -854,7 +915,7 @@ const AccountPage = ({ onBack }) => {
                           <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
-                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                            className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
                           >
                             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
@@ -893,11 +954,15 @@ const AccountPage = ({ onBack }) => {
                         />
                       </div>
 
+                      <div className="min-h-8 flex-1 max-md:min-h-[48px] md:min-h-0 md:flex-none" aria-hidden />
+
                       {passwordError && (
-                        <p className="text-[12.5px] text-red-600 dark:text-red-400">{passwordError}</p>
+                        <p className="text-[12.5px] text-[color-mix(in_srgb,#9A3412_92%,var(--ink))]" role="alert">
+                          {passwordError}
+                        </p>
                       )}
                       {passwordSuccess && (
-                        <p className="text-[12.5px] text-emerald-600 dark:text-emerald-400">
+                        <p className="text-[12.5px] text-[var(--accent)]" role="status">
                           {passwordSuccess}
                         </p>
                       )}
@@ -905,7 +970,7 @@ const AccountPage = ({ onBack }) => {
                       <button
                         type="submit"
                         disabled={passwordLoading}
-                        className="app-btn-primary w-full justify-center h-10 text-[13.5px] disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="app-btn-primary mt-auto h-10 w-full justify-center text-[13.5px] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {passwordLoading ? (
                           'Updating password…'
@@ -917,20 +982,38 @@ const AccountPage = ({ onBack }) => {
                         )}
                       </button>
                     </form>
+                    </div>
                   </div>
                 </div>
               </div>
             )}
 
             {activeTab === 'data' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
-                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
-                      <Download className="w-4 h-4 text-slate-400" />
-                      Export Your Data
-                    </h3>
-                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">Download your questions, quiz results, and analytics.</p>
+              <div className="space-y-8 md:space-y-4 md:overflow-hidden">
+                <div>
+                  <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)] md:text-[17px]">
+                    Data
+                  </h2>
+                  <p className="mt-1 max-w-[60ch] text-[13px] text-[var(--muted)] md:text-[12px]">
+                    Export or import your workspace (questions, quizzes, calendar, analytics snapshot).
+                  </p>
+                </div>
+
+                {exportError ? (
+                  <p className="rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#b42318)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#b42318)_08%,var(--cream))] px-4 py-3 text-[13px] text-[var(--accent-red,#8b1a1a)]" role="alert">
+                    {exportError}
+                  </p>
+                ) : null}
+
+                <div className="grid grid-cols-1 gap-6 md:gap-4 lg:grid-cols-2">
+                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--cream)] p-6 shadow-sm">
+                    <div className="mb-4 flex items-center gap-2">
+                      <Download className="h-4 w-4 text-[var(--accent)]" aria-hidden />
+                      <h3 className="text-[15px] font-semibold text-[var(--ink)]">Export</h3>
+                    </div>
+                    <p className="mb-4 text-[13px] leading-relaxed text-[var(--muted)]">
+                      Download a portable copy of your questions, quizzes, calendar, and analytics snapshot.
+                    </p>
                     <div className="space-y-2">
                       <button
                         className="app-btn-secondary w-full justify-center text-[13px]"
@@ -1083,144 +1166,17 @@ const AccountPage = ({ onBack }) => {
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
-                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
-                      <Upload className="w-4 h-4 text-slate-400" />
-                      Import Data
-                    </h3>
-                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">Import questions and data from exported files.</p>
+                  <div className="rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_35%,var(--cream))] p-6 shadow-sm">
+                    <div className="mb-4 flex items-center gap-2">
+                      <Upload className="h-4 w-4 text-[var(--accent)]" aria-hidden />
+                      <h3 className="text-[15px] font-semibold text-[var(--ink)]">Import</h3>
+                    </div>
+                    <p className="mb-4 text-[13px] leading-relaxed text-[var(--muted)]">
+                      Restore from CSV or JSON backups when you migrate devices or recover data.
+                    </p>
                     <div className="space-y-2">
                       <button className="app-btn-secondary w-full justify-center text-[13px]"><Upload className="w-3.5 h-3.5" />Import Questions (CSV)</button>
                       <button className="app-btn-secondary w-full justify-center text-[13px]"><Database className="w-3.5 h-3.5" />Import Data (JSON)</button>
-                    </div>
-                  </div>
-
-                  <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-4">
-                    <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
-                      <Shield className="w-4 h-4 text-slate-400" />
-                      Privacy Settings
-                    </h3>
-                    <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-3">Control how your data is used.</p>
-                    <div className="space-y-2.5">
-                      {[
-                        {
-                          key: 'dataAnalytics',
-                          label: 'Data Analytics',
-                          desc: 'Allow anonymous usage analytics',
-                        },
-                        {
-                          key: 'publicProfile',
-                          label: 'Public Profile',
-                          desc: 'Show profile in leaderboards',
-                        },
-                      ].map(({ key, label, desc }) => (
-                        <div
-                          key={key}
-                          className="flex items-center justify-between p-3 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 rounded-lg"
-                        >
-                          <div>
-                            <p className="text-[13.5px] font-medium text-slate-800 dark:text-slate-200">
-                              {label}
-                            </p>
-                            <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
-                              {desc}
-                            </p>
-                          </div>
-                          <Toggle
-                            checked={userData.privacy?.[key]}
-                            onChange={() =>
-                              setUserData(prev => {
-                                const next = {
-                                  ...prev,
-                                  privacy: {
-                                    ...(prev.privacy || {
-                                      dataAnalytics: true,
-                                      publicProfile: false,
-                                    }),
-                                    [key]: !prev.privacy?.[key],
-                                  },
-                                };
-                                void persistAccountSettings(next);
-                                return next;
-                              })
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Destructive actions — clearly isolated */}
-                  <div className="bg-red-50/50 dark:bg-red-500/[0.05] border border-red-100 dark:border-red-500/[0.15] rounded-xl p-4">
-                    <h3 className="text-[14px] font-semibold text-red-700 dark:text-red-400 mb-1 flex items-center gap-2">
-                      <Trash2 className="w-4 h-4" />
-                      Danger Zone
-                    </h3>
-                    <p className="text-[13px] text-red-600/70 dark:text-red-400/70 mb-3">These actions are permanent and cannot be undone.</p>
-                    <div className="space-y-2">
-                      <button
-                        className="app-btn-danger w-full justify-center text-[13px]"
-                        disabled={deleteLoading}
-                        onClick={async () => {
-                          if (!user?.id) return;
-                          const confirmDelete = window.confirm(
-                            'This will permanently delete all of your quiz history (logged questions). This cannot be undone. Continue?'
-                          );
-                          if (!confirmDelete) return;
-                          setDeleteError('');
-                          setDeleteLoading(true);
-                          try {
-                            const { error } = await supabase
-                              .from('user_questions')
-                              .delete()
-                              .eq('user_id', user.id);
-                            if (error) throw error;
-                          } catch (e) {
-                            setDeleteError('Failed to delete quiz history. Please try again.');
-                          } finally {
-                            setDeleteLoading(false);
-                          }
-                        }}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        {deleteLoading ? 'Deleting…' : 'Delete All Quiz History'}
-                      </button>
-                      <button
-                        className="app-btn-danger w-full justify-center text-[13px]"
-                        disabled={deleteLoading}
-                        onClick={async () => {
-                          if (!user?.id) return;
-                          const confirmDelete = window.confirm(
-                            'This will permanently delete your Thinklytics data (questions, stats, settings). Your login account will remain, but this workspace will be reset. Continue?'
-                          );
-                          if (!confirmDelete) return;
-                          setDeleteError('');
-                          setDeleteLoading(true);
-                          try {
-                            const userId = user.id;
-                            await Promise.all([
-                              supabase.from('user_questions').delete().eq('user_id', userId),
-                              supabase.from('quizzes').delete().eq('user_id', userId),
-                              supabase.from('quiz_responses').delete().eq('user_id', userId),
-                              supabase.from('calendar_events').delete().eq('user_id', userId),
-                              supabase.from('profiles').delete().eq('user_id', userId),
-                              supabase.from('user_stats').delete().eq('user_id', userId),
-                              supabase.from('admins').delete().eq('user_id', userId).catch(() => {}),
-                            ]);
-                            await signOut();
-                          } catch (e) {
-                            setDeleteError('Failed to delete account data. Please try again.');
-                          } finally {
-                            setDeleteLoading(false);
-                          }
-                        }}
-                      >
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        {deleteLoading ? 'Deleting…' : 'Delete Account'}
-                      </button>
-                      {deleteError && (
-                        <p className="text-[12.5px] text-red-600 dark:text-red-400">{deleteError}</p>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -1228,31 +1184,60 @@ const AccountPage = ({ onBack }) => {
             )}
 
             {activeTab === 'notifications' && (
-              <div className="space-y-3">
-                <div className="mb-4">
-                  <h3 className="text-[14px] font-semibold text-slate-900 dark:text-white">Notification Preferences</h3>
-                  <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">Choose which notifications you'd like to receive.</p>
+              <div className="space-y-8 md:space-y-4">
+                <div>
+                  <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)]">
+                    Notifications
+                  </h2>
+                  <p className="mt-1 max-w-[56ch] text-[13px] text-[var(--muted)]">
+                    Choose what we may email you about. Preferences sync to your profile.
+                  </p>
                 </div>
-                {[
-                  { key: 'email', label: 'Email Notifications', desc: 'Receive updates about your progress via email' },
-                  { key: 'weekly', label: 'Weekly Progress Reports', desc: 'Get weekly summaries of your study progress' },
-                  { key: 'achievements', label: 'Achievement Notifications', desc: 'Get notified when you unlock achievements' },
-                  { key: 'reminders', label: 'Study Reminders', desc: 'Receive gentle reminders to study' },
-                ].map(({ key, label, desc }) => (
-                  <div key={key} className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700/60 rounded-xl">
-                    <div>
-                      <p className="text-[14px] font-medium text-slate-800 dark:text-slate-200">{label}</p>
-                      <p className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-0.5">{desc}</p>
+                <div className="divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)]">
+                  {[
+                    {
+                      key: 'email',
+                      label: 'Product & progress email',
+                      desc: 'Occasional updates about your study activity and product news.',
+                    },
+                    {
+                      key: 'weekly',
+                      label: 'Weekly digest',
+                      desc: 'A concise summary of quizzes completed and trends.',
+                    },
+                    {
+                      key: 'achievements',
+                      label: 'Achievements',
+                      desc: 'Heads-up when you cross milestones or streaks.',
+                    },
+                    {
+                      key: 'reminders',
+                      label: 'Study reminders',
+                      desc: 'Gentle nudges on days you usually practice.',
+                    },
+                  ].map(({ key, label, desc }) => (
+                    <div
+                      key={key}
+                      className="flex flex-col gap-4 p-5 transition-colors hover:bg-[color-mix(in_srgb,var(--paper-warm)_40%,var(--cream))] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[14px] font-medium text-[var(--ink)]">{label}</p>
+                        <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">{desc}</p>
+                      </div>
+                      <div className="shrink-0 self-end sm:self-center">
+                        <AccountToggle
+                          checked={Boolean(userData.notifications[key])}
+                          onChange={(v) => handleNotificationToggle(key, v)}
+                          label={label}
+                        />
+                      </div>
                     </div>
-                    <Toggle checked={userData.notifications[key]} onChange={() => handleNotificationToggle(key)} />
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             )}
           </div>
         </div>
-
-      </div>
       </div>
     </div>
   );

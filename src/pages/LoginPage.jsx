@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { routes } from '../app/routes';
 import { useAuth } from '../contexts/AuthContext';
 
 /* ---------------------------------------------------------------------------
@@ -68,9 +69,15 @@ const BrandPanel = () => (
     </div>
 
     <div className="auth-brand__footer">
-      <a href="/about">About</a>
-      <a href="/privacy-policy">Privacy</a>
-      <a href="/terms">Terms</a>
+      <Link to={routes.about} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+        About
+      </Link>
+      <Link to={routes.privacyPolicy} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+        Privacy
+      </Link>
+      <Link to={routes.terms} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+        Terms
+      </Link>
     </div>
   </aside>
 );
@@ -189,7 +196,7 @@ const LoginPage = ({ onLogin, onSwitchToSignup }) => {
           </span>
           <button
             type="button"
-            onClick={() => navigate('/home')}
+            onClick={() => navigate(routes.home)}
             className="btn-ghost btn-sm"
             aria-label="Back to home"
           >
@@ -347,9 +354,9 @@ const LoginPage = ({ onLogin, onSwitchToSignup }) => {
 
               <p style={{ margin: '6px 0 0', fontSize: 11.5, color: 'var(--muted)', textAlign: 'center', lineHeight: 1.6 }}>
                 By signing in you agree to our{' '}
-                <a href="/terms" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Terms</a>{' '}
+                <Link to={routes.terms} style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Terms</Link>{' '}
                 and{' '}
-                <a href="/privacy-policy" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Privacy Policy</a>.
+                <Link to={routes.privacyPolicy} style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Privacy Policy</Link>.
               </p>
             </form>
           </div>
@@ -371,3 +378,4 @@ const LoginPage = ({ onLogin, onSwitchToSignup }) => {
 };
 
 export default LoginPage;
+

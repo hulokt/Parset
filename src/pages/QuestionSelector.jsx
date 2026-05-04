@@ -22,13 +22,11 @@ import {
   createFuzzyFallback,
 } from '../lib/questionBankSearch';
 import { useAuth } from '../contexts/AuthContext';
-import { useDarkMode } from '../contexts/DarkModeContext';
 import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import { exportQuestionsAsPDF } from '../lib/export/pdfExport';
 
 const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuizzes }) => {
-  const { isDarkMode } = useDarkMode();
   const [selectedQuestions, setSelectedQuestions] = useState([]);
   const [filters, setFilters] = useState({
     section: 'All',
@@ -920,81 +918,81 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
       {/* Calendar Modal */}
       {showCalendarModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+          <div
+            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
             onClick={() => setShowCalendarModal(false)}
+            aria-hidden="true"
           />
-          
-          {/* Modal Content */}
-          <div className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 max-w-md w-full max-h-[90vh] overflow-hidden">
-            {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-              <div>
-                <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Schedule Quiz</h3>
-                <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">Pick a date for your study session</p>
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="qs-schedule-title"
+            className="app-modal relative w-full max-w-md max-h-[90vh] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
+              <div className="min-w-0">
+                <p className="app-eyebrow text-[10px] text-[var(--muted)]">Study calendar</p>
+                <h3 id="qs-schedule-title" className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">
+                  Schedule quiz
+                </h3>
+                <p className="mt-1 text-[12px] text-[var(--muted)]">Pick a date for this session.</p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowCalendarModal(false)}
-                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                className="app-btn-ghost h-9 w-9 shrink-0 p-0"
                 aria-label="Close"
               >
-                <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
-            
-            {/* Calendar */}
-            <div className="p-5 overflow-y-auto max-h-[60vh]">
+
+            <div className="max-h-[60vh] overflow-y-auto p-5">
               <style>{`
                 .qs-cal .react-calendar {
                   width: 100%;
-                  background: white;
-                  border: 1px solid #e2e8f0;
+                  background: var(--cream);
+                  border: 1px solid var(--line);
                   border-radius: 10px;
-                  font-family: 'Inter', system-ui, sans-serif;
+                  font-family: var(--font-ui), system-ui, sans-serif;
                   line-height: 1.125em;
-                }
-                .dark .qs-cal .react-calendar {
-                  background: #1e293b;
-                  border-color: #334155;
-                  color: #f1f5f9;
+                  color: var(--ink);
                 }
                 .qs-cal .react-calendar__navigation {
                   display: flex;
                   height: 44px;
                   margin-bottom: 0.5em;
-                  background: #f8fafc;
+                  background: var(--paper-warm);
                   border-radius: 8px 8px 0 0;
-                }
-                .dark .qs-cal .react-calendar__navigation {
-                  background: #0f172a;
                 }
                 .qs-cal .react-calendar__navigation button {
                   min-width: 44px;
                   background: none;
-                  color: #1e293b;
+                  color: var(--ink);
                   font-size: 14px;
                   font-weight: 600;
                 }
-                .dark .qs-cal .react-calendar__navigation button { color: #f1f5f9; }
                 .qs-cal .react-calendar__navigation button:enabled:hover,
-                .qs-cal .react-calendar__navigation button:enabled:focus { background-color: #e2e8f0; }
-                .dark .qs-cal .react-calendar__navigation button:enabled:hover,
-                .dark .qs-cal .react-calendar__navigation button:enabled:focus { background-color: #1e293b; }
+                .qs-cal .react-calendar__navigation button:enabled:focus {
+                  background-color: color-mix(in srgb, var(--accent) 12%, var(--paper-warm));
+                }
                 .qs-cal .react-calendar__month-view__weekdays {
                   text-align: center;
                   text-transform: uppercase;
                   font-weight: 600;
                   font-size: 0.7em;
-                  background: #f8fafc;
-                  color: #64748b;
+                  background: var(--paper-warm);
+                  color: var(--muted);
                   padding: 6px 0;
                 }
-                .dark .qs-cal .react-calendar__month-view__weekdays { background: #0f172a; color: #94a3b8; }
-                .qs-cal .react-calendar__month-view__days__day--weekend { color: #334155; }
-                .dark .qs-cal .react-calendar__month-view__days__day--weekend { color: #cbd5e1; }
-                .qs-cal .react-calendar__month-view__days__day--neighboringMonth { color: #cbd5e1; }
-                .dark .qs-cal .react-calendar__month-view__days__day--neighboringMonth { color: #475569; }
+                .qs-cal .react-calendar__month-view__days__day--weekend { color: var(--muted); }
+                .qs-cal .react-calendar__month-view__days__day--neighboringMonth {
+                  color: var(--muted-soft);
+                  opacity: 0.65;
+                }
                 .qs-cal .react-calendar__tile {
                   max-width: 100%;
                   padding: 8px 4px;
@@ -1004,32 +1002,51 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
                   font-weight: 500;
                   border-radius: 6px;
                   margin: 1px;
-                  transition: background 0.15s;
+                  transition: background 0.15s, color 0.15s;
                   min-height: 38px;
                   display: flex;
                   align-items: center;
                   justify-content: center;
-                  color: #1e293b;
+                  color: var(--ink);
                 }
-                .dark .qs-cal .react-calendar__tile { color: #f1f5f9; }
                 .qs-cal .react-calendar__tile:enabled:hover,
-                .qs-cal .react-calendar__tile:enabled:focus { background-color: #eff6ff; color: #1d4ed8; }
-                .dark .qs-cal .react-calendar__tile:enabled:hover,
-                .dark .qs-cal .react-calendar__tile:enabled:focus { background-color: #1e3a5f; color: #93c5fd; }
-                .qs-cal .react-calendar__tile--now { background: #dbeafe; color: #1e40af; font-weight: 700; }
-                .dark .qs-cal .react-calendar__tile--now { background: #1e3a8a; color: #93c5fd; }
+                .qs-cal .react-calendar__tile:enabled:focus {
+                  background-color: color-mix(in srgb, var(--accent) 14%, var(--cream));
+                  color: var(--ink);
+                }
+                .qs-cal .react-calendar__tile--now {
+                  background: color-mix(in srgb, var(--accent) 10%, var(--cream));
+                  color: var(--ink);
+                  font-weight: 700;
+                  box-shadow: inset 0 0 0 2px var(--accent);
+                }
                 .qs-cal .react-calendar__tile--active,
-                .qs-cal .react-calendar__tile--hasActive { background: #3b82f6 !important; color: #fff !important; font-weight: 700; }
+                .qs-cal .react-calendar__tile--hasActive,
+                .qs-cal .qs-cal-selected {
+                  background: var(--accent) !important;
+                  color: var(--cream) !important;
+                  font-weight: 700;
+                  box-shadow: none !important;
+                }
                 .qs-cal .react-calendar__tile--active:enabled:hover,
-                .qs-cal .react-calendar__tile--hasActive:enabled:hover { background: #2563eb !important; }
-                .qs-cal .selected-blue { background: #3b82f6 !important; color: #fff !important; font-weight: 700; }
-                .qs-cal .selected-blue-dark { background: #1e40af !important; color: #fff !important; font-weight: 700; }
-                .qs-cal .today-outline { border: 2px solid #3b82f6 !important; background: #fff !important; color: #1e40af !important; font-weight: 700; }
-                .qs-cal .today-outline-dark { border: 2px solid #60a5fa !important; background: #1e293b !important; color: #93c5fd !important; font-weight: 700; }
-                .qs-cal .disabled { color: #cbd5e1 !important; pointer-events: none; opacity: 0.5; }
-                .qs-cal .disabled-dark { color: #475569 !important; pointer-events: none; opacity: 0.4; }
+                .qs-cal .react-calendar__tile--hasActive:enabled:hover,
+                .qs-cal .qs-cal-selected:enabled:hover {
+                  background: color-mix(in srgb, var(--accent) 88%, var(--ink)) !important;
+                  color: var(--cream) !important;
+                }
+                .qs-cal .qs-cal-today-ring {
+                  box-shadow: inset 0 0 0 2px var(--accent) !important;
+                  background: var(--cream) !important;
+                  color: var(--ink) !important;
+                  font-weight: 700;
+                }
+                .qs-cal .qs-cal-disabled {
+                  color: var(--muted-soft) !important;
+                  pointer-events: none;
+                  opacity: 0.45;
+                }
               `}</style>
-              
+
               <div className="qs-cal">
                 <Calendar
                   onChange={setCalendarDate}
@@ -1040,48 +1057,43 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
                     if (view !== 'month') return '';
                     const dateStr = toLocalDateString(date);
                     const selectedStr = calendarDate ? toLocalDateString(calendarDate) : null;
-                    if (selectedStr && dateStr === selectedStr) {
-                      return document.documentElement.classList.contains('dark') ? 'selected-blue-dark' : 'selected-blue';
-                    }
-                    if (dateStr === today) {
-                      return document.documentElement.classList.contains('dark') ? 'today-outline-dark' : 'today-outline';
-                    }
+                    if (selectedStr && dateStr === selectedStr) return 'qs-cal-selected';
+                    if (dateStr === today) return 'qs-cal-today-ring';
                     const now = new Date();
-                    if (date < new Date(now.getFullYear(), now.getMonth(), now.getDate())) {
-                      return document.documentElement.classList.contains('dark') ? 'disabled-dark' : 'disabled';
-                    }
+                    if (date < new Date(now.getFullYear(), now.getMonth(), now.getDate())) return 'qs-cal-disabled';
                     return '';
                   }}
                 />
               </div>
-              
-              {/* Quiz summary */}
-              <div className="mt-4 rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
-                <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-700/30 border-b border-slate-200 dark:border-slate-700/60">
-                  <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Summary</span>
+
+              <div className="mt-4 overflow-hidden rounded-xl border border-[var(--line)]">
+                <div className="border-b border-[var(--line)] bg-[var(--paper-warm)] px-4 py-2.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Summary</span>
                 </div>
-                <div className="px-4 py-3 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[12px] text-slate-500 dark:text-slate-400">Questions</span>
-                    <span className="text-[13px] font-semibold text-slate-800 dark:text-white">{selectedQuestions.length}</span>
+                <div className="space-y-2 bg-[var(--cream)] px-4 py-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[12px] text-[var(--muted)]">Questions</span>
+                    <span className="text-[13px] font-semibold text-[var(--ink)]">{selectedQuestions.length}</span>
                   </div>
-                  <div className="flex justify-between items-start gap-4">
-                    <span className="text-[12px] text-slate-500 dark:text-slate-400 flex-shrink-0">Date</span>
-                    <span className="text-[12px] font-medium text-slate-700 dark:text-slate-300 text-right">
+                  <div className="flex items-start justify-between gap-4">
+                    <span className="shrink-0 text-[12px] text-[var(--muted)]">Date</span>
+                    <span className="text-right text-[12px] font-medium text-[var(--ink-soft)]">
                       {calendarDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                     </span>
                   </div>
                 </div>
               </div>
             </div>
-            
-            {/* Footer */}
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex gap-3">
-              <button onClick={() => setShowCalendarModal(false)} className="app-btn-secondary flex-1 flex items-center justify-center">Cancel</button>
+
+            <div className="flex gap-3 border-t border-[var(--line)] px-6 py-4">
+              <button type="button" onClick={() => setShowCalendarModal(false)} className="app-btn-secondary flex flex-1 items-center justify-center">
+                Cancel
+              </button>
               <button
+                type="button"
                 onClick={handleSaveToCalendar}
                 disabled={isScheduling}
-                className="app-btn-primary flex-1 flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                className="app-btn-primary flex flex-1 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {isScheduling ? (
                   <>
@@ -1102,21 +1114,33 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
 
       {/* Toast Notification */}
       {showToast && (
-        <div className="fixed top-4 right-4 z-50">
-          <div className={`rounded-xl shadow-lg border p-4 max-w-sm flex items-center gap-3 ${toastError ? 'bg-white dark:bg-slate-800 border-red-200 dark:border-red-500/30' : 'bg-white dark:bg-slate-800 border-emerald-200 dark:border-emerald-500/30'}`}>
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${toastError ? 'bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400' : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'}`}>
+        <div className="fixed top-4 right-4 z-[60]">
+          <div
+            className={`app-modal flex max-w-sm items-center gap-3 rounded-xl border p-4 shadow-[0_16px_40px_rgba(11,11,10,0.1)] ${
+              toastError
+                ? 'border-[var(--accent-red,#d83b3b)]/35 bg-[var(--cream)]'
+                : 'border-[var(--accent-green,#2f8b5d)]/35 bg-[var(--cream)]'
+            }`}
+          >
+            <div
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                toastError ? 'bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_14%,var(--cream))] text-[var(--accent-red,#d83b3b)]' : 'bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_14%,var(--cream))] text-[var(--accent-green,#2f8b5d)]'
+              }`}
+            >
               {toastError ? (
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
               ) : (
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
               )}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-semibold text-slate-900 dark:text-white">{toastError ? 'Scheduling Failed' : 'Quiz Scheduled'}</p>
-              <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{toastError ? 'Please try again' : `Scheduled for ${toastDate}`}</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-semibold text-[var(--ink)]">{toastError ? 'Scheduling failed' : 'Quiz scheduled'}</p>
+              <p className="mt-0.5 truncate text-[12px] text-[var(--muted)]">{toastError ? 'Please try again.' : `Scheduled for ${toastDate}`}</p>
             </div>
-            <button onClick={() => setShowToast(false)} className="flex-shrink-0 text-slate-400 hover:text-slate-600">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+            <button type="button" onClick={() => setShowToast(false)} className="app-btn-ghost h-8 w-8 shrink-0 p-0 text-[var(--muted)]">
+              <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
             </button>
           </div>
         </div>
@@ -1124,88 +1148,129 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
 
       {/* Export Modal */}
       {showExportModal && (
-        <dialog
-          open
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 w-full h-full"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowExportModal(false); }}
-        >
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 max-w-md w-full">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-              <div>
-                <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Export Questions</h3>
-                <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">{selectedQuestions.length} questions selected</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
+            onClick={() => setShowExportModal(false)}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="qs-export-title"
+            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
+              <div className="min-w-0">
+                <p className="app-eyebrow text-[10px] text-[var(--muted)]">Question bank</p>
+                <h3 id="qs-export-title" className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">
+                  Export selection
+                </h3>
+                <p className="mt-1 text-[12px] text-[var(--muted)]">
+                  {selectedQuestions.length} question{selectedQuestions.length !== 1 ? 's' : ''} selected
+                </p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowExportModal(false)}
-                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                className="app-btn-ghost h-9 w-9 shrink-0 p-0"
                 aria-label="Close"
               >
-                <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
-            <div className="px-6 py-5 space-y-2.5">
-              {/* Copy CSV */}
+            <div className="space-y-2.5 px-6 py-5">
               <button
+                type="button"
                 onClick={copySelectedQuestionsAsCSV}
                 disabled={csvCopied}
-                className={`w-full px-4 py-3.5 rounded-xl border transition-all text-left flex items-center gap-4 group ${
+                className={`group flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-left transition-[border-color,background-color,box-shadow] ${
                   csvCopied
-                    ? 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-500/10 cursor-default'
-                    : 'border-slate-200 dark:border-slate-600/80 hover:border-blue-200 dark:hover:border-blue-600/50 hover:bg-slate-50/80 dark:hover:bg-slate-700/40 hover:shadow-sm'
+                    ? 'cursor-default border-[var(--accent-green,#2f8b5d)]/40 bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_8%,var(--cream))]'
+                    : 'border-[var(--line)] bg-[var(--cream)] hover:border-[var(--accent)] hover:bg-[var(--paper-warm)] hover:shadow-[0_8px_24px_rgba(11,11,10,0.06)]'
                 }`}
               >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${
-                  csvCopied ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 group-hover:bg-blue-50 dark:group-hover:bg-blue-900/30 group-hover:text-blue-600 dark:group-hover:text-blue-400'
-                }`}>
-                  {csvCopied
-                    ? <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                    : <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                  }
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                    csvCopied
+                      ? 'border-transparent bg-[var(--accent-green,#2f8b5d)] text-[var(--cream)]'
+                      : 'border-[var(--line)] bg-[var(--paper-warm)] text-[var(--accent)] group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--line))]'
+                  }`}
+                >
+                  {csvCopied ? (
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  ) : (
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v14H4V5zM4 9h16M4 13h16M10 5v14M14 5v14" />
+                    </svg>
+                  )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold text-slate-800 dark:text-white">{csvCopied ? 'Copied!' : 'Copy as CSV'}</p>
-                  <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">{csvCopied ? 'Questions copied to clipboard' : 'Paste into a spreadsheet or import tool'}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold text-[var(--ink)]">{csvCopied ? 'Copied' : 'Copy as CSV'}</p>
+                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    {csvCopied ? 'Ready to paste into a sheet or tool.' : 'Tab-friendly text on your clipboard.'}
+                  </p>
                 </div>
               </button>
-              {/* Export PDF */}
               <button
+                type="button"
                 onClick={exportSelectedQuestionsAsPDF}
                 disabled={isExporting}
-                className={`w-full px-4 py-3.5 rounded-xl border transition-all text-left flex items-center gap-4 group ${
+                className={`group flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-left transition-[border-color,background-color,box-shadow] ${
                   isExporting
-                    ? 'border-slate-200 dark:border-slate-600/80 opacity-70 cursor-not-allowed'
+                    ? 'cursor-not-allowed border-[var(--line)] opacity-60'
                     : exportSuccess
-                    ? 'border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/80 dark:bg-emerald-500/10 cursor-default'
-                    : 'border-slate-200 dark:border-slate-600/80 hover:border-blue-200 dark:hover:border-blue-600/50 hover:bg-slate-50/80 dark:hover:bg-slate-700/40 hover:shadow-sm'
+                      ? 'cursor-default border-[var(--accent-green,#2f8b5d)]/40 bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_8%,var(--cream))]'
+                      : 'border-[var(--line)] bg-[var(--cream)] hover:border-[var(--accent)] hover:bg-[var(--paper-warm)] hover:shadow-[0_8px_24px_rgba(11,11,10,0.06)]'
                 }`}
               >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors ${
-                  exportSuccess ? 'bg-emerald-500 text-white'
-                  : isExporting ? 'bg-slate-100 dark:bg-slate-700 text-slate-400'
-                  : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 group-hover:bg-blue-50 dark:group-hover:bg-blue-900/30 group-hover:text-blue-600 dark:group-hover:text-blue-400'
-                }`}>
-                  {isExporting
-                    ? <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-                    : exportSuccess
-                    ? <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
-                    : <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                  }
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                    exportSuccess
+                      ? 'border-transparent bg-[var(--accent-green,#2f8b5d)] text-[var(--cream)]'
+                      : isExporting
+                        ? 'border-[var(--line)] bg-[var(--paper-warm)] text-[var(--muted)]'
+                        : 'border-[var(--line)] bg-[var(--paper-warm)] text-[var(--accent)] group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--line))]'
+                  }`}
+                >
+                  {isExporting ? (
+                    <svg className="h-5 w-5 animate-spin text-[var(--accent)]" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                  ) : exportSuccess ? (
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  ) : (
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13 3v6h6M9 13h6M9 17h4" />
+                    </svg>
+                  )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-semibold text-slate-800 dark:text-white">
-                    {isExporting ? 'Generating PDF…' : exportSuccess ? 'Downloaded!' : 'Export as PDF'}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold text-[var(--ink)]">
+                    {isExporting ? 'Generating PDF…' : exportSuccess ? 'Downloaded' : 'Export as PDF'}
                   </p>
-                  <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {isExporting ? 'Please wait, this may take a moment' : exportSuccess ? 'PDF saved successfully' : 'Download a formatted PDF of selected questions'}
+                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">
+                    {isExporting ? 'This can take a moment for large sets.' : exportSuccess ? 'Check your downloads folder.' : 'Print-ready layout of the selected items.'}
                   </p>
                 </div>
               </button>
             </div>
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700">
-              <button onClick={() => setShowExportModal(false)} className="app-btn-secondary w-full flex items-center justify-center">Close</button>
+            <div className="border-t border-[var(--line)] px-6 py-4">
+              <button type="button" onClick={() => setShowExportModal(false)} className="app-btn-secondary flex w-full items-center justify-center">
+                Close
+              </button>
             </div>
           </div>
-        </dialog>
+        </div>
       )}
     </div>
   );

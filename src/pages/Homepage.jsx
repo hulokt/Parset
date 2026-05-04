@@ -2015,9 +2015,9 @@ const Homepage = ({ onGetStarted, onLogin }) => {
       <ProcessShowcase />
 
       {/* ── Product surfaces — "Everything you need to excel" ──────────────
-           Editorial dashboard preview with annotation chips and an inline
-           ledger. Sits on cream so the previous ink section reads as a
-           true contrast moment, not just a tone shift. */}
+           Editorial dashboard preview with inline ledger. Sits on cream so
+           the previous ink section reads as a true contrast moment, not just
+           a tone shift. */}
       <section id="features" className="hp-section hp-wash" style={{ position: "relative" }}>
         <div className="hp-container">
           <Reveal>
@@ -2043,8 +2043,7 @@ const Homepage = ({ onGetStarted, onLogin }) => {
             </div>
           </Reveal>
 
-          {/* Editorial dashboard frame — paper surface, ink-glow shadow, and
-              two annotation chips that point at real parts of the screenshot. */}
+          {/* Editorial dashboard frame — paper surface and ink-glow shadow. */}
           <Reveal delay={120}>
             <div className="excel-stage">
               <div className="excel-frame">
@@ -2058,7 +2057,7 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                 </div>
                 <div className="excel-frame__image-wrap">
                   <img
-                    src="/images/anlyEx.png"
+                    src="/images/anlyEx2.png"
                     alt="Thinklytics Analytics Dashboard"
                     className="block h-full w-full object-contain"
                     draggable={false}
@@ -2079,24 +2078,6 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                       <span className="excel-frame__ledger-v">{l.v}</span>
                     </div>
                   ))}
-                </div>
-              </div>
-
-              {/* Annotation chip — top right, points at the trend area */}
-              <div className="excel-anno excel-anno--tr">
-                <span className="excel-anno__lead">A</span>
-                <div className="excel-anno__body">
-                  <span className="excel-anno__k">Score trend</span>
-                  <span className="excel-anno__v">7- and 30-day rolling</span>
-                </div>
-              </div>
-
-              {/* Annotation chip — bottom left, points at the heatmap */}
-              <div className="excel-anno excel-anno--bl">
-                <span className="excel-anno__lead">B</span>
-                <div className="excel-anno__body">
-                  <span className="excel-anno__k">Domain heatmap</span>
-                  <span className="excel-anno__v">Weak cells flagged</span>
                 </div>
               </div>
             </div>
@@ -2203,52 +2184,6 @@ const Homepage = ({ onGetStarted, onLogin }) => {
             font-size: clamp(15px, 1.3vw, 18px);
             color: var(--ink);
             letter-spacing: -0.005em;
-          }
-
-          /* Annotation chips — small editorial labels with a leading badge.
-             Hidden on small screens so the dashboard image dominates. */
-          .excel-anno {
-            display: none;
-          }
-          @media (min-width: 1024px) {
-            .excel-anno {
-              position: absolute;
-              display: inline-flex;
-              align-items: center;
-              gap: 12px;
-              padding: 12px 16px;
-              background: var(--paper);
-              border: 1px solid var(--line);
-              box-shadow: 0 18px 36px -22px rgba(11, 11, 10, 0.3);
-            }
-          }
-          .excel-anno--tr { right: -28px; top: 18%; }
-          .excel-anno--bl { left:  -28px; bottom: 22%; }
-          .excel-anno__lead {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 28px; height: 28px;
-            background: var(--ink);
-            color: var(--accent);
-            font-family: var(--font-display, 'Fraunces', serif);
-            font-style: italic;
-            font-size: 14px;
-          }
-          .excel-anno__body { display: flex; flex-direction: column; }
-          .excel-anno__k {
-            font-size: 10px;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            color: var(--muted);
-          }
-          .excel-anno__v {
-            font-family: var(--font-display, 'Fraunces', serif);
-            font-weight: 400;
-            font-size: 14px;
-            color: var(--ink);
-            letter-spacing: -0.005em;
-            margin-top: 2px;
           }
         `}</style>
       </section>

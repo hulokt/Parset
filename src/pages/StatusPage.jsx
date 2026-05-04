@@ -129,18 +129,22 @@ const StatusPage = ({ onBack }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-blue-900">
+    <div className="min-h-screen homepage-bg transition-colors duration-300">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
+      <div className="homepage-card shadow-sm border-b border-gray-200 dark:border-gray-700">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center space-x-4">
             <button
+              type="button"
               onClick={onBack}
-              className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+              className="p-2 homepage-card hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              aria-label="Back to home"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 homepage-text-primary" strokeWidth={1.5} />
             </button>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">System Status</h1>
+            <h1 className="text-3xl font-bold homepage-text-primary" style={{ fontFamily: 'var(--font-display)', fontWeight: 400 }}>
+              System Status
+            </h1>
           </div>
         </div>
       </div>
@@ -148,14 +152,20 @@ const StatusPage = ({ onBack }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Hero Section */}
         <div className="text-center mb-16">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-r from-blue-500/20 to-purple-500/20 mb-6">
-            <Activity className="w-10 h-10 text-blue-600 dark:text-blue-400" />
+          <div
+            className="inline-flex items-center justify-center w-20 h-20 mb-6 border"
+            style={{ borderColor: 'var(--line)', background: 'var(--paper)' }}
+          >
+            <Activity className="w-10 h-10" strokeWidth={1.25} style={{ color: 'var(--accent)' }} aria-hidden />
           </div>
-          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6">
+          <h2
+            className="text-4xl md:text-5xl font-bold homepage-text-primary mb-6"
+            style={{ fontFamily: 'var(--font-display)', fontWeight: 300, letterSpacing: '-0.02em' }}
+          >
             System
-            <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent"> Status</span>
+            <span className="homepage-gradient-text"> Status</span>
           </h2>
-          <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed">
+          <p className="text-xl homepage-text-secondary max-w-3xl mx-auto leading-relaxed">
             Real-time status of Thinklytics services and infrastructure. 
             We're committed to providing reliable, high-performance service to all our users.
           </p>

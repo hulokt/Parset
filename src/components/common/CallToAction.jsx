@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { routes } from '../../app/routes';
 
 /* =============================================================================
    CallToAction — final editorial CTA band.
@@ -22,7 +23,7 @@ const CallToAction = () => {
   const sectionRef = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
 
-  const handleStartFree = () => navigate('/signup');
+  const handleStartFree = () => navigate(routes.signup);
 
   useEffect(() => {
     const observer = new IntersectionObserver(

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff, ArrowLeft, CheckCircle, Mail } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { routes } from '../app/routes';
 import { useAuth } from '../contexts/AuthContext';
 import { validateNewPassword } from '../lib/passwordValidation';
 
@@ -54,9 +55,15 @@ const BrandPanel = () => (
     </div>
 
     <div className="auth-brand__footer">
-      <a href="/about">About</a>
-      <a href="/privacy-policy">Privacy</a>
-      <a href="/terms">Terms</a>
+      <Link to={routes.about} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+        About
+      </Link>
+      <Link to={routes.privacyPolicy} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+        Privacy
+      </Link>
+      <Link to={routes.terms} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+        Terms
+      </Link>
     </div>
   </aside>
 );
@@ -154,7 +161,7 @@ const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
             </span>
             <button
               type="button"
-              onClick={() => navigate('/home')}
+              onClick={() => navigate(routes.home)}
               className="btn-ghost btn-sm"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to home
@@ -214,7 +221,7 @@ const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
 
               <p style={{ marginTop: 18, fontSize: 12, color: 'var(--muted)', textAlign: 'center' }}>
                 Didn&apos;t receive the email? Check spam or contact{' '}
-                <a href="/contact" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>support</a>.
+                <Link to={routes.contact} style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>support</Link>.
               </p>
             </div>
           </div>
@@ -234,7 +241,7 @@ const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
           </span>
           <button
             type="button"
-            onClick={() => navigate('/home')}
+            onClick={() => navigate(routes.home)}
             className="btn-ghost btn-sm"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to home
@@ -366,9 +373,9 @@ const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
 
               <p style={{ margin: '6px 0 0', fontSize: 11.5, color: 'var(--muted)', textAlign: 'center', lineHeight: 1.6 }}>
                 By creating an account you agree to our{' '}
-                <a href="/terms" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Terms</a>{' '}
+                <Link to={routes.terms} style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Terms</Link>{' '}
                 and{' '}
-                <a href="/privacy-policy" style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Privacy Policy</a>.
+                <Link to={routes.privacyPolicy} style={{ color: 'var(--ink)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Privacy Policy</Link>.
               </p>
             </form>
           </div>
@@ -386,3 +393,4 @@ const SignupPage = ({ onSignup, onSwitchToLogin, onBack }) => {
 };
 
 export default SignupPage;
+

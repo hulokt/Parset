@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useIsAdmin } from "../../hooks/useCatalogGlobal";
+import { routes } from "../../app/routes";
 
 /* ---------------------------------------------------------------------------
    Studenti-style app shell.
@@ -85,13 +86,13 @@ const CloseIcon = ({ className }) => (
 /* ---- sidebar nav definitions -------------------------------------------- */
 
 const STUDY_LINKS = [
-  { label: "Question Bank", href: "/selector",  icon: QuestionBankIcon },
-  { label: "Log Mistakes",  href: "/questions", icon: LogMistakesIcon  },
+  { label: "Question Bank", href: routes.selector,  icon: QuestionBankIcon },
+  { label: "Log Mistakes",  href: routes.questions, icon: LogMistakesIcon  },
 ];
 const PROGRESS_LINKS = [
-  { label: "Quiz History", href: "/history",   icon: QuizHistoryIcon },
-  { label: "Analytics",    href: "/analytics", icon: AnalyticsIcon   },
-  { label: "Calendar",     href: "/calendar",  icon: CalendarIcon    },
+  { label: "Quiz History", href: routes.history,   icon: QuizHistoryIcon },
+  { label: "Analytics",    href: routes.analytics, icon: AnalyticsIcon   },
+  { label: "Calendar",     href: routes.calendar,  icon: CalendarIcon    },
 ];
 
 /* ---- helpers ------------------------------------------------------------ */
@@ -119,7 +120,7 @@ function NavGroup({ label, links, current, onPick }) {
         <NavLink
           key={link.href}
           link={link}
-          active={current === link.href}
+          active={current === link.href || (link.href !== '/' && current.startsWith(`${link.href}/`))}
           onClick={() => onPick(link.href)}
         />
       ))}
@@ -169,8 +170,8 @@ export function SidebarLayout({
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
 
   const adminLinks = isAdmin ? [
-    { label: "Admin Logger",   href: "/admin",            icon: AdminIcon   },
-    { label: "System Test Lab",href: "/system-test-lab",  icon: TestLabIcon },
+    { label: "Admin Logger",   href: routes.admin,            icon: AdminIcon   },
+    { label: "System Test Lab",href: routes.systemTestLab,  icon: TestLabIcon },
   ] : [];
 
   const handlePick = (href) => {
@@ -180,25 +181,28 @@ export function SidebarLayout({
 
   const handleHome = () => {
     if (onHomeClick) onHomeClick();
-    else navigate('/home');
+    else navigate(routes.home);
     setMobileOpen(false);
   };
 
   // Page title for the top bar (computed from the current pathname).
   const pageTitle = (() => {
+    const pathname = location.pathname;
+    if (pathname.startsWith(`${routes.quiz}/`)) return 'Quiz';
+    if (pathname.startsWith(`${routes.history}/`)) return 'Quiz History';
     const map = {
-      '/selector': 'Question Bank',
-      '/questions': 'Log Mistakes',
-      '/history': 'Quiz History',
-      '/analytics': 'Analytics',
-      '/calendar': 'Calendar',
-      '/quiz': 'Quiz',
-      '/profile': 'Profile',
-      '/account': 'Account',
-      '/admin': 'Admin Logger',
-      '/system-test-lab': 'System Test Lab',
+      [routes.selector]: 'Question Bank',
+      [routes.questions]: 'Log Mistakes',
+      [routes.history]: 'Quiz History',
+      [routes.analytics]: 'Analytics',
+      [routes.calendar]: 'Calendar',
+      [routes.quiz]: 'Quiz',
+      [routes.profile]: 'Profile',
+      [routes.account]: 'Account',
+      [routes.admin]: 'Admin Logger',
+      [routes.systemTestLab]: 'System Test Lab',
     };
-    return map[location.pathname] || 'Dashboard';
+    return map[pathname] || 'Dashboard';
   })();
 
   return (
@@ -242,8 +246,8 @@ export function SidebarLayout({
 
           <button
             type="button"
-            onClick={() => handlePick('/profile')}
-            className={`app-nav-link ${location.pathname === '/profile' ? 'app-nav-link--active' : ''}`}
+            onClick={() => handlePick(routes.profile)}
+            className={`app-nav-link ${location.pathname === routes.profile ? 'app-nav-link--active' : ''}`}
           >
             <RankIcon />
             <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -256,8 +260,8 @@ export function SidebarLayout({
 
           <button
             type="button"
-            onClick={() => handlePick('/account')}
-            className={`app-nav-link ${location.pathname === '/account' ? 'app-nav-link--active' : ''}`}
+            onClick={() => handlePick(routes.account)}
+            className={`app-nav-link ${location.pathname === routes.account ? 'app-nav-link--active' : ''}`}
             style={{ alignItems: 'center' }}
           >
             <span

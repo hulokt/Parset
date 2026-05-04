@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { routes } from '../app/routes';
 import { supabase } from '../lib/supabaseClient';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { validatePasswordAndConfirm, MIN_PASSWORD_LENGTH } from '../lib/passwordValidation';
@@ -46,9 +47,15 @@ const BrandPanel = () => (
     </div>
 
     <div className="auth-brand__footer">
-      <a href="/about">About</a>
-      <a href="/privacy-policy">Privacy</a>
-      <a href="/terms">Terms</a>
+      <Link to={routes.about} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+        About
+      </Link>
+      <Link to={routes.privacyPolicy} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+        Privacy
+      </Link>
+      <Link to={routes.terms} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
+        Terms
+      </Link>
     </div>
   </aside>
 );
@@ -134,7 +141,7 @@ const ResetPasswordPage = () => {
           </span>
           <button
             type="button"
-            onClick={() => navigate('/login')}
+            onClick={() => navigate(routes.login)}
             className="btn-ghost btn-sm"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to login
@@ -264,7 +271,7 @@ const ResetPasswordPage = () => {
 
             {status === 'error' && !showForm && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 8 }}>
-                <button type="button" onClick={() => navigate('/login')} className="btn btn-lg" style={{ width: '100%' }}>
+                <button type="button" onClick={() => navigate(routes.login)} className="btn btn-lg" style={{ width: '100%' }}>
                   Back to login
                 </button>
               </div>
@@ -284,7 +291,7 @@ const ResetPasswordPage = () => {
                     For security, avoid reusing passwords from other sites.
                   </div>
                 </div>
-                <button type="button" onClick={() => navigate('/login')} className="btn btn-lg" style={{ width: '100%' }}>
+                <button type="button" onClick={() => navigate(routes.login)} className="btn btn-lg" style={{ width: '100%' }}>
                   Go to login
                 </button>
               </div>
@@ -294,7 +301,7 @@ const ResetPasswordPage = () => {
 
         <div className="auth-form__bottom">
           <span>Remember your password?</span>
-          <button type="button" onClick={() => navigate('/login')} className="btn-ghost btn-sm">
+          <button type="button" onClick={() => navigate(routes.login)} className="btn-ghost btn-sm">
             Sign in
           </button>
         </div>
@@ -304,3 +311,4 @@ const ResetPasswordPage = () => {
 };
 
 export default ResetPasswordPage;
+

@@ -100,8 +100,6 @@ export class QuizManager {
     try {
       await this.upsertAllQuizzes(updatedQuizzes);
       dbLogSuccess('QuizManager.addQuiz', logId, { upsertOk: true })
-      await this.refreshAllQuizzes();
-      dbLogSuccess('QuizManager.addQuiz', logId, { refreshed: true })
       return newQuiz;
     } catch (e) {
       dbLogError('QuizManager.addQuiz', logId, e)
@@ -254,11 +252,6 @@ export class QuizManager {
     await this.upsertAllQuizzes(updatedQuizzes);
     dbLogSuccess('QuizManager.finishQuiz', logId, { upsertOk: true })
     this.allQuizzes = updatedQuizzes;
-    if (typeof this.refreshAllQuizzes === 'function') {
-      this.refreshAllQuizzes()
-        .then(() => dbLogSuccess('QuizManager.finishQuiz', logId, { refreshed: true }))
-        .catch((error) => dbLogError('QuizManager.finishQuiz', logId, error))
-    }
     return completedQuiz;
   }
 
@@ -268,8 +261,6 @@ export class QuizManager {
     await this.upsertAllQuizzes(quizzes);
     dbLogSuccess('QuizManager.updateQuizzes', logId, { upsertOk: true })
     this.allQuizzes = quizzes;
-    await this.refreshAllQuizzes();
-    dbLogSuccess('QuizManager.updateQuizzes', logId, { refreshed: true })
   }
 
   // Refresh quizzes (alias for refreshAllQuizzes)
@@ -299,9 +290,6 @@ export class QuizManager {
     const logId = dbLogStart('QuizManager.completeQuiz', 'upsert all quizzes', { id: quizId })
     await this.upsertAllQuizzes(updatedQuizzes);
     dbLogSuccess('QuizManager.completeQuiz', logId, { upsertOk: true })
-    this.refreshAllQuizzes()
-      .then(() => dbLogSuccess('QuizManager.completeQuiz', logId, { refreshed: true }))
-      .catch((error) => dbLogError('QuizManager.completeQuiz', logId, error))
     return completedQuiz;
   }
 
@@ -380,8 +368,6 @@ export class QuizManager {
     const logId = dbLogStart('QuizManager.deleteAllQuizzes', 'upsert all quizzes', { nextCount: 0 })
     await this.upsertAllQuizzes([]);
     dbLogSuccess('QuizManager.deleteAllQuizzes', logId, { upsertOk: true })
-    await this.refreshAllQuizzes();
-    dbLogSuccess('QuizManager.deleteAllQuizzes', logId, { refreshed: true })
   }
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowRight, Menu, X } from "lucide-react";
+import { routes } from "../../app/routes";
 
 const navItems = [
   { label: "Home", href: "#home", sectionId: null, scrollToTop: true },
@@ -56,7 +57,7 @@ export default function Navbar({ onGetStarted, onLogin, nonSticky = false }) {
       return;
     }
 
-    if (location.pathname === "/home" && item.sectionId) {
+    if (location.pathname === routes.home && item.sectionId) {
       const element = document.getElementById(item.sectionId);
       if (element) {
         element.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -75,7 +76,7 @@ export default function Navbar({ onGetStarted, onLogin, nonSticky = false }) {
   };
 
   const handleLogoClick = () => {
-    navigate("/home");
+    navigate(routes.home);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 

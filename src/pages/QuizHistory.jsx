@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useQuestionAnswers } from '../hooks/useUserData';
 import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { useAuth } from '../contexts/AuthContext';
@@ -6,7 +6,7 @@ import { useUndo } from '../contexts/UndoContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import ImageModal from '../components/common/ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { getQuestionTypeOptionsByDomain, SAT_SECTIONS } from '../lib/constants/satDomains';
@@ -14,6 +14,7 @@ import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { dateMs, NO_DATE_LABEL, quizDisplayDate } from '../lib/dataAccess/relationalMappers';
 import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabaseClient';
 import { Flag, Clock, ChevronDown } from 'lucide-react';
+import { routes } from '../app/routes';
 
 // Import sound files
 import quizFinishedSound from '../assets/audio/quizFinishedSound.wav';
@@ -21,6 +22,8 @@ import deletedQuestionOrQuizSound from '../assets/audio/deltedQuestionOrQuiz.wav
 import addedOrEditedNewQuestionSound from '../assets/audio/addedOrEditedNewQuestion.wav';
 
 const QuizHistory = ({ onBack, onResumeQuiz }) => {
+  const navigate = useNavigate();
+  const { quizId: routeQuizId } = useParams();
   const { isDarkMode } = useDarkMode();
   const { soundEnabled } = useSoundSettings();
   // Initial props and state
@@ -158,6 +161,19 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     completedQuizzes: completedQuizzesRaw,
     refreshQuizzes,
   } = useQuizManager();
+
+  const completedQuizzesForRoute = useMemo(
+    () => (Array.isArray(completedQuizzesRaw) ? completedQuizzesRaw : []),
+    [completedQuizzesRaw],
+  );
+  const selectedQuiz = useMemo(() => {
+    if (!routeQuizId) return null;
+    return (
+      completedQuizzesForRoute.find((q) => String(q.id) === String(routeQuizId)) || null
+    );
+  }, [routeQuizId, completedQuizzesForRoute]);
+  const isDetailLoading = Boolean(routeQuizId) && allQuizzesLoading && !selectedQuiz;
+  const detailNotFound = Boolean(routeQuizId) && !allQuizzesLoading && !selectedQuiz;
   
   // Local state for immediate UI updates
   const [localInProgressQuizzes, setLocalInProgressQuizzes] = useState([]);
@@ -455,14 +471,6 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     return () => clearTimeout(t);
   }, [editingQuiz?.id]);
 
-  // Debug: Track all component re-renders
-  const renderCountRef = useRef(0);
-  renderCountRef.current++;
-  
-  useEffect(() => {
-    // QuizHistory render tracking removed
-  });
-
   // De-duplicate quizzes by ID to prevent duplicates from transient data issues
   const dedupeById = (items) => {
     const seen = new Set();
@@ -559,19 +567,8 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     if (!state || typeof state !== 'object') return;
     if (Object.keys(state).length === 0) return;
 
-    const openQuizId = state.openQuizId;
     const showCelebration = state.showCelebration;
     const celebrationId = state.celebrationId || `celebration-${Date.now()}`;
-
-    if (openQuizId != null && allQuizzesLoading) return;
-
-    if (openQuizId != null && typeof handleEditQuizRef.current === 'function') {
-      const list = Array.isArray(completedQuizzesRaw) ? completedQuizzesRaw : [];
-      const quiz = list.find((q) => String(q.id) === String(openQuizId));
-      if (quiz) {
-        handleEditQuizRef.current({ ...quiz });
-      }
-    }
 
     if (showCelebration && audioLoaded && celebrationAudio) {
       if (celebrationSessionRef.current !== celebrationId) {
@@ -590,16 +587,39 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
         }
       }
     }
-
-    window.history.replaceState({}, document.title);
   }, [
     location.state,
-    allQuizzesLoading,
-    completedQuizzesRaw,
     audioLoaded,
     celebrationAudio,
     soundEnabled,
   ]);
+
+  useLayoutEffect(() => {
+    if (!routeQuizId) {
+      editingQuizIdRef.current = null;
+      setEditingQuiz(null);
+      setEditingAnswers({});
+      setSelectedQuestionIndex(0);
+      return;
+    }
+    if (allQuizzesLoading) return;
+    if (selectedQuiz && String(editingQuiz?.id) !== String(selectedQuiz.id)) {
+      handleEditQuizRef.current?.({ ...selectedQuiz });
+      return;
+    }
+    if (!selectedQuiz) {
+      editingQuizIdRef.current = null;
+      setEditingQuiz(null);
+      setEditingAnswers({});
+    }
+  }, [routeQuizId, allQuizzesLoading, selectedQuiz, editingQuiz?.id]);
+
+  const handleViewQuiz = useCallback(
+    (quizId) => {
+      navigate(routes.historyById(quizId));
+    },
+    [navigate],
+  );
 
   const handleDeleteQuiz = (quiz) => {
     setShowDeleteConfirm(quiz);
@@ -1061,6 +1081,9 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     setEditingQuiz(null);
     setEditingAnswers({});
     setSelectedQuestionIndex(0);
+    if (routeQuizId) {
+      navigate(routes.history);
+    }
   };
 
   const formatDate = (dateString) => {
@@ -1170,9 +1193,39 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
   const inProgressQuizzesGrouped = groupQuizzesByDate(inProgressQuizzesSorted);
   const completedQuizzesGrouped = groupQuizzesByDate(completedQuizzesSorted);
 
-    if (editingQuiz && editingQuiz.questions) {
+  if (isDetailLoading) {
+    return (
+      <div className="flex items-center justify-center h-full min-h-0">
+        <NewtonsCradle size="lg" text="Loading quiz..." />
+      </div>
+    );
+  }
+
+  if (detailNotFound) {
+    return (
+      <div className="h-full overflow-y-auto p-6 sm:p-10" style={{ background: 'var(--cream)' }}>
+        <div className="app-empty-state">
+          <span className="app-empty-state__eyebrow">Quiz not found</span>
+          <h4>This quiz record is unavailable.</h4>
+          <p>The selected quiz may have been deleted or never existed.</p>
+          <button
+            type="button"
+            onClick={() => navigate(routes.history)}
+            className="app-btn-secondary"
+            style={{ marginTop: 10 }}
+          >
+            Back to History
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (routeQuizId && selectedQuiz && selectedQuiz.questions) {
+    const quizForRender =
+      editingQuiz && String(editingQuiz.id) === String(routeQuizId) ? editingQuiz : selectedQuiz;
     // Calculate real-time statistics using current answers
-    const updatedQuestions = editingQuiz.questions.map(question => {
+    const updatedQuestions = quizForRender.questions.map(question => {
       // Use editing answer if available, otherwise convert original user answer to letter format
       let currentAnswer = editingAnswers[question.id];
       
@@ -1211,7 +1264,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     const newScore = Math.round((correctCount / updatedQuestions.length) * 100);
     
     // ─── derive review data ───────────────────────────────────────
-    const aiData = editingQuiz.aiAnalysisJson || null;
+    const aiData = quizForRender.aiAnalysisJson || null;
 
     // Map question_number → AI review note (for "Why this matters" on missed cards)
     const missedNoteByQNum = {};
@@ -1241,9 +1294,9 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
       return !q.isCorrect && t > 0 && t < threshold;
     };
     const missedTotal = updatedQuestions.length - correctCount;
-    const flaggedTotal = (editingQuiz.flaggedQuestions || []).length;
+    const flaggedTotal = (quizForRender.flaggedQuestions || []).length;
     const missedIds = new Set(updatedQuestions.filter((q) => !q.isCorrect).map((q) => q.id));
-    const flaggedIds = new Set(editingQuiz.flaggedQuestions || []);
+    const flaggedIds = new Set(quizForRender.flaggedQuestions || []);
     const priorityIds = new Set([
       ...missedIds,
       ...flaggedIds,
@@ -1305,7 +1358,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
 
     // Filtered + sorted question list
     const passesFilters = (q) => {
-      const flagged = editingQuiz.flaggedQuestions?.includes(q.id);
+      const flagged = quizForRender.flaggedQuestions?.includes(q.id);
       if (quizFilters.status === 'review' && !priorityIds.has(q.id)) return false;
       if (quizFilters.status === 'correct' && !q.isCorrect) return false;
       if (quizFilters.status === 'incorrect' && q.isCorrect) return false;
@@ -1324,13 +1377,13 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
         const aMissed = !a.q.isCorrect ? 0 : 1;
         const bMissed = !b.q.isCorrect ? 0 : 1;
         if (aMissed !== bMissed) return aMissed - bMissed;
-        const aFlag = editingQuiz.flaggedQuestions?.includes(a.q.id) ? 0 : 1;
-        const bFlag = editingQuiz.flaggedQuestions?.includes(b.q.id) ? 0 : 1;
+        const aFlag = quizForRender.flaggedQuestions?.includes(a.q.id) ? 0 : 1;
+        const bFlag = quizForRender.flaggedQuestions?.includes(b.q.id) ? 0 : 1;
         if (aFlag !== bFlag) return aFlag - bFlag;
         return a.originalIndex - b.originalIndex;
       });
     }
-    const reviewAnswersDirty = editingQuiz.questions.some((q) => {
+    const reviewAnswersDirty = quizForRender.questions.some((q) => {
       const effectiveRaw = Object.prototype.hasOwnProperty.call(editingAnswers, q.id)
         ? editingAnswers[q.id]
         : q.userAnswer;
@@ -1447,13 +1500,13 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', minWidth: 0, flex: '1 1 200px' }}>
               <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 20, letterSpacing: '-0.015em', margin: 0, color: 'var(--ink)', lineHeight: 1.1 }}>
-                Quiz <em style={{ color: 'var(--accent)' }}>#{getQuizDisplayNumber(editingQuiz)}</em>
+                Quiz <em style={{ color: 'var(--accent)' }}>#{getQuizDisplayNumber(quizForRender)}</em>
               </h1>
               <span style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', border: '1px solid var(--line)', background: 'var(--paper-warm)', fontSize: 12, fontFamily: 'var(--font-ui)', fontWeight: 600, color: newScore >= 70 ? '#3F5A2A' : newScore >= 40 ? 'var(--accent)' : '#8C2E1E' }}>
                 {newScore}%
               </span>
               <span style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'var(--font-ui)' }}>
-                {formatDate(editingQuiz.date)} · {editingQuiz.questions.length} questions
+                {formatDate(quizForRender.date)} · {quizForRender.questions.length} questions
               </span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
@@ -1507,7 +1560,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                 <div className="qv-hero-meta">
                   <p><span>Correct</span><strong>{correctCount}<small style={{ font: '400 14px var(--font-ui)', color: 'var(--muted)' }}> / {updatedQuestions.length}</small></strong></p>
                   <p><span>Missed</span><strong style={{ color: missedTotal ? '#8C2E1E' : '#3F5A2A' }}>{missedTotal}</strong></p>
-                  <p><span>Time</span><strong style={{ fontSize: 25 }}>{formatTime(editingQuiz.timeSpent)}</strong></p>
+                  <p><span>Time</span><strong style={{ fontSize: 25 }}>{formatTime(quizForRender.timeSpent)}</strong></p>
                 </div>
               </div>
               <div className="qv-coach">
@@ -1525,7 +1578,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                     </div>
                     {aiData?.parse_failed && (
                       <div style={{ marginTop: 16, padding: '11px 13px', background: 'rgba(177,86,31,0.07)', border: '1px solid rgba(177,86,31,0.25)', font: '12px var(--font-ui)', color: 'var(--muted)' }}>
-                        Structured analysis was repaired. <button type="button" disabled={aiAnalysisGenerating} onClick={() => runJsonAnalysisForQuiz(editingQuiz, { force: true })} style={{ color: 'var(--accent)', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', textDecoration: 'underline' }}>{aiAnalysisGenerating ? 'Regenerating…' : 'Regenerate'}</button>
+                        Structured analysis was repaired. <button type="button" disabled={aiAnalysisGenerating} onClick={() => runJsonAnalysisForQuiz(quizForRender, { force: true })} style={{ color: 'var(--accent)', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', textDecoration: 'underline' }}>{aiAnalysisGenerating ? 'Regenerating…' : 'Regenerate'}</button>
                       </div>
                     )}
                   </>
@@ -1543,7 +1596,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                       <>
                         <p style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 22, color: 'var(--ink)', margin: '0 0 8px' }}>{aiAnalysisError ? 'Could not load coaching report.' : 'Coaching report not generated yet.'}</p>
                         {aiAnalysisError && <p style={{ fontSize: 12, color: '#8C2E1E', margin: '0 0 12px', fontFamily: 'var(--font-ui)' }}>{aiAnalysisError}</p>}
-                        <button type="button" disabled={aiAnalysisGenerating} onClick={() => runJsonAnalysisForQuiz(editingQuiz)} className="btn btn-sm">Generate report</button>
+                        <button type="button" disabled={aiAnalysisGenerating} onClick={() => runJsonAnalysisForQuiz(quizForRender)} className="btn btn-sm">Generate report</button>
                       </>
                     )}
                   </div>
@@ -1780,7 +1833,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                       }
                     }
                     const isQuestionCorrect = currentAnswer === getCorrectAnswerLetter(question);
-                    const isFlagged = editingQuiz.flaggedQuestions?.includes(question.id);
+                    const isFlagged = quizForRender.flaggedQuestions?.includes(question.id);
                     const qNum = originalIndex + 1;
                     const aiNote = missedNoteByQNum[qNum];
                     const timeSec = Number(question.timeSpent ?? question.time_spent_seconds) || 0;
@@ -2142,7 +2195,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                                   </p>
                                 </div>
                                 <div className="flex gap-2 sm:ml-4 flex-shrink-0">
-                                  <button onClick={() => handleEditQuiz(quiz)} className="app-btn-secondary" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>View</button>
+                                  <button onClick={() => handleViewQuiz(quiz.id)} className="app-btn-secondary" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>View</button>
                                   <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>Delete</button>
                                 </div>
                               </div>
@@ -2185,30 +2238,46 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
       {/* Reset Numbering Confirmation Modal */}
       {showResetConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+          <div
+            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
             onClick={cancelResetNumbers}
+            aria-hidden="true"
           />
-          
-          {/* Modal Content */}
-          <div className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 max-w-md w-full">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
-              <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Reset Quiz Numbers</h3>
-              <button onClick={cancelResetNumbers} className="app-btn-ghost w-8 h-8 p-0">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
+              <div className="min-w-0">
+                <p className="app-eyebrow text-[10px] text-[var(--muted)]">Quiz history</p>
+                <h3 className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">Reset quiz numbers</h3>
+              </div>
+              <button type="button" onClick={cancelResetNumbers} className="app-btn-ghost h-9 w-9 shrink-0 p-0" aria-label="Close">
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
-            <div className="p-6 space-y-4">
-              <p className="text-[13.5px] text-slate-600 dark:text-slate-400">The next quiz you create will be numbered 1. Existing quiz numbers remain unchanged.</p>
-              <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-lg p-3.5">
-                <p className="text-[13px] text-amber-800 dark:text-amber-300">This resets the numbering sequence for future quizzes only.</p>
+            <div className="space-y-4 p-6">
+              <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
+                The next quiz you create will be numbered 1. Existing quiz numbers stay as they are.
+              </p>
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--paper-warm)] p-3.5">
+                <p className="text-[13px] text-[var(--ink-soft)]">Only the sequence for <em className="not-italic text-[var(--accent)]">future</em> quizzes changes.</p>
               </div>
             </div>
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex gap-3">
-              <button onClick={cancelResetNumbers} className="app-btn-secondary flex-1 justify-center">Cancel</button>
-              <button onClick={confirmResetNumbers} disabled={isResettingNumbers} className="app-btn-primary flex-1 justify-center bg-amber-600 hover:bg-amber-700 disabled:opacity-50">
-                {isResettingNumbers ? 'Resetting…' : 'Reset Numbers'}
+            <div className="flex gap-3 border-t border-[var(--line)] px-6 py-4">
+              <button type="button" onClick={cancelResetNumbers} className="app-btn-secondary flex flex-1 justify-center">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmResetNumbers}
+                disabled={isResettingNumbers}
+                className="app-btn-primary flex flex-1 justify-center disabled:opacity-50"
+              >
+                {isResettingNumbers ? 'Resetting…' : 'Reset numbers'}
               </button>
             </div>
           </div>
@@ -2218,21 +2287,44 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
       {/* Delete All Confirmation Modal */}
       {showDeleteAllConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={cancelDeleteAllQuizzes} />
-          <div className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 max-w-md w-full">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-              <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Delete All Quizzes</h3>
+          <div
+            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
+            onClick={cancelDeleteAllQuizzes}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+          >
+            <div className="border-b border-[var(--line)] px-6 py-4">
+              <p className="app-eyebrow text-[10px] text-[var(--muted)]">Danger zone</p>
+              <h3 className="mt-1 font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">Delete all quizzes</h3>
             </div>
-            <div className="p-6 space-y-3">
-              <p className="text-[13.5px] text-slate-600 dark:text-slate-400">This will permanently remove every quiz, including in-progress and completed ones.</p>
-              <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 rounded-lg p-3.5">
-                <p className="text-[13px] text-red-700 dark:text-red-400">This action cannot be undone.</p>
+            <div className="space-y-3 p-6">
+              <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
+                This permanently removes every quiz — in progress and completed.
+              </p>
+              <div className="rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_7%,var(--cream))] p-3.5">
+                <p className="text-[13px] font-medium text-[var(--accent-red,#d83b3b)]">This cannot be undone.</p>
               </div>
             </div>
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex gap-3">
-              <button onClick={cancelDeleteAllQuizzes} disabled={isDeletingAllQuizzes} className="app-btn-secondary flex-1 justify-center disabled:opacity-50">Cancel</button>
-              <button onClick={confirmDeleteAllQuizzes} disabled={isDeletingAllQuizzes} className="app-btn-primary flex-1 justify-center bg-red-600 hover:bg-red-700 disabled:opacity-50">
-                {isDeletingAllQuizzes ? 'Deleting…' : 'Delete All'}
+            <div className="flex gap-3 border-t border-[var(--line)] px-6 py-4">
+              <button
+                type="button"
+                onClick={cancelDeleteAllQuizzes}
+                disabled={isDeletingAllQuizzes}
+                className="app-btn-secondary flex flex-1 justify-center disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteAllQuizzes}
+                disabled={isDeletingAllQuizzes}
+                className="flex flex-1 justify-center border border-[var(--accent-red,#d83b3b)] bg-[var(--accent-red,#d83b3b)] px-4 py-2.5 text-[13px] font-medium text-[var(--cream)] transition-colors hover:brightness-95 disabled:opacity-50"
+              >
+                {isDeletingAllQuizzes ? 'Deleting…' : 'Delete all'}
               </button>
             </div>
           </div>
@@ -2242,47 +2334,69 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
       {/* Delete Quiz Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={cancelDeleteQuiz} />
-          <div className="relative bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 max-w-sm w-full">
-            {/* Header */}
-            <div className="px-6 pt-6 pb-4 flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800/50 flex items-center justify-center flex-shrink-0">
-                  <svg className="w-[17px] h-[17px] text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+          <div
+            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
+            onClick={cancelDeleteQuiz}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
+              <div className="flex min-w-0 items-start gap-3">
+                <div
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_9%,var(--cream))] text-[var(--accent-red,#d83b3b)]"
+                  aria-hidden="true"
+                >
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
                 </div>
-                <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">
-                  {showDeleteConfirm.isInProgress ? 'Delete In-Progress Quiz' : 'Delete Quiz'}
-                </h3>
+                <div className="min-w-0 pt-0.5">
+                  <p className="app-eyebrow text-[10px] text-[var(--muted)]">Quiz history</p>
+                  <h3 className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">
+                    {showDeleteConfirm.isInProgress ? 'Delete in-progress quiz?' : 'Delete this quiz?'}
+                  </h3>
+                </div>
               </div>
-              <button
-                onClick={cancelDeleteQuiz}
-                className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex-shrink-0 focus:outline-none focus:ring-2 focus:ring-slate-300 dark:focus:ring-slate-600"
-              >
-                <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              <button type="button" onClick={cancelDeleteQuiz} className="app-btn-ghost h-9 w-9 shrink-0 p-0" aria-label="Close">
+                <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
             </div>
-            {/* Body */}
-            <div className="px-6 pb-5 space-y-3">
-              <p className="text-[13.5px] text-slate-600 dark:text-slate-400 leading-relaxed">
+            <div className="space-y-3 px-6 py-5">
+              <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
                 {showDeleteConfirm.isInProgress
-                  ? 'All your progress on this quiz will be permanently lost.'
-                  : 'This quiz and all its recorded answers will be permanently removed.'
-                }
+                  ? 'All progress on this attempt will be lost.'
+                  : 'This quiz and its recorded answers will be removed from your history.'}
               </p>
-              <div className="flex items-start gap-2.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 rounded-xl px-3.5 py-3">
-                <svg className="w-4 h-4 text-red-500 dark:text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-                <p className="text-[12.5px] text-red-700 dark:text-red-300">This action cannot be undone.</p>
+              <div className="flex items-start gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_7%,var(--cream))] px-3.5 py-3">
+                <svg
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-red,#d83b3b)]"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <p className="text-[12.5px] font-medium text-[var(--accent-red,#d83b3b)]">You can’t undo this.</p>
               </div>
             </div>
-            {/* Footer */}
-            <div className="px-6 pb-6 flex gap-2.5">
-              <button onClick={cancelDeleteQuiz} disabled={isDeletingQuiz} className="app-btn-secondary flex-1 justify-center h-9 text-[13px] disabled:opacity-50">Cancel</button>
+            <div className="flex gap-3 border-t border-[var(--line)] px-6 py-4">
+              <button type="button" onClick={cancelDeleteQuiz} disabled={isDeletingQuiz} className="app-btn-secondary flex flex-1 justify-center disabled:opacity-50">
+                Cancel
+              </button>
               <button
+                type="button"
                 onClick={confirmDeleteQuiz}
                 disabled={isDeletingQuiz}
-                className="flex-1 h-9 text-[13px] font-semibold rounded-xl px-4 flex items-center justify-center gap-2 transition-colors disabled:opacity-50 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1"
+                className="flex flex-1 justify-center border border-[var(--accent-red,#d83b3b)] bg-[var(--accent-red,#d83b3b)] px-4 py-2.5 text-[13px] font-medium text-[var(--cream)] transition-colors hover:brightness-95 disabled:opacity-50"
               >
-                {isDeletingQuiz ? 'Deleting…' : 'Delete Quiz'}
+                {isDeletingQuiz ? 'Deleting…' : 'Delete quiz'}
               </button>
             </div>
           </div>
