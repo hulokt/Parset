@@ -1,13 +1,6 @@
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { lazy, useState, useEffect, useRef, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation, useParams } from 'react-router-dom';
-import { SidebarLayout } from '../components/layout/SidebarLayout';
 import Homepage from '../pages/Homepage';
-import LoginPage from '../pages/LoginPage';
-import SignupPage from '../pages/SignupPage';
-import AccountPage from '../pages/AccountPage';
-import Profile from '../pages/Profile';
-import QuestionSelector from '../pages/QuestionSelector';
-import QuizHistory from '../pages/QuizHistory';
 // Lazy load heavy components
 import { 
   QuestionLogger, 
@@ -26,32 +19,41 @@ import { useUserQuestions } from '../hooks/useUserQuestions';
 import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { supabase } from '../lib/supabaseClient';
-// Footer pages
-import AboutPage from '../pages/AboutPage';
-import CareersPage from '../pages/CareersPage';
-import ContactPage from '../pages/ContactPage';
-import PrivacyPolicyPage from '../pages/PrivacyPolicyPage';
-import TermsPage from '../pages/TermsPage';
-import HelpCenterPage from '../pages/HelpCenterPage';
-import BlogPage from '../pages/BlogPage';
-import CookiePolicyPage from '../pages/CookiePolicyPage';
-import PressPage from '../pages/PressPage';
-import DashboardPage from '../pages/DashboardPage';
-import StudyPlansPage from '../pages/StudyPlansPage';
-import PracticeTestsPage from '../pages/PracticeTestsPage';
-import MobileAppPage from '../pages/MobileAppPage';
-import GDPRPage from '../pages/GDPRPage';
-import CommunityPage from '../pages/CommunityPage';
-import TutorialsPage from '../pages/TutorialsPage';
-import APIDocsPage from '../pages/APIDocsPage';
-import StatusPage from '../pages/StatusPage';
-import FeaturesPage from '../pages/FeaturesPage';
-import PricingPage from '../pages/PricingPage';
-import AdminPage from '../pages/AdminPage';
-import SystemTestLab from '../pages/SystemTestLab';
-import ResetPasswordPage from '../pages/ResetPasswordPage';
 import { routes } from './routes';
 import { CookieConsentBanner } from '../components/common/CookieConsentBanner';
+
+const LoginPage = lazy(() => import('../pages/LoginPage'));
+const SidebarLayout = lazy(() =>
+  import('../components/layout/SidebarLayout').then((module) => ({ default: module.SidebarLayout }))
+);
+const SignupPage = lazy(() => import('../pages/SignupPage'));
+const AccountPage = lazy(() => import('../pages/AccountPage'));
+const Profile = lazy(() => import('../pages/Profile'));
+const QuestionSelector = lazy(() => import('../pages/QuestionSelector'));
+const QuizHistory = lazy(() => import('../pages/QuizHistory'));
+const AboutPage = lazy(() => import('../pages/AboutPage'));
+const CareersPage = lazy(() => import('../pages/CareersPage'));
+const ContactPage = lazy(() => import('../pages/ContactPage'));
+const PrivacyPolicyPage = lazy(() => import('../pages/PrivacyPolicyPage'));
+const TermsPage = lazy(() => import('../pages/TermsPage'));
+const HelpCenterPage = lazy(() => import('../pages/HelpCenterPage'));
+const BlogPage = lazy(() => import('../pages/BlogPage'));
+const CookiePolicyPage = lazy(() => import('../pages/CookiePolicyPage'));
+const PressPage = lazy(() => import('../pages/PressPage'));
+const DashboardPage = lazy(() => import('../pages/DashboardPage'));
+const StudyPlansPage = lazy(() => import('../pages/StudyPlansPage'));
+const PracticeTestsPage = lazy(() => import('../pages/PracticeTestsPage'));
+const MobileAppPage = lazy(() => import('../pages/MobileAppPage'));
+const GDPRPage = lazy(() => import('../pages/GDPRPage'));
+const CommunityPage = lazy(() => import('../pages/CommunityPage'));
+const TutorialsPage = lazy(() => import('../pages/TutorialsPage'));
+const APIDocsPage = lazy(() => import('../pages/APIDocsPage'));
+const StatusPage = lazy(() => import('../pages/StatusPage'));
+const FeaturesPage = lazy(() => import('../pages/FeaturesPage'));
+const PricingPage = lazy(() => import('../pages/PricingPage'));
+const AdminPage = lazy(() => import('../pages/AdminPage'));
+const SystemTestLab = lazy(() => import('../pages/SystemTestLab'));
+const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'));
 
 // Simple Coming Soon placeholder
 const ComingSoonPage = ({ title }) => (
@@ -276,17 +278,7 @@ function ProtectedRoute({ children }) {
 
 // Public Route Component (allows both authenticated and unauthenticated users)
 function PublicRoute({ children }) {
-  const { user, loading } = useAuth();
-  
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-slate-900">
-        <NewtonsCradle size="lg" text="Loading..." />
-      </div>
-    );
-  }
-  
-  // Allow both authenticated and unauthenticated users to access public routes
+  // Public pages should paint immediately; auth can finish in the background.
   return children;
 }
 

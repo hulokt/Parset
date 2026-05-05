@@ -440,6 +440,8 @@ const ParticleCard = ({
   const memoizedParticles = useRef([]);
   const particlesInitialized = useRef(false);
   const magnetismAnimationRef = useRef(null);
+  const pointerFrameRef = useRef(null);
+  const latestPointerRef = useRef(null);
 
   const initializeParticles = useCallback(() => {
     if (particlesInitialized.current || !cardRef.current) return;
@@ -553,12 +555,14 @@ const ParticleCard = ({
       }
     };
 
-    const handleMouseMove = e => {
+    const applyPointerMove = () => {
+      pointerFrameRef.current = null;
       if (!enableTilt && !enableMagnetism) return;
+      if (!latestPointerRef.current) return;
 
       const rect = element.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      const x = latestPointerRef.current.clientX - rect.left;
+      const y = latestPointerRef.current.clientY - rect.top;
       const centerX = rect.width / 2;
       const centerY = rect.height / 2;
 
@@ -585,6 +589,13 @@ const ParticleCard = ({
           duration: 0.3,
           ease: 'power2.out'
         });
+      }
+    };
+
+    const handleMouseMove = e => {
+      latestPointerRef.current = { clientX: e.clientX, clientY: e.clientY };
+      if (pointerFrameRef.current == null) {
+        pointerFrameRef.current = requestAnimationFrame(applyPointerMove);
       }
     };
 
@@ -644,6 +655,10 @@ const ParticleCard = ({
       element.removeEventListener('mouseleave', handleMouseLeave);
       element.removeEventListener('mousemove', handleMouseMove);
       element.removeEventListener('click', handleClick);
+      if (pointerFrameRef.current != null) {
+        cancelAnimationFrame(pointerFrameRef.current);
+        pointerFrameRef.current = null;
+      }
       clearAllParticles();
     };
   }, [animateParticles, clearAllParticles, disableAnimations, enableTilt, enableMagnetism, clickEffect, glowColor]);
@@ -668,6 +683,8 @@ const GlobalSpotlight = ({
 }) => {
   const spotlightRef = useRef(null);
   const isInsideSection = useRef(false);
+  const pointerFrameRef = useRef(null);
+  const latestPointerRef = useRef(null);
 
   useEffect(() => {
     if (disableAnimations || !gridRef?.current || !enabled) return;
@@ -696,13 +713,17 @@ const GlobalSpotlight = ({
     document.body.appendChild(spotlight);
     spotlightRef.current = spotlight;
 
-    const handleMouseMove = e => {
+    const applyMouseMove = () => {
+      pointerFrameRef.current = null;
       if (!spotlightRef.current || !gridRef.current) return;
+      if (!latestPointerRef.current) return;
+
+      const { clientX, clientY } = latestPointerRef.current;
 
       const section = gridRef.current.closest('.bento-section');
       const rect = section?.getBoundingClientRect();
       const mouseInside =
-        rect && e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+        rect && clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
 
       isInsideSection.current = mouseInside || false;
       const cards = gridRef.current.querySelectorAll('.magic-bento-card');
@@ -728,7 +749,7 @@ const GlobalSpotlight = ({
         const centerX = cardRect.left + cardRect.width / 2;
         const centerY = cardRect.top + cardRect.height / 2;
         const distance =
-          Math.hypot(e.clientX - centerX, e.clientY - centerY) - Math.max(cardRect.width, cardRect.height) / 2;
+          Math.hypot(clientX - centerX, clientY - centerY) - Math.max(cardRect.width, cardRect.height) / 2;
         const effectiveDistance = Math.max(0, distance);
 
         minDistance = Math.min(minDistance, effectiveDistance);
@@ -740,12 +761,12 @@ const GlobalSpotlight = ({
           glowIntensity = (fadeDistance - effectiveDistance) / (fadeDistance - proximity);
         }
 
-        updateCardGlowProperties(cardElement, e.clientX, e.clientY, glowIntensity, spotlightRadius);
+        updateCardGlowProperties(cardElement, clientX, clientY, glowIntensity, spotlightRadius);
       });
 
       gsap.to(spotlightRef.current, {
-        left: e.clientX,
-        top: e.clientY,
+        left: clientX,
+        top: clientY,
         duration: 0.1,
         ease: 'power2.out'
       });
@@ -762,6 +783,13 @@ const GlobalSpotlight = ({
         duration: targetOpacity > 0 ? 0.2 : 0.5,
         ease: 'power2.out'
       });
+    };
+
+    const handleMouseMove = e => {
+      latestPointerRef.current = { clientX: e.clientX, clientY: e.clientY };
+      if (pointerFrameRef.current == null) {
+        pointerFrameRef.current = requestAnimationFrame(applyMouseMove);
+      }
     };
 
     const handleMouseLeave = () => {
@@ -784,6 +812,10 @@ const GlobalSpotlight = ({
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseleave', handleMouseLeave);
+      if (pointerFrameRef.current != null) {
+        cancelAnimationFrame(pointerFrameRef.current);
+        pointerFrameRef.current = null;
+      }
       spotlightRef.current?.parentNode?.removeChild(spotlightRef.current);
     };
   }, [gridRef, disableAnimations, enabled, spotlightRadius, glowColor]);

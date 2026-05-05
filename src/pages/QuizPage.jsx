@@ -40,6 +40,17 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   const [showExplanation, setShowExplanation] = useState({});
   const [imageModal, setImageModal] = useState({ isOpen: false, imageSrc: '', imageAlt: '' });
 
+  useEffect(() => {
+    const id = 'thinklytics-material-icons';
+    if (document.getElementById(id)) return;
+
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/icon?family=Material+Icons';
+    document.head.appendChild(link);
+  }, []);
+
   // Use refs to capture current values for cleanup function
   const quizDataRef = useRef(null);
   const userAnswersRef = useRef({});

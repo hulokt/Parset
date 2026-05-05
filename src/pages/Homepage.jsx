@@ -1,13 +1,18 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUp } from "lucide-react";
 
-import { InfiniteMovingCards } from "../components/ui/InfiniteMovingCards";
-import { TracingBeam } from "../components/ui/tracing-beam";
-import MagicBento from "../components/ui/MagicBento";
 import Footer from "../components/layout/Footer";
 import QASection from "../components/common/QASection";
 import CallToAction from "../components/common/CallToAction";
 import Navbar from "../components/layout/Navbar";
+
+const LazyMagicBento = lazy(() => import("../components/ui/MagicBento"));
+const LazyTracingBeam = lazy(() =>
+  import("../components/ui/tracing-beam").then((module) => ({ default: module.TracingBeam }))
+);
+const LazyInfiniteMovingCards = lazy(() =>
+  import("../components/ui/InfiniteMovingCards").then((module) => ({ default: module.InfiniteMovingCards }))
+);
 
 
 /* =============================================================================
@@ -50,10 +55,11 @@ const useScrolledPast = (thresholdVh = 72) => {
    Fades once on first intersection; lightweight and respects reduced motion
    via CSS (tokens.css zeroes out transitions under prefers-reduced-motion).
    ----------------------------------------------------------------------------- */
-const useReveal = ({ threshold = 0.15 } = {}) => {
+const useReveal = ({ threshold = 0.15, initialShown = false } = {}) => {
   const ref = useRef(null);
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(initialShown);
   useEffect(() => {
+    if (initialShown) return;
     if (!ref.current) return;
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -66,12 +72,12 @@ const useReveal = ({ threshold = 0.15 } = {}) => {
     );
     io.observe(ref.current);
     return () => io.disconnect();
-  }, [threshold]);
+  }, [initialShown, threshold]);
   return [ref, shown];
 };
 
-const Reveal = ({ children, delay = 0, as: Tag = "div", className = "", style, ...rest }) => {
-  const [ref, shown] = useReveal({ threshold: 0.12 });
+const Reveal = ({ children, delay = 0, as: Tag = "div", className = "", style, eager = false, ...rest }) => {
+  const [ref, shown] = useReveal({ threshold: 0.12, initialShown: eager });
   return (
     <Tag
       ref={ref}
@@ -88,6 +94,38 @@ const Reveal = ({ children, delay = 0, as: Tag = "div", className = "", style, .
     >
       {children}
     </Tag>
+  );
+};
+
+const LazyOnVisible = ({ children, rootMargin = "900px 0px", minHeight = 0 }) => {
+  const ref = useRef(null);
+  const [shouldRender, setShouldRender] = useState(false);
+
+  useEffect(() => {
+    if (shouldRender) return;
+    if (!ref.current || typeof IntersectionObserver === "undefined") {
+      setShouldRender(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldRender(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin }
+    );
+
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [rootMargin, shouldRender]);
+
+  return (
+    <div ref={ref} style={shouldRender ? undefined : { minHeight }}>
+      {shouldRender ? <Suspense fallback={null}>{children}</Suspense> : null}
+    </div>
   );
 };
 
@@ -186,7 +224,7 @@ const Hero = ({ onGetStarted, onLogin }) => {
                 <span className="hp-eyebrow">Built for the digital SAT</span>
               </Reveal>
 
-              <Reveal delay={60}>
+              <Reveal delay={60} eager>
                 <h1
                   className="mt-6"
                   style={{
@@ -442,12 +480,23 @@ const Hero = ({ onGetStarted, onLogin }) => {
 
                 {/* Mockup — taller frame on large screens for a more product-forward hero */}
                 <div className="relative hero-mock-frame">
-                  <img
-                    src="/images/anlyEx.png"
-                    alt="Thinklytics analytics dashboard preview"
-                    className="hero-mock-img block h-full w-full object-cover"
-                    draggable={false}
-                  />
+                  <picture>
+                    <source
+                      type="image/webp"
+                      srcSet="/images/anlyEx-640.webp 640w, /images/anlyEx-960.webp 960w"
+                      sizes="(min-width: 1024px) 46vw, 92vw"
+                    />
+                    <img
+                      src="/images/anlyEx.png"
+                      alt="Thinklytics analytics dashboard preview"
+                      className="hero-mock-img block h-full w-full object-cover"
+                      width="960"
+                      height="598"
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  </picture>
                 </div>
 
                 {/* Card footer — inline KPI ledger */}
@@ -1018,43 +1067,45 @@ const ProcessShowcase = () => {
 
         <div className="ps-grid">
           {/* ── Left rail: editorial table-of-contents ── */}
-          <div role="tablist" aria-label="Workflow steps" className="ps-rail">
-            {PROCESS_STEPS.map((s, i) => {
-              const isActive = i === active;
-              return (
-                <button
-                  key={s.num}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-controls={`ps-panel-${s.num}`}
-                  id={`ps-tab-${s.num}`}
-                  tabIndex={isActive ? 0 : -1}
-                  onClick={() => setActive(i)}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
-                      e.preventDefault();
-                      setActive((a) => (a + 1) % PROCESS_STEPS.length);
-                    }
-                    if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
-                      e.preventDefault();
-                      setActive((a) => (a - 1 + PROCESS_STEPS.length) % PROCESS_STEPS.length);
-                    }
-                  }}
-                  className={`ps-tab hp-focusable ${isActive ? "ps-tab--active" : ""}`}
-                >
-                  <span className="ps-tab__rail" aria-hidden="true" />
-                  <span className="ps-tab__num tabular-nums">{s.num}</span>
-                  <span className="ps-tab__body">
-                    <span className="ps-tab__kicker">{s.kicker}</span>
-                    <span className="ps-tab__title">{s.title}</span>
-                    <span className="ps-copy" data-open={isActive ? "true" : "false"}>
-                      <span className="ps-copy-inner">{s.copy}</span>
+          <div className="ps-rail">
+            <div role="tablist" aria-label="Workflow steps" className="ps-rail__tabs">
+              {PROCESS_STEPS.map((s, i) => {
+                const isActive = i === active;
+                return (
+                  <button
+                    key={s.num}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls={`ps-panel-${s.num}`}
+                    id={`ps-tab-${s.num}`}
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => setActive(i)}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+                        e.preventDefault();
+                        setActive((a) => (a + 1) % PROCESS_STEPS.length);
+                      }
+                      if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        setActive((a) => (a - 1 + PROCESS_STEPS.length) % PROCESS_STEPS.length);
+                      }
+                    }}
+                    className={`ps-tab hp-focusable ${isActive ? "ps-tab--active" : ""}`}
+                  >
+                    <span className="ps-tab__rail" aria-hidden="true" />
+                    <span className="ps-tab__num tabular-nums">{s.num}</span>
+                    <span className="ps-tab__body">
+                      <span className="ps-tab__kicker">{s.kicker}</span>
+                      <span className="ps-tab__title">{s.title}</span>
+                      <span className="ps-copy" data-open={isActive ? "true" : "false"}>
+                        <span className="ps-copy-inner">{s.copy}</span>
+                      </span>
                     </span>
-                  </span>
-                </button>
-              );
-            })}
+                  </button>
+                );
+              })}
+            </div>
 
             {/* Progress + step counter */}
             <div className="ps-rail__footer">
@@ -1182,7 +1233,8 @@ const ProcessShowcase = () => {
         }
 
         /* ── Left rail (table of contents) ─────────────────────────────────── */
-        .ps-rail { display: flex; flex-direction: column; }
+        .ps-rail,
+        .ps-rail__tabs { display: flex; flex-direction: column; }
 
         .ps-tab {
           position: relative;
@@ -2056,12 +2108,23 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                   </span>
                 </div>
                 <div className="excel-frame__image-wrap">
-                  <img
-                    src="/images/anlyEx2.png"
-                    alt="Thinklytics Analytics Dashboard"
-                    className="block h-full w-full object-contain"
-                    draggable={false}
-                  />
+                  <picture>
+                    <source
+                      type="image/webp"
+                      srcSet="/images/anlyEx2-640.webp 640w, /images/anlyEx2-960.webp 960w"
+                      sizes="(min-width: 960px) 70vw, 92vw"
+                    />
+                    <img
+                      src="/images/anlyEx2.png"
+                      alt="Thinklytics Analytics Dashboard"
+                      className="block h-full w-full object-contain"
+                      width="960"
+                      height="598"
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                    />
+                  </picture>
                 </div>
 
                 {/* Inline KPI ledger — sits inside the frame so the screenshot
@@ -2251,19 +2314,21 @@ const Homepage = ({ onGetStarted, onLogin }) => {
           </Reveal>
 
           <Reveal delay={100}>
-            <MagicBento
-              textAutoHide={true}
-              enableStars={true}
-              enableSpotlight={true}
-              enableBorderGlow={true}
-              enableTilt={true}
-              enableMagnetism={true}
-              clickEffect={true}
-              spotlightRadius={400}
-              particleCount={8}
-              glowColor="177, 86, 31"
-              disableAnimations={false}
-            />
+            <LazyOnVisible minHeight={520}>
+              <LazyMagicBento
+                textAutoHide={true}
+                enableStars={true}
+                enableSpotlight={true}
+                enableBorderGlow={true}
+                enableTilt={true}
+                enableMagnetism={true}
+                clickEffect={true}
+                spotlightRadius={400}
+                particleCount={8}
+                glowColor="177, 86, 31"
+                disableAnimations={false}
+              />
+            </LazyOnVisible>
           </Reveal>
         </div>
       </section>
@@ -2290,47 +2355,49 @@ const Homepage = ({ onGetStarted, onLogin }) => {
             </div>
           </Reveal>
 
-          <TracingBeam className="px-0 md:px-6">
-            <div className="relative mx-auto max-w-3xl pt-4 antialiased">
-              {FIVE_STEPS.map((item, index) => (
-                <Reveal key={item.title} delay={index * 60} className="mb-14 last:mb-0">
-                  <span
-                    className="eyebrow"
-                    style={{
-                      display: "inline-block",
-                      marginBottom: 12,
-                      color: "var(--accent)"
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                  <h3
-                    style={{
-                      marginBottom: 14,
-                      fontFamily: "var(--font-display, 'Fraunces', serif)",
-                      fontWeight: 400,
-                      fontSize: "clamp(1.5rem, 2.4vw, 2rem)",
-                      color: "var(--ink)",
-                      letterSpacing: "-0.01em",
-                      lineHeight: 1.2
-                    }}
-                  >
-                    {item.title}
-                  </h3>
-                  <p
-                    style={{
-                      color: "var(--muted)",
-                      lineHeight: 1.75,
-                      fontSize: "clamp(15px, 1.05vw, 16.5px)",
-                      maxWidth: "62ch"
-                    }}
-                  >
-                    {item.copy}
-                  </p>
-                </Reveal>
-              ))}
-            </div>
-          </TracingBeam>
+          <LazyOnVisible minHeight={720}>
+            <LazyTracingBeam className="px-0 md:px-6">
+              <div className="relative mx-auto max-w-3xl pt-4 antialiased">
+                {FIVE_STEPS.map((item, index) => (
+                  <Reveal key={item.title} delay={index * 60} className="mb-14 last:mb-0">
+                    <span
+                      className="eyebrow"
+                      style={{
+                        display: "inline-block",
+                        marginBottom: 12,
+                        color: "var(--accent)"
+                      }}
+                    >
+                      {item.badge}
+                    </span>
+                    <h3
+                      style={{
+                        marginBottom: 14,
+                        fontFamily: "var(--font-display, 'Fraunces', serif)",
+                        fontWeight: 400,
+                        fontSize: "clamp(1.5rem, 2.4vw, 2rem)",
+                        color: "var(--ink)",
+                        letterSpacing: "-0.01em",
+                        lineHeight: 1.2
+                      }}
+                    >
+                      {item.title}
+                    </h3>
+                    <p
+                      style={{
+                        color: "var(--muted)",
+                        lineHeight: 1.75,
+                        fontSize: "clamp(15px, 1.05vw, 16.5px)",
+                        maxWidth: "62ch"
+                      }}
+                    >
+                      {item.copy}
+                    </p>
+                  </Reveal>
+                ))}
+              </div>
+            </LazyTracingBeam>
+          </LazyOnVisible>
         </div>
       </section>
 
@@ -2364,7 +2431,9 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                 paddingBlock: "clamp(24px, 3vw, 40px)"
               }}
             >
-              <InfiniteMovingCards items={testimonials} direction="right" speed="slow" />
+              <LazyOnVisible minHeight={320}>
+                <LazyInfiniteMovingCards items={testimonials} direction="right" speed="slow" />
+              </LazyOnVisible>
             </div>
           </Reveal>
         </div>

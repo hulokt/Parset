@@ -10,6 +10,10 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: 'esnext',
     sourcemap: false, // Disable sourcemaps in production
+    modulePreload: {
+      resolveDependencies: (_filename, deps) =>
+        deps.filter(dep => !/(pdf-utils|html2canvas|motion|charts)/.test(dep))
+    },
     rollupOptions: {
       output: {
         manualChunks: {
@@ -22,8 +26,10 @@ export default defineConfig(({ mode }) => ({
           // PDF generation (lazy load)
           'pdf-utils': ['jspdf'],
           
-          // UI libraries
-          'ui-libs': ['framer-motion', 'lucide-react'],
+          // UI libraries. Keep animation engines separate so the public hero
+          // can use lucide icons without pulling dashboard/sidebar motion code.
+          'ui-icons': ['lucide-react'],
+          'motion': ['framer-motion', 'motion'],
           
           // Search and data
           'data-libs': ['fuse.js'],
