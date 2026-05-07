@@ -451,6 +451,7 @@ export const exportQuestionsAsPDF = async (exportableQuestions, filename = 'Thin
 
       // Image height calculation
       let imgH = 0;
+      let explanationImgH = 0;
       if (question.passageImage) {
         try {
           const img = await loadImage(question.passageImage);
@@ -460,9 +461,18 @@ export const exportQuestionsAsPDF = async (exportableQuestions, filename = 'Thin
           imgH = 0;
         }
       }
+      if (question.explanationImage) {
+        try {
+          const img = await loadImage(question.explanationImage);
+          const imgW = textWidth;
+          explanationImgH = Math.min(imgW * (img.height / img.width) + 3, 50);
+        } catch {
+          explanationImgH = 0;
+        }
+      }
 
-      const blockH = Math.max(questionBoxSize, passageH + imgH + questionH + answersH + 12);
-      return { passageLines, questionLines, answersH, blockH, passageH, questionH, imgH };
+      const blockH = Math.max(questionBoxSize, passageH + imgH + questionH + answersH + explanationImgH + 12);
+      return { passageLines, questionLines, answersH, blockH, passageH, questionH, imgH, explanationImgH };
     };
 
     // render helper (uses cached measure)
@@ -497,8 +507,8 @@ export const exportQuestionsAsPDF = async (exportableQuestions, filename = 'Thin
       // Image with better error handling
       if (question.passageImage && measurement.imgH > 0) {
         try {
-          const imgType = question.passageImage.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
-          pdf.addImage(question.passageImage, imgType, textX, cursorY, colWidth, measurement.imgH);
+          const img = await loadImage(question.passageImage);
+          pdf.addImage(img, 'PNG', textX, cursorY, colWidth, measurement.imgH);
           cursorY += measurement.imgH + 2;
         } catch (error) {
   
@@ -529,6 +539,16 @@ export const exportQuestionsAsPDF = async (exportableQuestions, filename = 'Thin
         });
         pdf.text(choiceLines, textX, cursorY, { maxWidth: colWidth, lineHeightFactor: 1.15 });
         cursorY += choiceLines.length * lineHeight + 2;
+      }
+
+      if (question.explanationImage && measurement.explanationImgH > 0) {
+        try {
+          const img = await loadImage(question.explanationImage);
+          pdf.addImage(img, 'PNG', textX, cursorY, colWidth, measurement.explanationImgH);
+          cursorY += measurement.explanationImgH + 2;
+        } catch (error) {
+  
+        }
       }
     };
 

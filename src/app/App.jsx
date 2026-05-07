@@ -21,6 +21,7 @@ import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { supabase } from '../lib/supabaseClient';
 import { routes } from './routes';
 import { CookieConsentBanner } from '../components/common/CookieConsentBanner';
+import { useIsAdmin } from '../hooks/useCatalogGlobal';
 
 const LoginPage = lazy(() => import('../pages/LoginPage'));
 const SidebarLayout = lazy(() =>
@@ -271,6 +272,45 @@ function ProtectedRoute({ children }) {
 
   if (!user) {
     return <Navigate to={routes.login} replace />;
+  }
+
+  return children;
+}
+
+function ProtectedAdminRoute({ children }) {
+  const { user, loading: authLoading } = useAuth();
+  const { isAdmin, loading: adminLoading } = useIsAdmin();
+
+  if (authLoading || adminLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-slate-900">
+        <NewtonsCradle size="lg" text="Checking access..." />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to={routes.login} replace />;
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-blue-900">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-gray-200 dark:border-gray-700 max-w-md w-full mx-4 text-center">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Not authorized</h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">
+            You don’t have permission to view this page.
+          </p>
+          <button
+            onClick={() => window.history.length > 1 ? window.history.back() : window.location.assign(routes.selector)}
+            className="w-full py-3 px-4 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors duration-200"
+            type="button"
+          >
+            Go back
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return children;
@@ -729,10 +769,8 @@ function AppContent() {
           plannedRecord = quizManager?.findQuizByNumber(eventQuizNumber);
         }
 
-        if (!plannedRecord) {
-          await quizManager.refreshQuizzes();
-          if (event.quizId) plannedRecord = quizManager.findQuizById(event.quizId);
-          if (!plannedRecord && eventQuizNumber) plannedRecord = quizManager.findQuizByNumber(eventQuizNumber);
+        if (!plannedRecord && event.quizId && typeof quizManager?.ensureQuizDetail === 'function') {
+          plannedRecord = await quizManager.ensureQuizDetail(event.quizId);
         }
 
         const builderTemplate = quizManager.createNewQuiz(event.questions || []);
@@ -778,10 +816,8 @@ function AppContent() {
           existingQuiz = event.metadata;
         }
 
-        if (!existingQuiz) {
-          await quizManager.refreshQuizzes();
-          if (event.quizId) existingQuiz = quizManager.findQuizById(event.quizId);
-          if (!existingQuiz && eventQuizNumber2) existingQuiz = quizManager.findQuizByNumber(eventQuizNumber2);
+        if (!existingQuiz && event.quizId && typeof quizManager?.ensureQuizDetail === 'function') {
+          existingQuiz = await quizManager.ensureQuizDetail(event.quizId);
         }
 
         if (existingQuiz) {
@@ -808,11 +844,15 @@ function AppContent() {
     }
   };
 
-  const handleResumeQuiz = (quizData) => {
-    setCurrentQuiz(quizData.questions);
+  const handleResumeQuiz = async (quizData) => {
+    const hydrated =
+      (typeof quizManager?.ensureQuizDetail === 'function'
+        ? await quizManager.ensureQuizDetail(quizData.id)
+        : null) || quizData;
+    setCurrentQuiz(hydrated.questions || []);
     setIsResumingQuiz(true);
-    setResumingQuizData(quizData);
-    navigateWithScroll(routes.quizById(quizData.id));
+    setResumingQuizData(hydrated);
+    navigateWithScroll(routes.quizById(hydrated.id));
   };
 
   // Clear quiz state after completion
@@ -1151,7 +1191,7 @@ function AppContent() {
         <Route path={routes.features} element={<FeaturesPage onBack={() => navigateWithScroll(routes.home)} />} />
         <Route path={routes.pricing} element={<PricingPage onBack={() => navigateWithScroll(routes.home)} />} />
         <Route path={routes.admin} element={
-          <ProtectedRoute>
+          <ProtectedAdminRoute>
             <SidebarLayout 
               currentPage="admin" 
               onPageChange={handlePageChange} 
@@ -1162,10 +1202,10 @@ function AppContent() {
             >
               <AdminPage />
             </SidebarLayout>
-          </ProtectedRoute>
+          </ProtectedAdminRoute>
         } />
         <Route path={routes.systemTestLab} element={
-          <ProtectedRoute>
+          <ProtectedAdminRoute>
             <SidebarLayout 
               currentPage="system-test-lab" 
               onPageChange={handlePageChange} 
@@ -1176,7 +1216,7 @@ function AppContent() {
             >
               <SystemTestLab />
             </SidebarLayout>
-          </ProtectedRoute>
+          </ProtectedAdminRoute>
         } />
         {/* Placeholder for remaining /coming-soon/:slug */}
         <Route path={routes.comingSoonBySlug(':slug')} element={<ComingSoonPage title={null} />} />

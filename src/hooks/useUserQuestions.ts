@@ -14,6 +14,12 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { dbLogStart, dbLogSuccess, dbLogError } from '../lib/dbLogger'
 import { useAuth } from '../contexts/AuthContext'
+import {
+  getQuestionImageSignedUrl,
+  isQuestionImageStoragePath,
+  questionImageBucket,
+  uploadQuestionImage,
+} from '../lib/questionImageStorage'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -26,11 +32,13 @@ interface UserQuestion {
   questionType?: string
   passageText?: string
   passageImage?: string | null
+  passageImagePath?: string | null
   questionText?: string
   answerChoices?: Record<string, string>
   correctAnswer?: string
   explanation?: string
   explanationImage?: string | null
+  explanationImagePath?: string | null
   difficulty?: string
   hidden?: boolean
   createdAt?: string
@@ -42,6 +50,7 @@ export interface UseUserQuestionsOptions {
   pageSize?: number
   pageOffset?: number
   sortAscending?: boolean
+  lightweight?: boolean
 }
 
 interface UseUserQuestionsResult {
@@ -60,9 +69,11 @@ interface UseUserQuestionsResult {
 // ─── DB <→ App field mapping ───────────────────────────────────────────────
 
 const SELECTED_COLUMNS =
-  'id, user_id, origin, section, domain, questiontype, passagetext, passageimage, ' +
-  'questiontext, answerchoices, correctanswer, explanation, explanationimage, ' +
+  'id, user_id, origin, section, domain, questiontype, passagetext, passage_image_path, ' +
+  'questiontext, answerchoices, correctanswer, explanation, explanation_image_path, ' +
   'difficulty, hidden, createdat, lastupdated'
+const LIGHTWEIGHT_SELECTED_COLUMNS =
+  'id, user_id, origin, section, domain, questiontype, difficulty, hidden, createdat, lastupdated'
 
 const fromDb = (row: any): UserQuestion => ({
   id: row.id,
@@ -72,12 +83,14 @@ const fromDb = (row: any): UserQuestion => ({
   domain: row.domain,
   questionType: row.questiontype,
   passageText: row.passagetext,
-  passageImage: row.passageimage,
+  passageImage: row.passage_image_path,
+  passageImagePath: row.passage_image_path ?? null,
   questionText: row.questiontext,
   answerChoices: row.answerchoices,
   correctAnswer: row.correctanswer,
   explanation: row.explanation,
-  explanationImage: row.explanationimage,
+  explanationImage: row.explanation_image_path,
+  explanationImagePath: row.explanation_image_path ?? null,
   difficulty: row.difficulty,
   hidden: row.hidden,
   createdAt: row.createdat,
@@ -92,12 +105,12 @@ const toDb = (q: UserQuestion) => ({
   domain: q.domain ?? null,
   questiontype: q.questionType ?? null,
   passagetext: q.passageText ?? null,
-  passageimage: q.passageImage ?? null,
+  passage_image_path: q.passageImagePath ?? null,
   questiontext: q.questionText ?? null,
   answerchoices: q.answerChoices ?? null,
   correctanswer: q.correctAnswer ?? null,
   explanation: q.explanation ?? null,
-  explanationimage: q.explanationImage ?? null,
+  explanation_image_path: q.explanationImagePath ?? null,
   difficulty: q.difficulty ?? null,
   hidden: q.hidden ?? false,
   createdat: q.createdAt ?? new Date().toISOString(),
@@ -107,6 +120,35 @@ const toDb = (q: UserQuestion) => ({
 const generateId = (index = 0) =>
   `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}-${index}`
 
+const resolveQuestionReadImages = async (question: UserQuestion): Promise<UserQuestion> => {
+  const passageImage = question.passageImagePath
+    ? await getQuestionImageSignedUrl(question.passageImagePath)
+    : question.passageImage ?? null
+  const explanationImage = question.explanationImagePath
+    ? await getQuestionImageSignedUrl(question.explanationImagePath)
+    : question.explanationImage ?? null
+  return { ...question, passageImage, explanationImage }
+}
+
+const removeIfUnused = async (path: string | null | undefined) => {
+  if (!path || !isQuestionImageStoragePath(path)) return
+
+  const [userCount, catalogCount] = await Promise.all([
+    supabase
+      .from('user_questions')
+      .select('id', { count: 'exact', head: true })
+      .or(`passage_image_path.eq.${path},explanation_image_path.eq.${path}`),
+    supabase
+      .from('catalog_questions')
+      .select('id', { count: 'exact', head: true })
+      .or(`passage_image_path.eq.${path},explanation_image_path.eq.${path}`),
+  ])
+
+  const refs = Number(userCount.count ?? 0) + Number(catalogCount.count ?? 0)
+  if (refs > 0) return
+  await supabase.storage.from(questionImageBucket).remove([path])
+}
+
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQuestionsResult {
@@ -115,6 +157,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
   const pageSize = options?.pageSize
   const pageOffset = options?.pageOffset ?? 0
   const sortAscending = options?.sortAscending ?? false
+  const lightweight = options?.lightweight ?? false
 
   const [data, setData] = useState<UserQuestion[] | null>(null)
   const [loading, setLoading] = useState(true)
@@ -138,7 +181,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
     try {
       let q = supabase
         .from('user_questions')
-        .select(SELECTED_COLUMNS)
+        .select(lightweight ? LIGHTWEIGHT_SELECTED_COLUMNS : SELECTED_COLUMNS)
         .eq('user_id', userId)
         .order('createdat', { ascending: sortAscending })
 
@@ -151,7 +194,10 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
 
       if (err) throw err
 
-      const questions = (rows ?? []).map(fromDb)
+      const baseQuestions = (rows ?? []).map((row: any) => fromDb(row))
+      const questions = lightweight
+        ? baseQuestions
+        : await Promise.all(baseQuestions.map((row: any) => resolveQuestionReadImages(row)))
       setData(questions)
       dbLogSuccess('useUserQuestions.loadData', logId, { count: questions.length })
     } catch (err: any) {
@@ -162,7 +208,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       isLoadingRef.current = false
       setLoading(false)
     }
-  }, [userId, pageSize, pageOffset, sortAscending])
+  }, [userId, pageSize, pageOffset, sortAscending, lightweight])
 
   // ── Add single question ─────────────────────────────────────────────────
 
@@ -173,10 +219,25 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       if (!userId) return false
 
       const now = new Date().toISOString()
+      const questionId = generateId()
+      const passageImagePath = await uploadQuestionImage(question.passageImage ?? '', {
+        scope: 'user',
+        userId,
+        questionId,
+        kind: 'passage',
+      })
+      const explanationImagePath = await uploadQuestionImage(question.explanationImage ?? '', {
+        scope: 'user',
+        userId,
+        questionId,
+        kind: 'explanation',
+      })
       const newQ: UserQuestion = {
         ...question,
-        id: generateId(),
+        id: questionId,
         user_id: userId,
+        passageImagePath: question.passageImagePath ?? passageImagePath ?? null,
+        explanationImagePath: question.explanationImagePath ?? explanationImagePath ?? null,
         createdAt: now,
         lastUpdated: now,
       }
@@ -223,6 +284,20 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         createdAt: now,
         lastUpdated: now,
       }))
+      for (const q of newQs) {
+        q.passageImagePath = q.passageImagePath ?? await uploadQuestionImage(q.passageImage ?? '', {
+          scope: 'user',
+          userId,
+          questionId: q.id,
+          kind: 'passage',
+        })
+        q.explanationImagePath = q.explanationImagePath ?? await uploadQuestionImage(q.explanationImage ?? '', {
+          scope: 'user',
+          userId,
+          questionId: q.id,
+          kind: 'explanation',
+        })
+      }
 
       const logId = dbLogStart(
         'useUserQuestions.bulkAddQuestions',
@@ -268,6 +343,36 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       setData(prev => (prev ? prev.map(q => (q.id === id ? { ...q, ...patch } : q)) : []))
 
       try {
+        const { data: existingRow } = await supabase
+          .from('user_questions')
+          .select('passage_image_path, explanation_image_path')
+          .eq('id', id)
+          .eq('user_id', userId)
+          .maybeSingle()
+        const nextPassagePath =
+          updates.passageImage === null
+            ? null
+            : (updates.passageImagePath ??
+              await uploadQuestionImage(updates.passageImage ?? '', {
+                scope: 'user',
+                userId,
+                questionId: id,
+                kind: 'passage',
+              }) ??
+              existingRow?.passage_image_path ??
+              null)
+        const nextExplanationPath =
+          updates.explanationImage === null
+            ? null
+            : (updates.explanationImagePath ??
+              await uploadQuestionImage(updates.explanationImage ?? '', {
+                scope: 'user',
+                userId,
+                questionId: id,
+                kind: 'explanation',
+              }) ??
+              existingRow?.explanation_image_path ??
+              null)
         const { error: err } = await supabase
           .from('user_questions')
           .update({
@@ -276,12 +381,12 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
             domain: updates.domain,
             questiontype: updates.questionType,
             passagetext: updates.passageText,
-            passageimage: updates.passageImage,
+            passage_image_path: nextPassagePath,
             questiontext: updates.questionText,
             answerchoices: updates.answerChoices,
             correctanswer: updates.correctAnswer,
             explanation: updates.explanation,
-            explanationimage: updates.explanationImage,
+            explanation_image_path: nextExplanationPath,
             difficulty: updates.difficulty,
             hidden: updates.hidden,
             lastupdated: now,
@@ -289,6 +394,12 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
           .eq('id', id)
           .eq('user_id', userId)
         if (err) throw err
+        if (existingRow?.passage_image_path && existingRow.passage_image_path !== nextPassagePath) {
+          await removeIfUnused(existingRow.passage_image_path)
+        }
+        if (existingRow?.explanation_image_path && existingRow.explanation_image_path !== nextExplanationPath) {
+          await removeIfUnused(existingRow.explanation_image_path)
+        }
         dbLogSuccess('useUserQuestions.updateQuestion', logId)
         return true
       } catch (err: any) {
@@ -315,12 +426,20 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       setData(prev => (prev ? prev.filter(q => q.id !== id) : []))
 
       try {
+        const { data: existingRow } = await supabase
+          .from('user_questions')
+          .select('passage_image_path, explanation_image_path')
+          .eq('id', id)
+          .eq('user_id', userId)
+          .maybeSingle()
         const { error: err } = await supabase
           .from('user_questions')
           .delete()
           .eq('id', id)
           .eq('user_id', userId)
         if (err) throw err
+        await removeIfUnused(existingRow?.passage_image_path)
+        await removeIfUnused(existingRow?.explanation_image_path)
         dbLogSuccess('useUserQuestions.deleteQuestion', logId)
         return true
       } catch (err: any) {

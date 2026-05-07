@@ -232,8 +232,11 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
   const { data: questionAnswers, loading: questionAnswersLoading } = useQuestionAnswers();
 
   // Import hooks to get fresh data directly
-  const { data: userQuestions, loading: userQuestionsLoading } = useUserQuestions();
-  const { data: catalogQuestions, loading: catalogLoading } = useGlobalCatalogQuestions();
+  const { data: userQuestions, loading: userQuestionsLoading } = useUserQuestions({ lightweight: true });
+  const { data: catalogQuestions, loading: catalogLoading } = useGlobalCatalogQuestions({
+    lightweight: true,
+    enableRealtime: false,
+  });
 
   // While any of the primary data sources are still loading AND no cached
   // result is in hand yet, we render skeleton placeholders instead of the

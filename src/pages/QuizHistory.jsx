@@ -15,6 +15,7 @@ import { dateMs, NO_DATE_LABEL, quizDisplayDate } from '../lib/dataAccess/relati
 import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabaseClient';
 import { Flag, Clock, ChevronDown } from 'lucide-react';
 import { routes } from '../app/routes';
+import { sanitizeHtml } from '../lib/sanitizeHtml';
 
 // Import sound files
 import quizFinishedSound from '../assets/audio/quizFinishedSound.wav';
@@ -159,7 +160,6 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     allQuizzesLoading,
     inProgressQuizzes: inProgressQuizzesRaw,
     completedQuizzes: completedQuizzesRaw,
-    refreshQuizzes,
   } = useQuizManager();
 
   const completedQuizzesForRoute = useMemo(
@@ -265,13 +265,8 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
             ? { ...prev, aiAnalysisJson: json ?? prev.aiAnalysisJson }
             : prev,
         );
-        if (typeof refreshQuizzes === 'function') {
-          try {
-            await refreshQuizzes();
-          } catch {
-            /* non-fatal */
-          }
-        }
+        // Avoid a full quizzes/question snapshots reload after AI analysis generation.
+        // The active quiz panel state is already patched above.
       } catch (e) {
         if (String(editingQuizIdRef.current) === String(quiz.id)) {
           setAiAnalysisError(e?.message || 'Could not generate analysis');
@@ -282,7 +277,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
         }
       }
     },
-    [refreshQuizzes],
+    [],
   );
 
   // Award points and show animation
@@ -511,16 +506,21 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     ...inProgressQuizzesArray.map(quiz => ({ ...quiz, isInProgress: true }))
   ];
 
-  const handleEditQuiz = (quiz) => {
+  const handleEditQuiz = async (quiz) => {
     // Only allow editing completed quizzes, not in-progress ones
     if (quiz.isInProgress) {
       alert('Cannot edit in-progress quizzes. Please complete the quiz first.');
       return;
     }
     
+    const hydratedQuiz =
+      (typeof quizManager?.ensureQuizDetail === 'function'
+        ? await quizManager.ensureQuizDetail(quiz.id)
+        : null) || quiz;
+
     // Initialize editing answers with current user answers converted to letters
     const initialEditingAnswers = {};
-    quiz.questions.forEach(question => {
+    (hydratedQuiz.questions || []).forEach(question => {
       if (question.userAnswer) {
         // Convert user answer to letter format if it's text
         let userAnswerLetter = question.userAnswer;
@@ -550,12 +550,12 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     
     setAiAnalysisError(null);
     editingQuizIdRef.current = String(quiz.id);
-    setEditingQuiz(quiz);
+    setEditingQuiz(hydratedQuiz);
     setEditingAnswers(initialEditingAnswers);
     setSelectedQuestionIndex(0);
     setExpandedExplanations(new Set());
-    if (!quiz.isInProgress && !quiz.aiAnalysisJson) {
-      void runJsonAnalysisForQuiz(quiz);
+    if (!hydratedQuiz.isInProgress && !hydratedQuiz.aiAnalysisJson) {
+      void runJsonAnalysisForQuiz(hydratedQuiz);
     }
   };
 
@@ -1890,9 +1890,17 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                             </div>
                           )}
                           {question.passageText && (
-                            <div className="qh-html-content" style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.65, paddingBottom: 12, borderBottom: '1px solid var(--line)' }} dangerouslySetInnerHTML={{ __html: question.passageText }} />
+                            <div
+                              className="qh-html-content"
+                              style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.65, paddingBottom: 12, borderBottom: '1px solid var(--line)' }}
+                              dangerouslySetInnerHTML={{ __html: sanitizeHtml(question.passageText) }}
+                            />
                           )}
-                          <div className="qh-html-content" style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)', lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: question.questionText }} />
+                          <div
+                            className="qh-html-content"
+                            style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)', lineHeight: 1.6 }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(question.questionText) }}
+                          />
 
                           {/* Answer choices */}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1988,7 +1996,11 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                                     </div>
                                   )}
                                   {question.explanation && (
-                                    <div className="qh-html-content" style={{ fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.7 }} dangerouslySetInnerHTML={{ __html: question.explanation }} />
+                                    <div
+                                      className="qh-html-content"
+                                      style={{ fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.7 }}
+                                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(question.explanation) }}
+                                    />
                                   )}
                                 </div>
                               )}
@@ -2132,7 +2144,7 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                                     <span className="app-badge app-badge-warning">In Progress</span>
                                   </div>
                                   <p className="app-quiz-card__sub" style={{ marginTop: 6 }}>
-                                    {quiz.questions.length} questions · {Object.keys(quiz.userAnswers || {}).length}/{quiz.questions.length} answered
+                                    {quiz.totalQuestions || quiz.questions.length} questions · {Object.keys(quiz.userAnswers || {}).length}/{quiz.totalQuestions || quiz.questions.length} answered
                                   </p>
                                   <p className="app-text-muted" style={{ marginTop: 2 }}>
                                     Last updated {new Date(quiz.lastUpdated || quiz.date).toLocaleString()}
@@ -2186,11 +2198,13 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                                     }`}>{quiz.score}%</span>
                                   </div>
                                   <p className="app-quiz-card__sub" style={{ marginTop: 6 }}>
-                                    {quiz.questions.length} questions ·{' '}
-                                    {quiz.questions.filter(q => {
-                                      const correctAnswer = getCorrectAnswerLetter(q);
-                                      return q.userAnswer === correctAnswer;
-                                    }).length} correct ·{' '}
+                                    {quiz.totalQuestions || quiz.questions.length} questions ·{' '}
+                                    {(typeof quiz.correctAnswers === 'number'
+                                      ? quiz.correctAnswers
+                                      : quiz.questions.filter(q => {
+                                          const correctAnswer = getCorrectAnswerLetter(q);
+                                          return q.userAnswer === correctAnswer;
+                                        }).length)} correct ·{' '}
                                     {quiz.timeSpent ? formatTime(quiz.timeSpent) : 'No time recorded'}
                                   </p>
                                 </div>

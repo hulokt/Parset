@@ -9,10 +9,37 @@ const FooterCTA = () => {
   const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'success'
   const [error, setError] = useState(null);
 
+  const COOLDOWN_MS = 30_000;
+  const COOLDOWN_KEY = 'satlog:newsletter:last_submit_ms';
+
+  const normalizeEmail = (raw) => String(raw || '').trim().toLowerCase();
+  const isValidEmail = (e) => {
+    // Basic sanity check (don’t overfit). Browser input type=email is the primary check.
+    if (!e || e.length < 6 || e.length > 254) return false;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const trimmed = email.trim().toLowerCase();
+    const trimmed = normalizeEmail(email);
     if (!trimmed || status !== 'idle') return;
+
+    if (!isValidEmail(trimmed)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
+    // Client-side cooldown (abuse friction; DB is still the source of truth).
+    try {
+      const last = Number(localStorage.getItem(COOLDOWN_KEY) || '0');
+      if (Number.isFinite(last) && Date.now() - last < COOLDOWN_MS) {
+        setError('Please wait a moment before trying again.');
+        return;
+      }
+      localStorage.setItem(COOLDOWN_KEY, String(Date.now()));
+    } catch {
+      // ignore
+    }
 
     setStatus('submitting');
     setError(null);
@@ -28,7 +55,7 @@ const FooterCTA = () => {
         setTimeout(() => setStatus('idle'), 4000);
       } else {
         setStatus('idle');
-        setError(insertError.message || 'Something went wrong. Try again.');
+        setError('Something went wrong. Try again.');
       }
       return;
     }

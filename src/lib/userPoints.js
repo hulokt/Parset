@@ -16,6 +16,8 @@
 
 import { supabase } from './supabaseClient';
 import { fetchRelationalStats } from './dataAccess/statsRepository';
+const USER_STATS_COLUMNS =
+  'user_id,points,rank,questions_added,quizzes_completed,edits,high_scores,daily_logins,streak_days,last_login,created_at';
 
 // ─── Points configuration ──────────────────────────────────────────────────
 
@@ -103,7 +105,7 @@ function calculateLoginStats(allUserData) {
 async function ensureUserStatsRow(userId, quizzesCompleted, metaRows, tableQuestionsCount) {
   const { data: existing, error } = await supabase
     .from('user_stats')
-    .select('*')
+    .select(USER_STATS_COLUMNS)
     .eq('user_id', userId)
     .maybeSingle();
 
@@ -147,7 +149,7 @@ async function ensureUserStatsRow(userId, quizzesCompleted, metaRows, tableQuest
   const { data: inserted, error: insertError } = await supabase
     .from('user_stats')
     .upsert(payload, { onConflict: 'user_id' })
-    .select('*')
+    .select(USER_STATS_COLUMNS)
     .maybeSingle();
 
   if (!insertError) {
@@ -194,7 +196,7 @@ export async function getUserStats(userId) {
           const { data: updated } = await supabase
             .from('user_stats')
             .upsert({ user_id: userId, ...patch }, { onConflict: 'user_id' })
-            .select('*')
+            .select(USER_STATS_COLUMNS)
             .maybeSingle();
           if (updated) statsRow = updated;
         }

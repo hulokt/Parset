@@ -21,6 +21,7 @@ import ImageModal from '../components/common/ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import RichNotesEditor from '../components/ui/RichNotesEditor';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
+import { sanitizeHtml } from '../lib/sanitizeHtml';
 
 // Import sound files
 import addedOrEditedNewQuestionSound from '../assets/audio/addedOrEditedNewQuestion.wav';
@@ -94,6 +95,7 @@ const QuestionLogger = ({
     questionType: '',
     passageText: '',
     passageImage: null,
+    passageImagePath: null,
     questionText: '',
     answerChoices: {
       A: '',
@@ -104,6 +106,7 @@ const QuestionLogger = ({
     correctAnswer: 'A',
     explanation: '',
     explanationImage: null,
+    explanationImagePath: null,
     difficulty: DIFFICULTY_LEVELS.MEDIUM
   });
 
@@ -397,11 +400,13 @@ const QuestionLogger = ({
         questionType: '',
         passageText: '',
         passageImage: null,
+        passageImagePath: null,
         questionText: '',
         answerChoices: { A: '', B: '', C: '', D: '' },
         correctAnswer: 'A',
         explanation: '',
         explanationImage: null,
+        explanationImagePath: null,
         difficulty: formData.difficulty // Keep the current difficulty level
       });
     }
@@ -416,11 +421,13 @@ const QuestionLogger = ({
       questionType: question.questionType,
       passageText: question.passageText,
       passageImage: question.passageImage || null,
+      passageImagePath: question.passageImagePath || null,
       questionText: question.questionText,
       answerChoices: question.answerChoices,
       correctAnswer: question.correctAnswer,
       explanation: question.explanation,
       explanationImage: question.explanationImage || null,
+      explanationImagePath: question.explanationImagePath || null,
       difficulty: question.difficulty
     };
     setFormData(questionData);
@@ -1157,6 +1164,7 @@ const QuestionLogger = ({
       // Extract image data and text from passage content
       let passageText = rawPassage || '';
       let passageImage = null;
+      let passageImagePath = null;
       
       // Check for image data markers
       const imageMarker = '[IMAGE_DATA]';
@@ -1173,6 +1181,10 @@ const QuestionLogger = ({
         // Validate that it's a proper data URL
         if (imageData.startsWith('data:image/')) {
           passageImage = imageData;
+        } else if (/^(users|catalog)\//i.test(imageData)) {
+          passageImagePath = imageData;
+        } else if (/^https?:\/\//i.test(imageData)) {
+          passageImage = imageData;
         }
         
         // Remove image data from passage text
@@ -1183,6 +1195,7 @@ const QuestionLogger = ({
       // Extract image data and text from explanation content
       let explanationText = rawExplanation || '';
       let explanationImage = null;
+      let explanationImagePath = null;
       
       if (explanationText.includes(imageMarker) && explanationText.includes(imageEndMarker)) {
         const imageStartIndex = explanationText.indexOf(imageMarker);
@@ -1194,6 +1207,10 @@ const QuestionLogger = ({
         
         // Validate that it's a proper data URL
         if (imageData.startsWith('data:image/')) {
+          explanationImage = imageData;
+        } else if (/^(users|catalog)\//i.test(imageData)) {
+          explanationImagePath = imageData;
+        } else if (/^https?:\/\//i.test(imageData)) {
           explanationImage = imageData;
         }
         
@@ -1208,6 +1225,7 @@ const QuestionLogger = ({
         questionType: normalizedQuestionType,
         passageText: passageText,
         passageImage: passageImage,
+        passageImagePath: passageImagePath,
         questionText: rawQuestion || '',
         answerChoices: {
           A: rawA || '',
@@ -1218,6 +1236,7 @@ const QuestionLogger = ({
         correctAnswer: correct,
         explanation: explanationText,
         explanationImage: explanationImage,
+        explanationImagePath: explanationImagePath,
         difficulty: normalizedDifficulty
       };
       
@@ -1833,6 +1852,7 @@ const QuestionLogger = ({
             setFormData(prev => ({ 
               ...prev, 
               passageImage: event.target.result,
+              passageImagePath: null,
               // Don't clear passageText - allow both text and image
             }));
           };
@@ -1846,7 +1866,7 @@ const QuestionLogger = ({
 
   // Remove passage image
   const handleRemovePassageImage = () => {
-    setFormData(prev => ({ ...prev, passageImage: null }));
+    setFormData(prev => ({ ...prev, passageImage: null, passageImagePath: null }));
   };
 
   // Handle image paste in explanation
@@ -1863,6 +1883,7 @@ const QuestionLogger = ({
             setFormData(prev => ({ 
               ...prev, 
               explanationImage: event.target.result,
+              explanationImagePath: null,
               // Don't clear explanation text - allow both text and image
             }));
           };
@@ -1876,7 +1897,7 @@ const QuestionLogger = ({
 
   // Remove explanation image
   const handleRemoveExplanationImage = () => {
-    setFormData(prev => ({ ...prev, explanationImage: null }));
+    setFormData(prev => ({ ...prev, explanationImage: null, explanationImagePath: null }));
   };
 
   // Image modal handlers
@@ -2049,14 +2070,15 @@ const QuestionLogger = ({
       let passageContent = question.passageText || '';
       
       // If there's an image, add it to the passage content with a special marker
-      if (question.passageImage) {
+      const passageImageValue = question.passageImagePath || question.passageImage;
+      if (passageImageValue) {
         const imageMarker = '[IMAGE_DATA]';
         const imageEndMarker = '[/IMAGE_DATA]';
         // Add image data after text (or as standalone if no text)
         if (passageContent.trim()) {
-          passageContent = `${passageContent} ${imageMarker}${question.passageImage}${imageEndMarker}`;
+          passageContent = `${passageContent} ${imageMarker}${passageImageValue}${imageEndMarker}`;
         } else {
-          passageContent = `${imageMarker}${question.passageImage}${imageEndMarker}`;
+          passageContent = `${imageMarker}${passageImageValue}${imageEndMarker}`;
         }
       }
 
@@ -2064,14 +2086,15 @@ const QuestionLogger = ({
       let explanationContent = question.explanation || '';
       
       // If there's an explanation image, add it to the explanation content with a special marker
-      if (question.explanationImage) {
+      const explanationImageValue = question.explanationImagePath || question.explanationImage;
+      if (explanationImageValue) {
         const imageMarker = '[IMAGE_DATA]';
         const imageEndMarker = '[/IMAGE_DATA]';
         // Add image data after text (or as standalone if no text)
         if (explanationContent.trim()) {
-          explanationContent = `${explanationContent} ${imageMarker}${question.explanationImage}${imageEndMarker}`;
+          explanationContent = `${explanationContent} ${imageMarker}${explanationImageValue}${imageEndMarker}`;
         } else {
-          explanationContent = `${imageMarker}${question.explanationImage}${imageEndMarker}`;
+          explanationContent = `${imageMarker}${explanationImageValue}${imageEndMarker}`;
         }
       }
       
@@ -2394,7 +2417,8 @@ const QuestionLogger = ({
                 <div className={`border rounded-lg overflow-hidden ${validationErrors.passageText ? 'border-red-400' : 'border-slate-200 dark:border-slate-600'} bg-white dark:bg-slate-800`}>
                   <RichNotesEditor
                     value={formData.passageText}
-                    onChange={(html) => handleInputChange('passageText', html)}
+                    onChange={(html) => handleInputChange('passageText', sanitizeHtml(html))}
+                    onPaste={handlePassagePaste}
                     placeholder={formData.passageImage ? 'Add text to accompany the image above…' : 'Enter the reading passage or paste a picture…'}
                     className="min-h-[160px]"
                   />

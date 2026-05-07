@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
-const RichNotesEditor = ({ value, onChange, placeholder, className }) => {
+const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onPasteExternal }) => {
   const [isFocused, setIsFocused] = useState(false);
   const editorRef = useRef(null);
   const [showFontSize, setShowFontSize] = useState(false);
@@ -99,10 +99,19 @@ const RichNotesEditor = ({ value, onChange, placeholder, className }) => {
   };
 
   const handlePaste = (e) => {
+    const clipboardData = e.clipboardData || window.clipboardData;
+    const items = Array.from(clipboardData?.items || []);
+    const hasImage = items.some((item) => item.type?.startsWith('image/'));
+
+    // Allow parent components to handle clipboard images (e.g. passage image upload).
+    if (hasImage && typeof onPasteExternal === 'function') {
+      onPasteExternal(e);
+      return;
+    }
+
     e.preventDefault();
     
     // Get pasted data
-    const clipboardData = e.clipboardData || window.clipboardData;
     const htmlData = clipboardData.getData('text/html');
     const plainTextData = clipboardData.getData('text/plain');
     

@@ -7,6 +7,7 @@ import { useUndo } from '../contexts/UndoContext';
 import RichNotesEditor from '../components/ui/RichNotesEditor';
 import ModernQuizCard from '../components/ui/ModernQuizCard';
 import { motion, AnimatePresence } from 'framer-motion';
+import { sanitizeHtml } from '../lib/sanitizeHtml';
 
 // Suppress verbose calendar debug logging in production
 const dbg = () => {};
@@ -764,10 +765,11 @@ const CalendarPage = ({ onStartQuiz }) => {
                   value={notes}
                   onChange={(newValue) => {
                     notesDirtyRef.current = true;
-                    setNotes(newValue);
+                    const cleaned = sanitizeHtml(newValue);
+                    setNotes(cleaned);
                     if (notesSaveTimeoutRef.current) clearTimeout(notesSaveTimeoutRef.current);
                     notesSaveTimeoutRef.current = setTimeout(() => {
-                      saveNotesForDate(toLocalDateString(selectedDate), newValue);
+                      saveNotesForDate(toLocalDateString(selectedDate), cleaned);
                     }, 1000);
                   }}
                   placeholder="Begin your notes for the day…"

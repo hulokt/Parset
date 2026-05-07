@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import AnimatedQuestionList from '../components/common/AnimatedQuestionList';
 import { useQuestionAnswers } from '../hooks/useUserData';
 import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
@@ -25,8 +26,17 @@ import { useAuth } from '../contexts/AuthContext';
 import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import { exportQuestionsAsPDF } from '../lib/export/pdfExport';
+import {
+  applyQuestionBankParam,
+  clearQuestionBankParams,
+  parseQuestionBankParams,
+} from '../lib/questionBankUrlState';
 
 const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuizzes }) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlState = useMemo(() => parseQuestionBankParams(searchParams), [searchParams]);
+  const PAGE_SIZE = 50;
+
   const [selectedQuestions, setSelectedQuestions] = useState([]);
   const [filters, setFilters] = useState({
     section: 'All',
@@ -79,6 +89,36 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     };
   }, [searchQuery]);
+
+  // URL -> local state sync (single source of truth is the URL)
+  useEffect(() => {
+    const nextFilters = {
+      section: urlState.section,
+      domain: urlState.domain,
+      questionType: urlState.questionType,
+      difficulty: urlState.difficulty,
+      status: urlState.status,
+      source: urlState.source,
+    };
+    const sameFilters =
+      filters.section === nextFilters.section &&
+      filters.domain === nextFilters.domain &&
+      filters.questionType === nextFilters.questionType &&
+      filters.difficulty === nextFilters.difficulty &&
+      filters.status === nextFilters.status &&
+      filters.source === nextFilters.source;
+    if (!sameFilters) setFilters(nextFilters);
+    if (sortBy !== urlState.sort) setSortBy(urlState.sort);
+    if (searchQuery !== urlState.q) setSearchQuery(urlState.q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlState.section, urlState.domain, urlState.questionType, urlState.difficulty, urlState.status, urlState.source, urlState.sort, urlState.q]);
+
+  // Debounced search -> URL (replace history to avoid spam)
+  useEffect(() => {
+    const trimmed = (debouncedSearchQuery || '').trim();
+    if (trimmed === (urlState.q || '')) return;
+    setSearchParams((prev) => applyQuestionBankParam(prev, 'q', trimmed, { resetPage: true }), { replace: true });
+  }, [debouncedSearchQuery, setSearchParams, urlState.q]);
 
   // Memoized search index - rebuild only when questions change
   const searchIndex = useMemo(() => {
@@ -285,20 +325,19 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
   };
 
   const handleFilterChange = (field, value) => {
-    setFilters(prev => {
-      const newFilters = { ...prev, [field]: value };
-      
-      // Reset dependent filters when parent filters change
-      if (field === 'section') {
-        newFilters.domain = 'All';
-        newFilters.questionType = 'All';
-      } else if (field === 'domain') {
-        newFilters.questionType = 'All';
-      }
-      
-      return newFilters;
-    });
+    setSearchParams((prev) => applyQuestionBankParam(prev, field, value, { resetPage: true }));
   };
+
+  const handleClearAllFilters = () => {
+    setSearchParams((prev) => clearQuestionBankParams(prev));
+  };
+
+  const totalPages = Math.max(1, Math.ceil((filteredQuestions.length || 0) / PAGE_SIZE));
+  const currentPage = Math.min(Math.max(1, urlState.page), totalPages);
+  const pagedQuestions = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredQuestions.slice(start, start + PAGE_SIZE);
+  }, [filteredQuestions, currentPage]);
 
   const handleQuestionToggle = (questionId) => {
     setSelectedQuestions(prev => 
@@ -597,14 +636,15 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
       let passageContent = question.passageText || '';
       
       // If there's an image, add it to the passage content with a special marker
-      if (question.passageImage) {
+      const passageImageValue = question.passageImagePath || question.passageImage;
+      if (passageImageValue) {
         const imageMarker = '[IMAGE_DATA]';
         const imageEndMarker = '[/IMAGE_DATA]';
         // Add image data after text (or as standalone if no text)
         if (passageContent.trim()) {
-          passageContent = `${passageContent} ${imageMarker}${question.passageImage}${imageEndMarker}`;
+          passageContent = `${passageContent} ${imageMarker}${passageImageValue}${imageEndMarker}`;
         } else {
-          passageContent = `${imageMarker}${question.passageImage}${imageEndMarker}`;
+          passageContent = `${imageMarker}${passageImageValue}${imageEndMarker}`;
         }
       }
 
@@ -612,14 +652,15 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
       let explanationContent = question.explanation || '';
       
       // If there's an explanation image, add it to the explanation content with a special marker
-      if (question.explanationImage) {
+      const explanationImageValue = question.explanationImagePath || question.explanationImage;
+      if (explanationImageValue) {
         const imageMarker = '[IMAGE_DATA]';
         const imageEndMarker = '[/IMAGE_DATA]';
         // Add image data after text (or as standalone if no text)
         if (explanationContent.trim()) {
-          explanationContent = `${explanationContent} ${imageMarker}${question.explanationImage}${imageEndMarker}`;
+          explanationContent = `${explanationContent} ${imageMarker}${explanationImageValue}${imageEndMarker}`;
         } else {
-          explanationContent = `${imageMarker}${question.explanationImage}${imageEndMarker}`;
+          explanationContent = `${imageMarker}${explanationImageValue}${imageEndMarker}`;
         }
       }
       
@@ -790,7 +831,12 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
               ))}
               <div>
                 <label className="app-label" style={{ marginBottom: 6 }}>Sort By</label>
-                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="app-select" disabled={isSearchActive}>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSearchParams((prev) => applyQuestionBankParam(prev, 'sort', e.target.value, { resetPage: true }))}
+                  className="app-select"
+                  disabled={isSearchActive}
+                >
                   <option value="unsolved-first">Unsolved First</option>
                   <option value="newest-first">Newest First</option>
                   <option value="oldest-first">Oldest First</option>
@@ -813,7 +859,7 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
               />
               {searchQuery && (
                 <button
-                  onClick={() => { setSearchQuery(''); setDebouncedSearchQuery(''); setIsSearchActive(false); }}
+                  onClick={() => { setSearchQuery(''); setDebouncedSearchQuery(''); setIsSearchActive(false); setSearchParams((prev) => applyQuestionBankParam(prev, 'q', '', { resetPage: true }), { replace: true }); }}
                   aria-label="Clear search"
                   style={{
                     position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)',
@@ -834,6 +880,15 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
                   </span>
                   <span className="app-eyebrow" style={{ fontSize: 11 }}>Questions</span>
                 </span>
+                  {(searchParams.toString() !== '') && (
+                    <button
+                      onClick={handleClearAllFilters}
+                      className="app-btn-ghost"
+                      style={{ height: 30, padding: '0 12px' }}
+                    >
+                      Clear filters
+                    </button>
+                  )}
                 {selectedQuestions.length > 0 && (
                   <span className="app-eyebrow" style={{ color: 'var(--accent)' }}>
                     {selectedQuestions.length} selected
@@ -879,7 +934,9 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
           <div className="app-panel flex-1 lg:overflow-hidden">
             <div className="app-card-header">
               <span className="app-card-header__title">Questions</span>
-              <span className="app-eyebrow">{filteredQuestions.length} results</span>
+              <span className="app-eyebrow">
+                {filteredQuestions.length} results · Page {currentPage}/{totalPages}
+              </span>
             </div>
             <div className="p-2 lg:h-full lg:overflow-hidden">
               {filteredQuestions.length === 0 ? (
@@ -896,7 +953,7 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
               ) : (
                 <div className="lg:h-full">
                   <AnimatedQuestionList
-                    questions={filteredQuestions}
+                    questions={pagedQuestions}
                     selectedQuestions={selectedQuestions}
                     onQuestionToggle={handleQuestionToggle}
                     getQuestionStatus={getQuestionStatus}
@@ -906,6 +963,27 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
                     displayScrollbar={true}
                     onCopyId={handleCopyId}
                   />
+                  <div className="flex items-center justify-between gap-3 px-2 py-3">
+                    <button
+                      className="app-btn-secondary"
+                      style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
+                      disabled={currentPage <= 1}
+                      onClick={() => setSearchParams((prev) => applyQuestionBankParam(prev, 'page', currentPage - 1, { resetPage: false }))}
+                    >
+                      Prev
+                    </button>
+                    <div className="app-eyebrow" style={{ fontSize: 11 }}>
+                      Page {currentPage} of {totalPages}
+                    </div>
+                    <button
+                      className="app-btn-secondary"
+                      style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
+                      disabled={currentPage >= totalPages}
+                      onClick={() => setSearchParams((prev) => applyQuestionBankParam(prev, 'page', currentPage + 1, { resetPage: false }))}
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

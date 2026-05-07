@@ -11,16 +11,30 @@ export const QUIZ_STATUS = {
 
 // QuizManager class to handle unified quiz operations
 export class QuizManager {
-  constructor(allQuizzes, upsertAllQuizzes, refreshAllQuizzes, updateAllQuizzesRef = null) {
+  constructor(allQuizzes, upsertAllQuizzes, refreshAllQuizzes, ensureQuizDetail = null, updateAllQuizzesRef = null) {
     this.allQuizzes = Array.isArray(allQuizzes) ? allQuizzes : [];
     this.upsertAllQuizzes = upsertAllQuizzes;
     this.refreshAllQuizzes = refreshAllQuizzes;
+    this.ensureQuizDetailFn = ensureQuizDetail;
     this.updateAllQuizzesRef = updateAllQuizzesRef;
   }
 
   // Update the internal allQuizzes reference
   updateAllQuizzes(newAllQuizzes) {
     this.allQuizzes = Array.isArray(newAllQuizzes) ? newAllQuizzes : [];
+  }
+
+  async ensureQuizDetail(quizId) {
+    if (typeof this.ensureQuizDetailFn !== 'function') {
+      return this.findQuizById(quizId);
+    }
+    const detailed = await this.ensureQuizDetailFn(quizId);
+    if (detailed) {
+      this.allQuizzes = this.allQuizzes.map((quiz) =>
+        String(quiz.id) === String(detailed.id) ? detailed : quiz
+      );
+    }
+    return detailed;
   }
 
   // Get the next quiz number based on existing quizzes
@@ -182,6 +196,7 @@ export class QuizManager {
       const shouldKeepImage = (value) => {
         if (typeof value !== 'string') return false;
         if (/^https?:\/\//i.test(value)) return true;          // External URL
+        if (/^(users|catalog)\//i.test(value)) return true;     // Supabase storage path
         if (/^data:image\/svg\+xml/i.test(value)) return true; // SVG data URI (text, small)
         return false; // base64 raster (PNG/JPEG/etc.) — strip
       };
@@ -293,7 +308,7 @@ export class QuizManager {
     return completedQuiz;
   }
 
-  // Delete a quiz and renumber remaining quizzes
+  // Delete a quiz while keeping historical quiz numbers stable
   async deleteQuiz(quizId) {
     const quizToDelete = this.allQuizzes.find(q => q.id === quizId);
     
@@ -301,25 +316,13 @@ export class QuizManager {
       return false;
     }
 
-    // Remove the quiz
     const remainingQuizzes = this.allQuizzes.filter(q => q.id !== quizId);
     
-    // Renumber remaining quizzes if the deleted quiz had a lower number
-    const deletedQuizNumber = quizToDelete.quizNumber;
-    
-    const renumberedQuizzes = remainingQuizzes.map(quiz => {
-      if (quiz.quizNumber > deletedQuizNumber) {
-        const renumbered = { ...quiz, quizNumber: quiz.quizNumber - 1 };
-        return renumbered;
-      }
-      return quiz;
-    });
-    
     // Update local state immediately for instant UI feedback
-    this.allQuizzes = renumberedQuizzes;
+    this.allQuizzes = remainingQuizzes;
     
     // Perform database operation in the background
-    this.upsertAllQuizzes(renumberedQuizzes).catch(error => {
+    this.upsertAllQuizzes(remainingQuizzes).catch(error => {
       console.error('Failed to save quiz deletion to database:', error);
       // Could add retry logic here if needed
     });
@@ -377,6 +380,7 @@ export const useQuizManager = () => {
     data: allQuizzes, 
     upsertData: upsertAllQuizzes, 
     refreshData: refreshAllQuizzes,
+    ensureDetail: ensureQuizDetail,
     loading: allQuizzesLoading 
   } = useAllQuizzes();
 
@@ -385,10 +389,11 @@ export const useQuizManager = () => {
 
   // Create or update the QuizManager instance
   if (!quizManagerRef.current) {
-    quizManagerRef.current = new QuizManager(allQuizzes, upsertAllQuizzes, refreshAllQuizzes);
+    quizManagerRef.current = new QuizManager(allQuizzes, upsertAllQuizzes, refreshAllQuizzes, ensureQuizDetail);
   } else {
     // Update the QuizManager's internal reference when allQuizzes changes
     quizManagerRef.current.updateAllQuizzes(allQuizzes);
+    quizManagerRef.current.ensureQuizDetailFn = ensureQuizDetail;
   }
 
   // Use useMemo to prevent infinite re-renders

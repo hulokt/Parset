@@ -5,6 +5,35 @@ export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ||
                    import.meta.env.NEXT_PUBLIC_SUPABASE_URL
 export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ||
   import.meta.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+export const debugSupabaseQueries =
+  String(import.meta.env.VITE_DEBUG_SUPABASE_QUERIES || '').toLowerCase() === 'true'
+
+export function logSupabasePayload(
+  feature: string,
+  table: string,
+  mode: string,
+  trigger: string,
+  data: unknown,
+  options?: { heavyFieldsIncluded?: boolean },
+) {
+  if (!debugSupabaseQueries) return
+  const rows = Array.isArray(data) ? data.length : data ? 1 : 0
+  let bytes = 0
+  try {
+    bytes = JSON.stringify(data ?? null).length
+  } catch {
+    bytes = -1
+  }
+  console.info('[SUPABASE_DEBUG]', {
+    feature,
+    table,
+    mode,
+    trigger,
+    rows,
+    approxJsonBytes: bytes,
+    heavyFieldsIncluded: Boolean(options?.heavyFieldsIncluded),
+  })
+}
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(`Missing Supabase environment variables. 

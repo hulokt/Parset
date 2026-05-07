@@ -1,9 +1,12 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
+import { getQuestionImageSignedUrl, isQuestionImageStoragePath, questionImageBucket, uploadQuestionImage } from '../lib/questionImageStorage'
 
 const CATALOG_SELECT_COLUMNS =
-  'id, origin, section, domain, questiontype, passagetext, passageimage, questiontext, answerchoices, correctanswer, explanation, explanationimage, difficulty, hidden, createdat, lastupdated'
+  'id, origin, section, domain, questiontype, passagetext, passage_image_path, questiontext, answerchoices, correctanswer, explanation, explanation_image_path, difficulty, hidden, createdat, lastupdated'
+const CATALOG_LIGHT_COLUMNS =
+  'id, origin, section, domain, questiontype, difficulty, hidden, createdat, lastupdated'
 
 export interface CatalogQuestion {
   id: string
@@ -13,11 +16,13 @@ export interface CatalogQuestion {
   questionType?: string
   passageText?: string
   passageImage?: string | null
+  passageImagePath?: string | null
   questionText?: string
   answerChoices?: { A?: string; B?: string; C?: string; D?: string }
   correctAnswer?: string
   explanation?: string
   explanationImage?: string | null
+  explanationImagePath?: string | null
   difficulty?: string
   hidden?: boolean
   createdAt?: string
@@ -34,14 +39,38 @@ type UseGlobalCatalogResult = {
   deleteQuestion: (id: string) => Promise<boolean>
   bulkDeleteQuestions: (ids: string[]) => Promise<boolean>
 }
+type UseGlobalCatalogOptions = {
+  lightweight?: boolean
+  enableRealtime?: boolean
+}
 
-export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
+export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): UseGlobalCatalogResult {
+  const removeIfUnused = useCallback(async (path?: string | null) => {
+    if (!path || !isQuestionImageStoragePath(path)) return
+    const [userCount, catalogCount] = await Promise.all([
+      supabase
+        .from('user_questions')
+        .select('id', { count: 'exact', head: true })
+        .or(`passage_image_path.eq.${path},explanation_image_path.eq.${path}`),
+      supabase
+        .from('catalog_questions')
+        .select('id', { count: 'exact', head: true })
+        .or(`passage_image_path.eq.${path},explanation_image_path.eq.${path}`),
+    ])
+    const refs = Number(userCount.count ?? 0) + Number(catalogCount.count ?? 0)
+    if (refs > 0) return
+    await supabase.storage.from(questionImageBucket).remove([path])
+  }, [])
+
   const { user, loading: authLoading } = useAuth()
   const [data, setData] = useState<CatalogQuestion[] | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
   const [retryTick, setRetryTick] = useState(0)
   const emptyHydrationRetryRef = useRef(false)
+  const realtimeDisabledRef = useRef(false)
+  const lightweight = options?.lightweight ?? false
+  const enableRealtime = options?.enableRealtime ?? true
 
   const toDb = (q: Partial<CatalogQuestion>) => ({
     id: q.id,
@@ -50,12 +79,12 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
     domain: q.domain,
     questiontype: q.questionType,
     passagetext: q.passageText,
-    passageimage: q.passageImage,
+    passage_image_path: q.passageImagePath ?? null,
     questiontext: q.questionText,
     answerchoices: q.answerChoices as any,
     correctanswer: q.correctAnswer,
     explanation: q.explanation,
-    explanationimage: q.explanationImage,
+    explanation_image_path: q.explanationImagePath ?? null,
     difficulty: q.difficulty,
     hidden: q.hidden ?? false,
   })
@@ -67,12 +96,14 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
     domain: r.domain,
     questionType: r.questiontype,
     passageText: r.passagetext,
-    passageImage: r.passageimage,
+    passageImage: r.passage_image_path,
+    passageImagePath: r.passage_image_path ?? null,
     questionText: r.questiontext,
     answerChoices: r.answerchoices,
     correctAnswer: r.correctanswer,
     explanation: r.explanation,
-    explanationImage: r.explanationimage,
+    explanationImage: r.explanation_image_path,
+    explanationImagePath: r.explanation_image_path ?? null,
     difficulty: r.difficulty,
     hidden: r.hidden,
     createdAt: r.createdat,
@@ -88,7 +119,7 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
     setError(null)
     const { data: rows, error: err } = await supabase
       .from('catalog_questions')
-      .select(CATALOG_SELECT_COLUMNS)
+      .select(lightweight ? CATALOG_LIGHT_COLUMNS : CATALOG_SELECT_COLUMNS)
       .order('createdat', { ascending: false })
 
     if (err) {
@@ -96,7 +127,17 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
       if (import.meta.env.DEV) console.error('Catalog fetch failed:', err)
       setData([])
     } else {
-      const mapped = (rows || []).map(fromDb)
+      const mapped = await Promise.all((rows || []).map(async (row: any) => {
+        const mappedRow = fromDb(row)
+        if (lightweight) return mappedRow
+        const passageImage = mappedRow.passageImagePath
+          ? await getQuestionImageSignedUrl(mappedRow.passageImagePath)
+          : mappedRow.passageImage ?? null
+        const explanationImage = mappedRow.explanationImagePath
+          ? await getQuestionImageSignedUrl(mappedRow.explanationImagePath)
+          : mappedRow.explanationImage ?? null
+        return { ...mappedRow, passageImage, explanationImage }
+      }))
       setData(mapped)
       if (user?.id && mapped.length === 0 && !emptyHydrationRetryRef.current) {
         emptyHydrationRetryRef.current = true
@@ -106,7 +147,7 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
       }
     }
     setLoading(false)
-  }, [authLoading, user?.id])
+  }, [authLoading, user?.id, lightweight])
 
   useEffect(() => {
     load()
@@ -116,6 +157,7 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
   const channelRef = useRef<any | null>(null)
 
   useEffect(() => {
+    if (!enableRealtime || realtimeDisabledRef.current) return
     // Ensure no duplicate subscriptions by cleaning any existing channel first
     if (channelRef.current) {
       try { supabase.removeChannel(channelRef.current) } catch {}
@@ -149,7 +191,13 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
         })
       })
 
-    channel.subscribe()
+    channel.subscribe((status: string) => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        realtimeDisabledRef.current = true
+        setError('Catalog live sync unavailable; showing latest loaded data.')
+        try { supabase.removeChannel(channel) } catch {}
+      }
+    })
     channelRef.current = channel
 
     return () => {
@@ -158,7 +206,7 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
         channelRef.current = null
       }
     }
-  }, [])
+  }, [enableRealtime])
 
   const ensureId = (q: Partial<CatalogQuestion>, index = 0): string => {
     return q.id || `catalog-${Date.now()}-${Math.floor(Math.random() * 1000000)}-${index}`
@@ -177,7 +225,16 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
 
   const addQuestions = useCallback<UseGlobalCatalogResult['addQuestions']>(async (q) => {
     const incoming = Array.isArray(q) ? q : [q]
-    const rows = incoming.map((it, i) => toDb({ ...it, id: ensureId(it, i) }))
+    const normalized = await Promise.all(incoming.map(async (it, i) => {
+      const id = ensureId(it, i)
+      return {
+        ...it,
+        id,
+        passageImagePath: it.passageImagePath ?? await uploadQuestionImage(it.passageImage ?? '', { scope: 'catalog', questionId: id, kind: 'passage' }),
+        explanationImagePath: it.explanationImagePath ?? await uploadQuestionImage(it.explanationImage ?? '', { scope: 'catalog', questionId: id, kind: 'explanation' }),
+      }
+    }))
+    const rows = normalized.map((it) => toDb(it))
 
     const { error: err } = await supabase
       .from('catalog_questions')
@@ -210,7 +267,21 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
   }, [])
 
   const updateQuestion = useCallback<UseGlobalCatalogResult['updateQuestion']>(async (id, patch) => {
-    const dbPatch = toDb({ ...patch, id })
+    const { data: existingRow } = await supabase
+      .from('catalog_questions')
+      .select('passage_image_path, explanation_image_path')
+      .eq('id', id)
+      .maybeSingle()
+    const dbPatch = toDb({
+      ...patch,
+      id,
+      passageImagePath: patch.passageImage === null
+        ? null
+        : (patch.passageImagePath ?? await uploadQuestionImage(patch.passageImage ?? '', { scope: 'catalog', questionId: id, kind: 'passage' })),
+      explanationImagePath: patch.explanationImage === null
+        ? null
+        : (patch.explanationImagePath ?? await uploadQuestionImage(patch.explanationImage ?? '', { scope: 'catalog', questionId: id, kind: 'explanation' })),
+    })
     const { error: err } = await supabase
       .from('catalog_questions')
       .update(dbPatch)
@@ -223,6 +294,12 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
           : err.message
       )
       return false
+    }
+    if (existingRow?.passage_image_path && existingRow.passage_image_path !== dbPatch.passage_image_path) {
+      await removeIfUnused(existingRow.passage_image_path)
+    }
+    if (existingRow?.explanation_image_path && existingRow.explanation_image_path !== dbPatch.explanation_image_path) {
+      await removeIfUnused(existingRow.explanation_image_path)
     }
     setData(prev => {
       const current = Array.isArray(prev) ? [...prev] : []
@@ -238,9 +315,14 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
       return current
     })
     return true
-  }, [])
+  }, [removeIfUnused])
 
   const deleteQuestion = useCallback<UseGlobalCatalogResult['deleteQuestion']>(async (id) => {
+    const { data: existingRow } = await supabase
+      .from('catalog_questions')
+      .select('passage_image_path, explanation_image_path')
+      .eq('id', id)
+      .maybeSingle()
     const { error: err } = await supabase
       .from('catalog_questions')
       .delete()
@@ -253,9 +335,11 @@ export function useGlobalCatalogQuestions(): UseGlobalCatalogResult {
       )
       return false
     }
+    await removeIfUnused(existingRow?.passage_image_path)
+    await removeIfUnused(existingRow?.explanation_image_path)
     setData(prev => (Array.isArray(prev) ? prev.filter(q => q.id !== id) : prev))
     return true
-  }, [])
+  }, [removeIfUnused])
 
   const bulkDeleteQuestions = useCallback<UseGlobalCatalogResult['bulkDeleteQuestions']>(async (ids) => {
     if (!ids || ids.length === 0) return true

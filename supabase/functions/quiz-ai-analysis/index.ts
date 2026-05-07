@@ -2,11 +2,22 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { THINKLYTICS_AI_ANALYSIS_V2_SYSTEM } from "./prompt_v2.ts";
 
-const corsHeaders: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-my-custom-header, prefer",
-};
+const CORS_ALLOWLIST = new Set<string>([
+  "https://thinklytics.org",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
+
+function corsHeadersFor(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin") ?? "";
+  const allowOrigin = CORS_ALLOWLIST.has(origin) ? origin : "https://thinklytics.org";
+  return {
+    "Access-Control-Allow-Origin": allowOrigin,
+    "Vary": "Origin",
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-my-custom-header, prefer",
+  };
+}
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
@@ -357,14 +368,8 @@ function fillAnalysisShape(
   return o;
 }
 
-function jsonResponse(body: Record<string, unknown>, status: number) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
 Deno.serve(async (req: Request) => {
+  const corsHeaders = corsHeadersFor(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -386,21 +391,30 @@ Deno.serve(async (req: Request) => {
     });
 
     if (!authHeader.startsWith("Bearer ")) {
-      return jsonResponse(
-        {
+      return new Response(
+        JSON.stringify({
           error: "Unauthorized",
           stage: "request_auth_header",
           code: "MISSING_OR_INVALID_AUTHORIZATION",
+        }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
-        401,
       );
     }
 
     if (!supabaseUrl || !supabaseAnonKey) {
-      return jsonResponse({ error: "Supabase env missing", stage: "server_config" }, 500);
+      return new Response(
+        JSON.stringify({ error: "Supabase env missing", stage: "server_config" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
     if (!groqKey?.trim()) {
-      return jsonResponse({ error: "GROQ_API_KEY not configured", stage: "server_config" }, 500);
+      return new Response(
+        JSON.stringify({ error: "GROQ_API_KEY not configured", stage: "server_config" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
@@ -412,26 +426,69 @@ Deno.serve(async (req: Request) => {
       error: userErr,
     } = await supabase.auth.getUser();
     if (userErr || !user) {
-      return jsonResponse(
-        {
+      return new Response(
+        JSON.stringify({
           error: "Invalid session",
           stage: "supabase_auth_getUser",
           auth_code: (userErr as { code?: string } | null)?.code ?? null,
-        },
-        401,
+        }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    const body = await req.json().catch(() => ({}));
+    // Defensive body size limit (should only include legacy_quiz_id).
+    const rawBody = await req.text().catch(() => "");
+    if (rawBody.length > 10_000) {
+      return new Response(
+        JSON.stringify({ error: "Request too large", stage: "request_body" }),
+        { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+    const body = rawBody ? JSON.parse(rawBody) : {};
     const legacyQuizId = body?.legacy_quiz_id != null ? String(body.legacy_quiz_id) : "";
     if (!legacyQuizId) {
-      return jsonResponse({ error: "legacy_quiz_id required", stage: "request_body" }, 400);
+      return new Response(
+        JSON.stringify({ error: "legacy_quiz_id required", stage: "request_body" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+    if (legacyQuizId.length > 64) {
+      return new Response(
+        JSON.stringify({ error: "legacy_quiz_id invalid", stage: "request_body" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    // Per-user hourly limit (simple abuse control).
+    const hourAgoIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count: recentCount } = await supabase
+      .from("quizzes")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .not("ai_analysis_json", "is", null)
+      .gte("updated_at", hourAgoIso);
+    if (Number(recentCount ?? 0) >= 8) {
+      return new Response(
+        JSON.stringify({
+          error: "Too many requests",
+          stage: "rate_limit",
+          retry_after_seconds: 3600,
+        }),
+        {
+          status: 429,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+            "Retry-After": "3600",
+          },
+        },
+      );
     }
 
     const { data: quizRow, error: qErr } = await supabase
       .from("quizzes")
       .select(
-        "id, user_id, legacy_quiz_id, quiz_number, status, score, total_questions, correct_count, time_spent_seconds, completed_at, metadata",
+        "id, user_id, legacy_quiz_id, quiz_number, status, score, total_questions, correct_count, time_spent_seconds, completed_at, metadata, updated_at, ai_analysis_json",
       )
       .eq("user_id", user.id)
       .eq("legacy_quiz_id", legacyQuizId)
@@ -439,14 +496,39 @@ Deno.serve(async (req: Request) => {
 
     if (qErr) throw qErr;
     if (!quizRow) {
-      return jsonResponse(
-        { error: "Quiz not found", stage: "quiz_database_lookup", legacy_quiz_id: legacyQuizId },
-        404,
+      return new Response(
+        JSON.stringify({ error: "Quiz not found", stage: "quiz_database_lookup" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
     if (quizRow.status !== "completed") {
-      return jsonResponse({ error: "Quiz is not completed", stage: "quiz_status" }, 400);
+      return new Response(
+        JSON.stringify({ error: "Quiz is not completed", stage: "quiz_status" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    // Lightweight abuse control: if analysis was just generated, ask the client to wait.
+    if (quizRow.ai_analysis_json && quizRow.updated_at) {
+      const updatedMs = Date.parse(String(quizRow.updated_at));
+      if (!Number.isNaN(updatedMs) && Date.now() - updatedMs < 2 * 60 * 1000) {
+        return new Response(
+          JSON.stringify({
+            error: "Too many requests",
+            stage: "rate_limit",
+            retry_after_seconds: 120,
+          }),
+          {
+            status: 429,
+            headers: {
+              ...corsHeaders,
+              "Content-Type": "application/json",
+              "Retry-After": "120",
+            },
+          },
+        );
+      }
     }
 
     const { data: qqRows, error: qqErr } = await supabase
@@ -529,7 +611,10 @@ Deno.serve(async (req: Request) => {
 
     const totalQ = quizRow.total_questions ?? questionRows.length;
     if (!totalQ) {
-      return jsonResponse({ error: "Quiz has no questions", stage: "quiz_questions" }, 400);
+      return new Response(
+        JSON.stringify({ error: "Quiz has no questions", stage: "quiz_questions" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
     }
 
     const precomputed = computePrecomputedStats(
@@ -616,14 +701,14 @@ Deno.serve(async (req: Request) => {
     if (!groqRes.ok) {
       const errText = await groqRes.text();
       console.error("Groq error", groqRes.status, errText);
-      return jsonResponse(
-        {
+      return new Response(
+        JSON.stringify({
           error: "AI analysis failed",
           stage: "groq_request",
           provider_status: groqRes.status,
-          provider_message: errText.slice(0, 1000),
-        },
-        502,
+          provider_message: errText.slice(0, 400),
+        }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
@@ -642,7 +727,9 @@ Deno.serve(async (req: Request) => {
         parsed = tryParseJson(rawContent);
       }
       if (!parsed.ok || !isPlainObject(parsed.value)) {
-        finalObj = buildFallbackAnalysis(`json_parse: ${parsed.ok ? "not_object" : parsed.error}`, summary, precomputed);
+        let reason = "not_object";
+        if (!parsed.ok) reason = (parsed as { ok: false; error: string }).error;
+        finalObj = buildFallbackAnalysis(`json_parse: ${reason}`, summary, precomputed);
       } else {
         const candidate = parsed.value as Record<string, unknown>;
         if (hasRequiredAnalysisShape(candidate)) {
@@ -672,13 +759,13 @@ Deno.serve(async (req: Request) => {
 
     if (upErr) {
       console.error("quiz DB update error", upErr);
-      return jsonResponse(
-        {
+      return new Response(
+        JSON.stringify({
           error: upErr.message ?? "Database update failed",
           stage: "database_update",
           code: (upErr as { code?: string }).code ?? null,
-        },
-        500,
+        }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
@@ -691,12 +778,13 @@ Deno.serve(async (req: Request) => {
     );
   } catch (e) {
     console.error("quiz-ai-analysis unexpected", e);
-    return jsonResponse(
-      {
+    const corsHeaders = corsHeadersFor(req);
+    return new Response(
+      JSON.stringify({
         error: e instanceof Error ? e.message : "Server error",
         stage: "unexpected",
-      },
-      500,
+      }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 });

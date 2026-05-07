@@ -21,7 +21,8 @@ GRANT ALL PRIVILEGES ON DATABASE postgres TO supabase_auth_admin;
 GRANT ALL PRIVILEGES ON DATABASE postgres TO supabase_storage_admin;
 
 -- Create authenticator role
-CREATE ROLE authenticator NOINHERIT LOGIN PASSWORD 'your-super-secret-and-long-postgres-password';
+-- NOTE: Do not commit real passwords. Set this via environment/secrets when used.
+CREATE ROLE authenticator NOINHERIT LOGIN PASSWORD '${AUTHENTICATOR_PASSWORD}';
 GRANT anon TO authenticator;
 GRANT authenticated TO authenticator;
 GRANT service_role TO authenticator; 

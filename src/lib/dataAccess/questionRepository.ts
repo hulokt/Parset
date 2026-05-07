@@ -9,7 +9,7 @@ export async function fetchUserQuestionsPage(
   const { data, error } = await supabase
     .from('user_questions')
     .select(
-      'id, user_id, origin, section, domain, questiontype, passagetext, passageimage, questiontext, answerchoices, correctanswer, explanation, explanationimage, difficulty, hidden, createdat, lastupdated'
+      'id, user_id, origin, section, domain, questiontype, passagetext, passage_image_path, questiontext, answerchoices, correctanswer, explanation, explanation_image_path, difficulty, hidden, createdat, lastupdated'
     )
     .eq('user_id', userId)
     .order('createdat', { ascending })

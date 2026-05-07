@@ -32,21 +32,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const initialLoadCompleteRef = useRef(false)
+  const AUTH_DEBUG = false
+  const authDebug = (...args: any[]) => {
+    if (AUTH_DEBUG) console.info(...args)
+  }
 
   useEffect(() => {
-    // DEBUG: Track auth flow (using console.error so it won't be stripped)
-    console.error('[AUTH_DEBUG] Starting auth initialization, URL:', window.location.href)
-    console.error('[AUTH_DEBUG] localStorage satlog-auth exists:', !!localStorage.getItem('satlog-auth'))
+    authDebug('[AUTH_DEBUG] Starting auth initialization, URL:', window.location.href)
+    authDebug('[AUTH_DEBUG] localStorage satlog-auth exists:', !!localStorage.getItem('satlog-auth'))
     
     // Set up the auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, nextSession) => {
-        console.error('[AUTH_DEBUG] onAuthStateChange:', event, 'hasSession:', !!nextSession, 'initialLoadComplete:', initialLoadCompleteRef.current)
+        authDebug('[AUTH_DEBUG] onAuthStateChange:', event, 'hasSession:', !!nextSession, 'initialLoadComplete:', initialLoadCompleteRef.current)
         
         // Handle different auth events appropriately
         switch (event) {
           case 'SIGNED_OUT':
-            console.error('[AUTH_DEBUG] SIGNED_OUT - clearing user')
+            authDebug('[AUTH_DEBUG] SIGNED_OUT - clearing user')
             setSession(null)
             setUser(null)
             // Only set loading false if initial load is complete
@@ -57,13 +60,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           case 'SIGNED_IN':
           case 'TOKEN_REFRESHED':
           case 'USER_UPDATED':
-            console.error('[AUTH_DEBUG]', event, '- setting user:', nextSession?.user?.email)
+            authDebug('[AUTH_DEBUG]', event, '- setting user:', nextSession?.user?.email)
             setSession(nextSession)
             setUser(nextSession?.user ?? null)
             setLoading(false)
             break
           case 'INITIAL_SESSION':
-            console.error('[AUTH_DEBUG] INITIAL_SESSION - hasSession:', !!nextSession)
+            authDebug('[AUTH_DEBUG] INITIAL_SESSION - hasSession:', !!nextSession)
             // This event fires when the page loads - let initializeAuth handle loading state
             // Only update session/user if we have a valid session
             if (nextSession) {
@@ -73,7 +76,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             // Don't set loading to false here - let initializeAuth do it
             break
           default:
-            console.error('[AUTH_DEBUG] Unknown event:', event)
+            authDebug('[AUTH_DEBUG] Unknown event:', event)
             // For any other events, update session if available
             if (nextSession) {
               setSession(nextSession)
@@ -84,24 +87,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     )
 
     const initializeAuth = async () => {
-      console.error('[AUTH_DEBUG] initializeAuth starting')
+      authDebug('[AUTH_DEBUG] initializeAuth starting')
       try {
         // Small delay to ensure localStorage is ready (helps with some browsers/environments)
         await new Promise(resolve => setTimeout(resolve, 50))
         
         // Get initial session from storage
-        console.error('[AUTH_DEBUG] Calling getSession()...')
+        authDebug('[AUTH_DEBUG] Calling getSession()...')
         const { data: { session: initialSession }, error: sessionError } = await supabase.auth.getSession()
         
-        console.error('[AUTH_DEBUG] getSession() result - hasSession:', !!initialSession, 'error:', sessionError?.message)
+        authDebug('[AUTH_DEBUG] getSession() result - hasSession:', !!initialSession, 'error:', sessionError?.message)
 
         // If there's an error getting session, just log it but don't sign out
         if (sessionError) {
-          console.error('[AUTH_DEBUG] Session error:', sessionError.message)
+          authDebug('[AUTH_DEBUG] Session error:', sessionError.message)
         }
 
         // Set session and user from the getSession result
-        console.error('[AUTH_DEBUG] Setting user from getSession:', initialSession?.user?.email)
+        authDebug('[AUTH_DEBUG] Setting user from getSession:', initialSession?.user?.email)
         setSession(initialSession ?? null)
         setUser(initialSession?.user ?? null)
 
@@ -126,16 +129,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               localStorage.removeItem('satlog:pendingDisplayName')
             }
           } catch (updateError) {
-            console.error('[AUTH_DEBUG] Error updating display name:', updateError)
+            authDebug('[AUTH_DEBUG] Error updating display name:', updateError)
           }
         }
       } catch (error) {
-        console.error('[AUTH_DEBUG] Auth initialization error:', error)
+        authDebug('[AUTH_DEBUG] Auth initialization error:', error)
         setSession(null)
         setUser(null)
       } finally {
         // Mark initial load as complete and stop loading
-        console.error('[AUTH_DEBUG] initializeAuth complete - setting loading=false')
+        authDebug('[AUTH_DEBUG] initializeAuth complete - setting loading=false')
         initialLoadCompleteRef.current = true
         setLoading(false)
       }

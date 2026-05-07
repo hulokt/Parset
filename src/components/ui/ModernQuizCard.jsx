@@ -3,12 +3,12 @@ import { Play, Clock, CheckCircle2, Trash2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { motion } from 'framer-motion';
 
-const ModernQuizCard = ({ 
+const ModernQuizCard = React.forwardRef(function ModernQuizCard({
   event, 
   onStart, 
   onDelete,
   className 
-}) => {
+}, ref) {
   const getStatusConfig = () => {
     switch (event.status) {
       case 'completed':
@@ -50,6 +50,7 @@ const ModernQuizCard = ({
 
   return (
     <motion.div
+      ref={ref}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
@@ -119,6 +120,8 @@ const ModernQuizCard = ({
       </div>
     </motion.div>
   );
-};
+});
+
+ModernQuizCard.displayName = 'ModernQuizCard';
 
 export default ModernQuizCard;

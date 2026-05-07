@@ -8,6 +8,7 @@ import ImageModal from '../components/common/ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { routes } from '../app/routes';
+import { sanitizeHtml } from '../lib/sanitizeHtml';
 
 // Import sound files
 import onclickV2 from '../assets/audio/onclickV2.mp3';
@@ -1879,14 +1880,14 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
                 <div 
                   className="quiz-content-text text-base sm:text-base font-medium sm:font-normal transition-colors duration-300 leading-relaxed"
                   style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
-                  dangerouslySetInnerHTML={{ __html: currentQuestion.passageText }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(currentQuestion.passageText) }}
                 />
               )}
               {!currentQuestion.passageText && !currentQuestion.passageImage && (
                 <div 
                   className="quiz-content-text text-base sm:text-base font-medium sm:font-normal transition-colors duration-300 leading-relaxed"
                   style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
-                  dangerouslySetInnerHTML={{ __html: currentQuestion.questionText }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(currentQuestion.questionText) }}
                 />
               )}
             </div>
@@ -1899,7 +1900,13 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
               <div 
                 className="quiz-content-text text-sm sm:text-base transition-colors duration-300"
                 style={{ color: 'var(--ink)' }}
-                dangerouslySetInnerHTML={{ __html: currentQuestion.passageText ? currentQuestion.questionText : 'Which choice completes the text with the most logical and precise word or phrase?' }}
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeHtml(
+                    currentQuestion.passageText
+                      ? currentQuestion.questionText
+                      : 'Which choice completes the text with the most logical and precise word or phrase?',
+                  ),
+                }}
               />
             </div>
             

@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { supabase } from '../lib/supabaseClient'
+import { logSupabasePayload, supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import {
   mapRelationalQuizToLegacy,
   restoreQuestionReviewState,
   validIsoOrNull,
 } from '../lib/dataAccess/relationalMappers'
+import { getQuestionImageSignedUrl } from '../lib/questionImageStorage'
+const QUIZ_SELECT_COLUMNS =
+  'id,user_id,legacy_quiz_id,quiz_number,status,planned_for,started_at,completed_at,last_saved_at,score,total_questions,correct_count,time_spent_seconds,metadata,created_at,updated_at,ai_analysis_json'
+const QUIZ_QUESTION_SELECT_COLUMNS =
+  'id,quiz_id,user_id,question_id,question_source,position,question_snapshot,created_at'
+const QUIZ_RESPONSE_SELECT_COLUMNS =
+  'id,user_id,quiz_id,quiz_question_id,question_id,question_source,user_answer,correct_answer,is_correct,answered_at,time_spent_seconds,metadata'
+const ANSWER_SELECT_COLUMNS =
+  'id,quiz_id,quiz_question_id,question_id,user_answer,correct_answer,is_correct,answered_at,quizzes(legacy_quiz_id)'
+const CALENDAR_SELECT_COLUMNS =
+  'id,user_id,legacy_event_id,title,event_type,start_at,end_at,linked_quiz_id,metadata,created_at,updated_at,quizzes(legacy_quiz_id)'
 
 type HookResult<T> = {
   data: T | null
@@ -14,6 +25,7 @@ type HookResult<T> = {
   upsertData: (newData: T) => Promise<boolean>
   deleteData: () => Promise<boolean>
   refreshData: () => Promise<void>
+  ensureDetail?: (quizId: string | number) => Promise<any | null>
 }
 
 const statusToDb = (status: string | undefined) => {
@@ -76,6 +88,49 @@ function questionSource(q: any): 'user' | 'catalog' | 'snapshot' | 'unknown' {
   return 'unknown'
 }
 
+const isActiveQuizStatus = (status: unknown) => {
+  const normalized = String(status ?? '')
+  return normalized === 'in_progress' || normalized === 'planned'
+}
+
+const isUuid = (value: string) =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+
+function compactQuestionSnapshot(question: any, checkedIds: string[], showExplanation: Record<string, boolean>) {
+  const id = String(question?.id ?? '')
+  const hasChecked = checkedIds.includes(id)
+  const looksLikeSignedStorageUrl = (v: unknown) =>
+    typeof v === 'string' && v.includes('/object/sign/question-images/')
+  const slim: Record<string, any> = {
+    id: question?.id ?? null,
+    origin: question?.origin ?? question?.source ?? null,
+    section: question?.section ?? null,
+    domain: question?.domain ?? null,
+    questionType: question?.questionType ?? question?.questiontype ?? null,
+    passageText: question?.passageText ?? question?.passagetext ?? null,
+    passageImagePath: question?.passageImagePath ?? null,
+    questionText: question?.questionText ?? question?.questiontext ?? null,
+    answerChoices: question?.answerChoices ?? question?.answerchoices ?? null,
+    correctAnswer: question?.correctAnswer ?? question?.correctanswer ?? null,
+    explanation: question?.explanation ?? null,
+    explanationImagePath: question?.explanationImagePath ?? null,
+    difficulty: question?.difficulty ?? null,
+    hidden: Boolean(question?.hidden),
+    userAnswer: question?.userAnswer ?? null,
+    isCorrect: typeof question?.isCorrect === 'boolean' ? question.isCorrect : null,
+    hasCheckedAnswer: hasChecked,
+    showExplanation: Boolean(showExplanation?.[id]),
+    answerLocked: hasChecked,
+  }
+  if (!looksLikeSignedStorageUrl(question?.passageImage)) {
+    slim.passageImage = question?.passageImage ?? null
+  }
+  if (!looksLikeSignedStorageUrl(question?.explanationImage)) {
+    slim.explanationImage = question?.explanationImage ?? null
+  }
+  return slim
+}
+
 export function useRelationalAllQuizzes(): HookResult<any[]> {
   const { user } = useAuth()
   const userId = user?.id
@@ -89,6 +144,57 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
     dataRef.current = data
   }, [data])
 
+  const buildQuizWithDetail = useCallback(
+    async (
+      quizRow: any,
+      quizQuestions: any[],
+      quizResponses: any[],
+      trigger: 'list-active' | 'detail',
+    ) => {
+      const responsesByQuestion = new Map<string, any>()
+      for (const r of quizResponses ?? []) {
+        const key = `${r.quiz_id}:${r.quiz_question_id ?? r.question_id}`
+        responsesByQuestion.set(key, r)
+      }
+      const metadata = quizRow?.metadata && typeof quizRow.metadata === 'object' ? quizRow.metadata : {}
+      const checkedIds = new Set((metadata.checkedQuestions ?? []).map((id: any) => String(id)))
+      const showExplanation = metadata.showExplanation ?? {}
+      const questions: any[] = []
+      for (const qq of quizQuestions ?? []) {
+        const r =
+          responsesByQuestion.get(`${qq.quiz_id}:${qq.id}`) ??
+          responsesByQuestion.get(`${qq.quiz_id}:${qq.question_id}`)
+        const snap = qq.question_snapshot && typeof qq.question_snapshot === 'object'
+          ? qq.question_snapshot
+          : {}
+        const restored = restoreQuestionReviewState({
+          ...snap,
+          id: qq.question_id,
+          correctAnswer: r?.correct_answer ?? snap.correctAnswer ?? snap.correctanswer ?? null,
+        }, r, checkedIds, showExplanation)
+        questions.push({
+          ...restored,
+          passageImage: restored?.passageImagePath
+            ? await getQuestionImageSignedUrl(restored.passageImagePath)
+            : (restored?.passageImage ?? null),
+          explanationImage: restored?.explanationImagePath
+            ? await getQuestionImageSignedUrl(restored.explanationImagePath)
+            : (restored?.explanationImage ?? null),
+        })
+      }
+      logSupabasePayload(
+        'quizzes',
+        'quiz_questions',
+        trigger,
+        'hydrate',
+        quizQuestions,
+        { heavyFieldsIncluded: true },
+      )
+      return mapRelationalQuizToLegacy({ ...quizRow, status: statusFromDb(quizRow.status) }, questions)
+    },
+    [],
+  )
+
   const load = useCallback(async () => {
     if (!userId || loadingRef.current) return
     loadingRef.current = true
@@ -97,60 +203,58 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
     try {
       const { data: quizzes, error: qErr } = await supabase
         .from('quizzes')
-        .select('*')
+        .select(QUIZ_SELECT_COLUMNS)
         .eq('user_id', userId)
         .order('quiz_number', { ascending: true, nullsFirst: false })
         .order('created_at', { ascending: true })
       if (qErr) throw qErr
-      const quizIds = (quizzes ?? []).map((q: any) => q.id)
+      logSupabasePayload('quizzes', 'quizzes', 'list', 'initial-load', quizzes, { heavyFieldsIncluded: false })
+      const activeRows = (quizzes ?? []).filter((q: any) => isActiveQuizStatus(q.status))
+      const activeQuizIds = activeRows.map((q: any) => q.id)
       const [{ data: qqRows, error: qqErr }, { data: responseRows, error: rErr }] =
-        quizIds.length
+        activeQuizIds.length
           ? await Promise.all([
               supabase
                 .from('quiz_questions')
-                .select('*')
-                .in('quiz_id', quizIds)
+                .select(QUIZ_QUESTION_SELECT_COLUMNS)
+                .in('quiz_id', activeQuizIds)
                 .order('position', { ascending: true }),
               supabase
                 .from('quiz_responses')
-                .select('*')
-                .in('quiz_id', quizIds)
+                .select(QUIZ_RESPONSE_SELECT_COLUMNS)
+                .in('quiz_id', activeQuizIds)
                 .order('answered_at', { ascending: true }),
             ])
           : [{ data: [], error: null }, { data: [], error: null }]
       if (qqErr) throw qqErr
       if (rErr) throw rErr
-      const responsesByQuestion = new Map<string, any>()
-      for (const r of responseRows ?? []) {
-        const key = `${r.quiz_id}:${r.quiz_question_id ?? r.question_id}`
-        responsesByQuestion.set(key, r)
-      }
-      const quizById = new Map((quizzes ?? []).map((q: any) => [q.id, q]))
       const questionsByQuiz = new Map<string, any[]>()
+      const responsesByQuiz = new Map<string, any[]>()
       for (const qq of qqRows ?? []) {
-        const quizRow: any = quizById.get(qq.quiz_id) ?? {}
-        const metadata = quizRow?.metadata && typeof quizRow.metadata === 'object' ? quizRow.metadata : {}
-        const checkedIds = new Set((metadata.checkedQuestions ?? []).map((id: any) => String(id)))
-        const showExplanation = metadata.showExplanation ?? {}
-        const r =
-          responsesByQuestion.get(`${qq.quiz_id}:${qq.id}`) ??
-          responsesByQuestion.get(`${qq.quiz_id}:${qq.question_id}`)
-        const snap = qq.question_snapshot && typeof qq.question_snapshot === 'object'
-          ? qq.question_snapshot
-          : {}
-        const question = restoreQuestionReviewState({
-          ...snap,
-          id: qq.question_id,
-          correctAnswer: r?.correct_answer ?? snap.correctAnswer ?? snap.correctanswer ?? null,
-        }, r, checkedIds, showExplanation)
         const list = questionsByQuiz.get(qq.quiz_id) ?? []
-        list.push(question)
+        list.push(qq)
         questionsByQuiz.set(qq.quiz_id, list)
       }
-      const mapped = (quizzes ?? []).map((q: any) => {
-        const questions = questionsByQuiz.get(q.id) ?? []
-        return mapRelationalQuizToLegacy({ ...q, status: statusFromDb(q.status) }, questions)
-      })
+      for (const rr of responseRows ?? []) {
+        const list = responsesByQuiz.get(rr.quiz_id) ?? []
+        list.push(rr)
+        responsesByQuiz.set(rr.quiz_id, list)
+      }
+      const mapped: any[] = []
+      for (const row of quizzes ?? []) {
+        if (isActiveQuizStatus(row.status)) {
+          mapped.push(
+            await buildQuizWithDetail(
+              row,
+              questionsByQuiz.get(row.id) ?? [],
+              responsesByQuiz.get(row.id) ?? [],
+              'list-active',
+            ),
+          )
+          continue
+        }
+        mapped.push(mapRelationalQuizToLegacy({ ...row, status: statusFromDb(row.status) }, []))
+      }
       setData(mapped)
     } catch (e: any) {
       setError(e.message)
@@ -159,7 +263,57 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
       loadingRef.current = false
       setLoading(false)
     }
-  }, [userId])
+  }, [buildQuizWithDetail, userId])
+
+  const ensureDetail = useCallback(async (quizId: string | number) => {
+    if (!userId) return null
+    const lookup = String(quizId)
+    let target = (dataRef.current ?? []).find(
+      (q: any) => String(q?.id) === lookup || String(q?.relationalId) === lookup,
+    )
+    let relationalId = target?.relationalId ?? null
+    if (!relationalId) {
+      const query = supabase.from('quizzes').select(QUIZ_SELECT_COLUMNS).eq('user_id', userId)
+      const { data: row, error: rowErr } = isUuid(lookup)
+        ? await query.eq('id', lookup).maybeSingle()
+        : await query.eq('legacy_quiz_id', lookup).maybeSingle()
+      if (rowErr || !row?.id) return target ?? null
+      relationalId = row.id
+      target = mapRelationalQuizToLegacy({ ...row, status: statusFromDb(row.status) }, [])
+    }
+    const [{ data: qqRows, error: qqErr }, { data: responseRows, error: rErr }, { data: qRow, error: qRowErr }] =
+      await Promise.all([
+        supabase
+          .from('quiz_questions')
+          .select(QUIZ_QUESTION_SELECT_COLUMNS)
+          .eq('quiz_id', relationalId)
+          .order('position', { ascending: true }),
+        supabase
+          .from('quiz_responses')
+          .select(QUIZ_RESPONSE_SELECT_COLUMNS)
+          .eq('quiz_id', relationalId)
+          .order('answered_at', { ascending: true }),
+        supabase
+          .from('quizzes')
+          .select(QUIZ_SELECT_COLUMNS)
+          .eq('id', relationalId)
+          .maybeSingle(),
+      ])
+    if (qqErr || rErr || qRowErr || !qRow) return target ?? null
+    const detailed = await buildQuizWithDetail(qRow, qqRows ?? [], responseRows ?? [], 'detail')
+    setData((prev) => {
+      const list = Array.isArray(prev) ? [...prev] : []
+      const idx = list.findIndex(
+        (q: any) =>
+          String(q?.id) === String(detailed.id) ||
+          String(q?.relationalId) === String(detailed.relationalId),
+      )
+      if (idx >= 0) list[idx] = detailed
+      else list.push(detailed)
+      return list
+    })
+    return detailed
+  }, [buildQuizWithDetail, userId])
 
   const upsertData = useCallback(async (nextQuizzes: any[]) => {
     if (!userId) return false
@@ -238,12 +392,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
                 question_id: String(q?.id ?? `${legacyId}-${position}`),
                 question_source: questionSource(q),
                 position,
-                question_snapshot: {
-                  ...q,
-                  hasCheckedAnswer: checkedQuestions.map(String).includes(String(q?.id)),
-                  showExplanation: Boolean(showExplanation?.[q?.id]),
-                  answerLocked: checkedQuestions.map(String).includes(String(q?.id)),
-                },
+                question_snapshot: compactQuestionSnapshot(q, checkedQuestions.map(String), showExplanation),
               }))
             )
             .select('id,position,question_id')
@@ -312,7 +461,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
     }
   }, [load, userId])
 
-  return { data, loading, error, upsertData, deleteData, refreshData: load }
+  return { data, loading, error, upsertData, deleteData, refreshData: load, ensureDetail }
 }
 
 export function useRelationalQuestionAnswers(): HookResult<Record<string, any[]>> {
@@ -327,7 +476,7 @@ export function useRelationalQuestionAnswers(): HookResult<Record<string, any[]>
     setLoading(true)
     const { data: rows, error: err } = await supabase
       .from('quiz_responses')
-      .select('*, quizzes(legacy_quiz_id)')
+      .select(ANSWER_SELECT_COLUMNS)
       .eq('user_id', userId)
       .order('answered_at', { ascending: true })
     if (err) {
@@ -389,7 +538,6 @@ export function useRelationalQuestionAnswers(): HookResult<Record<string, any[]>
         return false
       }
     }
-    await load()
     return true
   }, [load, userId])
 
@@ -427,7 +575,7 @@ export function useRelationalCalendarEvents(): HookResult<any[]> {
     setLoading(true)
     const { data: rows, error: err } = await supabase
       .from('calendar_events')
-      .select('*, quizzes(legacy_quiz_id)')
+      .select(CALENDAR_SELECT_COLUMNS)
       .eq('user_id', userId)
       .order('start_at', { ascending: true })
     if (err) {
@@ -508,7 +656,6 @@ export function useRelationalCalendarEvents(): HookResult<any[]> {
         const { error: delErr } = await supabase.from('calendar_events').delete().in('id', removeIds)
         if (delErr) throw delErr
       }
-      await load()
       return true
     } catch (e: any) {
       setError(e.message)

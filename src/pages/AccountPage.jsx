@@ -137,6 +137,25 @@ const AccountPage = ({ onBack }) => {
     } catch {}
   };
 
+  const fetchAllRowsPaged = async (table, columns, userId, pageSize = 200) => {
+    const rows = [];
+    let offset = 0;
+    while (true) {
+      const end = offset + pageSize - 1;
+      const { data, error } = await supabase
+        .from(table)
+        .select(columns)
+        .eq('user_id', userId)
+        .range(offset, end);
+      if (error) throw error;
+      const chunk = Array.isArray(data) ? data : [];
+      rows.push(...chunk);
+      if (chunk.length < pageSize) break;
+      offset += pageSize;
+    }
+    return rows;
+  };
+
   /** Writes profiles.settings + display_name. Does not manage settingsSaving (caller decides). */
   const persistAccountSettings = async (nextUserData) => {
     if (!user?.id) return false;
@@ -1024,47 +1043,50 @@ const AccountPage = ({ onBack }) => {
                           setExportLoading(prev => ({ ...prev, all: true }));
                           try {
                             const userId = user.id;
-                            const [profileRow, questionsRows, quizzesRows, quizQuestionsRows, quizResponsesRows, calendarRows, statsRow] = await Promise.all([
-                              supabase
-                                .from('profiles')
-                                .select('*')
-                                .eq('user_id', userId)
-                                .maybeSingle(),
-                              supabase
-                                .from('user_questions')
-                                .select('*')
-                                .eq('user_id', userId),
-                              supabase
-                                .from('quizzes')
-                                .select('*')
-                                .eq('user_id', userId),
-                              supabase
-                                .from('quiz_questions')
-                                .select('*')
-                                .eq('user_id', userId),
-                              supabase
-                                .from('quiz_responses')
-                                .select('*')
-                                .eq('user_id', userId),
-                              supabase
-                                .from('calendar_events')
-                                .select('*')
-                                .eq('user_id', userId),
-                              supabase
-                                .from('user_stats')
-                                .select('*')
-                                .eq('user_id', userId)
-                                .maybeSingle(),
-                            ]);
+                            const { data: profileData } = await supabase
+                              .from('profiles')
+                              .select('user_id,display_name,avatar_url,settings,created_at,updated_at')
+                              .eq('user_id', userId)
+                              .maybeSingle();
+                            const questionsData = await fetchAllRowsPaged(
+                              'user_questions',
+                              'id,user_id,origin,section,domain,questiontype,passagetext,questiontext,answerchoices,correctanswer,explanation,difficulty,hidden,createdat,lastupdated,passage_image_path,explanation_image_path',
+                              userId,
+                            );
+                            const quizzesData = await fetchAllRowsPaged(
+                              'quizzes',
+                              'id,user_id,legacy_quiz_id,quiz_number,status,planned_for,started_at,completed_at,last_saved_at,score,total_questions,correct_count,time_spent_seconds,metadata,created_at,updated_at,ai_analysis_json',
+                              userId,
+                            );
+                            const quizQuestionsData = await fetchAllRowsPaged(
+                              'quiz_questions',
+                              'id,quiz_id,user_id,question_id,question_source,position,question_snapshot,created_at',
+                              userId,
+                            );
+                            const quizResponsesData = await fetchAllRowsPaged(
+                              'quiz_responses',
+                              'id,user_id,quiz_id,quiz_question_id,question_id,question_source,user_answer,correct_answer,is_correct,answered_at,time_spent_seconds,metadata',
+                              userId,
+                            );
+                            const calendarData = await fetchAllRowsPaged(
+                              'calendar_events',
+                              'id,user_id,legacy_event_id,title,event_type,start_at,end_at,linked_quiz_id,metadata,created_at,updated_at',
+                              userId,
+                            );
+                            const { data: statsData } = await supabase
+                              .from('user_stats')
+                              .select('user_id,points,rank,questions_added,quizzes_completed,edits,high_scores,daily_logins,streak_days,last_login,created_at')
+                              .eq('user_id', userId)
+                              .maybeSingle();
 
                             const payload = {
-                              profile: profileRow.data || null,
-                              user_questions: questionsRows.data || [],
-                              quizzes: quizzesRows.data || [],
-                              quiz_questions: quizQuestionsRows.data || [],
-                              quiz_responses: quizResponsesRows.data || [],
-                              calendar_events: calendarRows.data || [],
-                              user_stats: statsRow.data || null,
+                              profile: profileData || null,
+                              user_questions: questionsData,
+                              quizzes: quizzesData,
+                              quiz_questions: quizQuestionsData,
+                              quiz_responses: quizResponsesData,
+                              calendar_events: calendarData,
+                              user_stats: statsData || null,
                             };
 
                             const filename = `thinklytics_export_${new Date()
@@ -1091,7 +1113,7 @@ const AccountPage = ({ onBack }) => {
                           try {
                             const { data, error } = await supabase
                               .from('user_questions')
-                              .select('*')
+                              .select('id,section,domain,questiontext,correctanswer,difficulty,createdat,lastupdated')
                               .eq('user_id', user.id);
                             if (error) throw error;
                             const rows = data || [];
