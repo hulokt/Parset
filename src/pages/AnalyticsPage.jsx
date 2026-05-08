@@ -1,10 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Bar, Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, PointElement, LineElement, ArcElement, Filler } from 'chart.js';
-import { useQuestionAnswers } from '../hooks/useUserData';
-import { useQuizManager } from '../features/quiz/QuizManager';
-import { useUserQuestions } from '../hooks/useUserQuestions';
-import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import CountUp from '../components/ui/CountUp';
 import InfoTooltip from '../components/ui/tooltip';
 import { SAT_SECTIONS, MATH_DOMAINS, READING_WRITING_DOMAINS, getQuestionTypeOptions } from '../lib/constants/satDomains';
@@ -188,7 +184,14 @@ ChartJS.register(
   Filler
 );
 
-const AnalyticsPage = ({ questions: questionsProp }) => {
+const AnalyticsPage = ({
+  questions: questionsProp,
+  questionAnswers,
+  completedQuizzes,
+  inProgressQuizzes,
+  allQuizzes,
+  allQuizzesLoading,
+}) => {
   // Add CSS to hide number input spinners
   React.useEffect(() => {
     const style = document.createElement('style');
@@ -228,48 +231,12 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
     difficultyStats: {},
   });
 
-  const { completedQuizzes, inProgressQuizzes, allQuizzes, allQuizzesLoading } = useQuizManager();
-  const { data: questionAnswers, loading: questionAnswersLoading } = useQuestionAnswers();
-
-  // Import hooks to get fresh data directly
-  const { data: userQuestions, loading: userQuestionsLoading } = useUserQuestions({ lightweight: true });
-  const { data: catalogQuestions, loading: catalogLoading } = useGlobalCatalogQuestions({
-    lightweight: true,
-    enableRealtime: false,
-  });
-
-  // While any of the primary data sources are still loading AND no cached
-  // result is in hand yet, we render skeleton placeholders instead of the
-  // static "no data" empty state. This avoids the flash of the garbage
-  // fallback icons the moment the page mounts.
-  const isInitialLoading = (
-    (questionAnswersLoading && !questionAnswers) ||
-    (userQuestionsLoading && !userQuestions) ||
-    (catalogLoading && !catalogQuestions) ||
-    (allQuizzesLoading && !completedQuizzes)
+  // Data is provided by the app shell so switching pages doesn't refetch.
+  const isInitialLoading = Boolean(allQuizzesLoading && !completedQuizzes);
+  const questions = useMemo(
+    () => (Array.isArray(questionsProp) ? questionsProp : []),
+    [questionsProp],
   );
-  
-  // Compute questions list fresh every render, combining user questions with attempted catalog questions
-  const questions = useMemo(() => {
-    const wrongLog = Array.isArray(userQuestions) ? userQuestions : [];
-    const catalogList = Array.isArray(catalogQuestions) ? catalogQuestions : [];
-    
-    // Filter catalog questions to only those that have been attempted
-    const catalogQuestionsAttempted = catalogList.filter(catalogQuestion => {
-      if (!questionAnswers || !questionAnswers[catalogQuestion.id]) {
-        return false;
-      }
-      const answers = questionAnswers[catalogQuestion.id];
-      if (!Array.isArray(answers) || answers.length === 0) {
-        return false;
-      }
-      // Include if there is at least one recorded correctness (true or false)
-      return answers.some(answer => answer && (answer.isCorrect === true || answer.isCorrect === false));
-    });
-    
-    // Combine user questions with catalog questions that are attempted
-    return [...wrongLog, ...catalogQuestionsAttempted];
-  }, [userQuestions, catalogQuestions, questionAnswers]);
 
   // Time-range selector state ("all" | "custom")
   const [timeRange, setTimeRange] = useState('all');
@@ -522,37 +489,7 @@ const AnalyticsPage = ({ questions: questionsProp }) => {
 
       const hiddenBankCount = questionsArray.filter((q) => q.hidden).length;
 
-      console.group('[Thinklytics] Analytics data audit');
-      console.log(
-        'PIPELINE: useRelationalAllQuizzes → public.quizzes + quiz_questions + quiz_responses; useRelationalQuestionAnswers → quiz_responses grouped by question_id; answer.quizId = legacy_quiz_id. Signed-in — no localStorage quiz mirror.',
-      );
-      console.log('raw allQuizzes', allQuizzes);
-      console.log('completedQuizzes (range filter)', completedFiltered);
-      console.log('inProgressQuizzes', allInProgressQuizzesArray);
-      console.log('questionAnswers map', questionAnswersObj);
-      console.table(buildSectionPerformanceAuditRows(completedFiltered, analytics.sectionStats));
-      console.log('auditAnalyticsData()', {
-        sourceName: 'Supabase relational (quizzes, quiz_questions, quiz_responses)',
-        rawQuizCount: Array.isArray(allQuizzes) ? allQuizzes.length : 0,
-        completedQuizCount: completedFiltered.length,
-        hiddenBankCount,
-        inProgressQuizCount: allInProgressQuizzesArray.length,
-        averageScoreInputs: completedFiltered.map((q) => ({
-          quizNumber: q.quizNumber,
-          id: q.id,
-          score: q.score,
-        })),
-        sectionPerformanceInputs:
-          'Per completed quiz: each graded question (boolean isCorrect) counts once; accuracy = correctResponses / attemptedGradedResponses by section.',
-        domainInputs: 'Same per-domain rollups from graded rows',
-        questionTypeInputs: 'Same per-questionType rollups',
-        recentQuizInputs: completedFiltered
-          .slice()
-          .sort((a, b) => new Date(a.date || a.lastUpdated) - new Date(b.date || b.lastUpdated))
-          .slice(-10)
-          .map((q) => ({ quiz: q.quizNumber, score: q.score })),
-      });
-      console.groupEnd();
+      // (debug logs removed)
     }, 400);
 
     return () => window.clearTimeout(timer);

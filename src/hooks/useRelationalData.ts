@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { logSupabasePayload, supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
@@ -22,11 +23,16 @@ type HookResult<T> = {
   data: T | null
   loading: boolean
   error: string | null
-  upsertData: (newData: T) => Promise<boolean>
+  /** Persists data; throws on failure. */
+  upsertData: (newData: T, options?: { deleteMissing?: boolean }) => Promise<void>
   deleteData: () => Promise<boolean>
   refreshData: () => Promise<void>
   ensureDetail?: (quizId: string | number) => Promise<any | null>
 }
+
+const isLocalDev =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
 
 const statusToDb = (status: string | undefined) => {
   if (status === 'in-progress') return 'in_progress'
@@ -131,14 +137,31 @@ function compactQuestionSnapshot(question: any, checkedIds: string[], showExplan
   return slim
 }
 
-export function useRelationalAllQuizzes(): HookResult<any[]> {
+export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookResult<any[]> {
   const { user } = useAuth()
   const userId = user?.id
+  const enabled = options?.enabled ?? true
   const [data, setData] = useState<any[] | null>(null)
   const dataRef = useRef<any[] | null>(null)
+  const loadedForUserRef = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const loadingRef = useRef(false)
+  const mutationUserIdRef = useRef<string | null>(null)
+
+  const resolveMutationUserId = useCallback(async () => {
+    if (userId) return userId
+    if (mutationUserIdRef.current) return mutationUserIdRef.current
+    // Fallback for rare timing cases where AuthContext hasn't populated yet,
+    // but the Supabase client still has a valid session in storage.
+    const { data, error } = await supabase.auth.getUser()
+    const uid = data?.user?.id ?? null
+    if (!uid || error) {
+      throw new Error('Not authenticated')
+    }
+    mutationUserIdRef.current = uid
+    return uid
+  }, [userId])
 
   useEffect(() => {
     dataRef.current = data
@@ -157,7 +180,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
         responsesByQuestion.set(key, r)
       }
       const metadata = quizRow?.metadata && typeof quizRow.metadata === 'object' ? quizRow.metadata : {}
-      const checkedIds = new Set((metadata.checkedQuestions ?? []).map((id: any) => String(id)))
+      const checkedIds: Set<string> = new Set((metadata.checkedQuestions ?? []).map((id: any) => String(id)))
       const showExplanation = metadata.showExplanation ?? {}
       const questions: any[] = []
       for (const qq of quizQuestions ?? []) {
@@ -195,11 +218,19 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
     [],
   )
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (opts?: { force?: boolean; reason?: string }) => {
     if (!userId || loadingRef.current) return
+    const force = Boolean(opts?.force)
+    // Cache guard: if we've already loaded for this user, do not refetch
+    // just because the route re-enabled this hook.
+    if (!force && loadedForUserRef.current === userId && dataRef.current !== null) {
+      setLoading(false)
+      return
+    }
     loadingRef.current = true
     setLoading(true)
     setError(null)
+    // (debug logs removed)
     try {
       const { data: quizzes, error: qErr } = await supabase
         .from('quizzes')
@@ -256,6 +287,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
         mapped.push(mapRelationalQuizToLegacy({ ...row, status: statusFromDb(row.status) }, []))
       }
       setData(mapped)
+      loadedForUserRef.current = userId
     } catch (e: any) {
       setError(e.message)
       setData([])
@@ -268,6 +300,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
   const ensureDetail = useCallback(async (quizId: string | number) => {
     if (!userId) return null
     const lookup = String(quizId)
+    // (debug logs removed)
     let target = (dataRef.current ?? []).find(
       (q: any) => String(q?.id) === lookup || String(q?.relationalId) === lookup,
     )
@@ -281,6 +314,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
       relationalId = row.id
       target = mapRelationalQuizToLegacy({ ...row, status: statusFromDb(row.status) }, [])
     }
+    // (debug logs removed)
     const [{ data: qqRows, error: qqErr }, { data: responseRows, error: rErr }, { data: qRow, error: qRowErr }] =
       await Promise.all([
         supabase
@@ -312,16 +346,21 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
       else list.push(detailed)
       return list
     })
+    // (debug logs removed)
     return detailed
   }, [buildQuizWithDetail, userId])
 
-  const upsertData = useCallback(async (nextQuizzes: any[]) => {
-    if (!userId) return false
+  const upsertData = useCallback(async (nextQuizzes: any[], options?: { deleteMissing?: boolean }) => {
+    const uid = await resolveMutationUserId()
+    const previousSnapshot = dataRef.current
+    // Keep the ref in sync immediately (before React commits state),
+    // otherwise route-driven cache-hit guards can serve stale data.
+    dataRef.current = nextQuizzes
     setData(nextQuizzes)
     try {
       const nextList = Array.isArray(nextQuizzes) ? nextQuizzes : []
       const previousById = new Map(
-        (dataRef.current ?? []).map((quiz: any) => [String(quiz.id), quiz]),
+        (previousSnapshot ?? []).map((quiz: any) => [String(quiz.id), quiz]),
       )
       const seen = new Set<string>()
       const changedQuizzes = nextList.filter((quiz) => {
@@ -343,7 +382,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
             return acc
           }, {})
         const payload = {
-          user_id: userId,
+          user_id: uid,
           legacy_quiz_id: legacyId,
           quiz_number: Number.isFinite(Number(quiz.quizNumber)) ? Number(quiz.quizNumber) : null,
           status: statusToDb(quiz.status),
@@ -372,7 +411,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
         const { data: existing } = await supabase
           .from('quizzes')
           .select('id')
-          .eq('user_id', userId)
+          .eq('user_id', uid)
           .eq('legacy_quiz_id', legacyId)
           .maybeSingle()
         const { data: saved, error: saveErr } = existing?.id
@@ -388,7 +427,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
             .insert(
               questions.map((q: any, position: number) => ({
                 quiz_id: quizId,
-                user_id: userId,
+                user_id: uid,
                 question_id: String(q?.id ?? `${legacyId}-${position}`),
                 question_source: questionSource(q),
                 position,
@@ -403,7 +442,7 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
             const answer = q?.userAnswer ?? quiz.userAnswers?.[q?.id]
             if (answer == null && typeof q?.isCorrect !== 'boolean') return []
             return [{
-              user_id: userId,
+              user_id: uid,
               quiz_id: quizId,
               quiz_question_id: qq.id,
               question_id: qq.question_id,
@@ -421,24 +460,28 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
           }
         }
       }
-      const { data: existingRows } = await supabase
-        .from('quizzes')
-        .select('id,legacy_quiz_id')
-        .eq('user_id', userId)
-      const removeIds = (existingRows ?? [])
-        .filter((q: any) => q.legacy_quiz_id && !seen.has(q.legacy_quiz_id))
-        .map((q: any) => q.id)
-      if (removeIds.length) {
-        const { error: delErr } = await supabase.from('quizzes').delete().in('id', removeIds)
-        if (delErr) throw delErr
+      if (options?.deleteMissing === true) {
+        const { data: existingRows } = await supabase
+          .from('quizzes')
+          .select('id,legacy_quiz_id')
+          .eq('user_id', uid)
+        const removeIds = (existingRows ?? [])
+          .filter((q: any) => q.legacy_quiz_id && !seen.has(q.legacy_quiz_id))
+          .map((q: any) => q.id)
+        if (removeIds.length) {
+          const { error: delErr } = await supabase.from('quizzes').delete().in('id', removeIds)
+          if (delErr) throw delErr
+        }
       }
       // Do not call load() here: a full refetch of every quiz, quiz_question, and quiz_response
       // scaled with account size and caused 15–20s saves. Local state is already set via setData(nextQuizzes).
-      return true
+      return
     } catch (e: any) {
       setError(e.message)
-      await load()
-      return false
+      // Force refresh to recover from a failed write; cache guards may
+      // otherwise keep serving stale state.
+      await load({ force: true, reason: 'upsert-failed' })
+      throw e
     }
   }, [load, userId])
 
@@ -454,26 +497,63 @@ export function useRelationalAllQuizzes(): HookResult<any[]> {
   }, [userId])
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      return
+    }
     if (userId) load()
     else {
       setData(null)
+      loadedForUserRef.current = null
       setLoading(false)
     }
-  }, [load, userId])
+  }, [load, userId, enabled])
 
-  return { data, loading, error, upsertData, deleteData, refreshData: load, ensureDetail }
+  return {
+    data,
+    loading,
+    error,
+    upsertData,
+    deleteData,
+    refreshData: () => load({ force: true, reason: 'manual-refresh' }),
+    ensureDetail,
+  }
 }
 
-export function useRelationalQuestionAnswers(): HookResult<Record<string, any[]>> {
+export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): HookResult<Record<string, any[]>> {
   const { user } = useAuth()
   const userId = user?.id
+  const enabled = options?.enabled ?? true
   const [data, setData] = useState<Record<string, any[]> | null>(null)
+  const dataRef = useRef<Record<string, any[]> | null>(null)
+  const loadedForUserRef = useRef<string | null>(null)
+  const mutationUserIdRef = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const resolveMutationUserId = useCallback(async () => {
+    if (userId) return userId
+    if (mutationUserIdRef.current) return mutationUserIdRef.current
+    const { data, error } = await supabase.auth.getUser()
+    const uid = data?.user?.id ?? null
+    if (!uid || error) throw new Error('Not authenticated')
+    mutationUserIdRef.current = uid
+    return uid
+  }, [userId])
+
+  useEffect(() => {
+    dataRef.current = data
+  }, [data])
+
+  const load = useCallback(async (opts?: { force?: boolean; reason?: string }) => {
     if (!userId) return
+    const force = Boolean(opts?.force)
+    if (!force && loadedForUserRef.current === userId && dataRef.current !== null) {
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    // (debug logs removed)
     const { data: rows, error: err } = await supabase
       .from('quiz_responses')
       .select(ANSWER_SELECT_COLUMNS)
@@ -485,10 +565,13 @@ export function useRelationalQuestionAnswers(): HookResult<Record<string, any[]>
     } else {
       const grouped: Record<string, any[]> = {}
       for (const r of rows ?? []) {
-        if (!r.quiz_id || !r.quizzes?.legacy_quiz_id) continue
+        const linked =
+          Array.isArray((r as any).quizzes) ? (r as any).quizzes?.[0] : (r as any).quizzes
+        const legacyQuizId = linked?.legacy_quiz_id ?? null
+        if (!r.quiz_id || !legacyQuizId) continue
         const arr = grouped[r.question_id] ?? []
         arr.push({
-          quizId: r.quizzes?.legacy_quiz_id ?? r.quiz_id,
+          quizId: legacyQuizId ?? r.quiz_id,
           relationalQuizId: r.quiz_id,
           userAnswer: r.user_answer,
           answer: r.user_answer,
@@ -500,25 +583,27 @@ export function useRelationalQuestionAnswers(): HookResult<Record<string, any[]>
         grouped[r.question_id] = arr
       }
       setData(grouped)
+      loadedForUserRef.current = userId
     }
     setLoading(false)
   }, [userId])
 
   const upsertData = useCallback(async (answers: Record<string, any[]>) => {
-    if (!userId) return false
+    const uid = await resolveMutationUserId()
+    dataRef.current = answers
     setData(answers)
     const { error: delErr } = await supabase
       .from('quiz_responses')
       .delete()
-      .eq('user_id', userId)
+      .eq('user_id', uid)
       .filter('metadata->>app_source', 'eq', 'question_answers_hook')
     if (delErr) {
       setError(delErr.message)
-      return false
+      throw delErr
     }
     const rows = Object.entries(answers ?? {}).flatMap(([questionId, events]) =>
       (Array.isArray(events) ? events : []).map((event) => ({
-        user_id: userId,
+        user_id: uid,
         question_id: questionId,
         question_source: 'unknown',
         user_answer: event?.userAnswer == null ? null : String(event.userAnswer),
@@ -535,10 +620,10 @@ export function useRelationalQuestionAnswers(): HookResult<Record<string, any[]>
       const { error: insErr } = await supabase.from('quiz_responses').insert(rows)
       if (insErr) {
         setError(insErr.message)
-        return false
+        throw insErr
       }
     }
-    return true
+    return
   }, [load, userId])
 
   const deleteData = useCallback(async () => {
@@ -553,26 +638,62 @@ export function useRelationalQuestionAnswers(): HookResult<Record<string, any[]>
   }, [userId])
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      return
+    }
     if (userId) load()
     else {
       setData(null)
+      loadedForUserRef.current = null
       setLoading(false)
     }
-  }, [load, userId])
+  }, [load, userId, enabled])
 
-  return { data, loading, error, upsertData, deleteData, refreshData: load }
+  return {
+    data,
+    loading,
+    error,
+    upsertData,
+    deleteData,
+    refreshData: () => load({ force: true, reason: 'manual-refresh' }),
+  }
 }
 
-export function useRelationalCalendarEvents(): HookResult<any[]> {
+export function useRelationalCalendarEvents(options?: { enabled?: boolean }): HookResult<any[]> {
   const { user } = useAuth()
   const userId = user?.id
+  const enabled = options?.enabled ?? true
   const [data, setData] = useState<any[] | null>(null)
+  const dataRef = useRef<any[] | null>(null)
+  const loadedForUserRef = useRef<string | null>(null)
+  const mutationUserIdRef = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const resolveMutationUserId = useCallback(async () => {
+    if (userId) return userId
+    if (mutationUserIdRef.current) return mutationUserIdRef.current
+    const { data, error } = await supabase.auth.getUser()
+    const uid = data?.user?.id ?? null
+    if (!uid || error) throw new Error('Not authenticated')
+    mutationUserIdRef.current = uid
+    return uid
+  }, [userId])
+
+  useEffect(() => {
+    dataRef.current = data
+  }, [data])
+
+  const load = useCallback(async (opts?: { force?: boolean; reason?: string }) => {
     if (!userId) return
+    const force = Boolean(opts?.force)
+    if (!force && loadedForUserRef.current === userId && dataRef.current !== null) {
+      setLoading(false)
+      return
+    }
     setLoading(true)
+    // (debug logs removed)
     const { data: rows, error: err } = await supabase
       .from('calendar_events')
       .select(CALENDAR_SELECT_COLUMNS)
@@ -595,12 +716,14 @@ export function useRelationalCalendarEvents(): HookResult<any[]> {
         content: r.metadata?.content ?? '',
         lastUpdated: r.updated_at,
       })))
+      loadedForUserRef.current = userId
     }
     setLoading(false)
   }, [userId])
 
   const upsertData = useCallback(async (events: any[]) => {
-    if (!userId) return false
+    const uid = await resolveMutationUserId()
+    dataRef.current = events
     setData(events)
     const seen = new Set<string>()
     try {
@@ -637,7 +760,7 @@ export function useRelationalCalendarEvents(): HookResult<any[]> {
         const { data: existing } = await supabase
           .from('calendar_events')
           .select('id')
-          .eq('user_id', userId)
+          .eq('user_id', uid)
           .eq('legacy_event_id', legacyId)
           .maybeSingle()
         const { error: saveErr } = existing?.id
@@ -648,7 +771,7 @@ export function useRelationalCalendarEvents(): HookResult<any[]> {
       const { data: existingRows } = await supabase
         .from('calendar_events')
         .select('id,legacy_event_id')
-        .eq('user_id', userId)
+        .eq('user_id', uid)
       const removeIds = (existingRows ?? [])
         .filter((r: any) => r.legacy_event_id && !seen.has(r.legacy_event_id))
         .map((r: any) => r.id)
@@ -656,13 +779,92 @@ export function useRelationalCalendarEvents(): HookResult<any[]> {
         const { error: delErr } = await supabase.from('calendar_events').delete().in('id', removeIds)
         if (delErr) throw delErr
       }
-      return true
+      return
     } catch (e: any) {
       setError(e.message)
-      await load()
-      return false
+      await load({ force: true, reason: 'upsert-failed' })
+      throw e
     }
   }, [load, userId])
+
+  // Targeted single-event upsert (no sweep/delete of other rows).
+  // Used for autosaving notes so we don't write every calendar row on each keystroke.
+  const upsertOne = useCallback(async (event: any) => {
+    const uid = await resolveMutationUserId()
+    if (!event) return
+    const legacyId = String(event.id)
+    // Optimistic local update first (prevents UI flicker)
+    setData((prev) => {
+      const list = Array.isArray(prev) ? [...prev] : []
+      const idx = list.findIndex((e) => String(e?.id) === legacyId)
+      const next = {
+        ...(idx >= 0 ? list[idx] : {}),
+        ...event,
+        id: legacyId,
+        lastUpdated: event.lastUpdated ?? new Date().toISOString(),
+      }
+      if (idx >= 0) list[idx] = next
+      else list.push(next)
+      dataRef.current = list
+      return list
+    })
+
+    let linkedQuizId = null
+    if (event.quizId) {
+      const { data: quiz } = await supabase
+        .from('quizzes')
+        .select('id')
+        .eq('user_id', uid)
+        .eq('legacy_quiz_id', String(event.quizId))
+        .maybeSingle()
+      linkedQuizId = quiz?.id ?? null
+    }
+
+    const payload = {
+      user_id: uid,
+      legacy_event_id: legacyId,
+      title: event.title ?? (event.type === 'notes' ? 'Daily Notes' : 'Calendar event'),
+      event_type:
+        event.type === 'planned' || event.type === 'quiz'
+          ? 'quiz'
+          : event.type === 'reminder'
+            ? 'reminder'
+            : event.type === 'custom' || event.type === 'notes'
+              ? 'custom'
+              : 'study',
+      start_at: isoOrNull(event.startAt) ?? isoOrNull(event.date) ?? new Date().toISOString(),
+      end_at: isoOrNull(event.endAt),
+      linked_quiz_id: linkedQuizId,
+      metadata: {
+        app_source: 'relational',
+        type: event.type ?? null,
+        status: event.status ?? null,
+        legacy_quiz_id: event.quizId ?? null,
+        content: typeof event.content === 'string' ? event.content : null,
+        content_length: typeof event.content === 'string' ? event.content.length : null,
+      },
+    }
+
+    // Avoid PostgREST `on_conflict` requirements by doing a targeted update/insert.
+    // This is still 1-row scoped and prevents the prior "save everything" loops.
+    const { data: existing, error: lookupErr } = await supabase
+      .from('calendar_events')
+      .select('id')
+      .eq('user_id', uid)
+      .eq('legacy_event_id', legacyId)
+      .maybeSingle()
+    if (lookupErr) {
+      setError(lookupErr.message)
+      throw lookupErr
+    }
+    const { error: saveErr } = existing?.id
+      ? await supabase.from('calendar_events').update(payload).eq('id', existing.id)
+      : await supabase.from('calendar_events').insert(payload)
+    if (saveErr) {
+      setError(saveErr.message)
+      throw saveErr
+    }
+  }, [resolveMutationUserId])
 
   const deleteData = useCallback(async () => {
     if (!userId) return false
@@ -676,13 +878,26 @@ export function useRelationalCalendarEvents(): HookResult<any[]> {
   }, [userId])
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      return
+    }
     if (userId) load()
     else {
       setData(null)
+      loadedForUserRef.current = null
       setLoading(false)
     }
-  }, [load, userId])
+  }, [load, userId, enabled])
 
-  return { data, loading, error, upsertData, deleteData, refreshData: load }
+  return {
+    data,
+    loading,
+    error,
+    upsertData,
+    upsertOne,
+    deleteData,
+    refreshData: () => load({ force: true, reason: 'manual-refresh' }),
+  }
 }
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
+import { QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import ImageModal from '../components/common/ImageModal';
@@ -9,13 +9,29 @@ import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { routes } from '../app/routes';
 import { sanitizeHtml } from '../lib/sanitizeHtml';
+import {
+  clearQuizTerminalAction,
+  readQuizTerminalAction,
+  setQuizTerminalAction,
+} from '../lib/quizTerminalAction';
 
 // Import sound files
 import onclickV2 from '../assets/audio/onclickV2.mp3';
 import correctChoicev2 from '../assets/audio/correctChoicev2.wav';
 import wrongChoiceSound from '../assets/audio/wrongChoiceSound.wav';
 
-const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = null }) => {
+const QuizPage = ({
+  questions,
+  onBack,
+  isResuming = false,
+  initialQuizData = null,
+  quizManager: quizManagerProp,
+  allQuizzesLoading: allQuizzesLoadingProp,
+}) => {
+  const terminalLockRef = useRef(null);
+  const terminalQuizActionRef = useRef(null);
+  const [terminalAction, setTerminalAction] = useState(null);
+  const [isRedirectingAfterQuizAction, setIsRedirectingAfterQuizAction] = useState(false);
   const { soundEnabled } = useSoundSettings();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState({});
@@ -25,7 +41,6 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   const [showQuestionNavigation, setShowQuestionNavigation] = useState(false);
   const [isStopwatchHidden, setIsStopwatchHidden] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
-  const [startTime, setStartTime] = useState(Date.now());
   const [showReviewPage, setShowReviewPage] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [isSavingAndExiting, setIsSavingAndExiting] = useState(false);
@@ -58,6 +73,8 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   const currentQuestionIndexRef = useRef(0);
   const flaggedQuestionsRef = useRef(new Set());
   const elapsedTimeRef = useRef(0);
+  const initialElapsedTimeRef = useRef(0);
+  const mountedAtRef = useRef(Date.now());
   const showResultsRef = useRef(false);
   const isFinishingRef = useRef(false);
   const hasUnsavedChangesRef = useRef(false);
@@ -67,6 +84,10 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   const showExplanationRef = useRef({});
   const finishInFlightRef = useRef(false);
   const saveExitInFlightRef = useRef(false);
+  const timerIntervalRef = useRef(null);
+  const baseElapsedSecondsRef = useRef(0);
+  const activeStartedAtRef = useRef(null);
+  const terminalActionPayloadRef = useRef(null);
 
   // Audio refs for sound effects
   const selectAudioRef = useRef(null);
@@ -125,10 +146,69 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
   // Get user for display name and points
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { quizId } = useParams();
 
-  // Use new QuizManager
-  const { quizManager, allQuizzesLoading } = useQuizManager();
+  const readCurrentStickyAction = () =>
+    readQuizTerminalAction(quizId || quizDataRef.current?.id || quizData?.id)?.action ?? null;
+
+  const getActiveTerminalAction = () =>
+    terminalLockRef.current ||
+    terminalQuizActionRef.current ||
+    terminalAction ||
+    readCurrentStickyAction() ||
+    (isFinishing || finishInFlightRef.current ? 'finish' : null) ||
+    (isSavingAndExiting || saveExitInFlightRef.current || isRedirectingAfterQuizAction ? 'save-exit' : null);
+
+  const blockIfTerminalActionActive = () => {
+    const activeAction = getActiveTerminalAction();
+    if (!activeAction) return false;
+    if (!terminalLockRef.current) terminalLockRef.current = activeAction;
+    if (!terminalQuizActionRef.current) terminalQuizActionRef.current = activeAction;
+    return true;
+  };
+
+  const clearQuizTimerInterval = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+  };
+
+  const getCurrentElapsedSeconds = () => {
+    const baseElapsedSeconds = Number(baseElapsedSecondsRef.current || 0);
+    const activeStartedAt = activeStartedAtRef.current;
+    if (!activeStartedAt) return baseElapsedSeconds;
+    return baseElapsedSeconds + Math.max(0, Math.floor((Date.now() - activeStartedAt) / 1000));
+  };
+
+  const pauseQuizTimer = (action) => {
+    const intervalExistedBeforePause = Boolean(timerIntervalRef.current);
+    const finalElapsedSeconds = getCurrentElapsedSeconds();
+    clearQuizTimerInterval();
+    baseElapsedSecondsRef.current = finalElapsedSeconds;
+    activeStartedAtRef.current = null;
+    setElapsedTime(finalElapsedSeconds);
+    elapsedTimeRef.current = finalElapsedSeconds;
+    return finalElapsedSeconds;
+  };
+
+  // Reset action-only state when entering/resuming a quiz.
+  // Ensures Save & Exit "sticky saving" cannot leak into Resume.
+  useEffect(() => {
+    if (blockIfTerminalActionActive()) {
+      return;
+    }
+    terminalLockRef.current = null;
+    terminalQuizActionRef.current = null;
+    setTerminalAction(null);
+    setIsRedirectingAfterQuizAction(false);
+    setIsSavingAndExiting(false);
+    setIsFinishing(false);
+  }, [quizId, terminalAction]);
+
+  const quizManager = quizManagerProp;
+  const allQuizzesLoading = allQuizzesLoadingProp;
 
   useEffect(() => {
     if (!quizId || !initialQuizData) return;
@@ -145,7 +225,7 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       audioRef.current.currentTime = 0; // Reset to beginning
       audioRef.current.play().catch(error => {
         // Silently handle audio play errors (user might have blocked autoplay)
-        console.log('Audio play failed:', error);
+        void error
       });
     }
   };
@@ -234,64 +314,57 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
     return 'User';
   };
 
-  // Initialize start time – paused quizzes resume from stored timeSpent only
+  // Initialize elapsed timer from persisted active quiz time only.
   useEffect(() => {
-    if (isResuming && initialQuizData) {
-      const previouslySpent = initialQuizData.timeSpent || 0; // seconds already spent before leaving
-      const now = Date.now();
-      // Treat the quiz as "paused" while user was away: start counting from now
-      setStartTime(now - previouslySpent * 1000);
-      setElapsedTime(previouslySpent);
-    } else {
-      // Fresh quiz starts now
-      const now = Date.now();
-      setStartTime(now);
-      setElapsedTime(0);
+    if (blockIfTerminalActionActive()) {
+      return;
     }
-  }, [isResuming, initialQuizData]);
 
-  /* ---------------------------------------------
-      🔄  Persist timer – fixes reset on tab switch
-  ----------------------------------------------*/
-  // Load persisted startTime on mount if same quizId
+    const savedElapsedSeconds = isResuming && initialQuizData
+      ? Math.max(0, Math.round(Number(initialQuizData.timeSpent || 0)))
+      : 0;
+
+    baseElapsedSecondsRef.current = savedElapsedSeconds;
+    activeStartedAtRef.current = Date.now();
+    setElapsedTime(savedElapsedSeconds);
+    elapsedTimeRef.current = savedElapsedSeconds;
+  }, [isResuming, initialQuizData?.id]);
+
+  // Track mount duration + baseline timeSpent to avoid autosave loops during remount churn.
   useEffect(() => {
-    if (!quizData) return;
+    mountedAtRef.current = Date.now();
+    initialElapsedTimeRef.current = Number(initialQuizData?.timeSpent || 0);
+  }, [initialQuizData?.id]);
 
-    const key = `satlog:quiz:${quizData.id}:startTime`;
-    const stored = localStorage.getItem(key);
-    if (stored) {
-      const storedStart = parseInt(stored, 10);
-      if (!isNaN(storedStart)) {
-        setStartTime(storedStart);
-        const now = Date.now();
-        setElapsedTime(Math.floor((now - storedStart)/1000));
-      }
-    }
-  }, [quizData]);
-
-  // Save startTime whenever it is set
+  // Timer effect: exactly one active interval per QuizPage instance.
   useEffect(() => {
-    if (quizData && startTime) {
-      localStorage.setItem(`satlog:quiz:${quizData.id}:startTime`, String(startTime));
+    if (blockIfTerminalActionActive()) {
+      clearQuizTimerInterval();
+      return;
     }
-  }, [quizData, startTime]);
 
-  // Timer effect - pause when showing results or component unmounts
-  useEffect(() => {
-    if (showResults) {
-      return; // Don't run timer when showing results
+    if (!quizData || showResults) {
+      clearQuizTimerInterval();
+      return;
     }
-    
-    const timer = setInterval(() => {
-      const now = Date.now();
-      const calculatedElapsed = Math.floor((now - startTime) / 1000);
+
+    if (!activeStartedAtRef.current) {
+      activeStartedAtRef.current = Date.now();
+    }
+
+    clearQuizTimerInterval();
+    timerIntervalRef.current = setInterval(() => {
+      const calculatedElapsed = getCurrentElapsedSeconds();
       setElapsedTime(calculatedElapsed);
+      elapsedTimeRef.current = calculatedElapsed;
       // Keep quizData.timeSpent updated for persistence/resume accuracy
       setQuizData(prev => prev ? { ...prev, timeSpent: calculatedElapsed } : prev);
     }, 1000);
 
-    return () => clearInterval(timer);
-  }, [startTime, showResults]);
+    return () => {
+      clearQuizTimerInterval();
+    };
+  }, [quizData?.id, showResults, terminalAction]);
 
   // Only save when user navigates away (component unmounts)
   useEffect(() => {
@@ -302,18 +375,27 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       const currentUserAnswers = userAnswersRef.current;
       const currentQuestionIdx = currentQuestionIndexRef.current;
       const currentFlaggedQuestions = flaggedQuestionsRef.current;
-      const currentElapsedTime = elapsedTimeRef.current;
+      const currentElapsedTime = getCurrentElapsedSeconds();
       const currentShowResults = showResultsRef.current;
       const currentIsFinishing = isFinishingRef.current;
       const isAlreadyCompleted = currentQuizData?.status === QUIZ_STATUS.COMPLETED;
+      const isExplicitSaveExit = Boolean(saveExitInFlightRef.current);
       
-      // Save if we have quiz data and user has made any progress (answered questions or spent time)
+      const mountedForMs = Date.now() - mountedAtRef.current;
+      const initialSpent = Number(initialElapsedTimeRef.current || 0);
+      const deltaSeconds = Math.max(0, Number(currentElapsedTime || 0) - initialSpent);
+      const hasAnswers = Object.keys(currentUserAnswers || {}).length > 0;
+
+      // Save only if user actually progressed (answered something OR spent meaningful additional time),
+      // and the component was mounted long enough to avoid mount/unmount thrash loops.
       const hasProgress = currentQuizData && 
         currentQuizData.questions && 
         !currentShowResults && 
         !currentIsFinishing && 
+        !isExplicitSaveExit &&
         !isAlreadyCompleted && 
-        (Object.keys(currentUserAnswers).length > 0 || currentElapsedTime > 0);
+        (hasAnswers || deltaSeconds >= 10) &&
+        mountedForMs >= 2000;
       
       if (hasProgress) {
         const updatedQuizData = {
@@ -332,15 +414,12 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         // Save immediately when unmounting (but don't block navigation)
         if (quizManager) {
           quizManager.saveQuiz(updatedQuizData).catch(error => {
-            console.error('Error saving progress on exit:', error);
+            void error
           });
         }
-
-        // Remove persisted startTime so elapsed clock doesn't keep growing while away
-        if (currentQuizData?.id) {
-          localStorage.removeItem(`satlog:quiz:${currentQuizData.id}:startTime`);
-        }
       }
+
+      clearQuizTimerInterval();
       
       // Cleanup audio elements
       if (selectAudioRef.current) {
@@ -435,6 +514,9 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
 
   // Reset quizInitialized when starting a new quiz session
   useEffect(() => {
+    if (blockIfTerminalActionActive()) {
+      return;
+    }
     // Reset initialization state when questions change or resuming state changes
     setQuizInitialized(false);
     setHasUnsavedChanges(false); // Reset unsaved changes state
@@ -453,6 +535,10 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
 
   // Initialize quiz data
   useEffect(() => {
+    if (blockIfTerminalActionActive()) {
+      return;
+    }
+
     // Only run if not initialized
     if (quizInitialized) {
       return;
@@ -671,13 +757,21 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
     if (saveExitInFlightRef.current || isSavingAndExiting) return;
     saveExitInFlightRef.current = true;
 
-    if (import.meta.env.DEV) console.debug('handleSaveAndExit called');
+    terminalLockRef.current = 'save-exit';
+    terminalQuizActionRef.current = 'save-exit';
+    setTerminalAction('save-exit');
+    setIsRedirectingAfterQuizAction(true);
     setIsSavingAndExiting(true);
+    const finalElapsedSeconds = pauseQuizTimer("save-exit-click");
+    const terminalPayload = setQuizTerminalAction({
+      quizId: quizData?.id ?? quizId ?? null,
+      action: 'save-exit',
+    });
+    terminalActionPayloadRef.current = terminalPayload;
 
     try {
       if (quizData && quizManager) {
         try {
-          if (import.meta.env.DEV) console.debug('Saving quiz data...');
           const saveData = {
             ...quizData,
             userAnswers,
@@ -687,27 +781,56 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
             eliminationMode,
             checkedQuestions: Array.from(checkedQuestions),
             showExplanation,
-            timeSpent: elapsedTime,
+            timeSpent: finalElapsedSeconds,
             lastUpdated: new Date().toISOString()
           };
+          quizDataRef.current = saveData;
           await quizManager.saveQuiz(saveData);
-          if (import.meta.env.DEV) console.debug('Quiz saved successfully');
         } catch (error) {
-          console.error('Error saving quiz:', error);
+          void error
           alert('Failed to save quiz progress. Please try again.');
+          const failedTerminalAction = terminalActionPayloadRef.current;
+          terminalLockRef.current = null;
+          terminalQuizActionRef.current = null;
+          setTerminalAction(null);
+          setIsRedirectingAfterQuizAction(false);
+          setIsSavingAndExiting(false);
+          saveExitInFlightRef.current = false;
+          clearQuizTerminalAction({
+            quizId: failedTerminalAction?.quizId ?? quizData?.id ?? quizId,
+            action: 'save-exit',
+            token: failedTerminalAction?.token,
+            page: 'QuizPage save-exit error',
+          });
+          terminalActionPayloadRef.current = null;
           return;
         }
-      } else if (import.meta.env.DEV) {
-        console.debug('No quizData or quizManager available, proceeding with navigation');
       }
 
-      if (import.meta.env.DEV) console.debug('Closing menu and navigating to history');
       setShowMoreMenu(false);
-      if (import.meta.env.DEV) console.debug('Navigating to history page');
-      navigate(routes.history);
+      if (import.meta.env.DEV && terminalPayload) {
+        console.log('[Terminal Navigate]', {
+          destination: 'QuizHistory',
+          action: terminalPayload.action,
+          quizId: terminalPayload.quizId,
+          token: terminalPayload.token,
+        });
+      }
+      navigate(routes.history, {
+        state: {
+          clearTerminalAction: terminalPayload
+            ? {
+                quizId: terminalPayload.quizId,
+                action: terminalPayload.action,
+                token: terminalPayload.token,
+              }
+            : null,
+        },
+      });
+      return;
     } finally {
-      saveExitInFlightRef.current = false;
-      setIsSavingAndExiting(false);
+      // Keep the saving overlay mounted until unmount/navigation completes
+      // to avoid flickering back to the question UI.
     }
   };
 
@@ -736,7 +859,17 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       return;
     }
     finishInFlightRef.current = true;
+    terminalLockRef.current = 'finish';
+    terminalQuizActionRef.current = 'finish';
+    setTerminalAction('finish');
+    setIsRedirectingAfterQuizAction(true);
     setIsFinishing(true);
+    const finalElapsedSeconds = pauseQuizTimer("finish-click");
+    const terminalPayload = setQuizTerminalAction({
+      quizId: quizData?.id ?? quizId ?? null,
+      action: 'finish',
+    });
+    terminalActionPayloadRef.current = terminalPayload;
     try {
       // 1. Sync all answers from userAnswers to quizData.questions and recalculate isCorrect
       const syncedQuestions = quizData.questions.map(q => {
@@ -770,12 +903,15 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         throw new Error('QuizManager not available');
       }
       
-      const completedQuiz = await quizManager.finishQuiz(quizData, syncedQuestions, userAnswers, flaggedQuestions, elapsedTime);
+      const completedQuiz = await quizManager.finishQuiz(
+        { ...quizData, timeSpent: finalElapsedSeconds },
+        syncedQuestions,
+        userAnswers,
+        flaggedQuestions,
+        finalElapsedSeconds
+      );
 
       // Relational quiz persistence writes quiz_questions and quiz_responses in one batch.
-      
-      // Clear any stored resume data
-      localStorage.removeItem('satlog:resumeQuizId');
       
       // Update local state & refs so unmount cleanup sees the COMPLETED status
       setQuizData(completedQuiz);
@@ -783,24 +919,59 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
 
       const celebrationId = `quiz-${completedQuiz.id}-${Date.now()}`;
 
+      if (import.meta.env.DEV && terminalPayload) {
+        console.log('[Terminal Navigate]', {
+          destination: 'QuizHistoryResults',
+          action: terminalPayload.action,
+          quizId: terminalPayload.quizId,
+          token: terminalPayload.token,
+        });
+      }
       navigate(routes.historyById(completedQuiz.id), {
         state: {
           showCelebration: true,
           celebrationId,
+          clearTerminalAction: terminalPayload
+            ? {
+                quizId: terminalPayload.quizId,
+                action: terminalPayload.action,
+                token: terminalPayload.token,
+              }
+            : null,
+          // Optimistic: lets QuizHistory render immediately even if the
+          // relational quiz list hasn't re-derived yet this tick.
+          completedQuiz,
         },
       });
+      return;
       
     } catch (error) {
       // Show user-friendly error message
       alert('There was an error completing the quiz. Please try again.');
       
-      // Still navigate to history to prevent getting stuck
-      navigate(routes.history);
-    } finally {
+      // If finalization fails, keep the user on this quiz and allow another attempt.
+      const failedTerminalAction = terminalActionPayloadRef.current;
+      terminalLockRef.current = null;
+      terminalQuizActionRef.current = null;
+      setTerminalAction(null);
+      setIsRedirectingAfterQuizAction(false);
       finishInFlightRef.current = false;
       setIsFinishing(false);
+      clearQuizTerminalAction({
+        quizId: failedTerminalAction?.quizId ?? quizData?.id ?? quizId,
+        action: 'finish',
+        token: failedTerminalAction?.token,
+        page: 'QuizPage finish error',
+      });
+      terminalActionPayloadRef.current = null;
+    } finally {
+      // Keep the finalizing overlay mounted until unmount/navigation completes
+      // to avoid flickering back to the question UI.
     }
   };
+
+  // NOTE: We cannot early-return here because hooks below must always run.
+  // The hard overlay guard is applied at the final return.
 
   const getProgressSegmentColor = (index) => {
     if (index < currentQuestionIndex) {
@@ -817,7 +988,7 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
     const handleBeforeUnload = (event) => {
       const currentQuizData = quizDataRef.current;
       const currentUserAnswers = userAnswersRef.current;
-      const currentElapsedTime = elapsedTimeRef.current;
+      const currentElapsedTime = getCurrentElapsedSeconds();
       const currentShowResults = showResultsRef.current;
       const currentIsFinishing = isFinishingRef.current;
       
@@ -858,6 +1029,34 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, []);
+
+  const activeTerminalAction = getActiveTerminalAction();
+  const showTerminalOverlay = Boolean(activeTerminalAction);
+  const overlayIsFinishing = activeTerminalAction === 'finish' || isFinishing;
+
+  const terminalOverlay = (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-8 max-w-md w-full mx-4">
+        <div className="text-center">
+          <div
+            className={`animate-spin rounded-full h-12 w-12 border-b-2 ${overlayIsFinishing ? 'border-green-500' : 'border-blue-500'} mx-auto mb-4`}
+          />
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+            {overlayIsFinishing ? 'Completing Quiz' : 'Saving Quiz Progress'}
+          </h3>
+          <p className="text-gray-600 dark:text-gray-400 text-sm">
+            {overlayIsFinishing
+              ? 'Please wait while we process your results...'
+              : 'Please wait while we save your progress...'}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (showTerminalOverlay) {
+    return terminalOverlay;
+  }
 
   if (!quizData || !quizData.questions || !currentQuestion) {
     return (
@@ -2388,32 +2587,6 @@ const QuizPage = ({ questions, onBack, isResuming = false, initialQuizData = nul
         imageAlt={imageModal.imageAlt}
         onClose={handleCloseImageModal}
       />
-
-      {/* Save and Exit Loading Overlay */}
-      {isSavingAndExiting && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-8 max-w-md w-full mx-4">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Saving Quiz Progress</h3>
-              <p className="text-gray-600 dark:text-gray-400 text-sm">Please wait while we save your progress...</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Finish Quiz Loading Overlay */}
-      {isFinishing && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 p-8 max-w-md w-full mx-4">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500 mx-auto mb-4"></div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Completing Quiz</h3>
-              <p className="text-gray-600 dark:text-gray-400 text-sm">Please wait while we process your results...</p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

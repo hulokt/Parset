@@ -24,6 +24,10 @@ import {
 
 const MS_PER_DAY = 86400000;
 
+// Session-scoped caches to prevent refetch loops when switching pages.
+const accountSettingsCache = new Map(); // userId -> { userDataPartial, settingsDraftName }
+const accountOverviewStatsCache = new Map(); // userId -> stats
+
 function startOfLocalDayMs(isoOrDate) {
   const d = new Date(isoOrDate);
   if (Number.isNaN(d.getTime())) return null;
@@ -214,6 +218,12 @@ const AccountPage = ({ onBack }) => {
   useEffect(() => {
     const loadAccountSettings = async () => {
       if (!user?.id) return;
+      const cached = accountSettingsCache.get(user.id);
+      if (cached) {
+        setUserData((prev) => ({ ...prev, ...cached.userDataPartial }));
+        setSettingsDraft((d) => ({ ...d, name: cached.settingsDraftName }));
+        return;
+      }
       try {
         const { data: row, error } = await supabase
           .from('profiles')
@@ -242,6 +252,16 @@ const AccountPage = ({ onBack }) => {
           },
         }));
         setSettingsDraft((d) => ({ ...d, name: profileName }));
+        accountSettingsCache.set(user.id, {
+          userDataPartial: {
+            name: profileName,
+            timezone: data.timezone || undefined,
+            language: data.language || undefined,
+            notifications: data.notifications || undefined,
+            privacy: data.privacy || undefined,
+          },
+          settingsDraftName: profileName,
+        });
       } catch {
         // ignore load errors for account settings
       }
@@ -256,6 +276,11 @@ const AccountPage = ({ onBack }) => {
     const uid = user.id;
 
     (async () => {
+      const cached = accountOverviewStatsCache.get(uid);
+      if (cached) {
+        setStats(cached);
+        return;
+      }
       const [
         uqCountRes,
         quizzesRes,
@@ -318,7 +343,7 @@ const AccountPage = ({ onBack }) => {
 
       const hasPerfectScore = completed.some((q) => Number(q.score) === 100);
 
-      setStats({
+      const nextStats = {
         questionsLogged: uqCountRes.count ?? 0,
         quizzesCompleted: n,
         averageScore: avgScore,
@@ -328,7 +353,9 @@ const AccountPage = ({ onBack }) => {
         accuracyRate,
         improvementRate,
         hasPerfectScore,
-      });
+      };
+      setStats(nextStats);
+      accountOverviewStatsCache.set(uid, nextStats);
     })();
 
     return () => {

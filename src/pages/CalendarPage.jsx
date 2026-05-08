@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useCalendarEvents } from '../hooks/useUserData';
-import { useQuizManager } from '../features/quiz/QuizManager';
 import { CheckCircle, Clock, Plus, Play, Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import { useUndo } from '../contexts/UndoContext';
@@ -32,7 +30,16 @@ function calendarEventsFingerprint(events) {
     .join('\n');
 }
 
-const CalendarPage = ({ onStartQuiz }) => {
+const CalendarPage = ({
+  onStartQuiz,
+  calendarEvents,
+  upsertCalendarEvents,
+  upsertCalendarEvent,
+  quizManager,
+  completedQuizzes,
+  inProgressQuizzes,
+  allQuizzesLoading,
+}) => {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [showToast, setShowToast] = useState(false);
@@ -45,8 +52,7 @@ const CalendarPage = ({ onStartQuiz }) => {
   const [hoveredDate, setHoveredDate] = useState(null);
   const { isDarkMode } = useDarkMode();
   
-  const { data: calendarEvents, upsertData: upsertCalendarEvents } = useCalendarEvents();
-  const { quizManager, completedQuizzes, inProgressQuizzes, allQuizzesLoading } = useQuizManager();
+  // Data is provided by the app shell so switching pages doesn't refetch.
 
   // Helper functions for date handling
   const getTodayString = () => {
@@ -84,16 +90,15 @@ const CalendarPage = ({ onStartQuiz }) => {
         event.type === 'notes' && event.date === dateStr
       );
 
-      let updatedEvents;
+      let notesEvent;
       if (existingNotesIndex >= 0) {
-        updatedEvents = [...existingEvents];
-        updatedEvents[existingNotesIndex] = {
-          ...updatedEvents[existingNotesIndex],
+        notesEvent = {
+          ...existingEvents[existingNotesIndex],
           content,
           lastUpdated: new Date().toISOString()
         };
       } else {
-        const newNotesEvent = {
+        notesEvent = {
           id: Date.now(),
           type: 'notes',
           date: dateStr,
@@ -103,10 +108,20 @@ const CalendarPage = ({ onStartQuiz }) => {
           createdAt: new Date().toISOString(),
           lastUpdated: new Date().toISOString()
         };
-        updatedEvents = [...existingEvents, newNotesEvent];
       }
 
-      await mergeAndSaveCalendarEvents(updatedEvents);
+      // (debug logs removed)
+
+      if (typeof upsertCalendarEvent === 'function') {
+        await upsertCalendarEvent(notesEvent);
+      } else {
+        // Fallback to legacy full-array path (should be avoided if possible)
+        await mergeAndSaveCalendarEvents(
+          existingNotesIndex >= 0
+            ? [...existingEvents.slice(0, existingNotesIndex), notesEvent, ...existingEvents.slice(existingNotesIndex + 1)]
+            : [...existingEvents, notesEvent]
+        );
+      }
       if (token === notesSaveTokenRef.current) {
         notesDirtyRef.current = false;
       }
@@ -455,8 +470,10 @@ const CalendarPage = ({ onStartQuiz }) => {
       return true;
     });
 
+    // Ignore notes-only changes here; notes are saved via a single-row upsert.
     const hasChanged =
-      calendarEventsFingerprint(cleanedEvents) !== calendarEventsFingerprint(eventsArr);
+      calendarEventsFingerprint(cleanedEvents.filter((e) => e?.type !== 'notes')) !==
+      calendarEventsFingerprint(eventsArr.filter((e) => e?.type !== 'notes'));
     if (hasChanged) {
       mergeAndSaveCalendarEvents(cleanedEvents);
     }
@@ -486,7 +503,10 @@ const CalendarPage = ({ onStartQuiz }) => {
                       'July', 'August', 'September', 'October', 'November', 'December'];
 
   return (
-    <div className="h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
+    <div
+      className="flex h-full min-h-0 flex-col overflow-hidden"
+      style={{ background: 'var(--cream)' }}
+    >
       {/* Editorial page hero */}
       <div className="flex-shrink-0" style={{
         padding: 'var(--shell-pad-y) var(--shell-pad-x)',
@@ -521,18 +541,18 @@ const CalendarPage = ({ onStartQuiz }) => {
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-hidden">
-        <div className="h-full flex flex-col lg:flex-row gap-6 p-4 sm:p-6 overflow-auto">
+      {/* Main Content — flex chain fills viewport below hero inside .app-content */}
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-6 p-4 sm:p-6 overflow-y-auto lg:overflow-hidden">
           
           {/* Calendar Section */}
           <motion.div 
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.1 }}
-            className="lg:w-3/5 xl:w-2/3"
+            className="flex-1 min-h-0 flex flex-col lg:w-3/5 xl:w-2/3"
           >
-            <div className="app-panel overflow-hidden">
+            <div className="app-panel overflow-hidden flex-1 min-h-0 flex flex-col">
 
               {/* Calendar Header */}
               <div
@@ -620,8 +640,8 @@ const CalendarPage = ({ onStartQuiz }) => {
                 ))}
               </div>
 
-              {/* Calendar Grid */}
-              <div className="grid grid-cols-7">
+              {/* Calendar grid: grows to fill remaining panel height (6 rows × 7 cols) */}
+              <div className="grid grid-cols-7 flex-1 min-h-0 grid-rows-[repeat(6,minmax(0,1fr))]">
                 {calendarData.map((dayData, idx) => {
                   const dateStr = toLocalDateString(dayData.date);
                   const isToday = dateStr === today;
@@ -650,7 +670,7 @@ const CalendarPage = ({ onStartQuiz }) => {
                       onMouseLeave={() => setHoveredDate(null)}
                       style={{
                         position: 'relative',
-                        minHeight: 92,
+                        minHeight: 0,
                         padding: '10px 12px',
                         cursor: 'pointer',
                         background: cellBg,
@@ -711,7 +731,7 @@ const CalendarPage = ({ onStartQuiz }) => {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2 }}
-            className="lg:w-2/5 xl:w-1/3 flex flex-col gap-6"
+            className="flex flex-col gap-6 lg:min-h-0 lg:w-2/5 xl:w-1/3 lg:max-h-full lg:overflow-hidden"
           >
             {/* Selected Date Card */}
             <div className="app-panel" style={{ padding: '18px 22px' }}>

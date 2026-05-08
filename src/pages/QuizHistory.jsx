@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
-import { useQuestionAnswers } from '../hooks/useUserData';
-import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
+import { QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { useAuth } from '../contexts/AuthContext';
 import { useUndo } from '../contexts/UndoContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
@@ -12,17 +11,28 @@ import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { getQuestionTypeOptionsByDomain, SAT_SECTIONS } from '../lib/constants/satDomains';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { dateMs, NO_DATE_LABEL, quizDisplayDate } from '../lib/dataAccess/relationalMappers';
-import { supabase, supabaseUrl, supabaseAnonKey } from '../lib/supabaseClient';
+import { supabaseUrl, supabaseAnonKey } from '../lib/supabaseClient';
 import { Flag, Clock, ChevronDown } from 'lucide-react';
 import { routes } from '../app/routes';
 import { sanitizeHtml } from '../lib/sanitizeHtml';
+import { clearQuizTerminalAction } from '../lib/quizTerminalAction';
 
 // Import sound files
 import quizFinishedSound from '../assets/audio/quizFinishedSound.wav';
 import deletedQuestionOrQuizSound from '../assets/audio/deltedQuestionOrQuiz.wav';
 import addedOrEditedNewQuestionSound from '../assets/audio/addedOrEditedNewQuestion.wav';
 
-const QuizHistory = ({ onBack, onResumeQuiz }) => {
+const QuizHistory = ({
+  onBack,
+  onResumeQuiz,
+  quizManager,
+  allQuizzes,
+  allQuizzesLoading,
+  inProgressQuizzes: inProgressQuizzesRaw,
+  completedQuizzes: completedQuizzesRaw,
+  questionAnswers,
+  upsertQuestionAnswers,
+}) => {
   const navigate = useNavigate();
   const { quizId: routeQuizId } = useParams();
   const { isDarkMode } = useDarkMode();
@@ -50,6 +60,8 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
   const [imageModal, setImageModal] = useState({ isOpen: false, imageSrc: '', imageAlt: '' });
   const [aiAnalysisGenerating, setAiAnalysisGenerating] = useState(false);
   const [aiAnalysisError, setAiAnalysisError] = useState(null);
+  const [resumingQuizId, setResumingQuizId] = useState(null);
+  const aiAnalysisUnavailableRef = useRef(false);
 
   // Filter state
   const [filters, setFilters] = useState({
@@ -99,12 +111,28 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
         document.body.removeChild(notification);
       }, 2000);
     }).catch(err => {
-      console.error('Failed to copy ID:', err);
+      void err
     });
   };
 
   // Get location to check for celebration state
   const location = useLocation();
+
+  useEffect(() => {
+    const clearTerminalAction = location.state?.clearTerminalAction;
+    if (!clearTerminalAction) return;
+
+    clearQuizTerminalAction({
+      ...clearTerminalAction,
+      page: routeQuizId ? 'QuizHistoryResults' : 'QuizHistory',
+    });
+
+    const { clearTerminalAction: _cleared, ...remainingState } = location.state;
+    navigate(location.pathname, {
+      replace: true,
+      state: Object.keys(remainingState).length ? remainingState : null,
+    });
+  }, [location.pathname, location.state, navigate, routeQuizId]);
 
   // Initialize celebration audio
   useEffect(() => {
@@ -153,25 +181,26 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     };
   }, []);
 
-  // Use new QuizManager
-  const { 
-    quizManager, 
-    allQuizzes, 
-    allQuizzesLoading,
-    inProgressQuizzes: inProgressQuizzesRaw,
-    completedQuizzes: completedQuizzesRaw,
-  } = useQuizManager();
-
   const completedQuizzesForRoute = useMemo(
     () => (Array.isArray(completedQuizzesRaw) ? completedQuizzesRaw : []),
     [completedQuizzesRaw],
   );
+  const optimisticCompletedQuiz = useMemo(() => {
+    const state = location?.state;
+    if (!state || typeof state !== 'object') return null;
+    const candidate = state.completedQuiz;
+    if (!candidate || typeof candidate !== 'object') return null;
+    if (!routeQuizId) return null;
+    return String(candidate.id) === String(routeQuizId) ? candidate : null;
+  }, [location?.state, routeQuizId]);
   const selectedQuiz = useMemo(() => {
     if (!routeQuizId) return null;
     return (
-      completedQuizzesForRoute.find((q) => String(q.id) === String(routeQuizId)) || null
+      completedQuizzesForRoute.find((q) => String(q.id) === String(routeQuizId)) ||
+      optimisticCompletedQuiz ||
+      null
     );
-  }, [routeQuizId, completedQuizzesForRoute]);
+  }, [routeQuizId, completedQuizzesForRoute, optimisticCompletedQuiz]);
   const isDetailLoading = Boolean(routeQuizId) && allQuizzesLoading && !selectedQuiz;
   const detailNotFound = Boolean(routeQuizId) && !allQuizzesLoading && !selectedQuiz;
   
@@ -179,6 +208,19 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
   const [localInProgressQuizzes, setLocalInProgressQuizzes] = useState([]);
   const [localCompletedQuizzes, setLocalCompletedQuizzes] = useState([]);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+
+  // If we navigated here immediately after finishing a quiz, seed the local
+  // list so the just-finished quiz appears instantly (no refresh required).
+  useEffect(() => {
+    if (!optimisticCompletedQuiz) return;
+    setLocalCompletedQuizzes((prev) => {
+      const list = Array.isArray(prev) ? prev : [];
+      if (list.some((q) => String(q?.id) === String(optimisticCompletedQuiz.id))) {
+        return list;
+      }
+      return [...list, optimisticCompletedQuiz];
+    });
+  }, [optimisticCompletedQuiz]);
   
   // Memoize particle effect to avoid recreating on every render
   const particleEffect = useMemo(() => 
@@ -200,24 +242,22 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     }), [isDarkMode]
   );
   
-  const { 
-    data: questionAnswers, 
-    upsertData: upsertQuestionAnswers 
-  } = useQuestionAnswers();
-
   // Get user for points
-  const { user } = useAuth();
+  const { user, session } = useAuth();
 
   const runJsonAnalysisForQuiz = useCallback(
     async (quiz, { force = false } = {}) => {
       if (!quiz?.id || quiz.isInProgress) return;
       if (!force && quiz.aiAnalysisJson) return;
+      if (aiAnalysisUnavailableRef.current) {
+        setAiAnalysisError('AI coaching report is not available in this environment.');
+        return;
+      }
       setAiAnalysisError(null);
       setAiAnalysisGenerating(true);
       try {
-        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-        const accessToken = sessionData?.session?.access_token;
-        if (sessionError || !accessToken) {
+        const accessToken = session?.access_token;
+        if (!accessToken) {
           setAiAnalysisError('You must be signed in to generate your AI performance dashboard.');
           return;
         }
@@ -241,6 +281,10 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
           }),
         });
         const data = await response.json().catch(() => null);
+        if (response.status === 404) {
+          aiAnalysisUnavailableRef.current = true;
+          throw new Error('AI coaching report service is not deployed (404).');
+        }
         if (!response.ok) {
           const stage = data?.stage ? `[${data.stage}] ` : '';
           const provider =
@@ -554,6 +598,8 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
     setEditingAnswers(initialEditingAnswers);
     setSelectedQuestionIndex(0);
     setExpandedExplanations(new Set());
+    // Auto-generate coaching report once when opening a completed quiz.
+    // If the Edge Function isn't deployed, we latch that (404) and stop retrying.
     if (!hydratedQuiz.isInProgress && !hydratedQuiz.aiAnalysisJson) {
       void runJsonAnalysisForQuiz(hydratedQuiz);
     }
@@ -1064,10 +1110,10 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
         });
       }
       
-      // Exit edit mode and show updated quiz immediately
-      editingQuizIdRef.current = null;
-      setEditingQuiz(null);
-      setEditingAnswers({});
+      // Keep the updated quiz open. Closing edit mode immediately can cause
+      // the UI to rehydrate from stale cached props for a tick.
+      setEditingQuiz((prev) => (prev ? updatedQuiz : prev));
+      editingQuizIdRef.current = String(updatedQuiz.id);
       
     } catch (error) {
       alert('Error saving changes. Please try again.');
@@ -2151,7 +2197,19 @@ const QuizHistory = ({ onBack, onResumeQuiz }) => {
                                   </p>
                                 </div>
                                 <div className="flex gap-2 sm:ml-4 flex-shrink-0">
-                                  <button onClick={() => onResumeQuiz(quiz)} className="app-btn-primary" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>Resume</button>
+                                  <button
+                                    onClick={() => {
+                                      setResumingQuizId(String(quiz?.id ?? ''));
+                                      Promise.resolve()
+                                        .then(() => onResumeQuiz(quiz))
+                                        .catch(() => setResumingQuizId(null));
+                                    }}
+                                    className="app-btn-primary"
+                                    disabled={String(resumingQuizId) === String(quiz?.id ?? '')}
+                                    style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
+                                  >
+                                    {String(resumingQuizId) === String(quiz?.id ?? '') ? 'Resuming…' : 'Resume'}
+                                  </button>
                                   <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>Delete</button>
                                 </div>
                               </div>

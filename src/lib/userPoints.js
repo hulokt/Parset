@@ -38,6 +38,18 @@ export const POINTS_CONFIG = {
 const EDIT_COUNTER_KEY = 'satlog_edit_counter';
 const HIGH_SCORE_COUNTER_KEY = 'satlog_high_score_counter';
 
+// Session-scoped cache to avoid refetch/upsert loops on route switching.
+const userStatsSessionCache = new Map();
+
+function cacheKeyForUser(userId) {
+  return String(userId || '');
+}
+
+function todayKeyLocal() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
 export const getEditCounter = () => {
   try { return parseInt(localStorage.getItem(EDIT_COUNTER_KEY) || '0', 10); } catch { return 0; }
 };
@@ -162,10 +174,14 @@ async function ensureUserStatsRow(userId, quizzesCompleted, metaRows, tableQuest
 
 // ─── getUserStats (Profile) ────────────────────────────────────────────────
 
-export async function getUserStats(userId) {
+export async function getUserStats(userId, options = {}) {
   if (!userId) return null;
 
   try {
+    const key = cacheKeyForUser(userId);
+    const cached = userStatsSessionCache.get(key);
+    if (cached && cached.value) return cached.value;
+
     const relational = await fetchRelationalStats(userId);
     if (relational && !relational.error) {
         let statsRow = await ensureUserStatsRow(
@@ -192,7 +208,11 @@ export async function getUserStats(userId) {
           patch.streak_days = loginData.streakDays;
           patch.last_login = loginData.lastLogin;
         }
-        if (Object.keys(patch).length > 0) {
+        // Avoid upserting user_stats repeatedly on simple navigation.
+        // We allow at most one "sync" upsert per local day unless explicitly forced.
+        const forceSync = Boolean(options.forceSync);
+        const shouldSyncToday = (cached && cached.lastSyncDay === todayKeyLocal()) ? false : true;
+        if (Object.keys(patch).length > 0 && (forceSync || shouldSyncToday)) {
           const { data: updated } = await supabase
             .from('user_stats')
             .upsert({ user_id: userId, ...patch }, { onConflict: 'user_id' })
@@ -200,14 +220,13 @@ export async function getUserStats(userId) {
             .maybeSingle();
           if (updated) statsRow = updated;
         }
-        const { data: profileResult } = await supabase.auth.getUser();
         const userName =
-          profileResult?.user?.user_metadata?.name ||
-          profileResult?.user?.email?.split('@')[0] ||
+          options.userName ||
+          options.email?.split('@')?.[0] ||
           'SAT User';
         const points = statsRow.points ?? 0;
         const rankFromPoints = Math.floor(points / 100) + 1;
-        return {
+        const result = {
           name: userName,
           avatar: (userName?.charAt(0) || 'U').toUpperCase(),
           points,
@@ -223,11 +242,21 @@ export async function getUserStats(userId) {
           progressToNext: points % 100,
           nextRankPoints: Math.floor(points / 100 + 1) * 100,
         };
+        userStatsSessionCache.set(key, {
+          value: result,
+          lastSyncDay: todayKeyLocal(),
+        });
+        return result;
     }
     return null;
   } catch {
     return null;
   }
+}
+
+export function invalidateUserStatsCache(userId) {
+  if (!userId) return;
+  userStatsSessionCache.delete(cacheKeyForUser(userId));
 }
 
 // ─── Points actions ────────────────────────────────────────────────────────

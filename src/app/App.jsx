@@ -177,7 +177,7 @@ function AuthCallback() {
           if (existingSession?.user) {
             // Session already present – skip exchange step
             setStatus('Email confirmed! Redirecting...');
-            setTimeout(() => navigate(routes.questions, { replace: true }), 1500);
+            setTimeout(() => navigate(routes.selector, { replace: true }), 1500);
             return;
           }
 
@@ -195,7 +195,7 @@ function AuthCallback() {
 
             if (retrySession?.user) {
               setStatus('Email confirmed! Redirecting...');
-              setTimeout(() => navigate(routes.questions, { replace: true }), 1500);
+              setTimeout(() => navigate(routes.selector, { replace: true }), 1500);
               return;
             }
 
@@ -206,7 +206,7 @@ function AuthCallback() {
 
           if (data?.user) {
             setStatus('Email confirmed! Redirecting...');
-            setTimeout(() => navigate(routes.questions, { replace: true }), 1500);
+            setTimeout(() => navigate(routes.selector, { replace: true }), 1500);
           }
         } else {
           setError('No authentication code found');
@@ -316,6 +316,17 @@ function ProtectedAdminRoute({ children }) {
   return children;
 }
 
+// Redirect authenticated users away from login/signup.
+function RedirectIfAuthed({ children }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+  if (loading) return children;
+  if (user) {
+    return <Navigate to={routes.selector} replace state={{ from: location }} />;
+  }
+  return children;
+}
+
 // Public Route Component (allows both authenticated and unauthenticated users)
 function PublicRoute({ children }) {
   // Public pages should paint immediately; auth can finish in the background.
@@ -353,7 +364,40 @@ function AppContent() {
     };
   }, []);
   
-  // Use optimized relational user_questions hook.
+  const isAuthedArea =
+    Boolean(user) &&
+    (
+      location.pathname === routes.questions ||
+      location.pathname === routes.selector ||
+      location.pathname === routes.analytics ||
+      location.pathname === routes.calendar ||
+      location.pathname === routes.history ||
+      location.pathname.startsWith(`${routes.quiz}/`) ||
+      location.pathname === routes.quiz ||
+      location.pathname === routes.profile ||
+      location.pathname === routes.account ||
+      location.pathname === routes.admin ||
+      location.pathname === routes.systemTestLab
+    );
+
+  const needsQuestionBankData =
+    isAuthedArea &&
+    (location.pathname === routes.selector || location.pathname === routes.questions || location.pathname === routes.analytics);
+
+  const needsQuizData =
+    isAuthedArea &&
+    (
+      location.pathname === routes.selector ||
+      location.pathname === routes.history ||
+      location.pathname.startsWith(`${routes.quiz}/`) ||
+      location.pathname === routes.quiz ||
+      location.pathname === routes.analytics ||
+      location.pathname === routes.calendar
+    );
+
+  const needsCalendarData = isAuthedArea && location.pathname === routes.calendar;
+
+  // Use optimized relational user_questions hook (lazy by route).
   const { 
     data: questions, 
     addQuestion, 
@@ -363,14 +407,16 @@ function AppContent() {
     bulkDeleteQuestions,
     deleteAllQuestions,
     loading: questionsLoading
-  } = useUserQuestions();
+  } = useUserQuestions({ enabled: needsQuestionBankData });
   
   // Use new QuizManager
   const { 
     quizManager, 
+    allQuizzes,
     allQuizzesLoading,
-    inProgressQuizzes 
-  } = useQuizManager();
+    inProgressQuizzes,
+    completedQuizzes,
+  } = useQuizManager({ enabled: needsQuizData });
 
   const findQuizByRouteId = (id) => {
     if (id == null || id === '') return null;
@@ -384,14 +430,59 @@ function AppContent() {
     return allInProgress.find((quiz) => String(quiz?.id) === raw) || null;
   };
 
-  // Calendar data (for planned quizzes)
-  const { data: calendarEvents, upsertData: upsertCalendarEvents } = useCalendarEvents();
+  const resumeRouteStorageKey = (id) =>
+    id != null && id !== '' ? `satlog:quiz:${id}:resumeRoute` : null;
+
+  const getSavedResumeQuizId = () => {
+    try {
+      for (let i = 0; i < sessionStorage.length; i += 1) {
+        const key = sessionStorage.key(i);
+        const match = key?.match(/^satlog:quiz:(.+):resumeRoute$/);
+        if (match?.[1]) return match[1];
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  };
+
+  const setSavedResumeQuizId = (id) => {
+    try {
+      const key = resumeRouteStorageKey(id);
+      if (key) sessionStorage.setItem(key, 'true');
+    } catch {
+      // ignore storage failures
+    }
+  };
+
+  const clearSavedResumeQuizId = (id = null) => {
+    try {
+      if (id != null && id !== '') {
+        const key = resumeRouteStorageKey(id);
+        if (key) sessionStorage.removeItem(key);
+        return;
+      }
+      const keysToRemove = [];
+      for (let i = 0; i < sessionStorage.length; i += 1) {
+        const key = sessionStorage.key(i);
+        if (key?.match(/^satlog:quiz:.+:resumeRoute$/)) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((key) => sessionStorage.removeItem(key));
+    } catch {
+      // ignore storage failures
+    }
+  };
+
+  // Calendar data (for planned quizzes) — only load when Calendar page is opened.
+  const { data: calendarEvents, upsertData: upsertCalendarEvents, upsertOne: upsertCalendarEvent } = useCalendarEvents({ enabled: needsCalendarData });
 
   // Global catalog questions available to all users
-  const { data: catalog, loading: catalogLoading } = useGlobalCatalogQuestions();
+  const { data: catalog, loading: catalogLoading } = useGlobalCatalogQuestions({ enabled: needsQuestionBankData });
 
   // Get question answers for analytics
-  const { data: questionAnswers } = useQuestionAnswers();
+  const { data: questionAnswers, upsertData: upsertQuestionAnswers } = useQuestionAnswers({ enabled: isAuthedArea && (location.pathname === routes.selector || location.pathname === routes.analytics || location.pathname === routes.history) });
 
   // Use the optimized questions data directly
   const questionsArray = Array.isArray(questions) ? questions : [];
@@ -406,7 +497,7 @@ function AppContent() {
 
   // Handle authentication state changes
   useEffect(() => {
-    const savedResumeId = localStorage.getItem('satlog:resumeQuizId');
+    const savedResumeId = getSavedResumeQuizId();
 
     // Only attempt auto-resume if we are on the public home page (fresh load) or root
     const atHome = location.pathname === routes.home || location.pathname === '/';
@@ -420,7 +511,7 @@ function AppContent() {
         navigate(routes.quizById(existing.id));
         return;
       } else {
-        localStorage.removeItem('satlog:resumeQuizId');
+        clearSavedResumeQuizId(savedResumeId);
       }
     }
   }, [user, quizManager, inProgressQuizzes, location.pathname, navigate]);
@@ -441,6 +532,11 @@ function AppContent() {
 
   const handleLogin = async (formData = null) => {
     try {
+      // If the user is already authenticated, don't create another session.
+      if (user) {
+        navigateWithScroll(routes.selector);
+        return { success: true, reusedSession: true };
+      }
   
       
       const email = formData?.email || 'demo@thinklytics.com';
@@ -454,7 +550,8 @@ function AppContent() {
       }
       
 
-      navigateWithScroll(routes.questions);
+      // After login we always land in Question Bank (not Mistake Log).
+      navigateWithScroll(routes.selector);
       return { success: true };
     } catch (error) {
 
@@ -845,6 +942,13 @@ function AppContent() {
   };
 
   const handleResumeQuiz = async (quizData) => {
+    // Idempotent guard: resume should only run once per quiz id at a time.
+    // (Prevents network floods if rerenders trigger the same handler path.)
+    if (!handleResumeQuiz._inFlight) handleResumeQuiz._inFlight = { quizId: null };
+    const inflight = handleResumeQuiz._inFlight;
+    const quizId = quizData?.id != null ? String(quizData.id) : null;
+    if (quizId && inflight.quizId === quizId) return;
+    inflight.quizId = quizId;
     const hydrated =
       (typeof quizManager?.ensureQuizDetail === 'function'
         ? await quizManager.ensureQuizDetail(quizData.id)
@@ -853,6 +957,7 @@ function AppContent() {
     setIsResumingQuiz(true);
     setResumingQuizData(hydrated);
     navigateWithScroll(routes.quizById(hydrated.id));
+    inflight.quizId = null;
   };
 
   // Clear quiz state after completion
@@ -860,7 +965,7 @@ function AppContent() {
     setCurrentQuiz(null);
     setIsResumingQuiz(false);
     setResumingQuizData(null);
-    localStorage.removeItem('satlog:resumeQuizId');
+    clearSavedResumeQuizId();
   };
 
   // Navigation helpers
@@ -877,9 +982,12 @@ function AppContent() {
     setCurrentQuiz(null);
     setIsResumingQuiz(false);
     setResumingQuizData(null);
-    localStorage.removeItem('satlog:resumeQuizId');
+    clearSavedResumeQuizId();
     
     
+    // Always allow the user to visit the public Home page without
+    // ending their session. The Home page "Login" button will route
+    // signed-in users back into the app using the same session.
     navigateWithScroll(routes.home);
     
 
@@ -888,14 +996,14 @@ function AppContent() {
   // When entering quiz page store resume id, clear on leave/finish
   useEffect(() => {
     if (location.pathname.startsWith(routes.quiz) && resumingQuizData) {
-      localStorage.setItem('satlog:resumeQuizId', String(resumingQuizData.id));
+      setSavedResumeQuizId(resumingQuizData.id);
     } else if (!location.pathname.startsWith(routes.quiz)) {
-      localStorage.removeItem('satlog:resumeQuizId');
+      clearSavedResumeQuizId();
     }
   }, [location.pathname, resumingQuizData]);
 
   const QuizIndexRedirect = () => {
-    const savedResumeId = localStorage.getItem('satlog:resumeQuizId');
+    const savedResumeId = getSavedResumeQuizId();
     const existing = savedResumeId ? findQuizByRouteId(savedResumeId) : null;
     const fallbackActiveQuiz = existing || (Array.isArray(inProgressQuizzes) ? inProgressQuizzes[0] : null);
     if (fallbackActiveQuiz) {
@@ -931,6 +1039,8 @@ function AppContent() {
         }}
         isResuming={true}
         initialQuizData={activeQuiz}
+        quizManager={quizManager}
+        allQuizzesLoading={allQuizzesLoading}
       />
     );
   };
@@ -946,29 +1056,33 @@ function AppContent() {
         <Route path={routes.home} element={
           <PublicRoute>
             <Homepage 
-              onGetStarted={() => navigateWithScroll(routes.signup)} 
-              onLogin={() => navigateWithScroll(routes.login)} 
+              onGetStarted={() => navigateWithScroll(user ? routes.selector : routes.signup)} 
+              onLogin={() => navigateWithScroll(user ? routes.selector : routes.login)} 
             />
           </PublicRoute>
         } />
         
         <Route path={routes.login} element={
           <PublicRoute>
-            <LoginPage 
-              onLogin={handleLogin} 
-              onSwitchToSignup={() => navigateWithScroll(routes.signup)}
-              onBack={() => navigateWithScroll(routes.home)} 
-            />
+            <RedirectIfAuthed>
+              <LoginPage 
+                onLogin={handleLogin} 
+                onSwitchToSignup={() => navigateWithScroll(routes.signup)}
+                onBack={() => navigateWithScroll(routes.home)} 
+              />
+            </RedirectIfAuthed>
           </PublicRoute>
         } />
         
         <Route path={routes.signup} element={
           <PublicRoute>
-            <SignupPage 
-              onSignup={handleSignup} 
-              onSwitchToLogin={() => navigateWithScroll(routes.login)}
-              onBack={() => navigateWithScroll(routes.home)} 
-            />
+            <RedirectIfAuthed>
+              <SignupPage 
+                onSignup={handleSignup} 
+                onSwitchToLogin={() => navigateWithScroll(routes.login)}
+                onBack={() => navigateWithScroll(routes.home)} 
+              />
+            </RedirectIfAuthed>
           </PublicRoute>
         } />
 
@@ -1037,6 +1151,9 @@ function AppContent() {
                       onStartQuiz={handleStartQuiz}
                       onResumeQuiz={handleResumeQuiz}
                       inProgressQuizzes={inProgressQuizzes || []}
+                      quizManager={quizManager}
+                      completedQuizzes={completedQuizzes}
+                      questionAnswers={questionAnswers}
                     />
                   );
                 })()
@@ -1072,6 +1189,13 @@ function AppContent() {
               <QuizHistory
                 onBack={() => navigateWithScroll(routes.selector)}
                 onResumeQuiz={handleResumeQuiz}
+                quizManager={quizManager}
+                allQuizzes={allQuizzes}
+                allQuizzesLoading={allQuizzesLoading}
+                inProgressQuizzes={inProgressQuizzes}
+                completedQuizzes={completedQuizzes}
+                questionAnswers={questionAnswers}
+                upsertQuestionAnswers={upsertQuestionAnswers}
               />
             </SidebarLayout>
           </ProtectedRoute>
@@ -1116,7 +1240,14 @@ function AppContent() {
                   // Combine user questions with catalog questions that are attempted
                   const combined = [...wrongLog, ...catalogQuestionsAttempted];
                   return (
-                    <AnalyticsPage questions={combined} />
+                    <AnalyticsPage
+                      questions={combined}
+                      questionAnswers={questionAnswers}
+                      completedQuizzes={completedQuizzes}
+                      inProgressQuizzes={inProgressQuizzes}
+                      allQuizzes={allQuizzes}
+                      allQuizzesLoading={allQuizzesLoading}
+                    />
                   );
                 })()
               )}
@@ -1134,7 +1265,16 @@ function AppContent() {
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
-              <CalendarPage onStartQuiz={handleStartQuizFromCalendar} />
+              <CalendarPage
+                onStartQuiz={handleStartQuizFromCalendar}
+                calendarEvents={calendarEvents}
+                upsertCalendarEvents={upsertCalendarEvents}
+                upsertCalendarEvent={upsertCalendarEvent}
+                quizManager={quizManager}
+                completedQuizzes={completedQuizzes}
+                inProgressQuizzes={inProgressQuizzes}
+                allQuizzesLoading={allQuizzesLoading}
+              />
             </SidebarLayout>
           </ProtectedRoute>
         } />

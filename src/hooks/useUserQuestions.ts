@@ -51,6 +51,8 @@ export interface UseUserQuestionsOptions {
   pageOffset?: number
   sortAscending?: boolean
   lightweight?: boolean
+  /** When false, skips fetching (for lazy-load / route gating). */
+  enabled?: boolean
 }
 
 interface UseUserQuestionsResult {
@@ -158,20 +160,32 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
   const pageOffset = options?.pageOffset ?? 0
   const sortAscending = options?.sortAscending ?? false
   const lightweight = options?.lightweight ?? false
+  const enabled = options?.enabled ?? true
 
   const [data, setData] = useState<UserQuestion[] | null>(null)
+  const dataRef = useRef<UserQuestion[] | null>(null)
+  const loadedForUserRef = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const isLoadingRef = useRef(false)
 
+  useEffect(() => {
+    dataRef.current = data
+  }, [data])
+
   // ── Load ────────────────────────────────────────────────────────────────
 
   const loadData = useCallback(async () => {
     if (!userId || isLoadingRef.current) return
+    if (loadedForUserRef.current === userId && dataRef.current !== null) {
+      setLoading(false)
+      return
+    }
     isLoadingRef.current = true
     setLoading(true)
     setError(null)
+    // (debug logs removed)
 
     const logId = dbLogStart(
       'useUserQuestions.loadData',
@@ -199,6 +213,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         ? baseQuestions
         : await Promise.all(baseQuestions.map((row: any) => resolveQuestionReadImages(row)))
       setData(questions)
+      loadedForUserRef.current = userId
       dbLogSuccess('useUserQuestions.loadData', logId, { count: questions.length })
     } catch (err: any) {
       dbLogError('useUserQuestions.loadData', logId, err)
@@ -523,15 +538,20 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
   // ── Initial load ────────────────────────────────────────────────────────
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      return
+    }
     if (userId) {
       const t = setTimeout(loadData, 0)
       return () => clearTimeout(t)
     } else {
       setData(null)
+      loadedForUserRef.current = null
       setLoading(false)
       setError(null)
     }
-  }, [userId, loadData])
+  }, [userId, loadData, enabled])
 
   return {
     data,

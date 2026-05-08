@@ -42,7 +42,10 @@ const Profile = () => {
           nextRankPoints: 100,
         };
         try {
-          const stats = await getUserStats(user.id);
+          const stats = await getUserStats(user.id, {
+            userName: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
+            email: user.email,
+          });
           if (stats) {
             setUserStats(stats);
             if (rankingAudio && soundEnabled) {

@@ -219,6 +219,18 @@ export function SidebarLayout({
         className={`app-sidebar ${mobileOpen ? 'app-sidebar--open' : ''}`}
         aria-label="Primary navigation"
       >
+        <div className="app-sidebar__mobile-header">
+          <span className="app-sidebar__mobile-header-label">Menu</span>
+          <button
+            type="button"
+            className="icon-btn app-sidebar__mobile-close"
+            onClick={() => setMobileOpen(false)}
+            aria-label="Close menu"
+          >
+            <CloseIcon className="" />
+          </button>
+        </div>
+
         <button
           type="button"
           onClick={handleHome}
@@ -312,15 +324,15 @@ export function SidebarLayout({
             redesign brief — every dashboard page already has its own hero,
             so a global search input was redundant and visually noisy. */}
         <header className="app-topbar app-topbar--mobile">
+          <span className="eyebrow app-topbar__title">{pageTitle}</span>
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn app-topbar__menu-btn"
             onClick={() => setMobileOpen((o) => !o)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           >
             {mobileOpen ? <CloseIcon className="" /> : <MenuIcon className="" />}
           </button>
-          <span className="eyebrow" style={{ flex: 1 }}>{pageTitle}</span>
         </header>
 
         <div className="app-content">

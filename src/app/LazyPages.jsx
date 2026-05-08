@@ -44,30 +44,12 @@ class LazyComponentError extends React.Component {
   }
 }
 
-// Lazy-loaded components with proper chunking
-export const LazyAnalyticsPage = lazy(() => 
-  import('../pages/AnalyticsPage').then(module => ({ 
-    default: module.default 
-  }))
-);
-
-export const LazyQuestionLogger = lazy(() => 
-  import('../pages/QuestionLogger').then(module => ({ 
-    default: module.default 
-  }))
-);
-
-export const LazyQuizPage = lazy(() => 
-  import('../pages/QuizPage').then(module => ({ 
-    default: module.default 
-  }))
-);
-
-export const LazyCalendarPage = lazy(() => 
-  import('../pages/CalendarPage').then(module => ({ 
-    default: module.default 
-  }))
-);
+// Lazy-loaded components — use explicit .jsx paths so Vite always resolves the same module URL
+// (avoids dev/HMR edge cases from ambiguous or stale chunk paths).
+export const LazyAnalyticsPage = lazy(() => import('../pages/AnalyticsPage.jsx'));
+export const LazyQuestionLogger = lazy(() => import('../pages/QuestionLogger.jsx'));
+export const LazyQuizPage = lazy(() => import('../pages/QuizPage.jsx'));
+export const LazyCalendarPage = lazy(() => import('../pages/CalendarPage.jsx'));
 
 // HOC for wrapping lazy components
 export const withLazyLoading = (LazyComponent, loadingText) => (props) => (

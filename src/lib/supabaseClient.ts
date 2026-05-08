@@ -24,15 +24,7 @@ export function logSupabasePayload(
   } catch {
     bytes = -1
   }
-  console.info('[SUPABASE_DEBUG]', {
-    feature,
-    table,
-    mode,
-    trigger,
-    rows,
-    approxJsonBytes: bytes,
-    heavyFieldsIncluded: Boolean(options?.heavyFieldsIncluded),
-  })
+  // Debug logging disabled (was used only for investigation)
 }
 
 if (!supabaseUrl || !supabaseAnonKey) {

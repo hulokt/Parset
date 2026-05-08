@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AnimatedQuestionList from '../components/common/AnimatedQuestionList';
 import { useQuestionAnswers } from '../hooks/useUserData';
-import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
+import { QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { 
   SAT_SECTIONS, 
   getDomainOptions, 
@@ -32,7 +32,17 @@ import {
   parseQuestionBankParams,
 } from '../lib/questionBankUrlState';
 
-const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuizzes }) => {
+const QuestionSelector = ({
+  questions,
+  onStartQuiz,
+  onResumeQuiz,
+  inProgressQuizzes,
+  // Optional shared-cache props from AppContent:
+  quizManager,
+  completedQuizzes,
+  questionAnswers,
+}) => {
+  const [isStartingQuiz, setIsStartingQuiz] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const urlState = useMemo(() => parseQuestionBankParams(searchParams), [searchParams]);
   const PAGE_SIZE = 50;
@@ -57,14 +67,15 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
   const [showExportModal, setShowExportModal] = useState(false);
   const [csvCopied, setCsvCopied] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
-
-  // Get question answers and quiz history from Supabase
-  const { data: questionAnswers } = useQuestionAnswers();
-  const { quizManager, completedQuizzes, inProgressQuizzes: managerInProgressQuizzes } = useQuizManager();
-
-  // Calendar event state
-  const { data: calendarEvents, upsertData: saveCalendarEvents } = useCalendarEvents();
   const [showCalendarModal, setShowCalendarModal] = useState(false);
+
+  // Fallback to fetching only if not provided.
+  const { data: questionAnswersFetched } = useQuestionAnswers({ enabled: !questionAnswers });
+  const resolvedQuestionAnswers = questionAnswers ?? questionAnswersFetched;
+  const managerInProgressQuizzes = inProgressQuizzes;
+
+  // Calendar events are only needed when the schedule modal is opened.
+  const { data: calendarEvents, upsertData: saveCalendarEvents } = useCalendarEvents({ enabled: showCalendarModal });
   const [calendarDate, setCalendarDate] = useState(new Date());
   const [showToast, setShowToast] = useState(false);
   const [toastDate, setToastDate] = useState('');
@@ -127,7 +138,7 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
 
   useEffect(() => {
     applyFilters();
-  }, [questions, filters, sortBy, questionAnswers, completedQuizzes, managerInProgressQuizzes, debouncedSearchQuery, searchIndex]);
+  }, [questions, filters, sortBy, resolvedQuestionAnswers, completedQuizzes, managerInProgressQuizzes, debouncedSearchQuery, searchIndex]);
 
   const applyFilters = () => {
 
@@ -320,7 +331,7 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
         document.body.removeChild(notification);
       }, 2000);
     }).catch(err => {
-      console.error('Failed to copy ID:', err);
+      void err
     });
   };
 
@@ -366,7 +377,10 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
     const selectedQuestionData = selectedQuestions.map(questionId => 
       questions.find(q => q.id === questionId)
     ).filter(Boolean); // Remove any undefined entries
-    onStartQuiz(selectedQuestionData);
+    setIsStartingQuiz(true);
+    Promise.resolve()
+      .then(() => onStartQuiz(selectedQuestionData))
+      .catch(() => setIsStartingQuiz(false));
   };
 
   const handleAddToCalendar = () => {
@@ -486,13 +500,13 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
   };
 
   const getQuestionStatus = (questionId) => {
-    if (!questionAnswers) {
+    if (!resolvedQuestionAnswers) {
       return 'not-attempted';
     }
-    if (!questionAnswers[questionId]) {
+    if (!resolvedQuestionAnswers[questionId]) {
       return 'not-attempted';
     }
-    const answers = questionAnswers[questionId];
+    const answers = resolvedQuestionAnswers[questionId];
     if (!Array.isArray(answers) || answers.length === 0) {
       return 'not-attempted';
     }
@@ -902,11 +916,13 @@ const QuestionSelector = ({ questions, onStartQuiz, onResumeQuiz, inProgressQuiz
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={handleStartQuiz}
-                  disabled={selectedQuestions.length === 0}
+                  disabled={selectedQuestions.length === 0 || isStartingQuiz}
                   className="app-btn-primary"
                   style={{ height: 40 }}
                 >
-                  {selectedQuestions.length > 0 ? `Start Quiz (${selectedQuestions.length})` : 'Start Quiz'}
+                  {isStartingQuiz
+                    ? 'Starting…'
+                    : (selectedQuestions.length > 0 ? `Start Quiz (${selectedQuestions.length})` : 'Start Quiz')}
                 </button>
                 <button
                   onClick={handleAddToCalendar}

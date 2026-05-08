@@ -273,7 +273,7 @@ export class QuizManager {
   // Update entire quiz array (for migration purposes)
   async updateQuizzes(quizzes) {
     const logId = dbLogStart('QuizManager.updateQuizzes', 'upsert all quizzes', { nextCount: (quizzes||[]).length })
-    await this.upsertAllQuizzes(quizzes);
+    await this.upsertAllQuizzes(quizzes, { deleteMissing: true });
     dbLogSuccess('QuizManager.updateQuizzes', logId, { upsertOk: true })
     this.allQuizzes = quizzes;
   }
@@ -322,7 +322,7 @@ export class QuizManager {
     this.allQuizzes = remainingQuizzes;
     
     // Perform database operation in the background
-    this.upsertAllQuizzes(remainingQuizzes).catch(error => {
+    this.upsertAllQuizzes(remainingQuizzes, { deleteMissing: true }).catch(error => {
       console.error('Failed to save quiz deletion to database:', error);
       // Could add retry logic here if needed
     });
@@ -369,20 +369,20 @@ export class QuizManager {
   async deleteAllQuizzes() {
     this.allQuizzes = [];
     const logId = dbLogStart('QuizManager.deleteAllQuizzes', 'upsert all quizzes', { nextCount: 0 })
-    await this.upsertAllQuizzes([]);
+    await this.upsertAllQuizzes([], { deleteMissing: true });
     dbLogSuccess('QuizManager.deleteAllQuizzes', logId, { upsertOk: true })
   }
 }
 
 // React hook to use QuizManager
-export const useQuizManager = () => {
+export const useQuizManager = (options) => {
   const { 
     data: allQuizzes, 
     upsertData: upsertAllQuizzes, 
     refreshData: refreshAllQuizzes,
     ensureDetail: ensureQuizDetail,
     loading: allQuizzesLoading 
-  } = useAllQuizzes();
+  } = useAllQuizzes(options);
 
   // Create a ref to hold the QuizManager instance
   const quizManagerRef = React.useRef(null);
