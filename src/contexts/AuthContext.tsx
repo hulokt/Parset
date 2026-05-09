@@ -219,24 +219,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const signInWithGoogle = async () => {
     try {
-      // Using Vite's injected BASE_URL to respect subfolder deployments
-      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-      // @ts-ignore
-      const basePath = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '')
-      const preferredOrigin = 'https://thinklytics.org'
-      const currentOrigin = window.location.origin
-      const originToUse = window.location.hostname.endsWith('github.io') ? preferredOrigin : currentOrigin
-      const redirectUrl = `${originToUse}${basePath}/auth/callback`
-
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: redirectUrl,
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          }
-        }
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
       })
       
       if (error) {

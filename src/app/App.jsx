@@ -1239,6 +1239,19 @@ function AppContent() {
                   
                   // Combine user questions with catalog questions that are attempted
                   const combined = [...wrongLog, ...catalogQuestionsAttempted];
+                  const reportDisplayName =
+                    (typeof user?.user_metadata?.full_name === 'string' &&
+                      user.user_metadata.full_name.trim()) ||
+                    (typeof user?.user_metadata?.name === 'string' && user.user_metadata.name.trim()) ||
+                    '';
+                  const reportEmail = typeof user?.email === 'string' ? user.email.trim() : undefined;
+                  const reportMemberSince = user?.created_at
+                    ? new Date(user.created_at).toLocaleDateString(undefined, {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric',
+                      })
+                    : undefined;
                   return (
                     <AnalyticsPage
                       questions={combined}
@@ -1247,6 +1260,16 @@ function AppContent() {
                       inProgressQuizzes={inProgressQuizzes}
                       allQuizzes={allQuizzes}
                       allQuizzesLoading={allQuizzesLoading}
+                      reportUser={
+                        reportDisplayName || reportEmail || reportMemberSince
+                          ? {
+                              displayName: reportDisplayName || undefined,
+                              name: reportDisplayName || undefined,
+                              email: reportEmail,
+                              memberSince: reportMemberSince,
+                            }
+                          : undefined
+                      }
                     />
                   );
                 })()

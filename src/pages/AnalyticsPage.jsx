@@ -1,174 +1,27 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Bar, Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, PointElement, LineElement, ArcElement, Filler } from 'chart.js';
 import CountUp from '../components/ui/CountUp';
 import InfoTooltip from '../components/ui/tooltip';
-import { SAT_SECTIONS, MATH_DOMAINS, READING_WRITING_DOMAINS, getQuestionTypeOptions } from '../lib/constants/satDomains';
+import { MATH_DOMAINS, READING_WRITING_DOMAINS } from '../lib/constants/satDomains';
+import { formatStudyTimeDisplay, sortSectionPerformanceEntries, inferQuestionTypeBucket } from '../features/analytics/analyticsSnapshot';
+import { useAnalyticsDashboard } from '../features/analytics/useAnalyticsDashboard';
+import AnalyticsReportDocument from '../features/analytics/report/AnalyticsReportDocument';
+import { buildAnalyticsPdfFilename, exportAnalyticsPdfFromDom } from '../lib/export/analyticsPdfExport';
+import { useAuth } from '../contexts/AuthContext';
+import { buildAnalyticsAIInput, hashAnalyticsAiInput } from '../features/analytics/analyticsReportAIInput';
+import { fetchAnalyticsReportAnalysis } from '../lib/analyticsReportAnalysisApi';
+
 /*
-  Analytics (2026)
-  - Performance: graded question rows from completed quizzes only (`quiz.questions` with boolean isCorrect,
-    else quiz_responses + bank metadata). Each row is one attempt; repeats across quizzes count separately.
-  - Quiz rollups: completed quizzes — score, timeSpent, counts.
-  - Library: user questions + catalog rows used only for labels where noted (e.g. hidden inventory), not for accuracy.
+  Analytics (2026) — aggregation lives in `features/analytics/analyticsSnapshot.js`
+  (graded attempts from completed quizzes only; library counts are labeled separately).
 */
 
 const DEBUG_ANALYTICS = false;
 
-/** Formats completed-quiz study time (stored as minutes) for display. */
-function formatStudyTimeDisplay(totalMinutes) {
-  const m = Math.max(0, Math.round(Number(totalMinutes) || 0));
-  if (m < 60) return `${m}m`;
-  const h = Math.floor(m / 60);
-  const rem = m % 60;
-  if (rem === 0) return `${h}h`;
-  return `${h}h ${rem}m`;
-}
-
-/** Math first, then Reading & Writing, then other section names. */
-function sortSectionPerformanceEntries(entries) {
-  const rank = (name) => {
-    const s = (name || '').toLowerCase().trim();
-    if (s === 'math') return 0;
-    if (s.includes('reading') && s.includes('writing')) return 1;
-    return 2;
-  };
-  return [...entries].sort(
-    (a, b) => rank(a[0]) - rank(b[0]) || String(a[0]).localeCompare(String(b[0])),
-  );
-}
-
-function quizIsCompletedRecord(quiz) {
-  if (!quiz) return false;
-  return (
-    (quiz.score !== undefined &&
-      quiz.score !== null &&
-      quiz.endTime !== undefined &&
-      quiz.endTime !== null) ||
-    quiz.status === 'completed'
-  );
-}
-
-/**
- * Aggregates performance from completed quizzes using graded outcomes only (isCorrect true|false).
- */
-function aggregateGradedPerformanceFromCompletedQuizzes(
-  completedQuizzesArray,
-  questionAnswersByQuestionId = {},
-  questionBankById = new Map()
-) {
-  const bankMap =
-    questionBankById instanceof Map
-      ? questionBankById
-      : new Map(
-          Array.isArray(questionBankById)
-            ? questionBankById.map((q) => [String(q.id), q])
-            : []
-        );
-
-  const sectionStats = {};
-  const domainStats = {};
-  const questionTypeStats = {};
-  const difficultyStats = {
-    Easy: { total: 0, correct: 0 },
-    Medium: { total: 0, correct: 0 },
-    Hard: { total: 0, correct: 0 },
-  };
-
-  const quizzes = Array.isArray(completedQuizzesArray) ? completedQuizzesArray : [];
-
-  const ingestRow = (meta, isCorrect) => {
-    const section = meta.section || 'Unknown';
-    const domain = meta.domain || 'Unknown';
-    const qType = meta.questionType || meta.questiontype || 'Unknown';
-    const diffRaw = meta.difficulty || 'Medium';
-    const difficulty = difficultyStats[diffRaw] ? diffRaw : 'Medium';
-
-    if (!sectionStats[section]) {
-      sectionStats[section] = { total: 0, correct: 0, attempted: 0 };
-    }
-    sectionStats[section].total += 1;
-    sectionStats[section].attempted += 1;
-    if (isCorrect) sectionStats[section].correct += 1;
-
-    if (!domainStats[domain]) {
-      domainStats[domain] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
-    }
-    domainStats[domain].total += 1;
-    domainStats[domain].attempted += 1;
-    if (isCorrect) domainStats[domain].correct += 1;
-    else domainStats[domain].wrong += 1;
-
-    if (!questionTypeStats[qType]) {
-      questionTypeStats[qType] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
-    }
-    questionTypeStats[qType].total += 1;
-    questionTypeStats[qType].attempted += 1;
-    if (isCorrect) questionTypeStats[qType].correct += 1;
-    else questionTypeStats[qType].wrong += 1;
-
-    difficultyStats[difficulty].total += 1;
-    if (isCorrect) difficultyStats[difficulty].correct += 1;
-  };
-
-  for (const quiz of quizzes) {
-    if (!quizIsCompletedRecord(quiz)) continue;
-    const quizLegacyId = String(quiz.id);
-    const ql = quiz.questions;
-
-    if (Array.isArray(ql) && ql.length > 0) {
-      for (const q of ql) {
-        if (q?.hidden) continue;
-        if (typeof q?.isCorrect !== 'boolean') continue;
-        ingestRow(q, q.isCorrect);
-      }
-      continue;
-    }
-
-    const qa = questionAnswersByQuestionId || {};
-    for (const [qid, answers] of Object.entries(qa)) {
-      const list = Array.isArray(answers) ? answers : [];
-      for (const a of list) {
-        if (String(a.quizId) !== quizLegacyId) continue;
-        if (typeof a?.isCorrect !== 'boolean') continue;
-        const bank = bankMap.get(String(qid));
-        if (!bank) continue;
-        if (bank.hidden) continue;
-        ingestRow({ ...bank }, a.isCorrect);
-      }
-    }
-  }
-
-  return { sectionStats, domainStats, questionTypeStats, difficultyStats };
-}
-
-function buildSectionPerformanceAuditRows(completedQuizzesArray, sectionStats) {
-  const quizIdsBySection = {};
-  const quizzes = Array.isArray(completedQuizzesArray) ? completedQuizzesArray : [];
-  for (const quiz of quizzes) {
-    if (!quizIsCompletedRecord(quiz)) continue;
-    const id = String(quiz.id);
-    const ql = quiz.questions;
-    if (!Array.isArray(ql)) continue;
-    for (const q of ql) {
-      if (q?.hidden) continue;
-      if (typeof q?.isCorrect !== 'boolean') continue;
-      const sec = q.section || 'Unknown';
-      if (!quizIdsBySection[sec]) quizIdsBySection[sec] = new Set();
-      quizIdsBySection[sec].add(id);
-    }
-  }
-
-  return Object.entries(sectionStats || {}).map(([section, stats]) => ({
-    section,
-    correct: stats.correct,
-    attempted: stats.attempted,
-    totalQuestions: stats.total,
-    accuracy:
-      stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0,
-    source: 'graded quiz question rows (quiz.questions + quiz_responses fallback)',
-    quizIdsUsed: Array.from(quizIdsBySection[section] || []).sort(),
-  }));
-}
+/** Set to true to call the edge function and show the AI block on the PDF cover. */
+const REPORT_AI_ANALYSIS_ENABLED = true;
 
 // Register Chart.js components
 ChartJS.register(
@@ -191,6 +44,7 @@ const AnalyticsPage = ({
   inProgressQuizzes,
   allQuizzes,
   allQuizzesLoading,
+  reportUser,
 }) => {
   // Add CSS to hide number input spinners
   React.useEffect(() => {
@@ -213,23 +67,15 @@ const AnalyticsPage = ({
     document.head.appendChild(style);
     return () => document.head.removeChild(style);
   }, []);
-  const [analytics, setAnalytics] = useState({
-    totalQuizzes: 0,
-    completedQuizzes: 0,
-    inProgressQuizzes: 0,
-    gradedAttempts: 0,
-    libraryQuestionCount: 0,
-    overallAccuracyPct: 0,
-    averageScore: 0,
-    totalStudyTime: 0,
-    sectionStats: {},
-    domainStats: {},
-    questionTypeStats: {},
-    strugglingDomains: [],
-    strugglingTypes: [],
-    recentQuizzes: [],
-    difficultyStats: {},
-  });
+  const reportHostRef = useRef(null);
+  const reportAnalysisCacheRef = useRef({ hash: '', text: '', generatedAt: '', model: '' });
+  const pdfExportInFlightRef = useRef(false);
+  const [pdfPhase, setPdfPhase] = useState('idle');
+  const [renderReport, setRenderReport] = useState(false);
+  const [pdfAiForExport, setPdfAiForExport] = useState(null);
+  const { session } = useAuth();
+
+  const pdfExportBusy = pdfPhase === 'analytics' || pdfPhase === 'ai' || pdfPhase === 'pdf';
 
   // Data is provided by the app shell so switching pages doesn't refetch.
   const isInitialLoading = Boolean(allQuizzesLoading && !completedQuizzes);
@@ -238,14 +84,13 @@ const AnalyticsPage = ({
     [questionsProp],
   );
 
-  // Time-range selector state ("all" | "custom")
+  // Time-range selector ("all" | "last7" | "custom")
   const [timeRange, setTimeRange] = useState('all');
   const [customDays, setCustomDays] = useState(7); // Can be number or empty string during editing
 
-  // Ensure all data is properly formatted as arrays (store *all* data)
   const allCompletedQuizzesArray = Array.isArray(completedQuizzes) ? completedQuizzes : [];
   const allInProgressQuizzesArray = Array.isArray(inProgressQuizzes) ? inProgressQuizzes : [];
-  // Filter out invalid questions: Math section cannot have domain/type "Words in Context"
+
   const questionsArray = useMemo(() => {
     const rawQuestions = Array.isArray(questions) ? questions : [];
     const normalize = (value) => (value ?? '').toString().trim().toLowerCase();
@@ -254,7 +99,6 @@ const AnalyticsPage = ({
       const section = normalize(q.section);
       const domain = normalize(q.domain);
       const type = normalize(q.questionType);
-      // Exclude if Math and incorrectly tagged as Words in Context by domain or type
       if (section === 'math' && (isWordsInContext(domain) || isWordsInContext(type))) {
         return false;
       }
@@ -263,212 +107,108 @@ const AnalyticsPage = ({
   }, [questions]);
   const questionAnswersObj = questionAnswers && typeof questionAnswers === 'object' ? questionAnswers : {};
 
-  // Helper: derive questions within current range (custom days vs all-time)
-  const nowTs = Date.now();
-  const validCustomDays = customDays === '' ? 1 : parseInt(customDays) || 1;
-  const customAgoTs = nowTs - validCustomDays * 24 * 60 * 60 * 1000;
-  const questionsInRange = timeRange === 'custom'
-    ? questionsArray.filter(q => {
-        const questionDate = new Date(q.date || q.lastUpdated || q.createdAt || 0).getTime();
-        return questionDate >= customAgoTs && questionDate > 0; // Exclude questions without proper timestamps
-      })
-    : questionsArray;
-
-  const generateAnalytics = useCallback(() => {
-    // 🔎 Determine active data set based on selected time-range
-    const now = Date.now();
-    const validCustomDays = customDays === '' ? 1 : parseInt(customDays) || 1;
-    const customAgo = now - validCustomDays * 24 * 60 * 60 * 1000; // custom-day window
-
-    const completedQuizzesArray =
-      timeRange === 'custom'
-        ? allCompletedQuizzesArray.filter(q => {
-            const quizDate = new Date(q.date || q.lastUpdated || q.endTime || 0).getTime();
-            return quizDate >= customAgo && quizDate > 0; // Exclude quizzes without proper timestamps
-          })
-        : allCompletedQuizzesArray;
-
-    const inProgressQuizzesArray =
-      timeRange === 'custom'
-        ? allInProgressQuizzesArray.filter(q => {
-            const quizDate = new Date(q.date || q.lastUpdated || q.startTime || 0).getTime();
-            return quizDate >= customAgo && quizDate > 0; // Exclude quizzes without proper timestamps
-          })
-        : allInProgressQuizzesArray;
-
-    // Questions scoped to range (reuse questionsInRange but computed here to have local weekAgo)
-    const questionsRangeArray = questionsInRange;
-
-    const allQuizById = new Map(
-      [...completedQuizzesArray, ...inProgressQuizzesArray].map((q) => [String(q.id), q])
-    );
-    // Helper to filter answers map by date (only keep answers whose parent quiz is within selected range)
-    const questionAnswersObjFiltered = {};
-    Object.entries(questionAnswersObj).forEach(([qId, answers]) => {
-      if (!Array.isArray(answers)) return;
-      questionAnswersObjFiltered[qId] = answers.filter((ans) => {
-        const parentQuiz = allQuizById.get(String(ans.quizId));
-        if (!parentQuiz) return false;
-        if (timeRange === 'custom') {
-          const quizDate = new Date(
-            parentQuiz.date ||
-              parentQuiz.lastUpdated ||
-              parentQuiz.endTime ||
-              parentQuiz.startTime ||
-              0
-          ).getTime();
-          return quizDate >= customAgo && quizDate > 0;
-        }
-        return true;
-      });
-    });
-
-
-
-    // Basic stats
-    const totalQuizzes = completedQuizzesArray.length + inProgressQuizzesArray.length;
-    const libraryQuestionCount = questionsRangeArray.length;
-
-    // Calculate average score (only for completed quizzes)
-    const averageScore = completedQuizzesArray.length > 0 
-      ? Math.round(completedQuizzesArray.reduce((sum, quiz) => sum + (quiz.score || 0), 0) / completedQuizzesArray.length)
-      : 0;
-
-    // Calculate total study time (in minutes) - only for completed quizzes
-    const totalStudyTime = Math.round(
-      completedQuizzesArray.reduce((sum, quiz) => sum + (quiz.timeSpent || 0), 0) / 60
-    );
-
-
-    /* Section / domain / question-type / difficulty performance
-       ------------------------------------------------------------------
-       Source: completed quiz rows from Supabase `quizzes` + joined `quiz_questions` /
-       `quiz_responses` (see useRelationalData.ts). Legacy quiz id on each answer matches
-       quiz.id from mapRelationalQuizToLegacy.
-
-       Old logic iterated the user's question *bank* (user_questions + attempted catalog
-       rows). For each bank row it set attempted if any completed answer existed, and
-       correct if *any* completed answer was correct — so accuracy became
-       “questions ever correct ÷ questions ever attempted”, which inflates toward 100%
-       vs mean(quiz.score). New logic counts each graded question row on each completed
-       quiz (boolean isCorrect only), matching SQL over quiz_responses. */
-
-    const questionBankByIdMap = new Map(questionsRangeArray.map((q) => [String(q.id), q]));
-    const {
-      sectionStats,
-      domainStats,
-      questionTypeStats,
-      difficultyStats,
-    } = aggregateGradedPerformanceFromCompletedQuizzes(
-      completedQuizzesArray,
-      questionAnswersObjFiltered,
-      questionBankByIdMap
-    );
-
-    const gradedAttempts = Object.values(sectionStats).reduce(
-      (sum, s) => sum + (s.attempted || 0),
-      0,
-    );
-    const gradedCorrect = Object.values(sectionStats).reduce(
-      (sum, s) => sum + (s.correct || 0),
-      0,
-    );
-    const overallAccuracyPct =
-      gradedAttempts > 0 ? Math.round((gradedCorrect / gradedAttempts) * 100) : 0;
-
-    const completionTs = (q) =>
-      new Date(q.endTime || q.date || q.lastUpdated || 0).getTime();
-
-    // Last 10 completed quizzes by completion time (chronological for trend chart)
-    const recentQuizzes = completedQuizzesArray
-      .slice()
-      .sort((a, b) => completionTs(a) - completionTs(b))
-      .slice(-10)
-      .map((quiz, index) => ({
-        quiz: quiz.quizNumber || index + 1,
-        score: quiz.score || 0,
-        date: new Date(quiz.endTime || quiz.date || quiz.lastUpdated || 0).toLocaleDateString(),
-      }));
-
-    const strugglingDomains = Object.entries(domainStats)
-      .filter(([_, stats]) => stats.wrong >= 2)
-      .map(([domain, stats]) => ({
-        domain,
-        incorrectPercentage:
-          stats.attempted > 0 ? Math.round((stats.wrong / stats.attempted) * 100) : 0,
-        attempted: stats.attempted,
-        wrong: stats.wrong,
-      }))
-      .sort(
-        (a, b) =>
-          b.incorrectPercentage - a.incorrectPercentage || b.wrong - a.wrong,
-      )
-      .slice(0, 3);
-
-    const strugglingTypes = Object.entries(questionTypeStats)
-      .filter(([_, stats]) => stats.wrong >= 2)
-      .map(([type, stats]) => ({
-        type,
-        incorrectPercentage:
-          stats.attempted > 0 ? Math.round((stats.wrong / stats.attempted) * 100) : 0,
-        attempted: stats.attempted,
-        wrong: stats.wrong,
-      }))
-      .sort(
-        (a, b) =>
-          b.incorrectPercentage - a.incorrectPercentage || b.wrong - a.wrong,
-      )
-      .slice(0, 3);
-
-    setAnalytics({
-      totalQuizzes,
-      completedQuizzes: completedQuizzesArray.length,
-      inProgressQuizzes: inProgressQuizzesArray.length,
-      gradedAttempts,
-      libraryQuestionCount,
-      overallAccuracyPct,
-      averageScore,
-      totalStudyTime,
-      sectionStats,
-      domainStats,
-      questionTypeStats,
-      strugglingDomains,
-      strugglingTypes,
-      recentQuizzes,
-      difficultyStats,
-      totalDomains: Object.keys(domainStats).length,
-      totalQuestionTypes: Object.keys(questionTypeStats).length,
-    });
-  }, [
-    allCompletedQuizzesArray,
-    allInProgressQuizzesArray,
-    allQuizzes,
-    questionsArray,
-    questionAnswersObj,
-    timeRange,
-    questionsInRange.length,
-  ]);
-
-  // Call generateAnalytics when data changes
-  useEffect(() => {
-    
-    if (allCompletedQuizzesArray !== undefined && questionAnswersObj !== undefined && allInProgressQuizzesArray !== undefined) {
-      generateAnalytics();
-    }
-  }, [
-    allCompletedQuizzesArray.length,
-    allInProgressQuizzesArray.length,
-    questionsInRange.length,
-    Object.keys(questionAnswersObj).length,
+  const { snapshot, analytics } = useAnalyticsDashboard({
+    questions: questionsProp,
+    questionAnswers,
+    completedQuizzes,
+    inProgressQuizzes,
     timeRange,
     customDays,
-    // Add a more sensitive trigger: sum of all answer counts across all questions
-    // This will change when new answers are added to existing questions
-    Object.values(questionAnswersObj).reduce((sum, answers) => sum + (Array.isArray(answers) ? answers.length : 0), 0),
-    // Also trigger on quiz updates (not just count changes)
-    allCompletedQuizzesArray.map(q => `${q.id}-${q.score}-${q.endTime}`).join(','),
-    generateAnalytics
-  ]);
+  });
+
+  const handleExportAnalyticsPdf = useCallback(async () => {
+    if (pdfExportInFlightRef.current) return;
+    pdfExportInFlightRef.current = true;
+    const generatedIso = new Date().toISOString();
+    const studentPublic = {
+      displayName: reportUser?.displayName || reportUser?.name,
+      memberSince: reportUser?.memberSince,
+    };
+    const aiInput = buildAnalyticsAIInput(snapshot, studentPublic, generatedIso);
+    const inputHash = hashAnalyticsAiInput(aiInput);
+
+    let analysisText = '';
+    let analysisFailed = true;
+
+    setPdfPhase('analytics');
+
+    if (REPORT_AI_ANALYSIS_ENABLED) {
+      const cache = reportAnalysisCacheRef.current;
+      if (cache.hash === inputHash && cache.text) {
+        analysisText = cache.text;
+        analysisFailed = false;
+      } else {
+        setPdfPhase('ai');
+        const token = session?.access_token;
+        if (!token) {
+          if (import.meta.env.DEV) {
+            console.warn('[Analytics PDF] No session; skipping AI analysis for this export.');
+          }
+          analysisFailed = true;
+        } else {
+          try {
+            const res = await fetchAnalyticsReportAnalysis({
+              accessToken: token,
+              analyticsAiInput: aiInput,
+            });
+            analysisText = res.analysis;
+            analysisFailed = false;
+            reportAnalysisCacheRef.current = {
+              hash: inputHash,
+              text: analysisText,
+              generatedAt: res.generatedAt,
+              model: res.model ?? '',
+            };
+          } catch (e) {
+            if (import.meta.env.DEV) {
+              console.error('[Analytics PDF] AI analysis failed', e);
+            }
+            analysisFailed = true;
+          }
+        }
+      }
+    } else {
+      analysisText = '';
+      analysisFailed = false;
+    }
+
+    setPdfAiForExport({ text: analysisText, failed: analysisFailed });
+    setPdfPhase('pdf');
+    setRenderReport(true);
+
+    try {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      let host = null;
+      for (let i = 0; i < 50; i++) {
+        await wait(50);
+        host = reportHostRef.current;
+        if (host?.querySelector('.analytics-pdf-page')) break;
+      }
+      if (!host) throw new Error('Report host not ready');
+      const name = buildAnalyticsPdfFilename(snapshot.range?.label);
+      if (import.meta.env.DEV) {
+        console.log('[Analytics PDF] Dashboard summary (pre-export)', {
+          gradedAttempts: snapshot.summary?.gradedAttempts,
+          quizSessions: snapshot.summary?.totalQuizzes,
+          completedQuizzes: snapshot.summary?.completedQuizzes,
+          averageScore: snapshot.summary?.averageScore,
+          studyMinutes: snapshot.summary?.totalStudyTimeMinutes,
+          range: snapshot.range?.label,
+        });
+      }
+      await exportAnalyticsPdfFromDom(host, name, { snapshot });
+      setPdfPhase('downloaded');
+      window.setTimeout(() => setPdfPhase('idle'), 2200);
+    } catch (e) {
+      console.error(e);
+      alert('Could not generate the PDF. Please try again.');
+      setPdfPhase('idle');
+    } finally {
+      pdfExportInFlightRef.current = false;
+      setRenderReport(false);
+      setPdfAiForExport(null);
+    }
+  }, [snapshot, reportUser, session?.access_token]);
 
   // Optional audit when DEBUG_ANALYTICS is true (dev only).
   useEffect(() => {
@@ -503,494 +243,10 @@ const AnalyticsPage = ({
     allQuizzes,
     questionAnswersObj,
     questionsArray,
-    analytics.sectionStats,
-    analytics.averageScore,
+    snapshot.sectionStats,
+    snapshot.summary?.averageScore,
   ]);
 
-  // PDF Report Generation
-  const generatePDFReport = useCallback(async () => {
-    try {
-      // Import jsPDF dynamically
-      const { jsPDF } = await import('jspdf');
-      
-      const doc = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = doc.internal.pageSize.width;
-      const pageHeight = doc.internal.pageSize.height;
-      const margin = 20;
-      let yPosition = margin;
-
-      // Helper function to add new page if needed (kept for compatibility)
-      const checkNewPage = (requiredHeight = 20) => {
-        if (yPosition + requiredHeight > pageHeight - margin - 20) { // Account for footer
-          doc.addPage();
-          yPosition = margin;
-          return true;
-        }
-        return false;
-      };
-
-      // Helper function for rounded rectangles (fallback for older jsPDF versions)
-      const safeRoundedRect = (x, y, w, h, r1, r2, style) => {
-        try {
-          if (typeof doc.roundedRect === 'function') {
-            doc.roundedRect(x, y, w, h, r1, r2, style);
-          } else {
-            doc.rect(x, y, w, h, style);
-          }
-        } catch (e) {
-          doc.rect(x, y, w, h, style);
-        }
-      };
-
-      // Helper function to add section header with modern styling
-      const addSectionHeader = (title, gradientColors = [[59, 130, 246], [37, 99, 235]], isFirstSection = false) => {
-        // Start new page for each section (except the first one)
-        if (!isFirstSection) {
-          doc.addPage();
-          yPosition = margin;
-        }
-        
-        // Create gradient-like effect with multiple rectangles
-        const [color1, color2] = gradientColors;
-        for (let i = 0; i < 8; i++) {
-          const ratio = i / 7;
-          const r = Math.round(color1[0] * (1 - ratio) + color2[0] * ratio);
-          const g = Math.round(color1[1] * (1 - ratio) + color2[1] * ratio);
-          const b = Math.round(color1[2] * (1 - ratio) + color2[2] * ratio);
-          doc.setFillColor(r, g, b);
-          doc.rect(margin, yPosition + i, pageWidth - 2 * margin, 1, 'F');
-        }
-        
-        // Add subtle shadow
-        doc.setFillColor(0, 0, 0, 0.1);
-        doc.rect(margin + 2, yPosition + 8, pageWidth - 2 * margin, 1, 'F');
-        
-        // Add header text
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(14);
-        doc.setFont('helvetica', 'bold');
-        doc.text(title, margin + 8, yPosition + 6);
-        
-        yPosition += 18;
-        doc.setTextColor(55, 65, 81); // Gray-700 for body text
-      };
-
-      // Helper function to add subsection header
-      const addSubsectionHeader = (title, iconColor = [59, 130, 246]) => {
-        // Add colored left border
-        doc.setFillColor(iconColor[0], iconColor[1], iconColor[2]);
-        doc.rect(margin, yPosition, 3, 12, 'F');
-        
-        // Add light background
-        doc.setFillColor(249, 250, 251); // Gray-50
-        doc.rect(margin + 5, yPosition, pageWidth - 2 * margin - 5, 12, 'F');
-        
-        // Add border
-        doc.setDrawColor(229, 231, 235); // Gray-200
-        doc.setLineWidth(0.5);
-        doc.rect(margin + 5, yPosition, pageWidth - 2 * margin - 5, 12, 'S');
-        
-        doc.setTextColor(iconColor[0], iconColor[1], iconColor[2]);
-        doc.setFontSize(12);
-        doc.setFont('helvetica', 'bold');
-        doc.text(title, margin + 10, yPosition + 8);
-        
-        yPosition += 16;
-        doc.setTextColor(55, 65, 81);
-      };
-
-      // Modern Title Page with analytics page styling
-      // Add top gradient banner
-      for (let i = 0; i < 8; i++) {
-        const ratio = i / 7;
-        const r = Math.round(59 * (1 - ratio) + 37 * ratio);
-        const g = Math.round(130 * (1 - ratio) + 99 * ratio);
-        const b = Math.round(246 * (1 - ratio) + 235 * ratio);
-        doc.setFillColor(r, g, b);
-        doc.rect(0, i, pageWidth, 1, 'F');
-      }
-      
-      // Main title with modern styling
-      doc.setFontSize(28);
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(59, 130, 246);
-      doc.text('SAT Analytics Report', pageWidth / 2, 35, { align: 'center' });
-      
-      // Subtitle with gradient effect
-      doc.setFontSize(14);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(99, 102, 241); // Indigo-500
-      doc.text('Performance Insights & Question Type Analysis', pageWidth / 2, 50, { align: 'center' });
-      
-      // Generated date with styling
-      doc.setFontSize(11);
-      doc.setTextColor(107, 114, 128); // Gray-500
-      doc.text(`Generated on ${new Date().toLocaleDateString()}`, pageWidth / 2, 62, { align: 'center' });
-      
-      // Add decorative elements
-      doc.setFillColor(59, 130, 246);
-      doc.circle(pageWidth / 2 - 30, 70, 2, 'F');
-      doc.circle(pageWidth / 2, 70, 2, 'F');
-      doc.circle(pageWidth / 2 + 30, 70, 2, 'F');
-      
-              // Add professional note
-        doc.setFillColor(243, 244, 246); // Gray-100
-        safeRoundedRect(margin + 10, 75, pageWidth - 2 * margin - 20, 8, 2, 2, 'F');
-        doc.setTextColor(107, 114, 128); // Gray-500
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'italic');
-        doc.text('This report provides comprehensive analytics of your SAT preparation progress', pageWidth / 2, 80, { align: 'center' });
-        
-        yPosition = 90;
-
-      // Summary Statistics with modern card design
-      addSectionHeader('Summary Statistics', [[34, 197, 94], [16, 185, 129]], true);
-      
-      const summaryStats = [
-        ['Library questions (in range)', analytics.libraryQuestionCount.toString(), [59, 130, 246]],
-        ['Questions attempted (graded)', analytics.gradedAttempts.toString(), [251, 191, 36]],
-        ['Completed quizzes', analytics.completedQuizzes.toString(), [34, 197, 94]],
-        ['Average score', `${analytics.averageScore}%`, [168, 85, 247]],
-        ['Study time (completed quizzes)', formatStudyTimeDisplay(analytics.totalStudyTime), [245, 101, 101]],
-      ];
-
-      // Create modern stat cards
-      summaryStats.forEach(([label, value, color], index) => {
-        const cardY = yPosition + (index * 18);
-        const cardWidth = pageWidth - 2 * margin - 10;
-        
-        // Card background
-        doc.setFillColor(249, 250, 251); // Gray-50
-        safeRoundedRect(margin + 5, cardY - 2, cardWidth, 15, 2, 2, 'F');
-        
-        // Colored left border
-        doc.setFillColor(color[0], color[1], color[2]);
-        safeRoundedRect(margin + 5, cardY - 2, 4, 15, 2, 2, 'F');
-        
-        // Label
-        doc.setTextColor(75, 85, 99); // Gray-600
-        doc.setFontSize(10);
-        doc.setFont('helvetica', 'normal');
-        doc.text(`${label}:`, margin + 15, cardY + 7);
-        
-        // Value with color - right aligned at card's right edge
-        doc.setTextColor(color[0], color[1], color[2]);
-        doc.setFont('helvetica', 'bold');
-        doc.text(value, margin + 5 + cardWidth - 5, cardY + 7, { align: 'right' });
-      });
-
-      yPosition += summaryStats.length * 18 + 15;
-
-      doc.setFontSize(9);
-      doc.setFont('helvetica', 'italic');
-      doc.setTextColor(107, 114, 128);
-      doc.text(
-        'Sections below that reference your library count saved questions by date added — not graded attempts from quizzes.',
-        margin,
-        yPosition,
-        { maxWidth: pageWidth - 2 * margin },
-      );
-      yPosition += 14;
-
-      // Helper function to organize questions by weeks
-      const organizeQuestionsByWeeks = () => {
-        const weeks = [];
-        const questionsWithDates = questionsArray.filter(q => {
-          const date = new Date(q.date || q.lastUpdated || q.createdAt || 0).getTime();
-          return date > 0; // Only include questions with valid dates
-        });
-
-        if (questionsWithDates.length === 0) return weeks;
-
-        // Sort questions by date
-        questionsWithDates.sort((a, b) => {
-          const dateA = new Date(a.date || a.lastUpdated || a.createdAt).getTime();
-          const dateB = new Date(b.date || b.lastUpdated || b.createdAt).getTime();
-          return dateA - dateB;
-        });
-
-        const firstQuestionDate = new Date(questionsWithDates[0].date || questionsWithDates[0].lastUpdated || questionsWithDates[0].createdAt);
-        const lastQuestionDate = new Date(questionsWithDates[questionsWithDates.length - 1].date || questionsWithDates[questionsWithDates.length - 1].lastUpdated || questionsWithDates[questionsWithDates.length - 1].createdAt);
-
-        // Create weekly buckets
-        let currentWeekStart = new Date(firstQuestionDate);
-        currentWeekStart.setHours(0, 0, 0, 0);
-        
-        let weekNumber = 1;
-        while (currentWeekStart <= lastQuestionDate) {
-          const weekEnd = new Date(currentWeekStart);
-          weekEnd.setDate(weekEnd.getDate() + 6);
-          weekEnd.setHours(23, 59, 59, 999);
-
-          const weekQuestions = questionsWithDates.filter(q => {
-            const questionDate = new Date(q.date || q.lastUpdated || q.createdAt);
-            return questionDate >= currentWeekStart && questionDate <= weekEnd;
-          });
-
-          if (weekQuestions.length > 0) {
-            weeks.push({
-              weekNumber,
-              startDate: new Date(currentWeekStart),
-              endDate: new Date(weekEnd),
-              questions: weekQuestions
-            });
-          }
-
-          currentWeekStart.setDate(currentWeekStart.getDate() + 7);
-          weekNumber++;
-        }
-
-        return weeks;
-      };
-
-      const weeks = organizeQuestionsByWeeks();
-
-             // Helper function to calculate question type distribution for a set of questions
-       const calculateQuestionTypeDistribution = (questions, section) => {
-         const stats = {};
-
-         questions.forEach(question => {
-           if (section === 'Math' && question.section !== 'Math') return;
-           if (section === 'Reading & Writing' && question.section === 'Math') return;
-
-           const type = question.questionType || 'Unknown';
-           if (!stats[type]) {
-             stats[type] = { total: 0 };
-           }
-           stats[type].total++;
-         });
-
-         // Convert to array and sort by count (highest to lowest)
-         return Object.entries(stats)
-           .filter(([_, s]) => s.total > 0)
-           .map(([type, s]) => ({
-             type,
-             total: s.total
-           }))
-           .sort((a, b) => b.total - a.total);
-       };
-
-             // Weekly Reports
-       if (weeks.length > 0) {
-         weeks.forEach((week, index) => {
-           // Each week gets its own page
-           addSectionHeader(`Week ${week.weekNumber}: ${week.startDate.toLocaleDateString()} - ${week.endDate.toLocaleDateString()}`, [[107, 114, 128], [75, 85, 99]]);
-           
-           // Reading & Writing Question Types for this week (FIRST)
-           const rwDistribution = calculateQuestionTypeDistribution(week.questions, 'Reading & Writing');
-           if (rwDistribution.length > 0) {
-             addSubsectionHeader('Library · R&W question types (inventory)', [99, 102, 241]);
-             
-             // Limit to top 8 items to fit on one page
-             rwDistribution.slice(0, 8).forEach((item, i) => {
-               const itemY = yPosition;
-               
-               // Item background with alternating colors - aligned with header
-               const bgColor = i % 2 === 0 ? [249, 250, 251] : [255, 255, 255];
-               doc.setFillColor(bgColor[0], bgColor[1], bgColor[2]);
-               safeRoundedRect(margin + 5, itemY - 2, pageWidth - 2 * margin - 10, 10, 1, 1, 'F');
-               
-               // Rank circle
-               doc.setFillColor(99, 102, 241);
-               doc.circle(margin + 13, itemY + 3, 3, 'F');
-               doc.setTextColor(255, 255, 255);
-               doc.setFontSize(8);
-               doc.setFont('helvetica', 'bold');
-               doc.text((i + 1).toString(), margin + 13, itemY + 4, { align: 'center' });
-               
-               // Question type - truncate if too long
-               doc.setTextColor(55, 65, 81);
-               doc.setFontSize(9);
-               doc.setFont('helvetica', 'normal');
-               const truncatedType = item.type.length > 25 ? item.type.substring(0, 22) + '...' : item.type;
-               doc.text(truncatedType, margin + 20, itemY + 4);
-               
-               // Count with badge - positioned a bit left from right edge
-               doc.setFillColor(99, 102, 241);
-               safeRoundedRect(pageWidth - margin - 23, itemY - 0.5, 12, 6, 2, 2, 'F');
-               doc.setTextColor(255, 255, 255);
-               doc.setFontSize(7);
-               doc.setFont('helvetica', 'bold');
-               doc.text(`${item.total}`, pageWidth - margin - 17, itemY + 3, { align: 'center' });
-               
-               yPosition += 11;
-             });
-             yPosition += 8;
-           }
-
-           // Math Question Types for this week (SECOND)
-           const mathDistribution = calculateQuestionTypeDistribution(week.questions, 'Math');
-           if (mathDistribution.length > 0) {
-             addSubsectionHeader('Library · Math question types (inventory)', [168, 85, 247]);
-             
-             // Limit to top 8 items to fit on one page
-             mathDistribution.slice(0, 8).forEach((item, i) => {
-               const itemY = yPosition;
-               
-               // Item background with alternating colors - aligned with header
-               const bgColor = i % 2 === 0 ? [249, 250, 251] : [255, 255, 255];
-               doc.setFillColor(bgColor[0], bgColor[1], bgColor[2]);
-               safeRoundedRect(margin + 5, itemY - 2, pageWidth - 2 * margin - 10, 10, 1, 1, 'F');
-               
-               // Rank circle
-               doc.setFillColor(168, 85, 247);
-               doc.circle(margin + 13, itemY + 3, 3, 'F');
-               doc.setTextColor(255, 255, 255);
-               doc.setFontSize(8);
-               doc.setFont('helvetica', 'bold');
-               doc.text((i + 1).toString(), margin + 13, itemY + 4, { align: 'center' });
-               
-               // Question type - truncate if too long
-               doc.setTextColor(55, 65, 81);
-               doc.setFontSize(9);
-               doc.setFont('helvetica', 'normal');
-               const truncatedType = item.type.length > 25 ? item.type.substring(0, 22) + '...' : item.type;
-               doc.text(truncatedType, margin + 20, itemY + 4);
-               
-               // Count with badge - positioned a bit left from right edge
-               doc.setFillColor(168, 85, 247);
-               safeRoundedRect(pageWidth - margin - 23, itemY - 0.5, 12, 6, 2, 2, 'F');
-               doc.setTextColor(255, 255, 255);
-               doc.setFontSize(7);
-               doc.setFont('helvetica', 'bold');
-               doc.text(`${item.total}`, pageWidth - margin - 17, itemY + 3, { align: 'center' });
-               
-               yPosition += 11;
-             });
-           }
-         });
-       }
-
-                          // All-Time Report - Start on new page
-      addSectionHeader('Library · all-time question types (inventory)', [[107, 114, 128], [75, 85, 99]]);
-      
-      // All-time Reading & Writing Distribution (FIRST)
-      const allTimeRWDistribution = calculateQuestionTypeDistribution(questionsArray, 'Reading & Writing');
-      if (allTimeRWDistribution.length > 0) {
-        addSubsectionHeader('Library · R&W question types — all time', [59, 130, 246]);
-        
-        // Show up to 30 items with compact spacing to fit on one page
-        allTimeRWDistribution.slice(0, 30).forEach((item, i) => {
-          const itemY = yPosition;
-          
-          // Item background with alternating colors - aligned with header
-          const bgColor = i % 2 === 0 ? [249, 250, 251] : [255, 255, 255];
-          doc.setFillColor(bgColor[0], bgColor[1], bgColor[2]);
-          safeRoundedRect(margin + 5, itemY - 1, pageWidth - 2 * margin - 10, 8, 1, 1, 'F');
-          
-          // Rank circle - smaller and closer to left
-          doc.setFillColor(99, 102, 241);
-          doc.circle(margin + 11, itemY + 2, 2.5, 'F');
-          doc.setTextColor(255, 255, 255);
-          doc.setFontSize(7);
-          doc.setFont('helvetica', 'bold');
-          doc.text((i + 1).toString(), margin + 11, itemY + 3, { align: 'center' });
-          
-          // Question type - truncate if too long
-          doc.setTextColor(55, 65, 81);
-          doc.setFontSize(8);
-          doc.setFont('helvetica', 'normal');
-          const truncatedType = item.type.length > 30 ? item.type.substring(0, 27) + '...' : item.type;
-          doc.text(truncatedType, margin + 17, itemY + 3);
-          
-          // Count with badge - positioned a bit left from right edge
-          doc.setFillColor(99, 102, 241);
-          safeRoundedRect(pageWidth - margin - 23, itemY - 0.5, 12, 6, 2, 2, 'F');
-          doc.setTextColor(255, 255, 255);
-          doc.setFontSize(7);
-          doc.setFont('helvetica', 'bold');
-          doc.text(`${item.total}`, pageWidth - margin - 17, itemY + 3, { align: 'center' });
-          
-          yPosition += 8;
-        });
-        yPosition += 10;
-      }
-
-      // All-time Math Distribution (SECOND)
-      const allTimeMathDistribution = calculateQuestionTypeDistribution(questionsArray, 'Math');
-      if (allTimeMathDistribution.length > 0) {
-        addSubsectionHeader('Library · Math question types — all time', [168, 85, 247]);
-        
-        // Show up to 30 items with compact spacing to fit on one page
-        allTimeMathDistribution.slice(0, 30).forEach((item, i) => {
-          const itemY = yPosition;
-          
-          // Item background with alternating colors - aligned with header
-          const bgColor = i % 2 === 0 ? [249, 250, 251] : [255, 255, 255];
-          doc.setFillColor(bgColor[0], bgColor[1], bgColor[2]);
-          safeRoundedRect(margin + 5, itemY - 1, pageWidth - 2 * margin - 10, 8, 1, 1, 'F');
-          
-          // Rank circle - smaller and closer to left
-          doc.setFillColor(168, 85, 247);
-          doc.circle(margin + 11, itemY + 2, 2.5, 'F');
-          doc.setTextColor(255, 255, 255);
-          doc.setFontSize(7);
-          doc.setFont('helvetica', 'bold');
-          doc.text((i + 1).toString(), margin + 11, itemY + 3, { align: 'center' });
-          
-          // Question type - truncate if too long
-          doc.setTextColor(55, 65, 81);
-          doc.setFontSize(8);
-          doc.setFont('helvetica', 'normal');
-          const truncatedType = item.type.length > 30 ? item.type.substring(0, 27) + '...' : item.type;
-          doc.text(truncatedType, margin + 17, itemY + 3);
-          
-          // Count with badge - positioned a bit left from right edge
-          doc.setFillColor(168, 85, 247);
-          safeRoundedRect(pageWidth - margin - 23, itemY - 0.5, 12, 6, 2, 2, 'F');
-          doc.setTextColor(255, 255, 255);
-          doc.setFontSize(7);
-          doc.setFont('helvetica', 'bold');
-          doc.text(`${item.total}`, pageWidth - margin - 17, itemY + 3, { align: 'center' });
-          
-          yPosition += 8;
-        });
-      }
-
-      
-
-      // Add footer to all pages
-      const pageCount = doc.internal.getNumberOfPages();
-      for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        
-        // Footer background
-        doc.setFillColor(249, 250, 251); // Gray-50
-        doc.rect(0, pageHeight - 15, pageWidth, 15, 'F');
-        
-        // Footer gradient line
-        for (let j = 0; j < 2; j++) {
-          const ratio = j / 1;
-          const r = Math.round(59 * (1 - ratio) + 37 * ratio);
-          const g = Math.round(130 * (1 - ratio) + 99 * ratio);
-          const b = Math.round(246 * (1 - ratio) + 235 * ratio);
-          doc.setFillColor(r, g, b);
-          doc.rect(0, pageHeight - 15 + j, pageWidth, 1, 'F');
-        }
-        
-        // Page number
-        doc.setTextColor(107, 114, 128); // Gray-500
-        doc.setFontSize(9);
-        doc.setFont('helvetica', 'normal');
-        doc.text(`Page ${i} of ${pageCount}`, pageWidth - margin, pageHeight - 6, { align: 'right' });
-        
-        // Report branding
-        doc.text('SAT Analytics Report', margin, pageHeight - 6);
-        
-        // Generated timestamp
-        doc.text(`Generated: ${new Date().toLocaleString()}`, pageWidth / 2, pageHeight - 6, { align: 'center' });
-      }
-
-      // Save the PDF
-      const fileName = `SAT_Analytics_Report_${new Date().toISOString().split('T')[0]}.pdf`;
-      doc.save(fileName);
-      
-      
-    } catch (error) {
-     
-      alert('Error generating PDF report. Please make sure you have an internet connection and try again.');
-    }
-  }, [analytics, questionsArray, questionAnswersObj, allCompletedQuizzesArray]);
 
   /* Editorial chart palette — single-accent ink/bronze system so the
      charts stop reading as generic SaaS rainbows and start feeling like
@@ -1136,13 +392,15 @@ const AnalyticsPage = ({
     Object.entries(analytics.domainStats || {}).filter(([d]) => rwDomainSet.has(d)),
   );
 
-  const mathTypeSet = new Set(getQuestionTypeOptions(SAT_SECTIONS.MATH));
-  const rwTypeSet = new Set(getQuestionTypeOptions(SAT_SECTIONS.READING_WRITING));
   const questionTypeStatsMath = Object.fromEntries(
-    Object.entries(analytics.questionTypeStats || {}).filter(([t]) => mathTypeSet.has(t)),
+    Object.entries(analytics.questionTypeStats || {}).filter(
+      ([t, st]) => inferQuestionTypeBucket(t, st) === 'math',
+    ),
   );
   const questionTypeStatsRW = Object.fromEntries(
-    Object.entries(analytics.questionTypeStats || {}).filter(([t]) => rwTypeSet.has(t)),
+    Object.entries(analytics.questionTypeStats || {}).filter(
+      ([t, st]) => inferQuestionTypeBucket(t, st) === 'rw',
+    ),
   );
 
   const domainOccurrenceDataMath = createDomainPerformanceBarData(domainStatsMath);
@@ -1742,6 +1000,7 @@ const AnalyticsPage = ({
   );
 
   return (
+    <>
     <div
       className="relative h-full overflow-hidden flex flex-col"
       style={{
@@ -1781,10 +1040,8 @@ const AnalyticsPage = ({
             </h1>
             <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
               The story your practice tells, in numbers.
-              {timeRange === 'custom' && customDays !== '' && (
-                <span style={{ marginLeft: 8, color: 'var(--accent)' }}>
-                  (Last {customDays} day{customDays !== 1 ? 's' : ''})
-                </span>
+              {timeRange !== 'all' && (
+                <span style={{ marginLeft: 8, color: 'var(--accent)' }}>({snapshot.range?.label})</span>
               )}
             </p>
           </div>
@@ -1812,6 +1069,21 @@ const AnalyticsPage = ({
                 }}
               >
                 All time
+              </button>
+              <button
+                onClick={() => setTimeRange('last7')}
+                className={timeRange === 'last7' ? 'app-tab-active' : 'app-tab'}
+                style={{
+                  padding: '6px 12px',
+                  fontSize: 11.5,
+                  letterSpacing: '0.12em',
+                  textTransform: 'uppercase',
+                  borderRadius: 0,
+                  border: 0,
+                  borderLeft: '1px solid var(--line)',
+                }}
+              >
+                Last 7 days
               </button>
               <div
                 className="flex items-center"
@@ -1884,14 +1156,24 @@ const AnalyticsPage = ({
               </div>
             </div>
             <button
-              onClick={() => generatePDFReport()}
+              type="button"
+              onClick={() => handleExportAnalyticsPdf()}
+              disabled={pdfExportBusy}
               className="app-btn-secondary flex items-center gap-2"
-              style={{ height: 34, padding: '0 14px', fontSize: 12 }}
+              style={{ height: 34, padding: '0 14px', fontSize: 12, opacity: pdfExportBusy ? 0.75 : 1 }}
             >
               <svg style={{ width: 13, height: 13 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              Download report
+              {pdfPhase === 'analytics'
+                ? 'Preparing analytics...'
+                : pdfPhase === 'ai'
+                  ? 'Writing AI analysis...'
+                  : pdfPhase === 'pdf'
+                    ? 'Building PDF...'
+                    : pdfPhase === 'downloaded'
+                      ? 'Downloaded'
+                      : 'Download report'}
             </button>
           </div>
         </div>
@@ -1952,7 +1234,7 @@ const AnalyticsPage = ({
             </div>
             <div className="app-stat-card min-w-0">
               <div className="stat-value">
-                <CountUp from={0} to={questionsInRange.filter(q => q.hidden).length} duration={0.8} delay={0.3} />
+                <CountUp from={0} to={analytics.hiddenLibraryCount ?? 0} duration={0.8} delay={0.3} />
               </div>
               <div className="stat-label">Hidden · library</div>
               <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
@@ -2895,7 +2177,34 @@ const AnalyticsPage = ({
         </div>
       </div>
     </div>
-  </div>
+    </div>
+    {renderReport
+      ? createPortal(
+          <div
+            ref={reportHostRef}
+            style={{
+              position: 'fixed',
+              left: -16000,
+              top: 0,
+              width: '794px',
+              pointerEvents: 'none',
+              zIndex: 60,
+              background: '#FAF7EF',
+            }}
+            aria-hidden
+          >
+            <AnalyticsReportDocument
+              snapshot={snapshot}
+              reportUser={reportUser}
+              aiAnalysisText={pdfAiForExport?.text}
+              aiAnalysisFailed={Boolean(pdfAiForExport?.failed)}
+              aiAnalysisDisabled={!REPORT_AI_ANALYSIS_ENABLED}
+            />
+          </div>,
+          document.body,
+        )
+      : null}
+  </>
   );
 };
 
