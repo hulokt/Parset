@@ -108,12 +108,11 @@ export function buildSecurityTests(userId, runId) {
         const testId = `${TEST_PREFIX}sec_cat_${runId}`;
         const testRow = {
           id: testId,
-          origin: 'catalog',
           section: 'Math',
           questiontype: 'MCQ',
           questiontext: `Security RLS test ${runId}`,
           correctanswer: 'A',
-          hidden: true,
+          is_bluebook: false,
         };
 
         const { error: insertErr } = await supabase

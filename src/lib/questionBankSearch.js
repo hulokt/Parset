@@ -15,6 +15,14 @@ import {
   MATH_QUESTION_TYPES_BY_DOMAIN,
   DIFFICULTY_LEVELS,
 } from './constants/satDomains';
+import { QUESTION_BANK_QUERY_MAX_CHARS } from './questionBankUrlState';
+
+/** After splitting the query, only this many tokens participate in scoring (large pastes). */
+const SEARCH_QUERY_MAX_TOKEN_COUNT = 80;
+/** Long “words” are truncated before token matching (pathological lines / base64). */
+const SEARCH_QUERY_MAX_TOKEN_LENGTH = 120;
+/** Fuse gets a short query string only; long strings make Fuse extremely slow. */
+const FUZZY_SEARCH_QUERY_MAX_CHARS = 480;
 
 // --- Normalization ---
 
@@ -213,10 +221,20 @@ const ALIAS_MAP = new Map();
 
 /** Expand query: replace known aliases with canonical values, add token-level alternatives. */
 export function expandSearchAliases(query) {
-  const normalized = normalizeSearchText(query);
+  let q = String(query ?? '');
+  if (q.length > QUESTION_BANK_QUERY_MAX_CHARS) {
+    q = q.slice(0, QUESTION_BANK_QUERY_MAX_CHARS);
+  }
+  const normalized = normalizeSearchText(q);
   if (!normalized) return { expanded: '', tokens: [] };
 
-  const tokens = normalized.split(/\s+/).filter(Boolean);
+  let tokens = normalized.split(/\s+/).filter(Boolean);
+  if (tokens.length > SEARCH_QUERY_MAX_TOKEN_COUNT) {
+    tokens = tokens.slice(0, SEARCH_QUERY_MAX_TOKEN_COUNT);
+  }
+  tokens = tokens.map((t) =>
+    t.length > SEARCH_QUERY_MAX_TOKEN_LENGTH ? t.slice(0, SEARCH_QUERY_MAX_TOKEN_LENGTH) : t
+  );
   const expandedParts = [];
   const seenCanonical = new Set();
 
@@ -244,12 +262,20 @@ export function expandSearchAliases(query) {
 
   const fullQuery = normalized;
   const expandedQuery = [...new Set(expandedParts)].join(' ') || fullQuery;
-  const allTokens = [...new Set([...tokens, ...expandedQuery.split(/\s+/).filter(Boolean)])];
+  let extra = expandedQuery.split(/\s+/).filter(Boolean);
+  if (extra.length > SEARCH_QUERY_MAX_TOKEN_COUNT) {
+    extra = extra.slice(0, SEARCH_QUERY_MAX_TOKEN_COUNT);
+  }
+  const allTokens = [...new Set([...tokens, ...extra])];
+  const cappedTokens =
+    allTokens.length > SEARCH_QUERY_MAX_TOKEN_COUNT
+      ? allTokens.slice(0, SEARCH_QUERY_MAX_TOKEN_COUNT)
+      : allTokens;
   return {
-    original: query,
+    original: q,
     normalized: fullQuery,
     expanded: expandedQuery,
-    tokens: allTokens,
+    tokens: cappedTokens,
   };
 }
 
@@ -271,10 +297,18 @@ export function buildQuestionSearchIndex(question, getStatus, isFlagged) {
   const questionType = question.questionType || '';
   const difficulty = question.difficulty || '';
   const id = (question.id || '').toString().toLowerCase();
+  const questionBankItemId = (
+    question.questionBankItemId ||
+    question.question_bank_item_id ||
+    ''
+  )
+    .toString()
+    .toLowerCase();
   const origin = question.origin || '';
 
   const index = {
     id,
+    questionBankItemId,
     section: normalizeSearchText(section),
     sectionRaw: section,
     domain: normalizeSearchText(domain),
@@ -351,11 +385,19 @@ export function scoreQuestionMatch(indexed, expanded, tokens) {
 
   if (!tks.length && !normalized) return 0;
 
-  // ID match (highest)
-  if (indexed.id && normalized && normalized.length >= 3) {
+  // ID match (highest): app id or SAT / catalog question bank item id
+  if (normalized && normalized.length >= 3) {
     const cleanNorm = normalized.replace(/[\s,]/g, '');
-    if (/^[a-z0-9\-]+$/.test(cleanNorm) && indexed.id.includes(cleanNorm)) {
-      score += SCORE.ID_MATCH;
+    if (/^[a-z0-9\-]+$/.test(cleanNorm)) {
+      if (indexed.id && indexed.id.includes(cleanNorm)) {
+        score += SCORE.ID_MATCH;
+      } else if (
+        indexed.questionBankItemId &&
+        (indexed.questionBankItemId === cleanNorm ||
+          indexed.questionBankItemId.includes(cleanNorm))
+      ) {
+        score += SCORE.ID_MATCH;
+      }
     }
   }
 
@@ -429,6 +471,7 @@ export function createFuzzyFallback(indexedQuestions) {
 
   const searchableItems = indexedQuestions.map((ix) => ({
     id: ix.id,
+    questionBankItemId: ix.questionBankItemId,
     section: ix.section,
     domain: ix.domain,
     questionType: ix.questionType,
@@ -446,6 +489,7 @@ export function createFuzzyFallback(indexedQuestions) {
     ignoreLocation: true,
     minMatchCharLength: 1,
     keys: [
+      { name: 'questionBankItemId', weight: 0.35 },
       { name: 'section', weight: 0.15 },
       { name: 'domain', weight: 0.15 },
       { name: 'questionType', weight: 0.15 },
@@ -456,8 +500,11 @@ export function createFuzzyFallback(indexedQuestions) {
   });
 
   return (query, expandedQuery) => {
-    const q = (expandedQuery || query || '').trim();
+    let q = (expandedQuery || query || '').trim();
     if (!q) return [];
+    if (q.length > FUZZY_SEARCH_QUERY_MAX_CHARS) {
+      q = q.slice(0, FUZZY_SEARCH_QUERY_MAX_CHARS);
+    }
     const out = fuse.search(q);
     return out
       .filter((r) => r.score != null && r.score <= 0.65)
@@ -472,7 +519,10 @@ export function createFuzzyFallback(indexedQuestions) {
  * Run the full search pipeline on indexed questions.
  */
 export function runQuestionBankSearch(indexedQuestions, rawQuery, fuzzyFallback = null) {
-  const trimmed = (rawQuery || '').trim();
+  let trimmed = String(rawQuery ?? '').trim();
+  if (trimmed.length > QUESTION_BANK_QUERY_MAX_CHARS) {
+    trimmed = trimmed.slice(0, QUESTION_BANK_QUERY_MAX_CHARS);
+  }
   if (!trimmed) {
     return indexedQuestions.map((ix) => ix._item);
   }
@@ -480,13 +530,21 @@ export function runQuestionBankSearch(indexedQuestions, rawQuery, fuzzyFallback 
   const expanded = expandSearchAliases(trimmed);
   const tokens = tokenizeSearchQuery(trimmed);
 
-  // Special: ID search - alphanumeric, length >= 3, comma/space separated
-  const cleanQuery = trimmed.replace(/[,\s]/g, '');
-  if (/^[a-zA-Z0-9\-]+$/.test(cleanQuery) && trimmed.length >= 3) {
-    const ids = trimmed.split(/[,\s]+/).filter((id) => id.trim());
+  // Special: ID search - alphanumeric, length >= 3, comma/space separated (app id or SAT bank item id)
+  const idQuery = trimmed.replace(/^question\s*id\s*:\s*/i, '').trim();
+  const cleanQuery = idQuery.replace(/[,\s]/g, '');
+  if (/^[a-zA-Z0-9\-]+$/.test(cleanQuery) && idQuery.length >= 3) {
+    const ids = idQuery.split(/[,\s]+/).filter((id) => id.trim());
     if (ids.length > 0) {
       const idMatches = indexedQuestions.filter((ix) =>
-        ids.some((id) => ix.id && ix.id.includes(id.trim().toLowerCase()))
+        ids.some((rawId) => {
+          const s = rawId.trim().toLowerCase();
+          return (
+            (ix.id && ix.id.includes(s)) ||
+            (ix.questionBankItemId &&
+              (ix.questionBankItemId === s || ix.questionBankItemId.includes(s)))
+          );
+        })
       );
       if (idMatches.length > 0) {
         return idMatches.map((ix) => ix._item);

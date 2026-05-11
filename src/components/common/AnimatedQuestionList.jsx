@@ -242,9 +242,9 @@ const AnimatedQuestionList = ({
             <div className="flex items-center gap-1.5 flex-shrink-0">
               {onCopyId && (
                 <button
-                  onClick={(e) => onCopyId(question.id, e)}
+                  onClick={(e) => onCopyId(question, e)}
                   className="opacity-0 group-hover:opacity-100 transition-opacity"
-                  title="Copy ID"
+                  title="Copy ID (SAT question ID if available, otherwise catalog ID)"
                   style={{
                     padding: 4, background: 'transparent', border: 0,
                     color: 'var(--muted)', cursor: 'pointer',

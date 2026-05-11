@@ -54,7 +54,7 @@ export const FEATURES = [
     needsRpc: false,
     isWrite: false,
     needsCleanup: false,
-    testIds: { easy: ['cat_select'], medium: ['cat_count_nonzero', 'cat_hidden_column_exists'], strict: ['cat_filter_hidden'], very_strict: [] },
+    testIds: { easy: ['cat_select'], medium: ['cat_count_nonzero', 'cat_bluebook_column_exists'], strict: ['cat_filter_bluebook'], very_strict: [] },
   },
   {
     featureId: 'catalog.write',

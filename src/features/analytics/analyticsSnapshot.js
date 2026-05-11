@@ -185,10 +185,9 @@ export function inferQuestionTypeBucket(type, stats) {
   return m >= rw ? 'math' : 'rw';
 }
 
-function filterQuizzesByRange(completedArr, inProgressArr, timeRange, customDays, now = Date.now()) {
-  const validCustomDays = customDays === '' ? 1 : parseInt(customDays, 10) || 1;
-  const days = timeRange === 'last7' ? 7 : validCustomDays;
-  const customAgo = now - days * 24 * 60 * 60 * 1000;
+/** `timeRange`: only `all` or `last7` (7-day window). */
+function filterQuizzesByRange(completedArr, inProgressArr, timeRange, now = Date.now()) {
+  const rangeCutoffTs = timeRange === 'all' ? null : now - 7 * 24 * 60 * 60 * 1000;
 
   const inWindow = (quiz, useEndForCompleted) => {
     if (timeRange === 'all') return true;
@@ -197,7 +196,7 @@ function filterQuizzesByRange(completedArr, inProgressArr, timeRange, customDays
         ? quiz.endTime || quiz.date || quiz.lastUpdated || 0
         : quiz.date || quiz.lastUpdated || quiz.startTime || quiz.endTime || 0,
     ).getTime();
-    return ts >= customAgo && ts > 0;
+    return ts >= rangeCutoffTs && ts > 0;
   };
 
   const completedQuizzesArray =
@@ -210,7 +209,7 @@ function filterQuizzesByRange(completedArr, inProgressArr, timeRange, customDays
       ? inProgressArr
       : inProgressArr.filter((q) => inWindow(q, false));
 
-  return { completedQuizzesArray, inProgressQuizzesArray, rangeCutoffTs: timeRange === 'all' ? null : customAgo };
+  return { completedQuizzesArray, inProgressQuizzesArray, rangeCutoffTs };
 }
 
 function filterQuestionAnswersForQuizzes(questionAnswersObj, quizIdSet) {
@@ -223,11 +222,9 @@ function filterQuestionAnswersForQuizzes(questionAnswersObj, quizIdSet) {
   return out;
 }
 
-function buildRangeLabel(timeRange, customDays) {
+function buildRangeLabel(timeRange) {
   if (timeRange === 'all') return 'All Time';
-  if (timeRange === 'last7') return 'Last 7 Days';
-  const d = customDays === '' ? 1 : parseInt(customDays, 10) || 1;
-  return `Last ${d} Day${d === 1 ? '' : 's'}`;
+  return 'Last 7 Days';
 }
 
 function startOfWeekSunday(d) {
@@ -412,7 +409,6 @@ export function buildAnalyticsSnapshot({
   completedQuizzes: completedQuizzesProp,
   inProgressQuizzes: inProgressQuizzesProp,
   timeRange,
-  customDays,
   now = Date.now(),
 }) {
   const questionsArray = filterQuestionsLikeAnalyticsPage(
@@ -423,12 +419,8 @@ export function buildAnalyticsSnapshot({
   const allCompleted = Array.isArray(completedQuizzesProp) ? completedQuizzesProp : [];
   const allInProgress = Array.isArray(inProgressQuizzesProp) ? inProgressQuizzesProp : [];
 
-  const validCustomDays = customDays === '' ? 1 : parseInt(customDays, 10) || 1;
   const customAgoTs =
-    timeRange === 'all'
-      ? null
-      : now -
-        (timeRange === 'last7' ? 7 : validCustomDays) * 24 * 60 * 60 * 1000;
+    timeRange === 'all' ? null : now - 7 * 24 * 60 * 60 * 1000;
 
   const questionsInRange =
     timeRange === 'all'
@@ -442,7 +434,6 @@ export function buildAnalyticsSnapshot({
     allCompleted,
     allInProgress,
     timeRange,
-    customDays,
     now,
   );
 
@@ -721,8 +712,9 @@ export function buildAnalyticsSnapshot({
   return {
     range: {
       mode: timeRange,
-      customDays: timeRange === 'custom' ? validCustomDays : timeRange === 'last7' ? 7 : null,
-      label: buildRangeLabel(timeRange, customDays),
+      /** Present only when `mode === 'last7'`; avoids confusing naming with removed custom-range UI. */
+      last7WindowDays: timeRange === 'last7' ? 7 : null,
+      label: buildRangeLabel(timeRange),
       cutoffTs: rangeCutoffTs,
     },
     summary: {

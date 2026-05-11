@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "settele:fill-videos": "node --env-file=.env.local scripts/catalog/fill-settele-video-links.mjs",
     "predeploy": "npm run build && npx copyfiles public/CNAME dist/",
     "deploy": "gh-pages -d dist -b gh-pages",
     "test": "vitest run",
@@ -38,6 +39,7 @@
     "react-chartjs-2": "^5.2.0"
   },
   "devDependencies": {
+    "playwright": "^1.49.1",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",

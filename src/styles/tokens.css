@@ -26,6 +26,9 @@
   --muted-soft: #9B998F;
   --line: #D9D4C4;
   --accent: #B1561F;
+  /* Accuracy / status tiers — same hues as Analytics `PERF` (strong · build · weak) */
+  --perf-strong: #3f5a2a;
+  --perf-weak: #8c2e1e;
 
   /* Typography */
   --font-display: "Fraunces", "Times New Roman", Georgia, serif;
@@ -347,6 +350,7 @@ select:focus {
   vertical-align: middle;
 }
 .status-dot--ink { background: var(--ink); }
+.status-dot--planned { background: #0369a1; }
 .status-dot--accent { background: var(--accent); }
 .status-dot--success { background: #2f7a3a; }
 .status-dot--warn { background: #b1561f; }
@@ -2496,28 +2500,37 @@ input[type="radio"] {
    ========================================================================= */
 
 /* 14a. Compact page hero — the serif headline was too tall on most pages.
-   Dial it back so the actual page content gets more vertical room. */
+   Dial it back so the actual page content gets more vertical room.
+   Inline heroes must include BOTH --shell-pad-y and --shell-pad-x so the
+   rule below can restore horizontal inset (otherwise .page-hero padding
+   collapses to 0 left/right and copy sits flush to the main column edge). */
 .app-content .page-hero {
-  padding: 18px 0 18px !important;
-  margin: 0 0 18px !important;
-  gap: 16px;
+  padding: 14px 0 14px !important;
+  margin: 0 0 14px !important;
+  gap: 14px;
   align-items: flex-start;
 }
+/* Title + controls as two flex children (Analytics, Calendar); baseline-align on wide screens */
+@media (min-width: 768px) {
+  .app-content .page-hero.page-hero--split {
+    align-items: flex-end;
+  }
+}
 .app-content .page-hero .eyebrow {
-  font-size: 10.5px;
+  font-size: 10px;
   letter-spacing: 0.16em;
 }
 .app-content .page-hero .headline-lg,
 .app-content .page-hero h1 {
-  font-size: clamp(22px, 2.2vw, 30px) !important;
-  line-height: 1.1 !important;
+  font-size: clamp(20px, 2vw, 28px) !important;
+  line-height: 1.08 !important;
   margin-top: 4px !important;
   letter-spacing: -0.01em;
 }
 .app-content .page-hero p {
-  font-size: 13.5px;
-  line-height: 1.5;
-  margin-top: 8px !important;
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 6px !important;
   max-width: 58ch;
 }
 .app-content .page-hero__actions { gap: 8px; }
@@ -2525,7 +2538,7 @@ input[type="radio"] {
 /* Any custom "editorial hero" blocks some pages render inline (Analytics,
    Calendar, Quiz History) should follow the same compressed cadence. */
 .app-content [style*="var(--shell-pad-y)"][style*="var(--shell-pad-x)"] {
-  padding: 22px clamp(20px, 3.6vw, 40px) !important;
+  padding: 16px clamp(16px, 3.4vw, 36px) !important;
 }
 
 /* 14b. Inputs & selects — kill the native blue focus outline and the
@@ -2584,6 +2597,104 @@ input[type="radio"] {
   color: var(--ink);
 }
 
+/* Calendar activity quiz rows — colors match Analytics PERF scale (green · bronze · red family)
+   and editorial neutrals; plain values avoid §8i / §14d collisions. */
+.modern-quiz-card__well {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  flex-shrink: 0;
+}
+.modern-quiz-card__well--completed {
+  background-color: rgba(63, 90, 42, 0.12);
+  border: 1px solid rgba(63, 90, 42, 0.28);
+}
+.dark .modern-quiz-card__well--completed {
+  background-color: rgba(63, 90, 42, 0.32);
+  border-color: rgba(63, 90, 42, 0.48);
+}
+.modern-quiz-card__well--progress {
+  background-color: rgba(177, 86, 31, 0.11);
+  border: 1px solid rgba(177, 86, 31, 0.34);
+}
+.dark .modern-quiz-card__well--progress {
+  background-color: rgba(177, 86, 31, 0.22);
+  border-color: rgba(177, 86, 31, 0.42);
+}
+.modern-quiz-card__well--planned {
+  background-color: var(--paper-warm);
+  border: 1px solid var(--line);
+}
+.dark .modern-quiz-card__well--planned {
+  background-color: rgba(237, 232, 219, 0.08);
+  border-color: rgba(217, 212, 196, 0.42);
+}
+.modern-quiz-card__pill {
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+.modern-quiz-card__pill--completed {
+  background-color: rgba(63, 90, 42, 0.14);
+  color: var(--perf-strong);
+}
+.dark .modern-quiz-card__pill--completed {
+  background-color: rgba(63, 90, 42, 0.38);
+  color: #d0dfc6;
+}
+.modern-quiz-card__pill--progress {
+  background-color: rgba(177, 86, 31, 0.13);
+  color: #7a3d17;
+}
+.dark .modern-quiz-card__pill--progress {
+  background-color: rgba(177, 86, 31, 0.28);
+  color: #f0d9c8;
+}
+.modern-quiz-card__pill--planned {
+  background-color: rgba(237, 232, 219, 0.85);
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+}
+.dark .modern-quiz-card__pill--planned {
+  background-color: rgba(237, 232, 219, 0.1);
+  color: rgba(250, 247, 239, 0.88);
+  border-color: rgba(217, 212, 196, 0.35);
+}
+.modern-quiz-card__icon {
+  flex-shrink: 0;
+}
+.modern-quiz-card__icon--completed {
+  color: var(--perf-strong);
+}
+.dark .modern-quiz-card__icon--completed {
+  color: #c4d4b8;
+}
+.modern-quiz-card__icon--progress {
+  color: var(--accent);
+}
+.dark .modern-quiz-card__icon--progress {
+  color: #e8c9b0;
+}
+.modern-quiz-card__icon--planned {
+  color: var(--muted);
+}
+.dark .modern-quiz-card__icon--planned {
+  color: rgba(250, 247, 239, 0.78);
+}
+.modern-quiz-card__score {
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--perf-strong);
+}
+.dark .modern-quiz-card__score {
+  color: #c4d4b8;
+}
+
 /* 14d. Question bank row: soften the "fully black" selected state.
    The previous pass caused the entire row (and its inner badges) to
    go solid ink, which hid the question text. Repaint as a cream row
@@ -2607,13 +2718,13 @@ input[type="radio"] {
 /* Selected variant, Tailwind-idiom ("bg-slate-900", "bg-blue-600", or
    "bg-black" applied to the whole row on select): repaint any child
    row element that uses a dark-slate background → soft cream row. */
-.app-content [class*="bg-slate-900"]:not(.app-modal),
-.app-content [class*="bg-slate-800"]:not(.app-modal),
-.app-content [class*="bg-gray-900"]:not(.app-modal),
-.app-content [class*="bg-gray-800"]:not(.app-modal),
-.app-content [class*="bg-zinc-900"]:not(.app-modal),
-.app-content [class*="bg-neutral-900"]:not(.app-modal),
-.app-content [class*="bg-black"]:not(.app-modal) {
+.app-content [class*="bg-slate-900"]:not(.app-modal):not(.modern-quiz-card),
+.app-content [class*="bg-slate-800"]:not(.app-modal):not(.modern-quiz-card),
+.app-content [class*="bg-gray-900"]:not(.app-modal):not(.modern-quiz-card),
+.app-content [class*="bg-gray-800"]:not(.app-modal):not(.modern-quiz-card),
+.app-content [class*="bg-zinc-900"]:not(.app-modal):not(.modern-quiz-card),
+.app-content [class*="bg-neutral-900"]:not(.app-modal):not(.modern-quiz-card),
+.app-content [class*="bg-black"]:not(.app-modal):not(.modern-quiz-card) {
   background-color: var(--cream) !important;
   color: var(--ink) !important;
   box-shadow: inset 4px 0 0 var(--accent);

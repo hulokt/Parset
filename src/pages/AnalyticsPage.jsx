@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Bar, Line, Doughnut } from 'react-chartjs-2';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, PointElement, LineElement, ArcElement, Filler } from 'chart.js';
 import CountUp from '../components/ui/CountUp';
+import { DownloadPdfIcon } from '../components/icons/DownloadPdfIcon';
 import InfoTooltip from '../components/ui/tooltip';
 import { MATH_DOMAINS, READING_WRITING_DOMAINS } from '../lib/constants/satDomains';
 import { formatStudyTimeDisplay, sortSectionPerformanceEntries, inferQuestionTypeBucket } from '../features/analytics/analyticsSnapshot';
@@ -46,27 +47,6 @@ const AnalyticsPage = ({
   allQuizzesLoading,
   reportUser,
 }) => {
-  // Add CSS to hide number input spinners
-  React.useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-      input[type="number"]::-webkit-outer-spin-button,
-      input[type="number"]::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-        background: transparent;
-      }
-      input[type="number"] {
-        -moz-appearance: textfield;
-      }
-      input[type="number"]::-webkit-outer-spin-button:hover,
-      input[type="number"]::-webkit-inner-spin-button:hover {
-        background: transparent;
-      }
-    `;
-    document.head.appendChild(style);
-    return () => document.head.removeChild(style);
-  }, []);
   const reportHostRef = useRef(null);
   const reportAnalysisCacheRef = useRef({ hash: '', text: '', generatedAt: '', model: '' });
   const pdfExportInFlightRef = useRef(false);
@@ -84,9 +64,8 @@ const AnalyticsPage = ({
     [questionsProp],
   );
 
-  // Time-range selector ("all" | "last7" | "custom")
+  // Time-range selector: "all" | "last7" only
   const [timeRange, setTimeRange] = useState('all');
-  const [customDays, setCustomDays] = useState(7); // Can be number or empty string during editing
 
   const allCompletedQuizzesArray = Array.isArray(completedQuizzes) ? completedQuizzes : [];
   const allInProgressQuizzesArray = Array.isArray(inProgressQuizzes) ? inProgressQuizzes : [];
@@ -113,7 +92,6 @@ const AnalyticsPage = ({
     completedQuizzes,
     inProgressQuizzes,
     timeRange,
-    customDays,
   });
 
   const handleExportAnalyticsPdf = useCallback(async () => {
@@ -217,19 +195,18 @@ const AnalyticsPage = ({
 
     const timer = window.setTimeout(() => {
       const now = Date.now();
-      const validDays = customDays === '' ? 1 : parseInt(customDays, 10) || 1;
-      const customAgo = now - validDays * 24 * 60 * 60 * 1000;
+      const sevenAgo = now - 7 * 24 * 60 * 60 * 1000;
       const completedFiltered =
-        timeRange === 'custom'
+        timeRange === 'last7'
           ? allCompletedQuizzesArray.filter((q) => {
               const quizDate = new Date(q.date || q.lastUpdated || q.endTime || 0).getTime();
-              return quizDate >= customAgo && quizDate > 0;
+              return quizDate >= sevenAgo && quizDate > 0;
             })
           : allCompletedQuizzesArray;
 
+      void completedFiltered;
       const hiddenBankCount = questionsArray.filter((q) => q.hidden).length;
-
-      // (debug logs removed)
+      void hiddenBankCount;
     }, 400);
 
     return () => window.clearTimeout(timer);
@@ -237,7 +214,6 @@ const AnalyticsPage = ({
     isInitialLoading,
     allQuizzesLoading,
     timeRange,
-    customDays,
     allCompletedQuizzesArray,
     allInProgressQuizzesArray,
     allQuizzes,
@@ -1026,30 +1002,33 @@ const AnalyticsPage = ({
         }}
       />
 
-      {/* Editorial page hero */}
-      <div className="flex-shrink-0 relative z-10" style={{
-        background: 'var(--cream)',
-        borderBottom: '1px solid var(--line)',
-        padding: 'var(--shell-pad-y) var(--shell-pad-x)',
-      }}>
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div>
+      {/* Editorial page hero — two direct children so .page-hero flex + space-between splits title vs controls */}
+      <div
+        className="page-hero page-hero--split flex-shrink-0 relative z-10"
+        style={{
+          margin: 0,
+          padding: 'var(--shell-pad-y) var(--shell-pad-x)',
+          background: 'var(--cream)',
+        }}
+      >
+          <div className="min-w-0 flex-1">
             <span className="eyebrow">Progress · Analytics</span>
-            <h1 className="headline-lg" style={{ marginTop: 8 }}>
+            <h1 className="headline-lg">
               Where the line is <em>bending</em>.
             </h1>
-            <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+            <p>
               The story your practice tells, in numbers.
               {timeRange !== 'all' && (
                 <span style={{ marginLeft: 8, color: 'var(--accent)' }}>({snapshot.range?.label})</span>
               )}
             </p>
           </div>
-          {/* Time-range toggle — editorial */}
-          <div className="flex items-center gap-3 w-full md:w-auto mt-2 md:mt-0 flex-wrap">
-            <span className="app-eyebrow" style={{ color: 'var(--muted)' }}>Range</span>
+          <div className="flex w-full shrink-0 flex-wrap items-center justify-start gap-3 sm:w-auto sm:justify-end">
+            <span className="app-eyebrow shrink-0" style={{ color: 'var(--muted)' }}>
+              Range
+            </span>
             <div
-              className="flex items-stretch"
+              className="flex h-[34px] shrink-0 items-stretch"
               style={{
                 border: '1px solid var(--line)',
                 background: 'var(--paper)',
@@ -1057,114 +1036,57 @@ const AnalyticsPage = ({
               }}
             >
               <button
+                type="button"
                 onClick={() => setTimeRange('all')}
                 className={timeRange === 'all' ? 'app-tab-active' : 'app-tab'}
                 style={{
-                  padding: '6px 14px',
+                  padding: '0 14px',
+                  height: '100%',
                   fontSize: 11.5,
                   letterSpacing: '0.12em',
                   textTransform: 'uppercase',
                   borderRadius: 0,
                   border: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
                 }}
               >
                 All time
               </button>
               <button
+                type="button"
                 onClick={() => setTimeRange('last7')}
                 className={timeRange === 'last7' ? 'app-tab-active' : 'app-tab'}
                 style={{
-                  padding: '6px 12px',
+                  padding: '0 12px',
+                  height: '100%',
                   fontSize: 11.5,
                   letterSpacing: '0.12em',
                   textTransform: 'uppercase',
                   borderRadius: 0,
                   border: 0,
                   borderLeft: '1px solid var(--line)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
                 }}
               >
                 Last 7 days
               </button>
-              <div
-                className="flex items-center"
-                style={{
-                  background: timeRange === 'custom' ? 'var(--ink)' : 'transparent',
-                  color: timeRange === 'custom' ? 'var(--cream)' : 'var(--muted)',
-                }}
-              >
-                <button
-                  onClick={() => setTimeRange('custom')}
-                  style={{
-                    padding: '6px 10px 6px 12px',
-                    fontSize: 11.5,
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
-                    background: 'transparent',
-                    border: 0,
-                    color: 'inherit',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Last
-                </button>
-                <input
-                  type="number"
-                  min="1"
-                  max="365"
-                  value={customDays}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === '') {
-                      setCustomDays('');
-                      return;
-                    }
-                    const days = Math.max(1, Math.min(365, parseInt(value) || 1));
-                    setCustomDays(days);
-                  }}
-                  onBlur={(e) => {
-                    const value = e.target.value;
-                    if (value === '' || parseInt(value) < 1) {
-                      setCustomDays(1);
-                    }
-                  }}
-                  onFocus={() => setTimeRange('custom')}
-                  style={{
-                    width: 42,
-                    padding: '6px 2px',
-                    fontSize: 12.5,
-                    textAlign: 'center',
-                    background: 'transparent',
-                    border: 0,
-                    outline: 0,
-                    color: 'inherit',
-                    fontFamily: 'var(--font-display)',
-                    fontWeight: 400,
-                    WebkitAppearance: 'none',
-                    MozAppearance: 'textfield',
-                  }}
-                />
-                <span
-                  style={{
-                    padding: '6px 12px 6px 6px',
-                    fontSize: 11.5,
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {customDays === 1 || customDays === '1' ? 'Day' : 'Days'}
-                </span>
-              </div>
             </div>
             <button
               type="button"
               onClick={() => handleExportAnalyticsPdf()}
               disabled={pdfExportBusy}
-              className="app-btn-secondary flex items-center gap-2"
-              style={{ height: 34, padding: '0 14px', fontSize: 12, opacity: pdfExportBusy ? 0.75 : 1 }}
+              className="app-btn-secondary inline-flex shrink-0 items-center gap-2"
+              style={{
+                height: 34,
+                minHeight: 34,
+                padding: '0 14px',
+                fontSize: 12,
+                opacity: pdfExportBusy ? 0.75 : 1,
+              }}
             >
-              <svg style={{ width: 13, height: 13 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
+              <DownloadPdfIcon size={15} />
               {pdfPhase === 'analytics'
                 ? 'Preparing analytics...'
                 : pdfPhase === 'ai'
@@ -1176,7 +1098,6 @@ const AnalyticsPage = ({
                       : 'Download report'}
             </button>
           </div>
-        </div>
       </div>
 
       {/* Main Content */}

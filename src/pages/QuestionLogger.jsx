@@ -22,6 +22,9 @@ import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import RichNotesEditor from '../components/ui/RichNotesEditor';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { sanitizeHtml } from '../lib/sanitizeHtml';
+import { parseAnswerChoicesPaste } from '../lib/parseAnswerChoicesPaste';
+import { parseMultipleSatQuestionBankPastes } from '../lib/parseSatQuestionBankPaste';
+import { reflowPreservingParagraphBreaks } from '../lib/reflowSoftWrappedText';
 
 // Import sound files
 import addedOrEditedNewQuestionSound from '../assets/audio/addedOrEditedNewQuestion.wav';
@@ -63,6 +66,33 @@ const fuzzyChoose = (raw, candidates, threshold = 0.45) => {
   return bestScore >= threshold ? best : null;
 };
 
+const LS_CATALOG_DEFAULT_SECTION = 'satlog-admin-catalog-default-section';
+const LS_CATALOG_DEFAULT_DOMAIN = 'satlog-admin-catalog-default-domain';
+const LS_CATALOG_DEFAULT_QUESTION_TYPE = 'satlog-admin-catalog-default-question-type';
+const LS_CATALOG_DEFAULT_DIFFICULTY = 'satlog-admin-catalog-default-difficulty';
+const LS_CATALOG_DEFAULT_BLUEBOOK = 'satlog-admin-catalog-default-bluebook';
+
+function readStoredCatalogDifficulty() {
+  try {
+    const v = localStorage.getItem(LS_CATALOG_DEFAULT_DIFFICULTY);
+    if (v && Object.values(DIFFICULTY_LEVELS).includes(v)) return v;
+  } catch {
+    /* ignore */
+  }
+  return DIFFICULTY_LEVELS.MEDIUM;
+}
+
+function readStoredCatalogBluebook() {
+  try {
+    const v = localStorage.getItem(LS_CATALOG_DEFAULT_BLUEBOOK);
+    if (v === 'true') return true;
+    if (v === 'false') return false;
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
 const QuestionLogger = ({ 
   questions, 
   loading = false, 
@@ -78,9 +108,58 @@ const QuestionLogger = ({
   onSearchChange = null,
   hideSearchTips = false,
   enableCopyId = false,
+  isGlobalCatalog = false,
 }) => {
   // Ensure questions is always an array
   const questionsArray = Array.isArray(questions) ? questions : [];
+
+  const catalogMetadataFromStorage = () => {
+    if (!isGlobalCatalog) {
+      return { section: SAT_SECTIONS.READING_WRITING, domain: '', questionType: '' };
+    }
+    try {
+      const sectionRaw = localStorage.getItem(LS_CATALOG_DEFAULT_SECTION);
+      const section =
+        sectionRaw && Object.values(SAT_SECTIONS).includes(sectionRaw)
+          ? sectionRaw
+          : SAT_SECTIONS.READING_WRITING;
+      const domains = getDomainOptions(section);
+      const domainRaw = localStorage.getItem(LS_CATALOG_DEFAULT_DOMAIN);
+      const domain = domainRaw && domains.includes(domainRaw) ? domainRaw : '';
+      let questionType = '';
+      if (domain) {
+        const types = getQuestionTypeOptionsByDomain(section, domain);
+        const qtRaw = localStorage.getItem(LS_CATALOG_DEFAULT_QUESTION_TYPE);
+        questionType = qtRaw && types.includes(qtRaw) ? qtRaw : '';
+      }
+      return { section, domain, questionType };
+    } catch {
+      return { section: SAT_SECTIONS.READING_WRITING, domain: '', questionType: '' };
+    }
+  };
+
+  const getFormDefaults = (overrides = {}) => {
+    const meta = catalogMetadataFromStorage();
+    return {
+      section: meta.section,
+      domain: meta.domain,
+      questionType: meta.questionType,
+      passageText: '',
+      passageImage: null,
+      passageImagePath: null,
+      questionText: '',
+      answerChoices: { A: '', B: '', C: '', D: '' },
+      correctAnswer: 'A',
+      explanation: '',
+      explanationImage: null,
+      explanationImagePath: null,
+      difficulty: isGlobalCatalog ? readStoredCatalogDifficulty() : DIFFICULTY_LEVELS.MEDIUM,
+      questionBankItemId: '',
+      explanationVideoUrl: '',
+      isBluebook: isGlobalCatalog ? readStoredCatalogBluebook() : false,
+      ...overrides,
+    };
+  };
 
   const { user } = useAuth();
   const { isDarkMode } = useDarkMode();
@@ -89,26 +168,7 @@ const QuestionLogger = ({
   const [addEditAudio, setAddEditAudio] = useState(null);
   const [deleteAudio, setDeleteAudio] = useState(null);
 
-  const [formData, setFormData] = useState({
-    section: SAT_SECTIONS.READING_WRITING,
-    domain: '',
-    questionType: '',
-    passageText: '',
-    passageImage: null,
-    passageImagePath: null,
-    questionText: '',
-    answerChoices: {
-      A: '',
-      B: '',
-      C: '',
-      D: ''
-    },
-    correctAnswer: 'A',
-    explanation: '',
-    explanationImage: null,
-    explanationImagePath: null,
-    difficulty: DIFFICULTY_LEVELS.MEDIUM
-  });
+  const [formData, setFormData] = useState(() => getFormDefaults());
 
   const [editingId, setEditingId] = useState(null);
   const [originalFormData, setOriginalFormData] = useState(null);
@@ -223,28 +283,176 @@ const QuestionLogger = ({
     setPointsAnimation({ show: false, points: 0, action: '' });
   };
 
-  const handleInputChange = (field, value) => {
-    setFormData(prev => {
-      const newFormData = {
-        ...prev,
-        [field]: value
-      };
-      
-      // Reset question type when domain changes
-      if (field === 'domain') {
-        newFormData.questionType = '';
+  const passagePlainToEditorHtml = (plain) => {
+    const reflowed = reflowPreservingParagraphBreaks(plain || '');
+    if (!reflowed) return '';
+    const paras = reflowed.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
+    if (paras.length === 0) return '';
+    const html = paras
+      .map((p) => {
+        const esc = p
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+        return `<p>${esc.replace(/\r?\n/g, '<br>')}</p>`;
+      })
+      .join('');
+    return sanitizeHtml(html);
+  };
+
+  const syncSatPasteCatalogStorage = (parsed) => {
+    if (!isGlobalCatalog || !parsed) return;
+    try {
+      if (parsed.section) localStorage.setItem(LS_CATALOG_DEFAULT_SECTION, parsed.section);
+      if (parsed.domain) localStorage.setItem(LS_CATALOG_DEFAULT_DOMAIN, parsed.domain);
+      if (parsed.questionType != null) {
+        localStorage.setItem(LS_CATALOG_DEFAULT_QUESTION_TYPE, parsed.questionType);
       }
-      
+      if (parsed.difficulty) {
+        localStorage.setItem(LS_CATALOG_DEFAULT_DIFFICULTY, parsed.difficulty);
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const buildFormDataFromSatParsed = (parsed) => {
+    const metaOverrides = {};
+    if (parsed.section) metaOverrides.section = parsed.section;
+    if (parsed.domain) metaOverrides.domain = parsed.domain;
+    if (parsed.questionType != null && String(parsed.questionType).trim() !== '') {
+      metaOverrides.questionType = parsed.questionType;
+    }
+    if (parsed.difficulty) metaOverrides.difficulty = parsed.difficulty;
+    const base = getFormDefaults(metaOverrides);
+    return {
+      ...base,
+      passageText: passagePlainToEditorHtml(parsed.passageText || ''),
+      questionText: parsed.questionText ?? '',
+      answerChoices: {
+        A: '',
+        B: '',
+        C: '',
+        D: '',
+        ...(parsed.answerChoices || {}),
+      },
+      correctAnswer: parsed.correctAnswer ?? 'A',
+      explanation: parsed.explanation ?? '',
+      questionBankItemId: parsed.questionBankItemId ?? '',
+    };
+  };
+
+  const applySatBankPaste = (parsed) => {
+    const built = buildFormDataFromSatParsed(parsed);
+    setFormData((prev) => ({
+      ...built,
+      passageImage: prev.passageImage,
+      passageImagePath: prev.passageImagePath,
+      explanationImage: prev.explanationImage,
+      explanationImagePath: prev.explanationImagePath,
+      explanationVideoUrl: prev.explanationVideoUrl,
+    }));
+    syncSatPasteCatalogStorage(parsed);
+    setValidationErrors({});
+  };
+
+  const startSatBulkImport = (parsedList) => {
+    if (!parsedList?.length) return;
+    const forms = parsedList.map(buildFormDataFromSatParsed);
+    setCsvQuestions(forms);
+    setCurrentQuestionIndex(0);
+    setFormData(forms[0]);
+    setIsImportMode(true);
+    setImportProgress({ total: forms.length, completed: 0 });
+    setEditedQuestions({});
+    setImportedQuestions([]);
+    syncSatPasteCatalogStorage(parsedList[0]);
+    setValidationErrors({});
+  };
+
+  const trySatBankPasteFromClipboard = (e) => {
+    const text = e.clipboardData?.getData('text/plain');
+    if (!text || text.length < 80) return false;
+    const list = parseMultipleSatQuestionBankPastes(text);
+    if (!list.length) return false;
+    e.preventDefault();
+    if (list.length >= 2) {
+      startSatBulkImport(list);
+    } else {
+      applySatBankPaste(list[0]);
+    }
+    return true;
+  };
+
+  const handleInputChange = (field, value) => {
+    setFormData((prev) => {
+      let newFormData = { ...prev, [field]: value };
+
+      if (field === 'section') {
+        const domains = getDomainOptions(value);
+        if (!domains.includes(newFormData.domain)) {
+          newFormData = { ...newFormData, domain: '', questionType: '' };
+        } else {
+          const types = getQuestionTypeOptionsByDomain(value, newFormData.domain);
+          if (newFormData.domain && types.length && !types.includes(newFormData.questionType)) {
+            newFormData = { ...newFormData, questionType: '' };
+          }
+        }
+      }
+
+      if (field === 'domain') {
+        newFormData = { ...newFormData, questionType: '' };
+      }
+
+      if (isGlobalCatalog) {
+        try {
+          if (field === 'section') {
+            localStorage.setItem(LS_CATALOG_DEFAULT_SECTION, value);
+            localStorage.setItem(LS_CATALOG_DEFAULT_DOMAIN, newFormData.domain);
+            localStorage.setItem(LS_CATALOG_DEFAULT_QUESTION_TYPE, newFormData.questionType);
+          } else if (field === 'domain') {
+            localStorage.setItem(LS_CATALOG_DEFAULT_DOMAIN, value);
+            localStorage.setItem(LS_CATALOG_DEFAULT_QUESTION_TYPE, '');
+          } else if (field === 'questionType') {
+            localStorage.setItem(LS_CATALOG_DEFAULT_QUESTION_TYPE, value);
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+
       return newFormData;
     });
-    
-    // Clear validation error for this field when user starts typing
+
     if (validationErrors[field]) {
-      setValidationErrors(prev => ({
+      setValidationErrors((prev) => ({
         ...prev,
-        [field]: false
+        [field]: false,
       }));
     }
+  };
+
+  const handleAnswerChoicesPaste = (e) => {
+    if (trySatBankPasteFromClipboard(e)) return;
+    const text = e.clipboardData?.getData('text/plain');
+    const parsed = parseAnswerChoicesPaste(text);
+    if (!parsed) return;
+    e.preventDefault();
+    setFormData((prev) => ({
+      ...prev,
+      answerChoices: {
+        ...prev.answerChoices,
+        ...parsed,
+      },
+    }));
+    setValidationErrors((prev) => {
+      const next = { ...prev };
+      for (const k of Object.keys(parsed)) {
+        delete next[`answerChoice_${k}`];
+      }
+      return next;
+    });
   };
 
   const handleAnswerChoiceChange = (choice, value) => {
@@ -290,8 +498,8 @@ const QuestionLogger = ({
              explanationEmpty && answerChoicesEmpty;
     };
 
-    // Check if this is intended as a hidden question
-    const isHidden = isIntendedHiddenQuestion();
+    // Catalog admin: always require a full question (no legacy "hidden stub" rows).
+    const isHidden = isGlobalCatalog ? false : isIntendedHiddenQuestion();
     
     // Validate form fields
     const errors = {};
@@ -308,6 +516,12 @@ const QuestionLogger = ({
       }
       if (!formData.questionType) {
         errors.questionType = true;
+      }
+    }
+
+    if (isGlobalCatalog && !editingId) {
+      if (!String(formData.questionBankItemId || '').trim()) {
+        errors.questionBankItemId = true;
       }
     }
     
@@ -394,21 +608,15 @@ const QuestionLogger = ({
 
     // Only reset form if not in import mode
     if (!isImportMode) {
-      setFormData({
-        section: formData.section, // Keep the current section instead of resetting to Reading and Writing
-        domain: '',
-        questionType: '',
-        passageText: '',
-        passageImage: null,
-        passageImagePath: null,
-        questionText: '',
-        answerChoices: { A: '', B: '', C: '', D: '' },
-        correctAnswer: 'A',
-        explanation: '',
-        explanationImage: null,
-        explanationImagePath: null,
-        difficulty: formData.difficulty // Keep the current difficulty level
-      });
+      setFormData(
+        getFormDefaults({
+          section: formData.section,
+          domain: formData.domain,
+          questionType: formData.questionType,
+          difficulty: formData.difficulty,
+          isBluebook: formData.isBluebook,
+        })
+      );
     }
   };
 
@@ -428,7 +636,10 @@ const QuestionLogger = ({
       explanation: question.explanation,
       explanationImage: question.explanationImage || null,
       explanationImagePath: question.explanationImagePath || null,
-      difficulty: question.difficulty
+      difficulty: question.difficulty,
+      questionBankItemId: question.questionBankItemId ?? '',
+      explanationVideoUrl: question.explanationVideoUrl ?? '',
+      isBluebook: question.isBluebook ?? false,
     };
     setFormData(questionData);
     setOriginalFormData(questionData);
@@ -439,7 +650,7 @@ const QuestionLogger = ({
     if (!editingId || !originalFormData) return false;
     
     // Compare all form fields
-    const fieldsToCompare = ['section', 'domain', 'questionType', 'passageText', 'passageImage', 'questionText', 'correctAnswer', 'explanation', 'explanationImage', 'difficulty'];
+    const fieldsToCompare = ['section', 'domain', 'questionType', 'passageText', 'passageImage', 'questionText', 'correctAnswer', 'explanation', 'explanationImage', 'difficulty', 'questionBankItemId', 'explanationVideoUrl', 'isBluebook'];
     
     for (let field of fieldsToCompare) {
       if (formData[field] !== originalFormData[field]) {
@@ -545,23 +756,25 @@ const QuestionLogger = ({
     const correctAnswerIndex = Math.floor(Math.random() * 4);
     const correctAnswer = ANSWER_CHOICES[correctAnswerIndex];
 
-    setFormData({
-      section: randomSection,
-      domain: domains[Math.floor(Math.random() * domains.length)],
-      questionType: questionTypes[Math.floor(Math.random() * questionTypes.length)],
-      passageText: samplePassages[randomSection][passageIndex],
-      passageImage: null,
-      questionText: sampleQuestions[randomSection][passageIndex],
-      answerChoices: {
-        A: answerSet[0],
-        B: answerSet[1],
-        C: answerSet[2],
-        D: answerSet[3]
-      },
-      correctAnswer: correctAnswer,
-      explanation: sampleExplanations[randomSection][passageIndex],
-      difficulty: difficulties[Math.floor(Math.random() * difficulties.length)]
-    });
+    setFormData(
+      getFormDefaults({
+        section: randomSection,
+        domain: domains[Math.floor(Math.random() * domains.length)],
+        questionType: questionTypes[Math.floor(Math.random() * questionTypes.length)],
+        passageText: samplePassages[randomSection][passageIndex],
+        passageImage: null,
+        questionText: sampleQuestions[randomSection][passageIndex],
+        answerChoices: {
+          A: answerSet[0],
+          B: answerSet[1],
+          C: answerSet[2],
+          D: answerSet[3],
+        },
+        correctAnswer: correctAnswer,
+        explanation: sampleExplanations[randomSection][passageIndex],
+        difficulty: difficulties[Math.floor(Math.random() * difficulties.length)],
+      })
+    );
   };
 
   // Setup Fuse.js for fuzzy searching across many fields
@@ -621,15 +834,20 @@ const QuestionLogger = ({
     if (searchLower) {
       // Check for multiple ID search (comma or space separated)
       // If the search query looks like an ID (alphanumeric with possible separators), treat as ID search
-      const cleanQuery = effectiveSearchTerm.trim().replace(/[,\s]/g, '');
-      if (/^[a-zA-Z0-9\-]+$/.test(cleanQuery) && effectiveSearchTerm.trim().length >= 3) {
-        const ids = effectiveSearchTerm.trim().split(/[,\s]+/).filter(id => id.trim());
+      const idQuery = effectiveSearchTerm.trim().replace(/^question\s*id\s*:\s*/i, '').trim();
+      const cleanQuery = idQuery.replace(/[,\s]/g, '');
+      if (/^[a-zA-Z0-9\-]+$/.test(cleanQuery) && idQuery.length >= 3) {
+        const ids = idQuery.split(/[,\s]+/).filter((id) => id.trim());
         if (ids.length > 0) {
-          filtered = filtered.filter(question => 
-            ids.some(id => {
-              const questionId = question.id ? question.id.toLowerCase() : '';
-              const searchId = id.trim().toLowerCase();
-              return questionId.includes(searchId);
+          filtered = filtered.filter((question) =>
+            ids.some((rawId) => {
+              const searchId = rawId.trim().toLowerCase();
+              const questionId = question.id ? String(question.id).toLowerCase() : '';
+              const bankId = String(question.questionBankItemId || '').toLowerCase();
+              return (
+                (questionId && questionId.includes(searchId)) ||
+                (bankId && (bankId === searchId || bankId.includes(searchId)))
+              );
             })
           );
         }
@@ -642,6 +860,7 @@ const QuestionLogger = ({
             question.questionType,
             question.questionText,
             question.explanation,
+            question.questionBankItemId,
             question.hidden ? 'hidden' : ''
           ].join(' ').toLowerCase();
           return searchableText.includes(searchLower);
@@ -1574,19 +1793,7 @@ const QuestionLogger = ({
           setEditedQuestions({}); // Clear edited questions state
           
           // Clear the form so last question info isn't left behind
-          setFormData({
-            section: SAT_SECTIONS.READING_WRITING,
-            domain: '',
-            questionType: '',
-            passageText: '',
-            passageImage: null,
-            questionText: '',
-            answerChoices: { A: '', B: '', C: '', D: '' },
-            correctAnswer: 'A',
-            explanation: '',
-            explanationImage: null,
-            difficulty: DIFFICULTY_LEVELS.MEDIUM
-          });
+          setFormData(getFormDefaults());
           
           // Show completion message
           setPointsAnimation({
@@ -1716,19 +1923,7 @@ const QuestionLogger = ({
         setEditedQuestions({}); // Clear edited questions state
         
         // Clear the form so last question info isn't left behind
-        setFormData({
-          section: SAT_SECTIONS.READING_WRITING,
-          domain: '',
-          questionType: '',
-          passageText: '',
-          passageImage: null,
-          questionText: '',
-          answerChoices: { A: '', B: '', C: '', D: '' },
-          correctAnswer: 'A',
-          explanation: '',
-          explanationImage: null,
-          difficulty: DIFFICULTY_LEVELS.MEDIUM
-        });
+        setFormData(getFormDefaults());
         
         // Show completion message
         setPointsAnimation({
@@ -1760,19 +1955,7 @@ const QuestionLogger = ({
     setShowCancelImportConfirm(false);
     
     // Reset form
-    setFormData({
-      section: SAT_SECTIONS.READING_WRITING,
-      domain: '',
-      questionType: '',
-      passageText: '',
-      passageImage: null,
-      questionText: '',
-      answerChoices: { A: '', B: '', C: '', D: '' },
-      correctAnswer: 'A',
-      explanation: '',
-      explanationImage: null,
-      difficulty: DIFFICULTY_LEVELS.MEDIUM
-    });
+    setFormData(getFormDefaults());
   };
 
   // Import all parsed CSV questions at once without stepping through one by one
@@ -1811,19 +1994,7 @@ const QuestionLogger = ({
       setImportedQuestions([]);
 
       // Clear the form
-      setFormData({
-        section: SAT_SECTIONS.READING_WRITING,
-        domain: '',
-        questionType: '',
-        passageText: '',
-        passageImage: null,
-        questionText: '',
-        answerChoices: { A: '', B: '', C: '', D: '' },
-        correctAnswer: 'A',
-        explanation: '',
-        explanationImage: null,
-        difficulty: DIFFICULTY_LEVELS.MEDIUM
-      });
+      setFormData(getFormDefaults());
 
       // Points animation
       setPointsAnimation({
@@ -1840,6 +2011,7 @@ const QuestionLogger = ({
 
   // Handle image paste in passage
   const handlePassagePaste = (e) => {
+    if (trySatBankPasteFromClipboard(e)) return;
     const items = e.clipboardData?.items;
     if (items) {
       for (let i = 0; i < items.length; i++) {
@@ -1871,6 +2043,7 @@ const QuestionLogger = ({
 
   // Handle image paste in explanation
   const handleExplanationPaste = (e) => {
+    if (trySatBankPasteFromClipboard(e)) return;
     const items = e.clipboardData?.items;
     if (items) {
       for (let i = 0; i < items.length; i++) {
@@ -2432,6 +2605,9 @@ const QuestionLogger = ({
                 <textarea
                   value={formData.questionText}
                   onChange={(e) => handleInputChange('questionText', e.target.value)}
+                  onPaste={(e) => {
+                    if (trySatBankPasteFromClipboard(e)) return;
+                  }}
                   placeholder="Enter the specific question being asked…"
                   rows={2}
                   className={`app-textarea ${validationErrors.questionText ? 'border-red-400' : ''}`}
@@ -2474,6 +2650,7 @@ const QuestionLogger = ({
                           type="text"
                           value={formData.answerChoices[choice]}
                           onChange={(e) => handleAnswerChoiceChange(choice, e.target.value)}
+                          onPaste={handleAnswerChoicesPaste}
                           placeholder={`Enter answer choice ${choice}...`}
                           className={`app-input ${validationErrors[`answerChoice_${choice}`] ? 'border-red-400 focus:ring-red-500 focus:border-red-400' : ''}`}
                         />
@@ -2509,12 +2686,74 @@ const QuestionLogger = ({
 
                 {/* Settings */}
                 <div className="space-y-3">
+                  {isGlobalCatalog && (
+                    <>
+                      <div>
+                        <label className="app-label mb-1 block">
+                          Question bank item ID <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.questionBankItemId}
+                          onChange={(e) => handleInputChange('questionBankItemId', e.target.value)}
+                          onPaste={(e) => {
+                            if (trySatBankPasteFromClipboard(e)) return;
+                          }}
+                          placeholder="Official SAT / Bluebook item id"
+                          autoComplete="off"
+                          className={`app-input w-full ${validationErrors.questionBankItemId ? 'border-red-400 focus:ring-red-500 focus:border-red-400' : ''}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="app-label mb-1 block">
+                          Explanation video URL <span className="font-normal text-slate-400">(optional)</span>
+                        </label>
+                        <input
+                          type="url"
+                          value={formData.explanationVideoUrl}
+                          onChange={(e) => handleInputChange('explanationVideoUrl', e.target.value)}
+                          placeholder="https://…"
+                          autoComplete="off"
+                          className="app-input w-full"
+                        />
+                      </div>
+                      <div>
+                        <label className="app-label mb-1 block">In Bluebook</label>
+                        <select
+                          value={formData.isBluebook ? 'true' : 'false'}
+                          onChange={(e) => {
+                            const next = e.target.value === 'true';
+                            handleInputChange('isBluebook', next);
+                            try {
+                              localStorage.setItem(LS_CATALOG_DEFAULT_BLUEBOOK, String(next));
+                            } catch {
+                              /* ignore */
+                            }
+                          }}
+                          className="app-select w-full"
+                        >
+                          <option value="true">Yes</option>
+                          <option value="false">No</option>
+                        </select>
+                      </div>
+                    </>
+                  )}
                   {/* Difficulty */}
                   <div>
                     <label className="app-label">Difficulty</label>
                     <select
                       value={formData.difficulty}
-                      onChange={(e) => handleInputChange('difficulty', e.target.value)}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        handleInputChange('difficulty', v);
+                        if (isGlobalCatalog) {
+                          try {
+                            localStorage.setItem(LS_CATALOG_DEFAULT_DIFFICULTY, v);
+                          } catch {
+                            /* ignore */
+                          }
+                        }
+                      }}
                       className="app-select"
                     >
                       {Object.values(DIFFICULTY_LEVELS).map((level) => (
@@ -2539,19 +2778,7 @@ const QuestionLogger = ({
                       setEditingId(null);
                       setOriginalFormData(null);
                       setSelectedQuestionIndex(-1);
-                      setFormData({
-                        section: SAT_SECTIONS.READING_WRITING,
-                        domain: '',
-                        questionType: '',
-                        passageText: '',
-                        passageImage: null,
-                        questionText: '',
-                        answerChoices: { A: '', B: '', C: '', D: '' },
-                        correctAnswer: 'A',
-                        explanation: '',
-                        explanationImage: null,
-                        difficulty: DIFFICULTY_LEVELS.MEDIUM
-                      });
+                      setFormData(getFormDefaults());
                     }}
                     className="app-btn-secondary"
                   >
@@ -2580,7 +2807,7 @@ const QuestionLogger = ({
                         setEditingId(null);
                         setOriginalFormData(null);
                         setSelectedQuestionIndex(-1);
-                        setFormData({ section: SAT_SECTIONS.READING_WRITING, domain: '', questionType: '', passageText: '', passageImage: null, questionText: '', answerChoices: { A: '', B: '', C: '', D: '' }, correctAnswer: 'A', explanation: '', explanationImage: null, difficulty: DIFFICULTY_LEVELS.MEDIUM });
+                        setFormData(getFormDefaults());
                       }}
                       className="app-btn-danger flex items-center gap-2"
                     >

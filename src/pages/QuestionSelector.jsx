@@ -16,7 +16,6 @@ import {
 import jsPDF from 'jspdf';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
-import { useCalendarEvents } from '../hooks/useUserData';
 import {
   buildSearchIndex,
   runQuestionBankSearch,
@@ -30,7 +29,11 @@ import {
   applyQuestionBankParam,
   clearQuestionBankParams,
   parseQuestionBankParams,
+  QUESTION_BANK_QUERY_MAX_CHARS,
 } from '../lib/questionBankUrlState';
+import { DownloadPdfIcon } from '../components/icons/DownloadPdfIcon';
+
+const QB_FILTERS_PANEL_ID = 'question-bank-filters-panel';
 
 const QuestionSelector = ({
   questions,
@@ -41,6 +44,9 @@ const QuestionSelector = ({
   quizManager,
   completedQuizzes,
   questionAnswers,
+  /** Shared with Calendar route — same Supabase-backed list as App `useCalendarEvents`. */
+  calendarEvents,
+  upsertCalendarEvent,
 }) => {
   const [isStartingQuiz, setIsStartingQuiz] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -74,20 +80,39 @@ const QuestionSelector = ({
   const resolvedQuestionAnswers = questionAnswers ?? questionAnswersFetched;
   const managerInProgressQuizzes = inProgressQuizzes;
 
-  // Calendar events are only needed when the schedule modal is opened.
-  const { data: calendarEvents, upsertData: saveCalendarEvents } = useCalendarEvents({ enabled: showCalendarModal });
   const [calendarDate, setCalendarDate] = useState(new Date());
   const [showToast, setShowToast] = useState(false);
   const [toastDate, setToastDate] = useState('');
   const [toastError, setToastError] = useState(false);
+  /** Small screens: filters + search start collapsed to preserve list height */
+  const [mobileBankFiltersOpen, setMobileBankFiltersOpen] = useState(false);
 
-  // Ensure calendar events is always an array
+  const hasActiveBankFilters = useMemo(() => {
+    if (searchQuery.trim()) return true;
+    if (
+      filters.section !== 'All' ||
+      filters.domain !== 'All' ||
+      filters.questionType !== 'All' ||
+      filters.difficulty !== 'All' ||
+      filters.status !== 'All' ||
+      filters.source !== 'All'
+    ) {
+      return true;
+    }
+    if (sortBy !== 'unsolved-first') return true;
+    return false;
+  }, [
+    searchQuery,
+    filters.section,
+    filters.domain,
+    filters.questionType,
+    filters.difficulty,
+    filters.status,
+    filters.source,
+    sortBy,
+  ]);
+
   const safeCalendarEvents = Array.isArray(calendarEvents) ? calendarEvents : [];
-
-  // Debug modal state changes
-  useEffect(() => {
-
-  }, [showCalendarModal]);
 
   // Debounce search input (200ms) for performance
   useEffect(() => {
@@ -124,7 +149,7 @@ const QuestionSelector = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlState.section, urlState.domain, urlState.questionType, urlState.difficulty, urlState.status, urlState.source, urlState.sort, urlState.q]);
 
-  // Debounced search -> URL (replace history to avoid spam)
+  // Debounced search -> URL (replace history to avoid spam). `q` is clamped in applyQuestionBankParam.
   useEffect(() => {
     const trimmed = (debouncedSearchQuery || '').trim();
     if (trimmed === (urlState.q || '')) return;
@@ -303,17 +328,29 @@ const QuestionSelector = ({
   };
 
   const handleSearchChange = (e) => {
-    const query = e.target.value;
+    let query = e.target.value;
+    if (query.length > QUESTION_BANK_QUERY_MAX_CHARS) {
+      query = query.slice(0, QUESTION_BANK_QUERY_MAX_CHARS);
+    }
     setSearchQuery(query);
     setIsSearchActive(query.trim().length > 0);
   };
 
-  const handleCopyId = (questionId, event) => {
+  const handleCopyId = (question, event) => {
     event.stopPropagation();
-    navigator.clipboard.writeText(questionId).then(() => {
+    const satId = String(
+      question?.questionBankItemId ?? question?.question_bank_item_id ?? ''
+    ).trim();
+    const catalogId = String(question?.id ?? '').trim();
+    const useSat = satId.length > 0;
+    const textToCopy = useSat ? satId : catalogId;
+    if (!textToCopy) return;
+    navigator.clipboard.writeText(textToCopy).then(() => {
       // Show a brief notification
       const notification = document.createElement('div');
-      notification.textContent = 'ID copied to clipboard!';
+      notification.textContent = useSat
+        ? 'SAT question ID copied to clipboard!'
+        : 'Catalog ID copied to clipboard!';
       notification.style.cssText = `
         position: fixed;
         top: 20px;
@@ -457,45 +494,30 @@ const QuestionSelector = ({
         metadata: plannedQuiz
       };
       
-      const newEvents = [...safeCalendarEvents, newCalendarEvent];
-      
-      const saveResult = await mergeAndSaveCalendarEvents(newEvents);
-      
-      if (saveResult) {
-        
-        // Show modern toast notification
-        setToastDate(calendarDate.toLocaleDateString('en-US', { 
-          weekday: 'long', 
-          year: 'numeric', 
-          month: 'long', 
-          day: 'numeric' 
-        }));
-        setToastError(false);
-        setShowToast(true);
-        
-        // Auto-hide toast after 4 seconds
-        setTimeout(() => {
-          setShowToast(false);
-        }, 4000);
-        
-        // Close modal
-        setIsScheduling(false);
-        setShowCalendarModal(false);
-        
-        // Clear selected questions
-        setSelectedQuestions([]);
-        
-      } else {
-        throw new Error('Failed to save calendar events');
+      if (typeof upsertCalendarEvent !== 'function') {
+        throw new Error('Calendar is not ready. Try again in a moment.');
       }
-      
-    } catch (err) {
-      setIsScheduling(false);
-      // Show error toast
-      setToastDate('Error occurred');
-      setToastError(true);
+      await upsertCalendarEvent(newCalendarEvent);
+
+      setToastDate(calendarDate.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }));
+      setToastError(false);
       setShowToast(true);
       setTimeout(() => setShowToast(false), 4000);
+      setIsScheduling(false);
+      setShowCalendarModal(false);
+      setSelectedQuestions([]);
+    } catch (err) {
+      setIsScheduling(false);
+      const msg = err && typeof err === 'object' && 'message' in err ? String(err.message) : 'Scheduling failed';
+      setToastDate(msg);
+      setToastError(true);
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 5000);
     }
   };
 
@@ -784,141 +806,176 @@ const QuestionSelector = ({
   };
   const today = getTodayString();
 
-  // Helper to always merge and save calendar events safely
-  const mergeAndSaveCalendarEvents = async (newOrUpdatedEvents) => {
-    // Just save the provided array directly - it should already be the complete merged array
-    return await saveCalendarEvents(newOrUpdatedEvents);
-  };
-
   return (
     <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
       <div className="relative z-10 flex flex-col h-full">
-      {/* Editorial page hero */}
+      {/* Editorial page hero — use same shell padding as other dashboard pages
+          so .app-content rules restore horizontal inset next to the sidebar */}
       <div className="page-hero" style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}>
         <div>
           <span className="eyebrow">Study · Question bank</span>
-          <h1 className="headline-lg" style={{ marginTop: 8 }}>
+          <h1 className="headline-lg">
             Build a <em>custom</em> quiz.
           </h1>
-          <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
+          <p>
             Browse, filter, and sequence questions from your library — then
             launch a focused practice session.
           </p>
         </div>
       </div>
 
-      <div className="flex-1 overflow-hidden">
-        <div className="w-full px-4 sm:px-6 pt-5 pb-4 lg:h-full flex flex-col lg:pb-6 pb-20">
-          <div className="w-full max-w-7xl mx-auto lg:h-full flex flex-col">
+      <div className="flex-1 min-h-0 overflow-hidden">
+        <div className="w-full px-4 sm:px-6 pt-2 pb-3 lg:h-full min-h-0 flex flex-col lg:pb-6 pb-20">
+          <div className="w-full max-w-7xl mx-auto lg:h-full min-h-0 flex flex-col">
           
-          {/* Filters Section — editorial filter row */}
-          <div className="app-filter-row mb-3 flex-shrink-0">
-            <div className="app-filter-row__label">
-              <span>Filter &amp; Sort</span>
-              {isSearchActive && (
-                <span style={{ color: 'var(--accent)', fontSize: 11, letterSpacing: '0.14em' }}>Sorted by relevance</span>
-              )}
+          {/* Filters + search + toolbar — single compact panel; filters/search collapsible below lg */}
+          <div className="app-filter-row app-filter-row--compact mb-2 flex-shrink-0">
+            <div className="flex lg:hidden items-stretch gap-2 mb-2">
+              <button
+                type="button"
+                className="app-btn-ghost flex flex-1 items-center justify-between gap-2 text-left"
+                style={{ minHeight: 38, padding: '0 12px' }}
+                onClick={() => setMobileBankFiltersOpen((v) => !v)}
+                aria-expanded={mobileBankFiltersOpen}
+                aria-controls={QB_FILTERS_PANEL_ID}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="app-eyebrow" style={{ fontSize: 10 }}>Filters &amp; search</span>
+                  {hasActiveBankFilters && (
+                    <span
+                      className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                      style={{
+                        background: 'rgba(177, 86, 31, 0.12)',
+                        color: 'var(--accent)',
+                        border: '1px solid rgba(177, 86, 31, 0.25)',
+                      }}
+                    >
+                      Active
+                    </span>
+                  )}
+                </span>
+                <svg
+                  className={`shrink-0 w-4 h-4 text-[var(--muted)] transition-transform duration-200 ${mobileBankFiltersOpen ? 'rotate-180' : ''}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-x-3 gap-y-3.5">
-              {[
-                { label: 'Source', value: filters.source, key: 'source', options: ['All','Catalog','Wrong Log'] },
-                { label: 'Section', value: filters.section, key: 'section', options: sections },
-                { label: 'Domain', value: filters.domain, key: 'domain', options: domains },
-                { label: 'Question Type', value: filters.questionType, key: 'questionType', options: questionTypes },
-                { label: 'Difficulty', value: filters.difficulty, key: 'difficulty', options: difficulties },
-                { label: 'Status', value: filters.status, key: 'status', options: ['All','Not Attempted','Correct','Incorrect','Mixed','Flagged'] },
-              ].map(({ label, value, key, options }) => (
-                <div key={key}>
-                  <label className="app-label" style={{ marginBottom: 6 }}>{label}</label>
+
+            <div
+              id={QB_FILTERS_PANEL_ID}
+              className={mobileBankFiltersOpen ? 'block' : 'hidden lg:block'}
+            >
+              <div className="app-filter-row__label">
+                <span>Filter &amp; Sort</span>
+                {isSearchActive && (
+                  <span style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: '0.12em' }}>Sorted by relevance</span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-x-2 gap-y-2">
+                {[
+                  { label: 'Source', value: filters.source, key: 'source', options: ['All','Catalog','Wrong Log'] },
+                  { label: 'Section', value: filters.section, key: 'section', options: sections },
+                  { label: 'Domain', value: filters.domain, key: 'domain', options: domains },
+                  { label: 'Question Type', value: filters.questionType, key: 'questionType', options: questionTypes },
+                  { label: 'Difficulty', value: filters.difficulty, key: 'difficulty', options: difficulties },
+                  { label: 'Status', value: filters.status, key: 'status', options: ['All','Not Attempted','Correct','Incorrect','Mixed','Flagged'] },
+                ].map(({ label, value, key, options }) => (
+                  <div key={key}>
+                    <label className="app-label app-label--tight">{label}</label>
+                    <select
+                      value={value}
+                      onChange={(e) => handleFilterChange(key, e.target.value)}
+                      className="app-select app-select--sm"
+                    >
+                      {options.map(opt => {
+                        const words = opt.split(' ');
+                        const display = words.length > 5 ? `${words.slice(0, 5).join(' ')}…` : opt;
+                        return <option key={opt} value={opt}>{display}</option>;
+                      })}
+                    </select>
+                  </div>
+                ))}
+                <div>
+                  <label className="app-label app-label--tight">Sort By</label>
                   <select
-                    value={value}
-                    onChange={(e) => handleFilterChange(key, e.target.value)}
-                    className="app-select"
+                    value={sortBy}
+                    onChange={(e) => setSearchParams((prev) => applyQuestionBankParam(prev, 'sort', e.target.value, { resetPage: true }))}
+                    className="app-select app-select--sm"
+                    disabled={isSearchActive}
                   >
-                    {options.map(opt => {
-                      const words = opt.split(' ');
-                      const display = words.length > 5 ? `${words.slice(0, 5).join(' ')}…` : opt;
-                      return <option key={opt} value={opt}>{display}</option>;
-                    })}
+                    <option value="unsolved-first">Unsolved First</option>
+                    <option value="newest-first">Newest First</option>
+                    <option value="oldest-first">Oldest First</option>
                   </select>
                 </div>
-              ))}
-              <div>
-                <label className="app-label" style={{ marginBottom: 6 }}>Sort By</label>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSearchParams((prev) => applyQuestionBankParam(prev, 'sort', e.target.value, { resetPage: true }))}
-                  className="app-select"
-                  disabled={isSearchActive}
-                >
-                  <option value="unsolved-first">Unsolved First</option>
-                  <option value="newest-first">Newest First</option>
-                  <option value="oldest-first">Oldest First</option>
-                </select>
+              </div>
+
+              <div className="app-divider my-3" aria-hidden="true" />
+
+              <div className="app-search app-search--compact mb-2">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M21 21l-4.35-4.35M4 10a6 6 0 1112 0 6 6 0 01-12 0z" />
+                </svg>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={handleSearchChange}
+                  placeholder="Search by section, domain, type, keyword…"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => { setSearchQuery(''); setDebouncedSearchQuery(''); setIsSearchActive(false); setSearchParams((prev) => applyQuestionBankParam(prev, 'q', '', { resetPage: true }), { replace: true }); }}
+                    aria-label="Clear search"
+                    style={{
+                      position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+                      width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      color: 'var(--muted)', background: 'transparent', border: 0, cursor: 'pointer',
+                    }}
+                  >
+                    <svg style={{ width: 14, height: 14 }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                  </button>
+                )}
               </div>
             </div>
-          </div>
 
-          {/* Search + Toolbar */}
-          <div className="app-panel mb-3 flex-shrink-0" style={{ padding: '18px 22px 20px' }}>
-            <div className="app-search" style={{ marginBottom: 14 }}>
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M21 21l-4.35-4.35M4 10a6 6 0 1112 0 6 6 0 01-12 0z" />
-              </svg>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                placeholder="Search by section, domain, type, keyword…"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => { setSearchQuery(''); setDebouncedSearchQuery(''); setIsSearchActive(false); setSearchParams((prev) => applyQuestionBankParam(prev, 'q', '', { resetPage: true }), { replace: true }); }}
-                  aria-label="Clear search"
-                  style={{
-                    position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)',
-                    width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    color: 'var(--muted)', background: 'transparent', border: 0, cursor: 'pointer',
-                  }}
-                >
-                  <svg style={{ width: 14, height: 14 }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-4">
-                <span className="app-body" style={{ fontSize: 13, letterSpacing: '0.02em' }}>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 20, marginRight: 8 }}>
+            <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5 border-t border-[color:var(--line)] lg:border-t-0 lg:pt-0.5">
+              <div className="flex items-center gap-2 sm:gap-3 flex-wrap min-w-0">
+                <span className="app-body flex items-baseline gap-1.5 shrink-0" style={{ fontSize: 12, letterSpacing: '0.02em' }}>
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 17, lineHeight: 1 }}>
                     {filteredQuestions.length}
                   </span>
-                  <span className="app-eyebrow" style={{ fontSize: 11 }}>Questions</span>
+                  <span className="app-eyebrow" style={{ fontSize: 10 }}>Questions</span>
                 </span>
                   {(searchParams.toString() !== '') && (
                     <button
                       onClick={handleClearAllFilters}
                       className="app-btn-ghost"
-                      style={{ height: 30, padding: '0 12px' }}
+                      style={{ height: 28, padding: '0 10px', fontSize: 12 }}
                     >
                       Clear filters
                     </button>
                   )}
                 {selectedQuestions.length > 0 && (
-                  <span className="app-eyebrow" style={{ color: 'var(--accent)' }}>
+                  <span className="app-eyebrow" style={{ color: 'var(--accent)', fontSize: 10 }}>
                     {selectedQuestions.length} selected
                   </span>
                 )}
-                <div className="flex gap-1.5">
-                  <button onClick={handleSelectAll} className="app-btn-ghost" style={{ height: 30, padding: '0 12px' }}>Select all</button>
-                  <button onClick={handleDeselectAll} className="app-btn-ghost" style={{ height: 30, padding: '0 12px' }}>Clear</button>
+                <div className="flex gap-1">
+                  <button onClick={handleSelectAll} className="app-btn-ghost" style={{ height: 28, padding: '0 10px', fontSize: 12 }}>Select all</button>
+                  <button onClick={handleDeselectAll} className="app-btn-ghost" style={{ height: 28, padding: '0 10px', fontSize: 12 }}>Clear</button>
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5 justify-end">
                 <button
                   onClick={handleStartQuiz}
                   disabled={selectedQuestions.length === 0 || isStartingQuiz}
                   className="app-btn-primary"
-                  style={{ height: 40 }}
+                  style={{ height: 34, padding: '0 14px', fontSize: 13 }}
                 >
                   {isStartingQuiz
                     ? 'Starting…'
@@ -927,8 +984,8 @@ const QuestionSelector = ({
                 <button
                   onClick={handleAddToCalendar}
                   disabled={selectedQuestions.length === 0}
-                  className="app-btn-secondary flex items-center gap-2"
-                  style={{ height: 40 }}
+                  className="app-btn-secondary flex items-center gap-1.5"
+                  style={{ height: 34, padding: '0 12px', fontSize: 13 }}
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                   Schedule
@@ -936,10 +993,10 @@ const QuestionSelector = ({
                 <button
                   onClick={() => setShowExportModal(true)}
                   disabled={selectedQuestions.length === 0}
-                  className="app-btn-secondary flex items-center gap-2"
-                  style={{ height: 40 }}
+                  className="app-btn-secondary flex items-center gap-1.5"
+                  style={{ height: 34, padding: '0 12px', fontSize: 13 }}
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                  <DownloadPdfIcon size={15} className="shrink-0 opacity-90" />
                   Export
                 </button>
               </div>
@@ -947,14 +1004,14 @@ const QuestionSelector = ({
           </div>
 
           {/* Questions List */}
-          <div className="app-panel flex-1 lg:overflow-hidden">
-            <div className="app-card-header">
+          <div className="app-panel flex-1 min-h-0 flex flex-col lg:overflow-hidden">
+            <div className="app-card-header app-card-header--compact">
               <span className="app-card-header__title">Questions</span>
               <span className="app-eyebrow">
                 {filteredQuestions.length} results · Page {currentPage}/{totalPages}
               </span>
             </div>
-            <div className="p-2 lg:h-full lg:overflow-hidden">
+            <div className="p-1.5 lg:flex-1 lg:min-h-0 lg:flex lg:flex-col lg:overflow-hidden">
               {filteredQuestions.length === 0 ? (
                 <div className="app-empty-state">
                   <span className="app-empty-state__glyph" aria-hidden="true">
@@ -967,19 +1024,21 @@ const QuestionSelector = ({
                   <p>Try loosening a filter, clearing the search, or add more questions to your bank.</p>
                 </div>
               ) : (
-                <div className="lg:h-full">
-                  <AnimatedQuestionList
-                    questions={pagedQuestions}
-                    selectedQuestions={selectedQuestions}
-                    onQuestionToggle={handleQuestionToggle}
-                    getQuestionStatus={getQuestionStatus}
-                    isQuestionFlagged={isQuestionFlagged}
-                    showGradients={true}
-                    enableArrowNavigation={true}
-                    displayScrollbar={true}
-                    onCopyId={handleCopyId}
-                  />
-                  <div className="flex items-center justify-between gap-3 px-2 py-3">
+                <div className="flex flex-col flex-1 min-h-0 lg:overflow-hidden">
+                  <div className="flex-1 min-h-0 overflow-hidden">
+                    <AnimatedQuestionList
+                      questions={pagedQuestions}
+                      selectedQuestions={selectedQuestions}
+                      onQuestionToggle={handleQuestionToggle}
+                      getQuestionStatus={getQuestionStatus}
+                      isQuestionFlagged={isQuestionFlagged}
+                      showGradients={true}
+                      enableArrowNavigation={true}
+                      displayScrollbar={true}
+                      onCopyId={handleCopyId}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3 px-2 py-2 flex-shrink-0 border-t border-[var(--line)]">
                     <button
                       className="app-btn-secondary"
                       style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
@@ -1342,10 +1401,7 @@ const QuestionSelector = ({
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                   ) : (
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13 3v6h6M9 13h6M9 17h4" />
-                    </svg>
+                    <DownloadPdfIcon size={20} className="text-[var(--accent)]" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

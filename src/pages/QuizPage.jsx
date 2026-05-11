@@ -5,6 +5,8 @@ import { QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import ImageModal from '../components/common/ImageModal';
+import VideoExplanationControl from '../components/common/VideoExplanationControl';
+import { toYoutubeWatchUrl } from '../lib/youtubeUrl';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { routes } from '../app/routes';
@@ -19,6 +21,228 @@ import {
 import onclickV2 from '../assets/audio/onclickV2.mp3';
 import correctChoicev2 from '../assets/audio/correctChoicev2.wav';
 import wrongChoiceSound from '../assets/audio/wrongChoiceSound.wav';
+
+/** Bottom-sheet question nav — compact cells so the panel fits without scrolling */
+const QUIZ_MODAL_QUESTION_NAV_CSS = `
+        .quiz-page-container .quiz-question-nav-modal .question-box.current::after {
+          content: none !important;
+        }
+        .quiz-page-container .quiz-question-nav-modal .question-box.flagged::before {
+          content: none !important;
+        }
+        .quiz-question-nav-modal .question-box {
+          border: 1px solid var(--line);
+          cursor: pointer;
+          padding: 6px 4px;
+          margin: 2px;
+          border-radius: 0;
+          min-height: 30px;
+          min-width: 30px;
+          width: auto;
+          height: auto;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background-color: var(--paper);
+          color: var(--ink);
+          font-weight: 600;
+          font-size: 11px;
+          font-family: var(--font-display), Georgia, serif;
+          position: relative;
+          box-sizing: border-box;
+        }
+        @media (min-width: 640px) {
+          .quiz-question-nav-modal .question-box {
+            min-height: 34px;
+            min-width: 34px;
+            padding: 7px 5px;
+            font-size: 12px;
+          }
+        }
+        .quiz-question-nav-modal .question-box span {
+          color: var(--ink) !important;
+        }
+        .quiz-question-nav-modal .question-box:hover,
+        .quiz-question-nav-modal .question-box:focus,
+        .quiz-question-nav-modal .question-box:active,
+        .quiz-question-nav-modal .question-box:focus-visible,
+        .quiz-question-nav-modal .question-box:focus-within {
+          border-color: var(--ink-soft) !important;
+          background-color: var(--paper-warm) !important;
+          transform: none !important;
+          box-shadow: none !important;
+          outline: none !important;
+        }
+        .quiz-question-nav-modal .question-box.current {
+          border-color: var(--accent);
+          background-color: var(--cream);
+          box-shadow: inset 0 -2px 0 var(--accent);
+        }
+        .quiz-question-nav-modal .question-box.current span {
+          color: var(--ink) !important;
+        }
+        .quiz-question-nav-modal .question-box.current::before {
+          content: "\\e0c8";
+          font-family: 'Material Icons';
+          position: absolute;
+          top: -18px;
+          left: 50%;
+          transform: translateX(-50%);
+          font-size: 17px;
+          color: var(--accent);
+        }
+        .quiz-question-nav-modal .question-box.current:hover,
+        .quiz-question-nav-modal .question-box.current:focus {
+          border-color: var(--accent) !important;
+          background-color: var(--cream) !important;
+        }
+        .quiz-question-nav-modal .question-box.answered {
+          background-color: var(--ink);
+          border-color: var(--ink);
+          color: var(--paper);
+        }
+        .quiz-question-nav-modal .question-box.answered span {
+          color: var(--paper) !important;
+        }
+        .quiz-question-nav-modal .question-box.answered:hover,
+        .quiz-question-nav-modal .question-box.answered:focus {
+          background-color: var(--ink) !important;
+          border-color: var(--ink) !important;
+        }
+        .quiz-question-nav-modal .question-box.flagged::after {
+          content: "";
+          position: absolute;
+          top: 3px;
+          right: 3px;
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: var(--accent);
+        }
+        .quiz-question-nav-modal .question-box.flagged:not(.answered):not(.current) {
+          border-color: var(--line);
+          background-color: var(--paper);
+        }
+        .quiz-question-nav-modal .question-box.answered.flagged {
+          background-color: var(--ink) !important;
+          border-color: var(--ink) !important;
+        }
+        .quiz-question-nav-modal .question-box.current.flagged {
+          border-color: var(--accent);
+          background-color: var(--cream);
+        }
+`;
+
+/** End-of-quiz review grid — larger tap targets (not shared with modal) */
+const QUIZ_REVIEW_QUESTION_GRID_CSS = `
+        .quiz-page-container .quiz-review-question-grid .question-box.current::after {
+          content: none !important;
+        }
+        .quiz-page-container .quiz-review-question-grid .question-box.flagged::before {
+          content: none !important;
+        }
+        .quiz-review-question-grid .question-box {
+          border: 1px solid var(--line);
+          cursor: pointer;
+          padding: 10px 8px;
+          margin: 4px;
+          border-radius: 0;
+          min-height: 40px;
+          min-width: 40px;
+          width: auto;
+          height: auto;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background-color: var(--paper);
+          color: var(--ink);
+          font-weight: 600;
+          font-size: 13px;
+          font-family: var(--font-display), Georgia, serif;
+          position: relative;
+          box-sizing: border-box;
+        }
+        @media (min-width: 640px) {
+          .quiz-review-question-grid .question-box {
+            min-height: 48px;
+            min-width: 48px;
+            padding: 12px 10px;
+            font-size: 14px;
+          }
+        }
+        .quiz-review-question-grid .question-box span {
+          color: var(--ink) !important;
+        }
+        .quiz-review-question-grid .question-box:hover,
+        .quiz-review-question-grid .question-box:focus,
+        .quiz-review-question-grid .question-box:active,
+        .quiz-review-question-grid .question-box:focus-visible,
+        .quiz-review-question-grid .question-box:focus-within {
+          border-color: var(--ink-soft) !important;
+          background-color: var(--paper-warm) !important;
+          transform: none !important;
+          box-shadow: none !important;
+          outline: none !important;
+        }
+        .quiz-review-question-grid .question-box.current {
+          border-color: var(--accent);
+          background-color: var(--cream);
+          box-shadow: inset 0 -2px 0 var(--accent);
+        }
+        .quiz-review-question-grid .question-box.current span {
+          color: var(--ink) !important;
+        }
+        .quiz-review-question-grid .question-box.current::before {
+          content: "\\e0c8";
+          font-family: 'Material Icons';
+          position: absolute;
+          top: -22px;
+          left: 50%;
+          transform: translateX(-50%);
+          font-size: 20px;
+          color: var(--accent);
+        }
+        .quiz-review-question-grid .question-box.current:hover,
+        .quiz-review-question-grid .question-box.current:focus {
+          border-color: var(--accent) !important;
+          background-color: var(--cream) !important;
+        }
+        .quiz-review-question-grid .question-box.answered {
+          background-color: var(--ink);
+          border-color: var(--ink);
+          color: var(--paper);
+        }
+        .quiz-review-question-grid .question-box.answered span {
+          color: var(--paper) !important;
+        }
+        .quiz-review-question-grid .question-box.answered:hover,
+        .quiz-review-question-grid .question-box.answered:focus {
+          background-color: var(--ink) !important;
+          border-color: var(--ink) !important;
+        }
+        .quiz-review-question-grid .question-box.flagged::after {
+          content: "";
+          position: absolute;
+          top: 4px;
+          right: 4px;
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: var(--accent);
+        }
+        .quiz-review-question-grid .question-box.flagged:not(.answered):not(.current) {
+          border-color: var(--line);
+          background-color: var(--paper);
+        }
+        .quiz-review-question-grid .question-box.answered.flagged {
+          background-color: var(--ink) !important;
+          border-color: var(--ink) !important;
+        }
+        .quiz-review-question-grid .question-box.current.flagged {
+          border-color: var(--accent);
+          background-color: var(--cream);
+        }
+`;
 
 const QuizPage = ({
   questions,
@@ -53,6 +277,10 @@ const QuizPage = ({
   const desktopMoreMenuRef = useRef(null);
   const mobileMoreMenuRef = useRef(null);
   const [checkedQuestions, setCheckedQuestions] = useState(new Set());
+  /** Count of wrong "Check" submissions per question (resets on new quiz). Third wrong forces reveal. */
+  const [wrongGuessCounts, setWrongGuessCounts] = useState({});
+  /** Option values verified wrong via Check, per question id */
+  const [wrongVerifiedOptions, setWrongVerifiedOptions] = useState({});
   const [showExplanation, setShowExplanation] = useState({});
   const [imageModal, setImageModal] = useState({ isOpen: false, imageSrc: '', imageAlt: '' });
 
@@ -87,6 +315,8 @@ const QuizPage = ({
   const timerIntervalRef = useRef(null);
   const baseElapsedSecondsRef = useRef(0);
   const activeStartedAtRef = useRef(null);
+  /** When true, elapsed time is frozen while the student reviews a checked question (explanation / video). */
+  const timerFrozenForAnswerReviewRef = useRef(false);
   const terminalActionPayloadRef = useRef(null);
 
   // Audio refs for sound effects
@@ -182,8 +412,8 @@ const QuizPage = ({
     return baseElapsedSeconds + Math.max(0, Math.floor((Date.now() - activeStartedAt) / 1000));
   };
 
-  const pauseQuizTimer = (action) => {
-    const intervalExistedBeforePause = Boolean(timerIntervalRef.current);
+  const pauseQuizTimer = (_action) => {
+    timerFrozenForAnswerReviewRef.current = false;
     const finalElapsedSeconds = getCurrentElapsedSeconds();
     clearQuizTimerInterval();
     baseElapsedSecondsRef.current = finalElapsedSeconds;
@@ -348,7 +578,7 @@ const QuizPage = ({
       return;
     }
 
-    if (!activeStartedAtRef.current) {
+    if (!activeStartedAtRef.current && !timerFrozenForAnswerReviewRef.current) {
       activeStartedAtRef.current = Date.now();
     }
 
@@ -365,6 +595,48 @@ const QuizPage = ({
       clearQuizTimerInterval();
     };
   }, [quizData?.id, showResults, terminalAction]);
+
+  // Pause elapsed time while viewing a question after "Check answer" (reviewing explanation / video).
+  // Resume when moving to a question that is not checked yet (actively solving).
+  useEffect(() => {
+    if (blockIfTerminalActionActive()) {
+      return;
+    }
+    if (!quizData || showResults) {
+      timerFrozenForAnswerReviewRef.current = false;
+      return;
+    }
+    const q = quizData.questions[currentQuestionIndex];
+    if (!q?.id) {
+      return;
+    }
+    const reviewing =
+      checkedQuestions.has(q.id) || q.hasCheckedAnswer === true;
+
+    if (reviewing) {
+      timerFrozenForAnswerReviewRef.current = true;
+      if (activeStartedAtRef.current) {
+        const finalElapsedSeconds = getCurrentElapsedSeconds();
+        activeStartedAtRef.current = null;
+        baseElapsedSecondsRef.current = finalElapsedSeconds;
+        setElapsedTime(finalElapsedSeconds);
+        elapsedTimeRef.current = finalElapsedSeconds;
+      }
+    } else {
+      timerFrozenForAnswerReviewRef.current = false;
+      if (!activeStartedAtRef.current) {
+        activeStartedAtRef.current = Date.now();
+      }
+    }
+  }, [
+    quizData?.id,
+    currentQuestionIndex,
+    checkedQuestions,
+    showResults,
+    terminalAction,
+    quizData?.questions?.[currentQuestionIndex]?.id,
+    quizData?.questions?.[currentQuestionIndex]?.hasCheckedAnswer,
+  ]);
 
   // Only save when user navigates away (component unmounts)
   useEffect(() => {
@@ -506,6 +778,22 @@ const QuizPage = ({
     return question.correctAnswer;
   };
 
+  const MAX_WRONG_CHECKS_BEFORE_REVEAL = 3;
+
+  const evaluateUserChoiceCorrect = (question, userAnswer) => {
+    if (userAnswer === undefined || userAnswer === null || userAnswer === '') return false;
+    const correctAnswerLetter = getCorrectAnswerLetter(question);
+    if (userAnswer === question.correctAnswer) return true;
+    if (['A', 'B', 'C', 'D'].includes(userAnswer) && userAnswer === correctAnswerLetter) return true;
+    if (question.answerChoices && question.answerChoices[userAnswer] === question.correctAnswer) return true;
+    if (question.answerChoices && question.answerChoices[correctAnswerLetter] === userAnswer) return true;
+    if (question.options) {
+      const correctIndex = ['A', 'B', 'C', 'D'].indexOf(correctAnswerLetter);
+      if (correctIndex !== -1 && question.options[correctIndex] === userAnswer) return true;
+    }
+    return false;
+  };
+
 
 
       
@@ -524,6 +812,8 @@ const QuizPage = ({
     // Reset all quiz state when starting fresh (not resuming)
     if (!isResuming) {
       setCheckedQuestions(new Set());
+      setWrongGuessCounts({});
+      setWrongVerifiedOptions({});
       setFlaggedQuestions(new Set());
       setEliminationMode(false);
       setEliminatedOptions({});
@@ -612,15 +902,18 @@ const QuizPage = ({
 
   const currentQuestion = quizData?.questions?.[currentQuestionIndex];
 
+  /** Dark “answered” nav cell only after Check (or restored completed question), not merely selected */
+  const isQuestionCheckedOrLocked = (q) =>
+    checkedQuestions.has(q.id) || q?.hasCheckedAnswer === true;
+
   const handleAnswerSelect = (answer) => {
     if (!currentQuestion) return;
-    if (checkedQuestions.has(currentQuestion.id) || currentQuestion.answerLocked || currentQuestion.hasCheckedAnswer) return;
-    
-    // Play select choice sound
+    if (checkedQuestions.has(currentQuestion.id)) return;
+    const verifiedWrong = wrongVerifiedOptions[currentQuestion.id] || [];
+    if (verifiedWrong.includes(answer)) return;
+
     playSound(selectAudioRef);
 
-    const isCorrect = answer === currentQuestion.correctAnswer;
-    
     setUserAnswers(prev => ({
       ...prev,
       [currentQuestion.id]: answer
@@ -628,86 +921,106 @@ const QuizPage = ({
 
     setQuizData(prev => ({
       ...prev,
-      questions: prev.questions.map((q, index) => 
-        index === currentQuestionIndex 
-          ? { ...q, userAnswer: answer, isCorrect }
+      questions: prev.questions.map((q, index) =>
+        index === currentQuestionIndex
+          ? { ...q, userAnswer: answer, isCorrect: null }
           : q
       )
     }));
   };
 
-  const handleCheckAnswer = () => {
+  const handleCheckSelectedChoice = (e) => {
+    e?.stopPropagation?.();
     if (!currentQuestion) return;
-    
-    const userAnswer = userAnswers[currentQuestion.id];
-    if (!userAnswer) {
-      alert('Please select an answer before checking.');
-      return;
-    }
-    
+    if (checkedQuestions.has(currentQuestion.id)) return;
 
-    
-    // Check if answer is correct and play appropriate sound
-    const correctAnswerLetter = getCorrectAnswerLetter(currentQuestion);
-    
-    // Determine if the user's answer is correct
-    let isCorrect = false;
-    
-    // Check if userAnswer matches the correct answer directly
-    if (userAnswer === currentQuestion.correctAnswer) {
-      isCorrect = true;
-    }
-    // Check if userAnswer is a letter and matches the correct letter
-    else if (['A', 'B', 'C', 'D'].includes(userAnswer) && userAnswer === correctAnswerLetter) {
-      isCorrect = true;
-    }
-    // Check if userAnswer is the text of the correct choice
-    else if (currentQuestion.answerChoices && currentQuestion.answerChoices[userAnswer] === currentQuestion.correctAnswer) {
-      isCorrect = true;
-    }
-    // Check if userAnswer matches the text of the correct choice
-    else if (currentQuestion.answerChoices && currentQuestion.answerChoices[correctAnswerLetter] === userAnswer) {
-      isCorrect = true;
-    }
-    // Additional check for options array
-    else if (currentQuestion.options) {
-      const correctIndex = ['A', 'B', 'C', 'D'].indexOf(correctAnswerLetter);
-      if (correctIndex !== -1 && currentQuestion.options[correctIndex] === userAnswer) {
-        isCorrect = true;
-      }
-    }
-    
+    const userAnswer = userAnswers[currentQuestion.id];
+    if (!userAnswer) return;
+
+    const qid = currentQuestion.id;
+    const verifiedWrongBefore = wrongVerifiedOptions[qid] || [];
+    if (verifiedWrongBefore.includes(userAnswer)) return;
+
+    const isCorrect = evaluateUserChoiceCorrect(currentQuestion, userAnswer);
+
     if (isCorrect) {
       playSound(correctAudioRef);
-    } else {
-      playSound(wrongAudioRef);
-    }
-    
-    // Mark this question as checked
-    setCheckedQuestions(prev => new Set([...prev, currentQuestion.id]));
-    
-    // Show explanation if available
-    if (currentQuestion.explanation) {
-      setShowExplanation(prev => ({
+      setCheckedQuestions(prev => new Set([...prev, qid]));
+      if (currentQuestion.explanation) {
+        setShowExplanation(prev => ({
+          ...prev,
+          [qid]: true
+        }));
+      }
+      setQuizData(prev => ({
         ...prev,
-        [currentQuestion.id]: true
+        questions: prev.questions.map((q, index) =>
+          index === currentQuestionIndex
+            ? {
+                ...q,
+                userAnswer,
+                isCorrect: true,
+                hasCheckedAnswer: true,
+                showExplanation: Boolean(currentQuestion.explanation),
+                answerLocked: true
+              }
+            : q
+        )
+      }));
+      return;
+    }
+
+    playSound(wrongAudioRef);
+    const prevCount = wrongGuessCounts[qid] || 0;
+    const nextCount = prevCount + 1;
+
+    setWrongGuessCounts(prev => ({ ...prev, [qid]: nextCount }));
+    setWrongVerifiedOptions(prev => {
+      const arr = Array.isArray(prev[qid]) ? [...prev[qid]] : [];
+      if (!arr.includes(userAnswer)) arr.push(userAnswer);
+      return { ...prev, [qid]: arr };
+    });
+
+    if (nextCount >= MAX_WRONG_CHECKS_BEFORE_REVEAL) {
+      setCheckedQuestions(prev => new Set([...prev, qid]));
+      if (currentQuestion.explanation) {
+        setShowExplanation(prev => ({
+          ...prev,
+          [qid]: true
+        }));
+      }
+      setQuizData(prev => ({
+        ...prev,
+        questions: prev.questions.map((q, index) =>
+          index === currentQuestionIndex
+            ? {
+                ...q,
+                userAnswer,
+                isCorrect: false,
+                hasCheckedAnswer: true,
+                showExplanation: Boolean(currentQuestion.explanation),
+                answerLocked: true
+              }
+            : q
+        )
+      }));
+    } else {
+      setQuizData(prev => ({
+        ...prev,
+        questions: prev.questions.map((q, index) =>
+          index === currentQuestionIndex
+            ? {
+                ...q,
+                userAnswer,
+                isCorrect: null,
+                hasCheckedAnswer: false,
+                showExplanation: false,
+                answerLocked: false
+              }
+            : q
+        )
       }));
     }
-    setQuizData(prev => ({
-      ...prev,
-      questions: prev.questions.map((q, index) =>
-        index === currentQuestionIndex
-          ? {
-              ...q,
-              userAnswer,
-              isCorrect,
-              hasCheckedAnswer: true,
-              showExplanation: Boolean(currentQuestion.explanation),
-              answerLocked: true
-            }
-          : q
-      )
-    }));
   };
 
   const handleFlagQuestion = () => {
@@ -884,17 +1197,17 @@ const QuizPage = ({
             }
           }
         }
-        const correctLetter = q.answerChoices && q.correctAnswer && !['A', 'B', 'C', 'D'].includes(q.correctAnswer)
-          ? Object.entries(q.answerChoices).find(([letter, text]) => text === q.correctAnswer)?.[0] || q.correctAnswer
-          : q.correctAnswer;
-        const isCorrect = userAnswerLetter === correctLetter;
+        const isCorrectSynced =
+          userAnswer != null && userAnswer !== ''
+            ? evaluateUserChoiceCorrect(q, userAnswer)
+            : null;
         return {
           ...q,
           userAnswer: userAnswerLetter,
-          isCorrect,
-          hasCheckedAnswer: checkedQuestions.has(q.id) || q.hasCheckedAnswer || Boolean(userAnswerLetter),
+          isCorrect: isCorrectSynced,
+          hasCheckedAnswer: checkedQuestions.has(q.id) || q.hasCheckedAnswer,
           showExplanation: showExplanation[q.id] ?? q.showExplanation ?? checkedQuestions.has(q.id),
-          answerLocked: checkedQuestions.has(q.id) || q.answerLocked || Boolean(userAnswerLetter)
+          answerLocked: checkedQuestions.has(q.id) || q.answerLocked,
         };
       });
 
@@ -1155,7 +1468,8 @@ const QuizPage = ({
   // Review Page
   if (showReviewPage) {
     return (
-      <div className="bg-gray-100 dark:bg-gray-900 flex flex-col h-screen overflow-hidden transition-colors duration-300">
+      <div className="quiz-page-container bg-gray-100 dark:bg-gray-900 flex flex-col h-screen overflow-hidden transition-colors duration-300">
+        <style>{QUIZ_REVIEW_QUESTION_GRID_CSS}</style>
         {/* Header */}
         <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-3 sm:p-4 flex-shrink-0 relative transition-colors duration-300">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-0">
@@ -1271,80 +1585,52 @@ const QuizPage = ({
             <div className="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg p-3 sm:p-6 lg:p-8 w-full max-w-5xl transition-colors duration-300">
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 sm:mb-6 gap-3">
                 <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white transition-colors duration-300">Section 1: Reading and Writing Module 1</h3>
-                              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
-                <div className="flex items-center text-xs sm:text-sm text-gray-700 dark:text-gray-300 transition-colors duration-300">
-                  <span className="w-3 h-3 border-2 border-dashed border-gray-400 dark:border-gray-500 mr-2 transition-colors duration-300"></span>
-                  <span>Unanswered</span>
-                </div>
-                <div className="flex items-center text-xs sm:text-sm text-gray-700 dark:text-gray-300 transition-colors duration-300">
-                  <span className="material-icons text-base mr-1 text-red-500">bookmark</span>
-                  <span>For Review</span>
-                </div>
-                {eliminationMode && (
-                  <div className="flex items-center text-xs sm:text-sm text-gray-700 dark:text-gray-300 transition-colors duration-300">
-                    <span className="material-icons text-base mr-1 text-red-500">close</span>
-                    <span>Eliminated</span>
+                <div
+                  className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm"
+                  style={{ color: 'var(--muted)' }}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--accent)' }}>location_on</span>
+                    <span>Current</span>
                   </div>
-                )}
-              </div>
+                  <div className="flex items-center gap-2">
+                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--muted)' }}>check_box_outline_blank</span>
+                    <span>Unanswered</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--accent)' }}>bookmark</span>
+                    <span>For Review</span>
+                  </div>
+                </div>
               </div>
 
-              {/* Progress Bar */}
-              <div className="flex w-full mb-4 sm:mb-6">
-                {quizData.questions.map((_, index) => (
-                  <div 
-                    key={index}
-                    className={`h-2 flex-1 ${
-                      index < currentQuestionIndex 
-                        ? 'bg-blue-500' 
-                        : index === currentQuestionIndex 
-                        ? 'bg-yellow-400' 
-                        : 'bg-gray-300'
-                    }`}
-                  />
-                ))}
-                </div>
-                
-              {/* Question Grid - Responsive columns */}
-              <div className="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-10 gap-2 sm:gap-3 mb-4 sm:mb-6 justify-items-center">
+              {/* Question grid — review-only sizing (.quiz-review-question-grid) */}
+              <div className="quiz-review-question-grid grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-10 gap-2 sm:gap-3 mb-4 sm:mb-6 justify-items-center">
                 {quizData.questions.map((question, index) => {
-                  const isAnswered = userAnswers[question.id];
+                  const isAnswered = isQuestionCheckedOrLocked(question);
                   const isCurrent = index === currentQuestionIndex;
                   const isFlagged = flaggedQuestions.has(question.id);
-                  const questionEliminatedOptions = eliminatedOptions[question.id] || [];
-                  const hasEliminatedOptions = questionEliminatedOptions.length > 0;
-                  
+
                   return (
                     <div
                       key={index}
+                      role="button"
+                      tabIndex={0}
                       onClick={() => {
                         setCurrentQuestionIndex(index);
                         setShowReviewPage(false);
                       }}
-                      className={`relative p-1.5 sm:p-2 text-center rounded cursor-pointer border-2 transition-all w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center ${
-                        isAnswered 
-                          ? 'bg-blue-500 border-blue-500 text-white' 
-                          : 'border-dashed border-gray-400 dark:border-gray-500 text-blue-600 dark:text-blue-400 hover:bg-gray-50 dark:hover:bg-gray-600'
-                      } ${isCurrent ? 'ring-2 ring-black dark:ring-white' : ''}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setCurrentQuestionIndex(index);
+                          setShowReviewPage(false);
+                        }
+                      }}
+                      className={`question-box cursor-pointer ${isCurrent ? 'current' : ''} ${isAnswered ? 'answered' : ''} ${isFlagged ? 'flagged' : ''}`}
+                      style={{ transition: 'none' }}
                     >
-                      <span className="font-medium text-xs sm:text-sm">
-                        {index + 1}
-                      </span>
-                      {isCurrent && (
-                        <span className="material-icons absolute -top-5 sm:-top-6 left-1/2 transform -translate-x-1/2 text-black dark:text-white text-base sm:text-lg transition-colors duration-300">
-                          location_on
-                        </span>
-                      )}
-                      {isFlagged && (
-                        <span className="material-icons absolute top-0.5 sm:top-1 right-0.5 sm:right-1 text-red-500 text-xs">
-                          flag
-                        </span>
-                      )}
-                      {hasEliminatedOptions && (
-                        <span className="absolute -top-1 -right-1 w-3 h-3 bg-gray-400 dark:bg-gray-600 rounded-full flex items-center justify-center">
-                          <span className="text-white text-xs">✕</span>
-                        </span>
-                      )}
+                      <span className="font-semibold text-sm sm:text-base">{index + 1}</span>
                     </div>
                   );
                 })}
@@ -1385,16 +1671,6 @@ const QuizPage = ({
               )}
             </button>
           </div>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="flex w-full flex-shrink-0">
-          {quizData.questions.map((_, index) => (
-            <div 
-              key={index}
-              className={`progress-bar-segment ${getProgressSegmentColor(index)}`}
-            />
-          ))}
         </div>
 
         {/* Points Animation */}
@@ -1447,6 +1723,15 @@ const QuizPage = ({
         .save-exit-btn:focus {
           outline: 2px solid rgba(177, 86, 31, 0.55) !important;
           outline-offset: 2px !important;
+        }
+
+        /* Footer Back/Next: global .app-btn-* sets height:40px — allow taller touch targets on phones */
+        @media (max-width: 639px) {
+          .quiz-page-container .quiz-nav-footer-btn.app-btn-primary,
+          .quiz-page-container .quiz-nav-footer-btn.app-btn-secondary {
+            height: auto !important;
+            min-height: 52px;
+          }
         }
         
         /* Mobile-only height adjustment */
@@ -1742,118 +2027,7 @@ const QuizPage = ({
         .quiz-explanation-panel .quiz-content-text span {
           color: var(--ink) !important;
         }
-        
-        /* Scoped overrides so global index.css .question-box ::after pin line
-           does not stack with this layout's current-state treatment */
-        .quiz-page-container .question-box.current::after {
-          content: none !important;
-        }
-        /* Global index.css uses ::before for flags; we use ::after only */
-        .quiz-page-container .question-box.flagged::before {
-          content: none !important;
-        }
-
-        /* Question nav grid (modal) — editorial, readable numerals */
-        .question-box {
-          border: 1px solid var(--line);
-          cursor: pointer;
-          padding: 8px 6px;
-          margin: 3px;
-          border-radius: 0;
-          min-height: 36px;
-          min-width: 36px;
-          width: auto;
-          height: auto;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background-color: var(--paper);
-          color: var(--ink);
-          font-weight: 600;
-          font-size: 13px;
-          font-family: var(--font-display), Georgia, serif;
-          position: relative;
-        }
-        .question-box span {
-          color: var(--ink) !important;
-        }
-        .question-box:hover,
-        .question-box:focus,
-        .question-box:active,
-        .question-box:focus-visible,
-        .question-box:focus-within {
-          border-color: var(--ink-soft) !important;
-          background-color: var(--paper-warm) !important;
-          transform: none !important;
-          box-shadow: none !important;
-          outline: none !important;
-        }
-        .question-box.current {
-          border-color: var(--accent);
-          background-color: var(--cream);
-          box-shadow: inset 0 -2px 0 var(--accent);
-        }
-        .question-box.current span {
-          color: var(--ink) !important;
-        }
-        .question-box.current::before {
-          content: "\\e0c8";
-          font-family: 'Material Icons';
-          position: absolute;
-          top: -22px;
-          left: 50%;
-          transform: translateX(-50%);
-          font-size: 20px;
-          color: var(--accent);
-        }
-        .question-box.current:hover,
-        .question-box.current:focus {
-          border-color: var(--accent) !important;
-          background-color: var(--cream) !important;
-        }
-        .question-box.answered {
-          background-color: var(--ink);
-          border-color: var(--ink);
-          color: var(--paper);
-        }
-        .question-box.answered span {
-          color: var(--paper) !important;
-        }
-        .question-box.answered:hover,
-        .question-box.answered:focus {
-          background-color: var(--ink) !important;
-          border-color: var(--ink) !important;
-        }
-        .question-box.flagged::after {
-          content: "";
-          position: absolute;
-          top: 4px;
-          right: 4px;
-          width: 5px;
-          height: 5px;
-          border-radius: 50%;
-          background: var(--accent);
-        }
-        .question-box.flagged:not(.answered):not(.current) {
-          border-color: var(--line);
-          background-color: var(--paper);
-        }
-        .question-box.answered.flagged {
-          background-color: var(--ink) !important;
-          border-color: var(--ink) !important;
-        }
-        .question-box.current.flagged {
-          border-color: var(--accent);
-          background-color: var(--cream);
-        }
-        .question-box.has-eliminated {
-          border-color: var(--muted-soft);
-          background-color: var(--paper-warm);
-        }
-        .question-box.has-eliminated:hover {
-          border-color: var(--muted-soft) !important;
-          background-color: var(--paper-warm) !important;
-        }
+        ${QUIZ_MODAL_QUESTION_NAV_CSS}
       `}</style>
 
       {/* Header */}
@@ -2023,20 +2197,6 @@ const QuizPage = ({
                 </button>
                 <button 
                   type="button"
-                  onClick={handleCheckAnswer}
-                  disabled={checkedQuestions.has(currentQuestion.id) || !userAnswers[currentQuestion.id]}
-                  className="text-xs sm:text-sm flex items-center transition-colors duration-300 ml-4 disabled:opacity-50 disabled:cursor-not-allowed"
-                  style={{ color: 'var(--ink-soft)' }}
-                >
-                  <span className="material-icons text-base sm:text-lg mr-1">
-                    {checkedQuestions.has(currentQuestion.id) ? 'check_circle' : 'check_circle_outline'}
-                  </span>
-                  <span>
-                    {checkedQuestions.has(currentQuestion.id) ? 'Checked' : 'Check Answer'}
-                  </span>
-                </button>
-                <button 
-                  type="button"
                   onClick={toggleEliminationMode}
                   className="undo-btn text-xs sm:text-sm font-medium px-3 py-1 flex items-center justify-center relative ml-4"
                   style={{
@@ -2117,13 +2277,14 @@ const QuizPage = ({
                   const optionLetter = String.fromCharCode(65 + index); // A, B, C, D
                   const isSelected = userAnswers[currentQuestion.id] === option;
                   const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(option);
-                  const isChecked = checkedQuestions.has(currentQuestion.id);
+                  const isFullyRevealed = checkedQuestions.has(currentQuestion.id);
                   const correctAnswerLetter = getCorrectAnswerLetter(currentQuestion);
                   const isCorrectAnswer = optionLetter === correctAnswerLetter;
-                  
-                  // Determine styling based on check status
+                  const wrongList = wrongVerifiedOptions[currentQuestion.id] || [];
+                  const wasVerifiedWrong = wrongList.includes(option);
+
                   let optionStyle = '';
-                  if (isChecked) {
+                  if (isFullyRevealed) {
                     if (isSelected && isCorrectAnswer) {
                       optionStyle = 'selected correct-answer';
                     } else if (isSelected && !isCorrectAnswer) {
@@ -2131,34 +2292,58 @@ const QuizPage = ({
                     } else if (!isSelected && isCorrectAnswer) {
                       optionStyle = 'correct-answer';
                     } else {
-                      // For unselected incorrect answers, just use neutral styling
                       optionStyle = 'unselected-wrong';
                     }
                   } else {
                     optionStyle = isSelected ? 'selected' : '';
+                    if (wasVerifiedWrong) optionStyle += ' incorrect-answer';
                     if (isEliminated) optionStyle += ' eliminated';
                   }
-                  
+
+                  const choiceVerifiedWrong = wasVerifiedWrong && !isFullyRevealed;
+                  const showInlineCheck = isSelected && !isFullyRevealed && !wasVerifiedWrong;
+
                   return (
-                    <div key={index} className="flex items-center space-x-3" style={{ overflow: 'visible' }}>
-                      <div 
-                        onClick={() => handleAnswerSelect(option)}
-                        className={`question-option min-w-0 ${optionStyle}`}
-                        style={{ 
+                    <div key={index} className="flex items-stretch gap-2" style={{ overflow: 'visible' }}>
+                      <div
+                        role="button"
+                        tabIndex={choiceVerifiedWrong ? -1 : undefined}
+                        aria-disabled={choiceVerifiedWrong ? true : undefined}
+                        onClick={() => {
+                          if (choiceVerifiedWrong) return;
+                          handleAnswerSelect(option);
+                        }}
+                        className={`question-option min-w-0 flex-1 ${optionStyle}`}
+                        style={{
                           padding: '0.5rem 0.75rem',
-                          width: eliminationMode ? 'calc(100% - 80px)' : '100%',
                           display: 'flex',
-                          alignItems: 'center'
+                          alignItems: 'center',
+                          marginBottom: 0,
                         }}
                       >
                         <span className="option-letter" style={{ width: '1.5rem', height: '1.5rem', marginRight: '0.5rem', flexShrink: 0 }}>{optionLetter}</span>
                         <span className="quiz-content-text text-sm sm:text-base" style={{ flex: 1, minWidth: 0 }}>{cleanedOption}</span>
                       </div>
-                      
+                      {showInlineCheck && (
+                        <button
+                          type="button"
+                          onClick={handleCheckSelectedChoice}
+                          className="box-border flex min-h-10 shrink-0 items-center justify-center self-stretch rounded-lg border px-2.5 text-xs font-semibold leading-none transition-opacity hover:opacity-95"
+                          style={{
+                            borderColor: 'rgba(177, 86, 31, 0.45)',
+                            color: 'var(--accent, #b1561f)',
+                            background: 'rgba(177, 86, 31, 0.08)',
+                            fontFamily: 'var(--font-ui, system-ui)',
+                          }}
+                        >
+                          Check
+                        </button>
+                      )}
                       {eliminationMode && (
                         <button
+                          type="button"
                           onClick={() => handleEliminateOption(option)}
-                          className={`elimination-btn rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all duration-200 flex-shrink-0 ${
+                          className={`elimination-btn self-center rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all duration-200 flex-shrink-0 ${
                             isEliminated
                               ? 'bg-gray-400 border-gray-400 text-white px-2 py-1'
                               : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 w-6 h-6'
@@ -2173,7 +2358,7 @@ const QuizPage = ({
               </div>
               
               {/* Explanation Section */}
-              {checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage) && (
+              {checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
                 <div className="quiz-explanation-panel">
                   <div className="flex items-start gap-3">
                     <span className="material-icons mt-0.5 text-xl flex-shrink-0" aria-hidden="true">lightbulb</span>
@@ -2192,6 +2377,11 @@ const QuizPage = ({
                           className="quiz-content-text text-sm leading-relaxed"
                           dangerouslySetInnerHTML={{ __html: currentQuestion.explanation }}
                         />
+                      )}
+                      {toYoutubeWatchUrl(currentQuestion.explanationVideoUrl) && (
+                        <div className="mt-4">
+                          <VideoExplanationControl explanationVideoUrl={currentQuestion.explanationVideoUrl} />
+                        </div>
                       )}
                     </div>
                   </div>
@@ -2270,20 +2460,6 @@ const QuizPage = ({
                 </button>
                 <button 
                   type="button"
-                  onClick={handleCheckAnswer}
-                  disabled={checkedQuestions.has(currentQuestion.id) || !userAnswers[currentQuestion.id]}
-                  className="text-sm flex items-center transition-colors duration-300 ml-4 disabled:opacity-50 disabled:cursor-not-allowed"
-                  style={{ color: 'var(--ink-soft)' }}
-                >
-                  <span className="material-icons text-lg mr-1">
-                    {checkedQuestions.has(currentQuestion.id) ? 'check_circle' : 'check_circle_outline'}
-                  </span>
-                  <span>
-                    {checkedQuestions.has(currentQuestion.id) ? 'Checked' : 'Check Answer'}
-                  </span>
-                </button>
-                <button 
-                  type="button"
                   onClick={toggleEliminationMode}
                   className="undo-btn text-sm font-medium px-3 py-1 flex items-center justify-center relative ml-4"
                   style={{
@@ -2321,13 +2497,14 @@ const QuizPage = ({
                   const optionLetter = String.fromCharCode(65 + index); // A, B, C, D
                   const isSelected = userAnswers[currentQuestion.id] === option;
                   const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(option);
-                  const isChecked = checkedQuestions.has(currentQuestion.id);
+                  const isFullyRevealed = checkedQuestions.has(currentQuestion.id);
                   const correctAnswerLetter = getCorrectAnswerLetter(currentQuestion);
                   const isCorrectAnswer = optionLetter === correctAnswerLetter;
-                  
-                  // Determine styling based on check status
+                  const wrongList = wrongVerifiedOptions[currentQuestion.id] || [];
+                  const wasVerifiedWrong = wrongList.includes(option);
+
                   let optionStyle = '';
-                  if (isChecked) {
+                  if (isFullyRevealed) {
                     if (isSelected && isCorrectAnswer) {
                       optionStyle = 'selected correct-answer';
                     } else if (isSelected && !isCorrectAnswer) {
@@ -2335,34 +2512,58 @@ const QuizPage = ({
                     } else if (!isSelected && isCorrectAnswer) {
                       optionStyle = 'correct-answer';
                     } else {
-                      // For unselected incorrect answers, just use neutral styling
                       optionStyle = 'unselected-wrong';
                     }
                   } else {
                     optionStyle = isSelected ? 'selected' : '';
+                    if (wasVerifiedWrong) optionStyle += ' incorrect-answer';
                     if (isEliminated) optionStyle += ' eliminated';
                   }
-                  
+
+                  const choiceVerifiedWrong = wasVerifiedWrong && !isFullyRevealed;
+                  const showInlineCheck = isSelected && !isFullyRevealed && !wasVerifiedWrong;
+
                   return (
-                    <div key={index} className="flex items-center space-x-3" style={{ overflow: 'visible' }}>
-                      <div 
-                        onClick={() => handleAnswerSelect(option)}
-                        className={`question-option min-w-0 ${optionStyle}`}
-                        style={{ 
+                    <div key={index} className="flex items-stretch gap-2" style={{ overflow: 'visible' }}>
+                      <div
+                        role="button"
+                        tabIndex={choiceVerifiedWrong ? -1 : undefined}
+                        aria-disabled={choiceVerifiedWrong ? true : undefined}
+                        onClick={() => {
+                          if (choiceVerifiedWrong) return;
+                          handleAnswerSelect(option);
+                        }}
+                        className={`question-option min-w-0 flex-1 ${optionStyle}`}
+                        style={{
                           padding: '0.75rem 1rem',
-                          width: eliminationMode ? 'calc(100% - 80px)' : '100%',
                           display: 'flex',
-                          alignItems: 'center'
+                          alignItems: 'center',
+                          marginBottom: 0,
                         }}
                       >
                         <span className="option-letter" style={{ width: '1.75rem', height: '1.75rem', marginRight: '0.75rem', flexShrink: 0 }}>{optionLetter}</span>
                         <span className="quiz-content-text text-base" style={{ flex: 1, minWidth: 0 }}>{cleanedOption}</span>
                       </div>
-                      
+                      {showInlineCheck && (
+                        <button
+                          type="button"
+                          onClick={handleCheckSelectedChoice}
+                          className="box-border flex min-h-11 shrink-0 items-center justify-center self-stretch rounded-xl border px-3 text-sm font-semibold leading-none transition-opacity hover:opacity-95"
+                          style={{
+                            borderColor: 'rgba(177, 86, 31, 0.45)',
+                            color: 'var(--accent, #b1561f)',
+                            background: 'rgba(177, 86, 31, 0.08)',
+                            fontFamily: 'var(--font-ui, system-ui)',
+                          }}
+                        >
+                          Check
+                        </button>
+                      )}
                       {eliminationMode && (
                         <button
+                          type="button"
                           onClick={() => handleEliminateOption(option)}
-                          className={`elimination-btn rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all duration-200 flex-shrink-0 ${
+                          className={`elimination-btn self-center rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all duration-200 flex-shrink-0 ${
                             isEliminated
                               ? 'bg-gray-400 border-gray-400 text-white px-2 py-1'
                               : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 w-6 h-6'
@@ -2377,7 +2578,7 @@ const QuizPage = ({
               </div>
               
               {/* Explanation Section */}
-              {checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage) && (
+              {checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
                 <div className="quiz-explanation-panel">
                   <div className="flex items-start gap-3">
                     <span className="material-icons mt-0.5 text-xl flex-shrink-0" aria-hidden="true">lightbulb</span>
@@ -2396,6 +2597,11 @@ const QuizPage = ({
                           className="quiz-content-text text-sm leading-relaxed"
                           dangerouslySetInnerHTML={{ __html: currentQuestion.explanation }}
                         />
+                      )}
+                      {toYoutubeWatchUrl(currentQuestion.explanationVideoUrl) && (
+                        <div className="mt-4">
+                          <VideoExplanationControl explanationVideoUrl={currentQuestion.explanationVideoUrl} />
+                        </div>
                       )}
                     </div>
                   </div>
@@ -2440,9 +2646,9 @@ const QuizPage = ({
           </button>
           
           {showQuestionNavigation && (
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 z-50 w-[min(100vw-24px,420px)]">
+            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 z-50 w-[min(100vw-24px,380px)]">
               <div
-                className="p-4 sm:p-5 max-h-96 overflow-y-auto"
+                className="quiz-question-nav-modal p-3 sm:p-4 max-h-[min(82dvh,520px)] overflow-y-auto overscroll-contain"
                 style={{
                   background: 'var(--paper)',
                   border: '1px solid var(--line)',
@@ -2451,9 +2657,9 @@ const QuizPage = ({
                 role="dialog"
                 aria-label="Question navigation"
               >
-                <div className="flex justify-between items-center mb-4 gap-2">
+                <div className="flex justify-between items-center mb-3 gap-2">
                   <h2
-                    className="text-base sm:text-lg m-0"
+                    className="text-sm sm:text-base m-0"
                     style={{ fontFamily: 'var(--font-display), Georgia, serif', fontWeight: 300, color: 'var(--ink)' }}
                   >
                     Quiz {quizData?.quizNumber ?? 'N/A'}
@@ -2470,26 +2676,26 @@ const QuizPage = ({
                 </div>
                 
                 <div
-                  className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-4 pb-4 text-xs"
+                  className="grid grid-cols-3 gap-x-2 gap-y-1 mb-3 pb-3 text-[10px] sm:text-xs leading-tight"
                   style={{ borderBottom: '1px solid var(--line)' }}
                 >
-                  <div className="flex items-center gap-2" style={{ color: 'var(--ink-soft)' }}>
-                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--accent)' }}>location_on</span>
-                    <span>Current</span>
+                  <div className="flex items-center gap-1 min-w-0" style={{ color: 'var(--ink-soft)' }}>
+                    <span className="material-icons text-sm flex-shrink-0" style={{ color: 'var(--accent)' }}>location_on</span>
+                    <span className="truncate">Current</span>
                   </div>
-                  <div className="flex items-center gap-2" style={{ color: 'var(--ink-soft)' }}>
-                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--muted)' }}>check_box_outline_blank</span>
-                    <span>Unanswered</span>
+                  <div className="flex items-center gap-1 min-w-0" style={{ color: 'var(--ink-soft)' }}>
+                    <span className="material-icons text-sm flex-shrink-0" style={{ color: 'var(--muted)' }}>check_box_outline_blank</span>
+                    <span className="truncate">Unanswered</span>
                   </div>
-                  <div className="flex items-center gap-2" style={{ color: 'var(--ink-soft)' }}>
-                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--accent)' }}>bookmark</span>
-                    <span>For Review</span>
+                  <div className="flex items-center gap-1 min-w-0" style={{ color: 'var(--ink-soft)' }}>
+                    <span className="material-icons text-sm flex-shrink-0" style={{ color: 'var(--accent)' }}>bookmark</span>
+                    <span className="truncate">For Review</span>
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-6 sm:grid-cols-8 gap-1 mb-4 p-1">
+                <div className="grid grid-cols-7 sm:grid-cols-8 gap-1 mb-3 justify-items-stretch">
                   {quizData.questions.map((question, index) => {
-                    const isAnswered = userAnswers[question.id];
+                    const isAnswered = isQuestionCheckedOrLocked(question);
                     const isCurrent = index === currentQuestionIndex;
                     const isFlagged = flaggedQuestions.has(question.id);
                     
@@ -2503,13 +2709,9 @@ const QuizPage = ({
                         className={`question-box cursor-pointer ${
                           isCurrent ? 'current' : ''
                         } ${isAnswered ? 'answered' : ''} ${isFlagged ? 'flagged' : ''}`}
-                        style={{ 
-                          transition: 'none',
-                          minHeight: '34px',
-                          fontSize: '12px',
-                        }}
+                        style={{ transition: 'none' }}
                       >
-                        <span className="font-semibold text-xs">
+                        <span className="font-semibold text-[11px] sm:text-xs tabular-nums">
                           {index + 1}
                         </span>
                       </div>
@@ -2534,13 +2736,13 @@ const QuizPage = ({
           
         </div>
         
-        <div className="flex items-stretch sm:items-center gap-2 w-full sm:w-auto sm:flex-1 sm:justify-end">
+        <div className="flex items-stretch sm:items-center gap-3 w-full sm:w-auto sm:flex-1 sm:justify-end sm:gap-2">
           <button
             type="button"
             onClick={() => setCurrentQuestionIndex(Math.max(0, currentQuestionIndex - 1))}
             disabled={currentQuestionIndex === 0}
-            className="app-btn-secondary flex-1 sm:flex-initial"
-            style={{ minHeight: 44, fontSize: 13, letterSpacing: '0.04em' }}
+            className="quiz-nav-footer-btn app-btn-secondary flex-1 sm:flex-initial min-h-[52px] sm:min-h-10 text-[15px] sm:text-[13px] font-semibold sm:font-medium py-3 sm:py-0 px-5 sm:px-[18px]"
+            style={{ letterSpacing: '0.04em' }}
           >
             Back
           </button>
@@ -2553,8 +2755,8 @@ const QuizPage = ({
                 setCurrentQuestionIndex(currentQuestionIndex + 1);
               }
             }}
-            className="app-btn-primary flex-1 sm:flex-initial"
-            style={{ minHeight: 44, fontSize: 13, letterSpacing: '0.04em' }}
+            className="quiz-nav-footer-btn app-btn-primary flex-1 sm:flex-initial min-h-[52px] sm:min-h-10 text-[15px] sm:text-[13px] font-semibold sm:font-medium py-3 sm:py-0 px-6 sm:px-5"
+            style={{ letterSpacing: '0.04em' }}
           >
             Next
           </button>

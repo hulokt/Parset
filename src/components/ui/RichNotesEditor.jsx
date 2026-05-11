@@ -100,13 +100,10 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
 
   const handlePaste = (e) => {
     const clipboardData = e.clipboardData || window.clipboardData;
-    const items = Array.from(clipboardData?.items || []);
-    const hasImage = items.some((item) => item.type?.startsWith('image/'));
-
-    // Allow parent components to handle clipboard images (e.g. passage image upload).
-    if (hasImage && typeof onPasteExternal === 'function') {
+    // Let parent handle full-question pastes, images, etc.; skip default rich paste if prevented.
+    if (typeof onPasteExternal === 'function') {
       onPasteExternal(e);
-      return;
+      if (e.defaultPrevented) return;
     }
 
     e.preventDefault();

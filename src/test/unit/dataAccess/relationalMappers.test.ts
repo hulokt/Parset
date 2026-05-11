@@ -101,5 +101,14 @@ describe('relationalMappers', () => {
     expect(fuse.search('plain severe').map((r) => r.item.id)).toContain('q1')
     expect(fuse.search('linar equation').map((r) => r.item.id)).toContain('q2')
   })
+
+  it('normalizeQuestionForSearch includes questionBankItemId for SAT / catalog ids', () => {
+    const n = normalizeQuestionForSearch({
+      id: 'q1',
+      question_bank_item_id: '87aa7bab',
+      questiontext: 'Sample',
+    })
+    expect(n.questionBankItemId).toBe('87aa7bab')
+  })
 })
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { CheckCircle, Clock, Plus, Play, Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { CheckCircle, Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import { useUndo } from '../contexts/UndoContext';
 import RichNotesEditor from '../components/ui/RichNotesEditor';
@@ -265,8 +265,34 @@ const CalendarPage = ({
       .sort((a, b) => b.priority - a.priority)
       .map(({ priority, ...event }) => event)
       .filter(event => event.type !== 'notes');
-    
-    return uniqueEvents;
+
+    // Calendar DB rows omit `questions`; relational list rows often use `totalQuestions` only (lazy detail).
+    return uniqueEvents.map((event) => {
+      const isQuiz =
+        event.type === 'quiz' || event.type === 'planned' || event.status === 'completed' || event.status === 'in-progress';
+      if (!isQuiz || !quizManager || !event.quizId) return event;
+      const quiz = quizManager.findQuizById(event.quizId);
+      if (!quiz) return event;
+      const fromEvent = Array.isArray(event.questions) ? event.questions.length : 0;
+      const fromQuiz = Array.isArray(quiz.questions) ? quiz.questions.length : 0;
+      const fromMeta =
+        typeof event.metadata?.totalQuestions === 'number' && event.metadata.totalQuestions > 0
+          ? event.metadata.totalQuestions
+          : null;
+      const resolvedTotal =
+        (typeof quiz.totalQuestions === 'number' && quiz.totalQuestions > 0 ? quiz.totalQuestions : null) ??
+        (fromEvent > 0 ? fromEvent : null) ??
+        (fromQuiz > 0 ? fromQuiz : null) ??
+        (typeof event.totalQuestions === 'number' && event.totalQuestions > 0 ? event.totalQuestions : null) ??
+        fromMeta;
+      return {
+        ...event,
+        questions: fromEvent > 0 ? event.questions : quiz.questions || [],
+        ...(resolvedTotal != null ? { totalQuestions: resolvedTotal } : {}),
+        score: event.score !== undefined && event.score !== null ? event.score : quiz.score,
+        quizNumber: event.quizNumber ?? quiz.quizNumber,
+      };
+    });
   };
 
   // Calendar generation
@@ -402,34 +428,6 @@ const CalendarPage = ({
     custom: selectedDateEvents.filter(event => event.type === 'custom')
   };
 
-  const getEventIcon = (event) => {
-    if (event.type === 'quiz' || event.type === 'planned') {
-      switch (event.status) {
-        case 'completed':
-          return <CheckCircle className="w-4 h-4 text-emerald-500" />;
-        case 'in-progress':
-          return <Clock className="w-4 h-4 text-amber-500" />;
-        default:
-          return <Play className="w-4 h-4 text-blue-500" />;
-      }
-    }
-    return <CalendarIcon className="w-4 h-4 text-slate-400" />;
-  };
-
-  const getEventStatusColor = (event) => {
-    if (event.type === 'quiz' || event.type === 'planned') {
-      switch (event.status) {
-        case 'completed':
-          return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-700';
-        case 'in-progress':
-          return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-700';
-        default:
-          return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700';
-      }
-    }
-    return 'bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-700/40 dark:text-slate-300 dark:border-slate-600';
-  };
-
   const getEventStatusText = (event) => {
     if (event.type === 'quiz' || event.type === 'planned') {
       switch (event.status) {
@@ -507,37 +505,41 @@ const CalendarPage = ({
       className="flex h-full min-h-0 flex-col overflow-hidden"
       style={{ background: 'var(--cream)' }}
     >
-      {/* Editorial page hero */}
-      <div className="flex-shrink-0" style={{
-        padding: 'var(--shell-pad-y) var(--shell-pad-x)',
-        borderBottom: '1px solid var(--line)',
-        background: 'var(--cream)',
-      }}>
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div>
-            <span className="eyebrow">Progress · Calendar</span>
-            <h1 className="headline-lg" style={{ marginTop: 8 }}>
-              Plan the <em>week</em>.
-            </h1>
-            <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
-              Plot study sessions, see what&apos;s done, and keep momentum.
-            </p>
-          </div>
+      {/* Editorial page hero — two direct children so .page-hero splits title vs legend */}
+      <div
+        className="page-hero page-hero--split flex-shrink-0"
+        style={{
+          margin: 0,
+          padding: 'var(--shell-pad-y) var(--shell-pad-x)',
+          background: 'var(--cream)',
+        }}
+      >
+        <div className="min-w-0 flex-1">
+          <span className="eyebrow">Progress · Calendar</span>
+          <h1 className="headline-lg">
+            Plan the <em>week</em>.
+          </h1>
+          <p>
+            Plot study sessions, see what&apos;s done, and keep momentum.
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-5" style={{ fontSize: 12, letterSpacing: '0.04em' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
-              <span className="status-dot status-dot--success" /> Done
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
-              <span className="status-dot status-dot--accent" /> Active
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
-              <span className="status-dot status-dot--ink" /> Planned
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
-              <span className="status-dot" /> Custom
-            </span>
-          </div>
+        <div
+          className="flex w-full shrink-0 flex-wrap items-center justify-start gap-5 sm:w-auto sm:justify-end"
+          style={{ fontSize: 12, letterSpacing: '0.04em' }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
+            <span className="status-dot status-dot--success" /> Done
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
+            <span className="status-dot status-dot--accent" /> Active
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
+            <span className="status-dot status-dot--planned" /> Planned
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
+            <span className="status-dot" /> Custom
+          </span>
         </div>
       </div>
 
@@ -715,7 +717,7 @@ const CalendarPage = ({
                         >
                           {indicators.completed > 0 && <span className="status-dot status-dot--success" />}
                           {indicators.inProgress > 0 && <span className="status-dot status-dot--accent" />}
-                          {indicators.planned > 0 && <span className="status-dot status-dot--ink" />}
+                          {indicators.planned > 0 && <span className="status-dot status-dot--planned" />}
                           {indicators.custom > 0 && <span className="status-dot" />}
                         </div>
                       )}
@@ -853,14 +855,14 @@ const CalendarPage = ({
                               </div>
                             </div>
                             
-                            <motion.button
-                              whileHover={{ scale: 1.1 }}
-                              whileTap={{ scale: 0.9 }}
+                            <button
+                              type="button"
                               onClick={() => handleDeleteEvent(event)}
-                              className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors opacity-0 group-hover:opacity-100"
+                              className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+                              aria-label="Delete event"
                             >
                               <Trash2 className="w-4 h-4" />
-                            </motion.button>
+                            </button>
                           </div>
                         </motion.div>
                       ))}
@@ -881,9 +883,9 @@ const CalendarPage = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 50, scale: 0.9 }}
             className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 ${
-              toastType === 'success' 
-                ? 'bg-emerald-500 text-white shadow-emerald-500/25' 
-                : 'bg-red-500 text-white shadow-red-500/25'
+              toastType === 'success'
+                ? 'text-white shadow-lg [background-color:var(--perf-strong)]'
+                : 'text-white shadow-lg [background-color:var(--perf-weak)]'
             }`}
           >
             {toastType === 'success' ? (

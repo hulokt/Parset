@@ -4,9 +4,9 @@ import { useAuth } from '../contexts/AuthContext'
 import { getQuestionImageSignedUrl, isQuestionImageStoragePath, questionImageBucket, uploadQuestionImage } from '../lib/questionImageStorage'
 
 const CATALOG_SELECT_COLUMNS =
-  'id, origin, section, domain, questiontype, passagetext, passage_image_path, questiontext, answerchoices, correctanswer, explanation, explanation_image_path, difficulty, hidden, createdat, lastupdated'
+  'id, section, domain, questiontype, passagetext, passage_image_path, questiontext, answerchoices, correctanswer, explanation, explanation_image_path, difficulty, question_bank_item_id, explanation_video_url, is_bluebook, createdat, lastupdated'
 const CATALOG_LIGHT_COLUMNS =
-  'id, origin, section, domain, questiontype, difficulty, hidden, createdat, lastupdated'
+  'id, section, domain, questiontype, difficulty, question_bank_item_id, is_bluebook, createdat, lastupdated'
 
 type CatalogCacheEntry = {
   data: CatalogQuestion[] | null
@@ -24,6 +24,7 @@ const catalogCache: Record<'light' | 'full', CatalogCacheEntry> = {
 
 export interface CatalogQuestion {
   id: string
+  /** Always `catalog` in the app; not stored in the database. */
   origin?: string
   section?: string
   domain?: string
@@ -38,6 +39,13 @@ export interface CatalogQuestion {
   explanationImage?: string | null
   explanationImagePath?: string | null
   difficulty?: string
+  /** College Board / SAT question bank item id (external id). */
+  questionBankItemId?: string | null
+  /** Optional link (e.g. YouTube) for a video explanation. */
+  explanationVideoUrl?: string | null
+  /** Whether this item appears in Bluebook. */
+  isBluebook?: boolean
+  /** Catalog rows are always visible; kept for unified question list typing. */
   hidden?: boolean
   createdAt?: string
   lastUpdated?: string
@@ -127,7 +135,6 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
 
   const toDb = (q: Partial<CatalogQuestion>) => ({
     id: q.id,
-    origin: q.origin ?? 'catalog',
     section: q.section,
     domain: q.domain,
     questiontype: q.questionType,
@@ -139,12 +146,14 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
     explanation: q.explanation,
     explanation_image_path: q.explanationImagePath ?? null,
     difficulty: q.difficulty,
-    hidden: q.hidden ?? false,
+    question_bank_item_id: q.questionBankItemId?.trim() ? q.questionBankItemId.trim() : null,
+    explanation_video_url: q.explanationVideoUrl?.trim() ? q.explanationVideoUrl.trim() : null,
+    is_bluebook: q.isBluebook ?? false,
   })
 
   const fromDb = (r: any): CatalogQuestion => ({
     id: r.id,
-    origin: r.origin,
+    origin: 'catalog',
     section: r.section,
     domain: r.domain,
     questionType: r.questiontype,
@@ -158,7 +167,10 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
     explanationImage: r.explanation_image_path,
     explanationImagePath: r.explanation_image_path ?? null,
     difficulty: r.difficulty,
-    hidden: r.hidden,
+    questionBankItemId: r.question_bank_item_id ?? null,
+    explanationVideoUrl: r.explanation_video_url ?? null,
+    isBluebook: Boolean(r.is_bluebook),
+    hidden: false,
     createdAt: r.createdat,
     lastUpdated: r.lastupdated,
   })

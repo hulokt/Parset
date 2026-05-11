@@ -30,6 +30,12 @@ export const QUESTION_BANK_DEFAULTS: QuestionBankUrlState = {
   q: '',
 }
 
+/**
+ * Max length for search text in the question bank (input, URL `q`, and search pipeline).
+ * Larger pastes are truncated so tokenization and scoring stay bounded.
+ */
+export const QUESTION_BANK_QUERY_MAX_CHARS = 8000
+
 const SORT_VALUES = new Set(['unsolved-first', 'newest-first', 'oldest-first'])
 const STATUS_VALUES = new Set(['All', 'Not Attempted', 'Correct', 'Incorrect', 'Mixed', 'Flagged'])
 const SOURCE_VALUES = new Set(['All', 'Catalog', 'Wrong Log'])
@@ -79,8 +85,14 @@ function inferSectionFromDomainOrType(domain: string | null, questionType: strin
   return null
 }
 
+function clampQuestionBankQuery(raw: string): string {
+  const t = String(raw ?? '').trim()
+  if (t.length <= QUESTION_BANK_QUERY_MAX_CHARS) return t
+  return t.slice(0, QUESTION_BANK_QUERY_MAX_CHARS)
+}
+
 export function parseQuestionBankParams(searchParams: URLSearchParams): QuestionBankUrlState {
-  const rawQ = (searchParams.get('q') ?? '').trim()
+  const rawQ = clampQuestionBankQuery(searchParams.get('q') ?? '')
   const rawSort = searchParams.get('sort')
   const rawPage = searchParams.get('page')
   const rawSection = searchParams.get('section')
@@ -144,6 +156,7 @@ export function parseQuestionBankParams(searchParams: URLSearchParams): Question
   // If domain is All, questionType must be All.
   if (domain === 'All') {
     return {
+      ...QUESTION_BANK_DEFAULTS,
       section,
       domain,
       questionType: 'All',
@@ -157,6 +170,7 @@ export function parseQuestionBankParams(searchParams: URLSearchParams): Question
   }
 
   return {
+    ...QUESTION_BANK_DEFAULTS,
     section,
     domain,
     questionType,
@@ -178,7 +192,10 @@ export function applyQuestionBankParam(
   const next = new URLSearchParams(prev)
   const resetPage = options?.resetPage ?? true
 
-  const asString = typeof value === 'number' ? String(value) : String(value ?? '').trim()
+  let asString = typeof value === 'number' ? String(value) : String(value ?? '').trim()
+  if (key === 'q' && asString.length > QUESTION_BANK_QUERY_MAX_CHARS) {
+    asString = asString.slice(0, QUESTION_BANK_QUERY_MAX_CHARS)
+  }
   const defaults = QUESTION_BANK_DEFAULTS as any
 
   const shouldDelete =

@@ -10,8 +10,7 @@ const EMPTY_ARR = [];
  * @param {Record<string, unknown>} p.questionAnswers
  * @param {unknown[]} p.completedQuizzes
  * @param {unknown[]} p.inProgressQuizzes
- * @param {'all'|'last7'|'custom'} p.timeRange
- * @param {number|string} p.customDays
+ * @param {'all'|'last7'} p.timeRange
  */
 export function useAnalyticsDashboard({
   questions,
@@ -19,7 +18,6 @@ export function useAnalyticsDashboard({
   completedQuizzes,
   inProgressQuizzes,
   timeRange,
-  customDays,
 }) {
   const questionsSafe = Array.isArray(questions) ? questions : EMPTY_ARR;
   const allCompleted = Array.isArray(completedQuizzes) ? completedQuizzes : EMPTY_ARR;
@@ -57,7 +55,6 @@ export function useAnalyticsDashboard({
         completedQuizzes: allCompleted,
         inProgressQuizzes: allInProgress,
         timeRange,
-        customDays,
       }),
     [
       questionsSafe,
@@ -66,7 +63,6 @@ export function useAnalyticsDashboard({
       allCompleted,
       allInProgress,
       timeRange,
-      customDays,
       allCompleted.length,
       allInProgress.length,
       Object.keys(questionAnswersObj).length,

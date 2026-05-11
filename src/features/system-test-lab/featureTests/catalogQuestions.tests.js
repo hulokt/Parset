@@ -9,14 +9,13 @@ import { assertIsArray, assertHasFields, assertInArray, assertNotInArray } from 
 function makeTestCatalogEntry(runId) {
   return {
     id: `__test_lab_cat_${runId}`,
-    origin: 'catalog',
     section: 'Math',
     domain: 'TestDomain',
     questiontype: 'MCQ',
     questiontext: `Catalog test question ${runId}`,
     correctanswer: 'A',
     difficulty: 'Easy',
-    hidden: false,
+    is_bluebook: false,
   };
 }
 
@@ -36,7 +35,7 @@ export function buildCatalogQuestionsTests(userId, runId) {
       verifies: ['catalog_questions SELECT works', 'returns array (can be empty)'],
       doesNotVerify: ['data quality', 'individual fields'],
       execution: async (ctx) => {
-        const { data, error } = await supabase.from('catalog_questions').select('id, section, domain, hidden').limit(50).order('createdat', { ascending: false });
+        const { data, error } = await supabase.from('catalog_questions').select('id, section, domain, is_bluebook').limit(50).order('createdat', { ascending: false });
         ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'catalog_questions', response: data, error, rowCount: Array.isArray(data) ? data.length : 0 });
         if (error) throw new Error(`Catalog load failed: ${error.message}`);
         assertIsArray(data, 'catalog_questions');
@@ -94,61 +93,60 @@ export function buildCatalogQuestionsTests(userId, runId) {
     },
 
     {
-      id: 'cat_hidden_column_exists',
-      name: 'Catalog hidden column accessible',
+      id: 'cat_bluebook_column_exists',
+      name: 'Catalog is_bluebook column accessible',
       category: CATEGORIES.QUESTION_BANK,
       featureId: 'catalog.read',
-      description: 'Selects the hidden column from catalog_questions. The app uses this to filter non-visible questions.',
+      description: 'Selects is_bluebook from catalog_questions. Used to mark Bluebook-sourced items.',
       tags: ['catalog', 'schema', 'medium'],
       type: TEST_TYPES.READ,
       level: LEVELS.MEDIUM,
       assertionLevel: ASSERTION_LEVEL.MEDIUM,
-      verifies: ['hidden column exists and is selectable', 'hidden is boolean'],
-      doesNotVerify: ['all hidden rows are actually hidden in UI'],
+      verifies: ['is_bluebook column exists and is selectable', 'is_bluebook is boolean'],
+      doesNotVerify: ['Bluebook coverage accuracy'],
       execution: async (ctx) => {
-        const { data, error } = await supabase.from('catalog_questions').select('id, hidden').limit(5);
+        const { data, error } = await supabase.from('catalog_questions').select('id, is_bluebook').limit(5);
         ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'catalog_questions', response: data, error, rowCount: Array.isArray(data) ? data.length : 0 });
-        if (error) throw new Error(`hidden column select failed: ${error.message}`);
+        if (error) throw new Error(`is_bluebook column select failed: ${error.message}`);
         assertIsArray(data, 'catalog_questions');
         if (data.length > 0) {
           const row = data[0];
-          if (!('hidden' in row)) throw new Error('hidden column not present in result');
-          if (typeof row.hidden !== 'boolean' && row.hidden !== null) throw new Error(`hidden should be boolean, got: ${typeof row.hidden}`);
+          if (!('is_bluebook' in row)) throw new Error('is_bluebook column not present in result');
+          if (typeof row.is_bluebook !== 'boolean') throw new Error(`is_bluebook should be boolean, got: ${typeof row.is_bluebook}`);
         }
-        ctx.log('info', `hidden column verified in ${data.length} rows`);
+        ctx.log('info', `is_bluebook column verified in ${data.length} rows`);
       },
     },
 
     // ── STRICT ────────────────────────────────────────────────────────────────
     {
-      id: 'cat_filter_hidden',
-      name: 'Filter catalog by hidden=false returns subset',
+      id: 'cat_filter_bluebook',
+      name: 'Filter catalog by is_bluebook returns consistent subset',
       category: CATEGORIES.QUESTION_BANK,
       featureId: 'catalog.read',
-      description: 'Queries catalog with hidden=false filter and without filter. Verifies the filter actually changes the result set.',
+      description: 'Queries catalog with is_bluebook=true filter vs unfiltered. Verifies the filter is applied server-side.',
       tags: ['catalog', 'filter', 'strict'],
       type: TEST_TYPES.READ,
       level: LEVELS.STRICT,
       assertionLevel: ASSERTION_LEVEL.MEDIUM,
-      verifies: ['hidden=false filter is applied server-side', 'filter reduces or maintains count', 'no hidden rows in filtered result'],
-      doesNotVerify: ['whether all hidden questions are correctly marked'],
+      verifies: ['is_bluebook filter is applied server-side', 'filtered rows are all Bluebook'],
+      doesNotVerify: ['whether flags match College Board metadata'],
       execution: async (ctx) => {
-        const { data: all, error: e1 } = await supabase.from('catalog_questions').select('id, hidden').limit(100);
+        const { data: all, error: e1 } = await supabase.from('catalog_questions').select('id, is_bluebook').limit(100);
         ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'catalog_questions', response: all, error: e1, rowCount: Array.isArray(all) ? all.length : 0 });
         if (e1) throw new Error(`Unfiltered select failed: ${e1.message}`);
 
-        const { data: visible, error: e2 } = await supabase.from('catalog_questions').select('id, hidden').eq('hidden', false).limit(100);
-        ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'catalog_questions', response: visible, error: e2, rowCount: Array.isArray(visible) ? visible.length : 0 });
+        const { data: bluebook, error: e2 } = await supabase.from('catalog_questions').select('id, is_bluebook').eq('is_bluebook', true).limit(100);
+        ctx.recordSupabaseCall({ callType: 'select', method: 'select', resource: 'catalog_questions', response: bluebook, error: e2, rowCount: Array.isArray(bluebook) ? bluebook.length : 0 });
         if (e2) throw new Error(`Filtered select failed: ${e2.message}`);
 
-        assertIsArray(visible, 'filtered catalog');
-        // None of the filtered results should have hidden=true
-        const hiddenInResult = visible.filter((r) => r.hidden === true);
-        if (hiddenInResult.length > 0) {
-          throw new Error(`Filter failed: ${hiddenInResult.length} hidden rows returned despite hidden=false filter`);
+        assertIsArray(bluebook, 'filtered catalog');
+        const nonBb = bluebook.filter((r) => r.is_bluebook !== true);
+        if (nonBb.length > 0) {
+          throw new Error(`Filter failed: ${nonBb.length} non-Bluebook rows returned despite is_bluebook=true filter`);
         }
-        if (visible.length > all.length) throw new Error(`Filtered count (${visible.length}) exceeds unfiltered (${all.length}) - impossible`);
-        ctx.log('info', `Filter works: all=${all.length}, visible=${visible.length}`);
+        if (bluebook.length > all.length) throw new Error(`Filtered count (${bluebook.length}) exceeds unfiltered (${all.length}) - impossible`);
+        ctx.log('info', `Filter works: all=${all.length}, bluebook=${bluebook.length}`);
       },
     },
 

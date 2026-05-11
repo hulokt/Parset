@@ -69,6 +69,9 @@ export function normalizeQuestionForSearch(question: any) {
     correctAnswer: question?.correctAnswer ?? question?.correctanswer ?? '',
     difficulty: question?.difficulty ?? '',
     explanation: question?.explanation ?? '',
+    questionBankItemId: String(
+      question?.questionBankItemId ?? question?.question_bank_item_id ?? ''
+    ).trim(),
   }
 }
 

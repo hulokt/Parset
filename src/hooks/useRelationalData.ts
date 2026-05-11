@@ -120,6 +120,8 @@ function compactQuestionSnapshot(question: any, checkedIds: string[], showExplan
     correctAnswer: question?.correctAnswer ?? question?.correctanswer ?? null,
     explanation: question?.explanation ?? null,
     explanationImagePath: question?.explanationImagePath ?? null,
+    questionBankItemId: question?.questionBankItemId ?? question?.question_bank_item_id ?? null,
+    explanationVideoUrl: question?.explanationVideoUrl ?? question?.explanation_video_url ?? null,
     difficulty: question?.difficulty ?? null,
     hidden: Boolean(question?.hidden),
     userAnswer: question?.userAnswer ?? null,
@@ -182,6 +184,27 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
       const metadata = quizRow?.metadata && typeof quizRow.metadata === 'object' ? quizRow.metadata : {}
       const checkedIds: Set<string> = new Set((metadata.checkedQuestions ?? []).map((id: any) => String(id)))
       const showExplanation = metadata.showExplanation ?? {}
+
+      const quizQuestionIds = [
+        ...new Set(
+          (quizQuestions ?? [])
+            .map((qq) => String(qq?.question_id ?? '').trim())
+            .filter(Boolean),
+        ),
+      ]
+      const catalogVideoById = new Map<string, string | null>()
+      if (quizQuestionIds.length) {
+        const { data: catRows } = await supabase
+          .from('catalog_questions')
+          .select('id, explanation_video_url')
+          .in('id', quizQuestionIds)
+        for (const row of catRows ?? []) {
+          const v = row?.explanation_video_url
+          const trimmed = v != null && String(v).trim() ? String(v).trim() : null
+          catalogVideoById.set(String(row.id), trimmed)
+        }
+      }
+
       const questions: any[] = []
       for (const qq of quizQuestions ?? []) {
         const r =
@@ -195,8 +218,19 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
           id: qq.question_id,
           correctAnswer: r?.correct_answer ?? snap.correctAnswer ?? snap.correctanswer ?? null,
         }, r, checkedIds, showExplanation)
+
+        const snapVideo =
+          restored.explanationVideoUrl ?? restored.explanation_video_url ?? null
+        const snapVideoTrimmed =
+          snapVideo != null && String(snapVideo).trim() ? String(snapVideo).trim() : null
+        const catalogVideo =
+          catalogVideoById.get(String(qq.question_id ?? '').trim()) ?? null
+        const explanationVideoUrl =
+          (catalogVideo && catalogVideo.length ? catalogVideo : null) ?? snapVideoTrimmed ?? null
+
         questions.push({
           ...restored,
+          explanationVideoUrl,
           passageImage: restored?.passageImagePath
             ? await getQuestionImageSignedUrl(restored.passageImagePath)
             : (restored?.passageImage ?? null),
@@ -527,6 +561,8 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
   const [data, setData] = useState<Record<string, any[]> | null>(null)
   const dataRef = useRef<Record<string, any[]> | null>(null)
   const loadedForUserRef = useRef<string | null>(null)
+  /** Tracks prior `enabled` so we refetch after quiz (hook off on `/quiz/...`) without a full page reload. */
+  const prevEnabledRef = useRef<boolean | null>(null)
   const mutationUserIdRef = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -640,14 +676,19 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
   useEffect(() => {
     if (!enabled) {
       setLoading(false)
+      prevEnabledRef.current = false
       return
     }
-    if (userId) load()
-    else {
+    if (!userId) {
       setData(null)
       loadedForUserRef.current = null
       setLoading(false)
+      prevEnabledRef.current = null
+      return
     }
+    const shouldForce = prevEnabledRef.current !== true
+    prevEnabledRef.current = true
+    void load({ force: shouldForce, reason: shouldForce ? 'became-enabled' : 'initial' })
   }, [load, userId, enabled])
 
   return {
@@ -880,9 +921,12 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
   useEffect(() => {
     if (!enabled) {
       setLoading(false)
+      // Next time this hook is enabled (e.g. user navigates Calendar ← Question bank),
+      // allow a full fetch — otherwise load() early-exits on stale in-memory rows.
+      loadedForUserRef.current = null
       return
     }
-    if (userId) load()
+    if (userId) void load()
     else {
       setData(null)
       loadedForUserRef.current = null

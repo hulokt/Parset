@@ -160,6 +160,8 @@ const AdminPage = () => {
         { name: 'domain', weight: 0.1 },
         { name: 'questionType', weight: 0.1 },
         { name: 'difficulty', weight: 0.05 },
+        { name: 'questionBankItemId', weight: 0.08 },
+        { name: 'explanationVideoUrl', weight: 0.05 },
         { name: 'correctAnswer', weight: 0.1 },
         { name: 'questionText', weight: 0.3 },
         { name: 'passageText', weight: 0.25 },
@@ -258,8 +260,6 @@ const AdminPage = () => {
     const questionsWithIds = dedupedIncoming.map((q, index) => ({
       ...q,
       id: `catalog-${Date.now()}-${Math.floor(Math.random() * 1000000)}-${index}`,
-      origin: 'catalog',
-      hidden: isHiddenQuestion(q),
       createdAt: nowIso,
       lastUpdated: nowIso,
     }));
@@ -282,9 +282,7 @@ const AdminPage = () => {
   };
 
   const handleUpdateCatalogQuestion = async (questionId, updatedQuestion) => {
-    const merged = { ...updatedQuestion, origin: 'catalog' };
-    merged.hidden = isHiddenQuestion({ ...catalogArray.find(q=>q.id===questionId), ...merged });
-    const ok = await updateQuestion(questionId, merged);
+    const ok = await updateQuestion(questionId, updatedQuestion);
     if (!ok) alert('Failed to update catalog question.');
   };
 
@@ -317,6 +315,7 @@ const AdminPage = () => {
             onSearchChange={setSearchTerm}
             hideSearchTips={true}
             enableCopyId={true}
+            isGlobalCatalog={true}
           />
       </div>
     </div>

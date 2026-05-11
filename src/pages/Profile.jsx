@@ -114,16 +114,21 @@ const Profile = () => {
       />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col md:min-h-0 md:overflow-hidden">
         <header
-          className="shrink-0 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_12%,var(--cream))]"
-          style={{ padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}
+          className="page-hero shrink-0 bg-[color-mix(in_srgb,var(--paper-warm)_12%,var(--cream))]"
+          style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}
         >
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]">My rank</p>
-          <h1 className="mt-2 font-[family-name:var(--font-display)] text-[clamp(26px,3.5vw,40px)] font-light tracking-tight text-[var(--ink)]">
-            Performance <em className="not-italic text-[var(--accent)]">overview</em>
-          </h1>
-          <p className="mt-2 max-w-[54ch] text-[13px] leading-relaxed text-[var(--muted)]">
-            Points and activity in a single view — tuned for wide screens, still readable on a phone.
-          </p>
+          <div>
+            <span className="eyebrow">Progress · My rank</span>
+            <h1 className="headline-lg">
+              Performance{' '}
+              <em className="not-italic" style={{ color: 'var(--accent)' }}>
+                overview
+              </em>
+            </h1>
+            <p>
+              Points and activity in a single view — tuned for wide screens, still readable on a phone.
+            </p>
+          </div>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto max-md:overflow-visible md:overscroll-contain">

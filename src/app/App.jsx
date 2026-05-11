@@ -395,7 +395,9 @@ function AppContent() {
       location.pathname === routes.calendar
     );
 
-  const needsCalendarData = isAuthedArea && location.pathname === routes.calendar;
+  // Calendar rows must stay fresh when scheduling from Question bank; share one hook with QuestionSelector.
+  const needsCalendarData =
+    isAuthedArea && (location.pathname === routes.calendar || location.pathname === routes.selector);
 
   // Use optimized relational user_questions hook (lazy by route).
   const { 
@@ -481,8 +483,18 @@ function AppContent() {
   // Global catalog questions available to all users
   const { data: catalog, loading: catalogLoading } = useGlobalCatalogQuestions({ enabled: needsQuestionBankData });
 
-  // Get question answers for analytics
-  const { data: questionAnswers, upsertData: upsertQuestionAnswers } = useQuestionAnswers({ enabled: isAuthedArea && (location.pathname === routes.selector || location.pathname === routes.analytics || location.pathname === routes.history) });
+  // Per-question attempt history (filters on Question Bank, analytics, quiz history + detail).
+  // Include `/history/:id` — exact `/history` only left `/history/123` with the hook disabled.
+  const needsQuestionAnswersData =
+    isAuthedArea &&
+    (location.pathname === routes.selector ||
+      location.pathname === routes.analytics ||
+      location.pathname === routes.history ||
+      location.pathname.startsWith(`${routes.history}/`));
+
+  const { data: questionAnswers, upsertData: upsertQuestionAnswers } = useQuestionAnswers({
+    enabled: needsQuestionAnswersData,
+  });
 
   // Use the optimized questions data directly
   const questionsArray = Array.isArray(questions) ? questions : [];
@@ -1154,6 +1166,8 @@ function AppContent() {
                       quizManager={quizManager}
                       completedQuizzes={completedQuizzes}
                       questionAnswers={questionAnswers}
+                      calendarEvents={calendarEvents ?? []}
+                      upsertCalendarEvent={upsertCalendarEvent}
                     />
                   );
                 })()

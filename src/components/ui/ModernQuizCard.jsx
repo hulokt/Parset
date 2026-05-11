@@ -3,40 +3,41 @@ import { Play, Clock, CheckCircle2, Trash2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { motion } from 'framer-motion';
 
-const ModernQuizCard = React.forwardRef(function ModernQuizCard({
-  event, 
-  onStart, 
-  onDelete,
-  className 
-}, ref) {
+const ModernQuizCard = React.forwardRef(function ModernQuizCard(
+  { event, onStart, onDelete, className },
+  ref,
+) {
   const getStatusConfig = () => {
     switch (event.status) {
       case 'completed':
         return {
-          bg: 'bg-slate-50 dark:bg-slate-800/50',
-          border: 'border-slate-200 dark:border-slate-700',
+          surface:
+            'bg-[var(--paper)] dark:bg-[rgba(30,41,59,0.2)] border-[var(--line)] dark:border-slate-600/35',
+          wellClass: 'modern-quiz-card__well modern-quiz-card__well--completed',
+          pillClass: 'modern-quiz-card__pill modern-quiz-card__pill--completed',
           icon: CheckCircle2,
-          iconColor: 'text-emerald-500',
-          badge: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300',
-          label: 'Completed'
+          iconClass: 'modern-quiz-card__icon modern-quiz-card__icon--completed',
+          label: 'Completed',
         };
       case 'in-progress':
         return {
-          bg: 'bg-slate-50 dark:bg-slate-800/50',
-          border: 'border-slate-200 dark:border-slate-700',
+          surface:
+            'bg-[var(--paper)] dark:bg-[rgba(30,41,59,0.2)] border-[var(--line)] dark:border-slate-600/35',
+          wellClass: 'modern-quiz-card__well modern-quiz-card__well--progress',
+          pillClass: 'modern-quiz-card__pill modern-quiz-card__pill--progress',
           icon: Clock,
-          iconColor: 'text-amber-500',
-          badge: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300',
-          label: 'In Progress'
+          iconClass: 'modern-quiz-card__icon modern-quiz-card__icon--progress',
+          label: 'In Progress',
         };
       default:
         return {
-          bg: 'bg-slate-50 dark:bg-slate-800/50',
-          border: 'border-slate-200 dark:border-slate-700',
+          surface:
+            'bg-[var(--paper)] dark:bg-[rgba(30,41,59,0.2)] border-[var(--line)] dark:border-slate-600/35',
+          wellClass: 'modern-quiz-card__well modern-quiz-card__well--planned',
+          pillClass: 'modern-quiz-card__pill modern-quiz-card__pill--planned',
           icon: Clock,
-          iconColor: 'text-blue-500',
-          badge: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300',
-          label: 'Planned'
+          iconClass: 'modern-quiz-card__icon modern-quiz-card__icon--planned',
+          label: 'Planned',
         };
     }
   };
@@ -48,6 +49,15 @@ const ModernQuizCard = React.forwardRef(function ModernQuizCard({
     return typeof score === 'number' ? Math.round(score) : '--';
   };
 
+  const qCount = (() => {
+    const fromArr = Array.isArray(event.questions) ? event.questions.length : 0;
+    if (fromArr > 0) return fromArr;
+    if (typeof event.totalQuestions === 'number' && event.totalQuestions > 0) return event.totalQuestions;
+    const meta = event.metadata && typeof event.metadata === 'object' ? event.metadata : null;
+    if (typeof meta?.totalQuestions === 'number' && meta.totalQuestions > 0) return meta.totalQuestions;
+    return 0;
+  })();
+
   return (
     <motion.div
       ref={ref}
@@ -55,67 +65,55 @@ const ModernQuizCard = React.forwardRef(function ModernQuizCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       className={cn(
-        "group rounded-xl border p-4 transition-all duration-200 hover:shadow-md",
-        config.bg,
-        config.border,
-        event.status !== 'completed' && "cursor-pointer",
-        className
+        'modern-quiz-card group rounded-xl border border-l-[3px] border-l-[color:var(--ink)] p-4 transition-colors duration-150',
+        config.surface,
+        className,
       )}
-      onClick={() => event.status !== 'completed' && onStart?.(event)}
     >
-      <div className="flex items-center justify-between">
-        {/* Left side */}
-        <div className="flex items-center gap-3">
-          <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center", config.badge)}>
-            <Icon className={cn("w-4 h-4", config.iconColor)} />
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className={config.wellClass}>
+            <Icon className={cn('h-4 w-4', config.iconClass)} />
           </div>
-          <div>
-            <h4 className="font-medium text-slate-900 dark:text-white text-sm">
+          <div className="min-w-0">
+            <h4 className="truncate text-sm font-medium text-slate-900 dark:text-white">
               {event.title || `Quiz #${event.quizNumber || ''}`}
             </h4>
-            <div className="flex items-center gap-2 mt-1">
-              <span className={cn("text-xs font-medium px-2 py-0.5 rounded-full", config.badge)}>
-                {config.label}
-              </span>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                {event.questions?.length || 0} questions
-              </span>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <span className={config.pillClass}>{config.label}</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">{qCount} questions</span>
               {event.status === 'completed' && event.score !== undefined && (
-                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  {formatScore(event.score)}%
-                </span>
+                <span className="modern-quiz-card__score">{formatScore(event.score)}%</span>
               )}
             </div>
           </div>
         </div>
 
-        {/* Right side - Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {event.status !== 'completed' && (
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+            <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onStart?.(event);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-lg text-xs font-medium hover:opacity-90 transition-opacity"
+              className="modern-quiz-card__start inline-flex items-center gap-1.5 rounded-lg border border-[var(--ink)] bg-[var(--ink)] px-3 py-1.5 text-xs font-medium text-[var(--cream)] transition-opacity hover:opacity-90"
             >
-              <Play className="w-3 h-3" fill="currentColor" />
+              <Play className="h-3 w-3" fill="currentColor" />
               {event.status === 'in-progress' ? 'Continue' : 'Start'}
-            </motion.button>
+            </button>
           )}
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
+          <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onDelete?.(event);
             }}
-            className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors opacity-0 group-hover:opacity-100"
+            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
+            aria-label="Delete quiz from calendar"
           >
             <Trash2 className="w-4 h-4" />
-          </motion.button>
+          </button>
         </div>
       </div>
     </motion.div>

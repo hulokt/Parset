@@ -55,6 +55,31 @@ const QuestionBank = () => {
                  (explanation.includes(`con:${answerChoice}`) || explanation.includes(`con: ${answerChoice}`));
         });
       }
+
+      // SAT / College Board item id (paste "87aa7bab" or "Question ID: 87aa7bab", comma-separated ok)
+      const bankRaw = search
+        .trim()
+        .replace(/^question\s*id\s*:\s*/i, '')
+        .trim();
+      const bankTokens = bankRaw.split(/[,\s]+/).map((t) => t.trim()).filter(Boolean);
+      const isBankIdToken = (t) => {
+        if (t.length < 6 || t.length > 32) return false;
+        if (!/^[a-z0-9]+$/i.test(t)) return false;
+        if (/^[a-f0-9]{8,32}$/i.test(t)) return true;
+        return /\d/.test(t);
+      };
+      const looksLikeBankItemIds =
+        bankTokens.length > 0 && bankTokens.every(isBankIdToken);
+      if (looksLikeBankItemIds) {
+        const needles = bankTokens.map((t) => t.toLowerCase());
+        return arr.filter((question) => {
+          const bid = String(
+            question.questionBankItemId ?? question.question_bank_item_id ?? ''
+          ).toLowerCase();
+          if (!bid) return false;
+          return needles.some((n) => bid === n || bid.includes(n));
+        });
+      }
       
       // Advanced fuzzy search with comprehensive data coverage
       const searchable = arr.map((question) => ({
@@ -68,6 +93,7 @@ const QuestionBank = () => {
         minMatchCharLength: 2,
         shouldSort: true,
         keys: [
+          { name: 'search.questionBankItemId', weight: 0.45 },
           { name: 'search.section', weight: 0.1 },
           { name: 'search.domain', weight: 0.18 },
           { name: 'search.questionType', weight: 0.14 },
@@ -125,7 +151,7 @@ const QuestionBank = () => {
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search questions, passages, answer choices…"
+              placeholder="Search text, or paste SAT question ID (e.g. 87aa7bab)…"
               className="w-full h-9 pl-9 pr-4 text-[13px] rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-white/[0.04] text-gray-800 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400 dark:focus:border-blue-400 transition-all"
             />
             {search && (
@@ -191,6 +217,11 @@ const QuestionBank = () => {
                 <div className="px-5 py-4">
                   {/* Top row: metadata badges */}
                   <div className="flex flex-wrap gap-1.5 mb-3">
+                    {(q.questionBankItemId || q.question_bank_item_id) && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-violet-50 dark:bg-violet-500/10 text-violet-800 dark:text-violet-200 border border-violet-200 dark:border-violet-500/30" title="College Board question ID">
+                        ID {q.questionBankItemId || q.question_bank_item_id}
+                      </span>
+                    )}
                     {q.section && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/25">
                         {q.section}

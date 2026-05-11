@@ -7,6 +7,8 @@ import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import ImageModal from '../components/common/ImageModal';
+import VideoExplanationControl from '../components/common/VideoExplanationControl';
+import { toYoutubeWatchUrl } from '../lib/youtubeUrl';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { getQuestionTypeOptionsByDomain, SAT_SECTIONS } from '../lib/constants/satDomains';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
@@ -2021,7 +2023,7 @@ const QuizHistory = ({
                           )}
 
                           {/* Explanation */}
-                          {(question.explanation || question.explanationImage) && (
+                          {(question.explanation || question.explanationImage || toYoutubeWatchUrl(question.explanationVideoUrl)) && (
                             <div>
                               <button
                                 onClick={() => setExpandedExplanations(prev => {
@@ -2048,6 +2050,13 @@ const QuizHistory = ({
                                       dangerouslySetInnerHTML={{ __html: sanitizeHtml(question.explanation) }}
                                     />
                                   )}
+                                  <div style={{ marginTop: 14 }}>
+                                    {toYoutubeWatchUrl(question.explanationVideoUrl) ? (
+                                      <VideoExplanationControl explanationVideoUrl={question.explanationVideoUrl} />
+                                    ) : (question.explanation || question.explanationImage) ? (
+                                      <VideoExplanationControl explanationVideoUrl="" showNoVideoMessage />
+                                    ) : null}
+                                  </div>
                                 </div>
                               )}
                             </div>

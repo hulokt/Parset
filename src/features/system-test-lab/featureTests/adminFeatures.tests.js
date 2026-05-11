@@ -85,11 +85,10 @@ export function buildAdminFeatureTests(userId, runId) {
         const testId = `__test_lab_adm_cat_${runId}`;
         const { error: upsErr } = await supabase.from('catalog_questions').upsert([{
           id: testId,
-          origin: 'catalog',
           section: 'Math',
           questiontext: `Admin catalog write test ${runId}`,
           correctanswer: 'A',
-          hidden: true,
+          is_bluebook: false,
         }], { onConflict: 'id' });
         ctx.recordSupabaseCall({ callType: 'upsert', method: 'upsert', resource: 'catalog_questions', response: null, error: upsErr, rowCount: upsErr ? 0 : 1 });
         if (upsErr) throw new Error(`Catalog upsert failed: ${upsErr.message}`);
