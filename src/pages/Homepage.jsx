@@ -558,57 +558,6 @@ const Hero = ({ onGetStarted, onLogin }) => {
                 </div>
               </div>
 
-              {/* Floating chip — Focus Areas (top-left, crosses ink↔cream) */}
-              <div
-                aria-hidden="false"
-                className="hero-chip hero-chip--tl"
-                style={{
-                  background: "var(--paper)",
-                  border: "1px solid var(--line)",
-                  padding: 14,
-                  boxShadow: "0 20px 40px -28px rgba(11,11,10,0.35)"
-                }}
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="eyebrow" style={{ fontSize: 10.5 }}>
-                    Focus areas
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 10,
-                      color: "var(--accent)",
-                      border: "1px solid var(--line)",
-                      background: "var(--paper-warm)",
-                      padding: "2px 8px",
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase"
-                    }}
-                  >
-                    2 weak
-                  </span>
-                </div>
-                {[
-                  { l: "Geometry", p: 52 },
-                  { l: "Grammar",  p: 68 },
-                  { l: "Algebra",  p: 81 }
-                ].map(({ l, p }) => (
-                  <div key={l} className="mt-2">
-                    <div className="flex items-center justify-between">
-                      <span style={{ fontSize: 12, color: "var(--ink-soft)" }}>{l}</span>
-                      <span
-                        className="tabular-nums"
-                        style={{ fontSize: 11, color: "var(--muted)" }}
-                      >
-                        {p}%
-                      </span>
-                    </div>
-                    <div style={{ height: 3, marginTop: 4, background: "var(--paper-warm)" }}>
-                      <div style={{ width: `${p}%`, height: "100%", background: "var(--ink)" }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
               {/* Floating chip — Score lift (bottom-right) */}
               <div
                 className="hero-chip hero-chip--br"
@@ -718,7 +667,6 @@ const Hero = ({ onGetStarted, onLogin }) => {
           position: absolute;
           width: 210px;
         }
-        .hero-chip--tl { left: -22px;  top: 14%; }
         .hero-chip--br { right: -22px; bottom: 10%; width: 200px; }
         @media (max-width: 640px) {
           .hero-chip { display: none; }
@@ -1029,7 +977,7 @@ const ProcessShowcase = () => {
     <section
       id="how-it-works-stepper"
       ref={sectionRef}
-      className="hp-section hp-ink-section"
+      className="hp-section hp-ink-section hp-ink-section--solid"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}

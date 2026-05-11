@@ -1645,6 +1645,18 @@ input[type="radio"] {
 .hp-ink-section .hp-display em { color: var(--accent); }
 .hp-ink-section .hp-lede { color: var(--muted-soft); }
 
+/* "How it works, in motion" — drop cream-tinted edge fades and the light
+   screen-grain overlay so the canvas stays a flat ink field (no bleed from
+   the hero or the cream section below). */
+.hp-ink-section.hp-ink-section--solid::before {
+  background:
+    radial-gradient(50% 50% at 92% 96%, rgba(177, 86, 31, 0.14), transparent 65%),
+    radial-gradient(70% 60% at 50% 50%, rgba(28, 28, 26, 0.45), transparent 80%);
+}
+.hp-ink-section.hp-ink-section--solid::after {
+  opacity: 0;
+}
+
 /* Vertical accent hairline — drops a 1px accent-tinted rule that makes a
    section feel deliberate when used at an edge. */
 .hp-edge-accent::before {

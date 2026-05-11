@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useLayoutEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, ArrowUpRight } from "lucide-react";
 
 /* =============================================================================
@@ -13,8 +13,8 @@ import { Plus, ArrowUpRight } from "lucide-react";
      • the questions felt sparse and not particularly helpful.
 
    This redesign:
-     • Lives on `--paper-warm` so the section asserts itself against
-       neighbouring cream stretches.
+     • Lives on a flat `--paper-warm` field so the block reads as one surface
+       (no cream banding inside the section).
      • Uses a true 2-column editorial layout (sticky TOC on the left,
        expanded rich answer on the right).
      • Each answer is a small composed object: a lede paragraph, a 2-3 item
@@ -37,7 +37,7 @@ const FAQS = [
     related: ["Wrong Log", "Question Bank", "CSV Import"]
   },
   {
-    q: "What kind of analytics do you actually provide?",
+    q: "What analytics do you provide?",
     lede:
       "Analytics that map directly to test-day skills: accuracy by section and domain, trend lines, time-per-question, difficulty mix, and recommendations driven by your own log.",
     points: [
@@ -61,7 +61,7 @@ const FAQS = [
     related: ["Quiz History", "Compare", "Export"]
   },
   {
-    q: "How accurate are the study recommendations?",
+    q: "How accurate are recommendations?",
     lede:
       "Recommendations are derived from your own data — never generic curricula. The more you log, the sharper they get. They're a starting point for a tutor, not a replacement.",
     points: [
@@ -95,62 +95,94 @@ const FAQS = [
       "Founding-member pricing locks in for any new tests we ship."
     ],
     related: ["Roadmap", "ACT (beta)", "Founding plan"]
+  },
+  {
+    q: "Is there a free plan or trial?",
+    lede:
+      "You can explore the core workflow on a free tier — question bank browsing, limited logging, and sample analytics — before upgrading. Paid plans unlock unlimited logging, full exports, and deeper history.",
+    points: [
+      "No credit card required to create an account and try the basics.",
+      "Upgrade any time; your data carries forward with the same account.",
+      "Founding-member pricing stays locked for early supporters.",
+      "Email support@thinklytics.com if you need a classroom or tutor pilot."
+    ],
+    related: ["Pricing", "Get started", "Contact"]
+  },
+  {
+    q: "How do timed practice quizzes work?",
+    lede:
+      "Quizzes mirror the digital SAT rhythm: per-section timers, flag-and-return, elimination mode, and instant scoring. Results write to your history, analytics, and wrong log automatically.",
+    points: [
+      "Build quizzes from filters or hand-picked questions from the bank.",
+      "Pause and resume without losing position when life interrupts.",
+      "Review explanations after submit; missed items can jump to the Wrong Log.",
+      "Compare attempts over time from Quiz History."
+    ],
+    related: ["Practice", "Quiz History", "Wrong Log"]
+  },
+  {
+    q: "Can I use Thinklytics on my phone?",
+    lede:
+      "Yes — the app is a responsive web experience. Use any modern phone or tablet browser; layouts reflow for narrow screens while keeping the same tools you use on desktop.",
+    points: [
+      "No separate install required — sign in from Safari, Chrome, or Edge.",
+      "Touch-friendly controls for drills, logging, and calendar notes.",
+      "Offline support is limited; you need connectivity to sync safely.",
+      "Use the same account across devices without extra fees."
+    ],
+    related: ["Mobile", "Browser", "Account"]
+  },
+  {
+    q: "Can tutors or parents see my progress?",
+    lede:
+      "Sharing is account-based: you control what others can see. Many students export PDFs or invite a tutor to review the same workspace — exact sharing options depend on your plan and org setup.",
+    points: [
+      "Exports (CSV/PDF) are always yours to hand to a coach or parent.",
+      "Team and classroom features roll out on request for cohorts.",
+      "Row-level security keeps each student's data isolated by default.",
+      "Ask support about tutor dashboards if you run a prep studio."
+    ],
+    related: ["Export", "Privacy", "Support"]
   }
 ];
 
 const QASection = () => {
   /* `openIndex`   — what the user has selected (changes immediately).
-     `renderIndex` — what's currently painted in the answer panel.
-        We use a 2-stage transition: when `openIndex` changes we first fade the
-        current content OUT, then swap `renderIndex`, then fade the new content
-        IN. This avoids the React `key`-based remount that was causing visible
-        lag and per-click reflows. */
+     `renderIndex` — what's painted in the answer panel after a short fade-out,
+        then swap, then fade-in — fast enough to feel responsive without remount
+        jank from a keyed panel. */
   const [openIndex, setOpenIndex] = useState(0);
   const [renderIndex, setRenderIndex] = useState(0);
   const [phase, setPhase] = useState("in"); // "in" | "out"
 
   const tocRef = useRef(null);
-  const answerInnerRef = useRef(null);
-  const answerWrapRef = useRef(null);
-  const measuredHeights = useRef({});
   /** First paint must not align the TOC — that used to call scrollIntoView on
    *  the active tab and scrolled the window toward #faq when the section was
    *  still below the fold (refresh landed between testimonials and FAQ). */
   const skipInitialTocAlignRef = useRef(true);
 
-  /* Crossfade choreography — when openIndex changes, fade out, then swap,
-     then fade in. Total duration ≈ 360ms. */
+  /* Keep in sync with `.qa-answer__inner` opacity transition in scoped CSS. */
+  const FAQ_FADE_MS = 100;
+
+  /* Fade out → swap content → fade in. Delay matches fade duration so the
+     old copy is fully hidden before the new copy appears. */
   useEffect(() => {
     if (openIndex === renderIndex) return;
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (reduce) {
+      setRenderIndex(openIndex);
+      setPhase("in");
+      return;
+    }
     setPhase("out");
     const t = window.setTimeout(() => {
       setRenderIndex(openIndex);
       setPhase("in");
-    }, 180);
+    }, FAQ_FADE_MS);
     return () => window.clearTimeout(t);
   }, [openIndex, renderIndex]);
-
-  /* Stable-height container — measure the natural height of the answer
-     content after each render and lock it onto the wrapper, so the page
-     never reflows when content swaps. We re-measure on resize too. */
-  useLayoutEffect(() => {
-    const measure = () => {
-      if (!answerInnerRef.current || !answerWrapRef.current) return;
-      const h = answerInnerRef.current.offsetHeight;
-      if (h > 0) {
-        measuredHeights.current[renderIndex] = h;
-        answerWrapRef.current.style.minHeight = `${h}px`;
-      }
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (answerInnerRef.current) ro.observe(answerInnerRef.current);
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [renderIndex]);
 
   /* Keep the active TOC item visible inside the sticky rail only — never
      scrollIntoView on the button (that scrolls the document when #faq is
@@ -201,7 +233,7 @@ const QASection = () => {
           </div>
           <div className="qa-head__right">
             <p className="hp-lede">
-              Six honest answers — what you get, how the data flows, and what
+              Ten practical answers — what you get, how the data flows, and what
               we don't do. Still curious?{" "}
               <a
                 href="mailto:support@thinklytics.com"
@@ -273,10 +305,8 @@ const QASection = () => {
             role="region"
             aria-labelledby={`qa-tab-${renderIndex}`}
             className="qa-answer"
-            ref={answerWrapRef}
           >
             <div
-              ref={answerInnerRef}
               className="qa-answer__inner"
               data-phase={phase}
               aria-live="polite"
@@ -326,18 +356,7 @@ const QASection = () => {
         .qa-section {
           position: relative;
           padding: clamp(80px, 11vh, 140px) 0;
-          /* Cream bookends → paper-warm middle. Lets the section assert
-             itself with a different texture without leaving a hard seam
-             against the testimonials (above) or CTA (below), both cream. */
-          background:
-            linear-gradient(
-              180deg,
-              var(--cream)      0%,
-              var(--paper-warm) 14%,
-              var(--paper)      50%,
-              var(--paper-warm) 86%,
-              var(--cream)      100%
-            );
+          background: var(--paper-warm);
         }
         .qa-rule {
           position: absolute;
@@ -386,27 +405,35 @@ const QASection = () => {
           opacity: 0.7;
         }
 
-        /* Two-column spread */
+        /* Two-column spread — shared panel height so the answer column never
+           grows with content; topics card matches on large screens. */
         .qa-spread {
+          --qa-panel-height: clamp(480px, 62vh, 720px);
           display: grid;
           grid-template-columns: 1fr;
           gap: clamp(28px, 4vw, 56px);
+          align-items: start;
         }
         @media (min-width: 1024px) {
           .qa-spread {
             grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.15fr);
             gap: clamp(40px, 5vw, 80px);
+            align-items: stretch;
           }
         }
 
         /* ── TOC ──────────────────────────────────────────────────────────── */
-        .qa-toc { position: relative; }
+        .qa-toc {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+        }
         @media (min-width: 1024px) {
           .qa-toc {
-            position: sticky;
-            top: clamp(20px, 4vh, 40px);
-            max-height: calc(100vh - 80px);
-            overflow: auto;
+            align-self: stretch;
+            max-height: var(--qa-panel-height);
+            overflow: hidden;
           }
         }
         .qa-toc__inner {
@@ -420,7 +447,17 @@ const QASection = () => {
             0 1px 0 rgba(255, 255, 255, 0.4) inset,
             0 24px 50px -40px rgba(11, 11, 10, 0.18);
         }
+        @media (min-width: 1024px) {
+          .qa-toc__inner {
+            flex: 1 1 auto;
+            min-height: 0;
+            height: var(--qa-panel-height);
+            max-height: var(--qa-panel-height);
+            overflow: hidden;
+          }
+        }
         .qa-toc__title {
+          flex-shrink: 0;
           display: flex;
           align-items: center;
           gap: 10px;
@@ -444,6 +481,14 @@ const QASection = () => {
           padding: 0;
           display: flex;
           flex-direction: column;
+        }
+        @media (min-width: 1024px) {
+          .qa-toc__list {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+          }
         }
         .qa-toc__item {
           border-bottom: 1px solid var(--line);
@@ -486,18 +531,14 @@ const QASection = () => {
         }
         .qa-toc__item.is-active .qa-toc__btn { background: var(--paper-warm); }
         .qa-toc__item.is-active .qa-toc__num   { color: var(--accent); }
-        .qa-toc__item.is-active .qa-toc__q     {
-          color: var(--ink);
-          font-family: var(--font-display, 'Fraunces', serif);
-          font-weight: 400;
-          font-size: 14.5px;
-          letter-spacing: -0.005em;
-          line-height: 1.4;
-        }
+        /* Same type metrics as inactive — only ink color shifts so rows never
+           reflow or grow when a topic is selected. */
+        .qa-toc__item.is-active .qa-toc__q     { color: var(--ink); }
         .qa-toc__item.is-active .qa-toc__chev  { color: var(--accent); }
 
         .qa-toc__footer {
-          margin-top: 4px;
+          flex-shrink: 0;
+          margin-top: 3px;
           padding-top: 14px;
           border-top: 1px solid var(--line);
           display: flex;
@@ -510,12 +551,12 @@ const QASection = () => {
         }
         .qa-toc__email { color: var(--ink); border-bottom: 1px solid var(--line); }
         .qa-toc__email:hover { color: var(--accent); border-color: currentColor; }
+        @media (min-width: 1024px) {
+          .qa-toc__footer { margin-top: auto; }
+        }
 
         /* ── Answer ───────────────────────────────────────────────────────── */
-        /* The wrapper holds a measured min-height so the page never reflows
-           when content swaps. The inner element handles the crossfade via
-           data-phase ("in" | "out") — we DO NOT remount on click, so there
-           is no React reconciliation jank. */
+        /* Locked height — content never changes outer box size; overflow scrolls. */
         .qa-answer {
           position: relative;
           background: var(--paper);
@@ -524,14 +565,19 @@ const QASection = () => {
           box-shadow:
             0 1px 0 rgba(255, 255, 255, 0.45) inset,
             0 36px 72px -56px rgba(11, 11, 10, 0.25);
-          /* min-height is set inline via JS, but we also seed a generous
-             default for the very-first paint so the panel never appears
-             collapsed during measurement. */
-          min-height: 420px;
-          transition: min-height 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+          box-sizing: border-box;
+          height: var(--qa-panel-height);
+          min-height: var(--qa-panel-height);
+          max-height: var(--qa-panel-height);
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
         }
         .qa-answer__inner {
-          transition: opacity 220ms ease;
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          transition: opacity 100ms ease;
           opacity: 1;
         }
         .qa-answer__inner[data-phase="out"] {

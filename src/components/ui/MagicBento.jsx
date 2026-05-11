@@ -9,61 +9,6 @@ const DEFAULT_SPOTLIGHT_RADIUS = 300;
 const DEFAULT_GLOW_COLOR = '59, 130, 246';
 const MOBILE_BREAKPOINT = 768;
 
-// ── Custom line icons — unified thin-stroke system ───────────────────────────
-// All icons share the same stroke weight (1.4), the same viewBox, and
-// the same visual complexity. They read as a coherent set.
-
-const QuestionBankIcon = () => (
-  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
-    <rect x="2.5" y="2.5" width="6.5" height="6.5" rx="1.5" stroke="#94a3b8" strokeWidth="1.4" />
-    <rect x="11" y="2.5" width="6.5" height="6.5" rx="1.5" stroke="#94a3b8" strokeWidth="1.4" />
-    <rect x="2.5" y="11" width="6.5" height="6.5" rx="1.5" stroke="#94a3b8" strokeWidth="1.4" />
-    <path d="M11.5 14.25h5M11.5 17h3.5" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-
-const WrongLogIcon = () => (
-  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
-    <path d="M5 2.5h6.5l4 4V17a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5z" stroke="#94a3b8" strokeWidth="1.4" />
-    <path d="M11.5 2.5v4.5H16" stroke="#94a3b8" strokeWidth="1.4" />
-    <path d="M7 11.5l2 2L13.5 8" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-const QuizIcon = () => (
-  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
-    <circle cx="10" cy="10" r="7.5" stroke="#94a3b8" strokeWidth="1.4" />
-    <path d="M10 6.5V10.75L12.5 12" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-
-const AnalyticsIcon = () => (
-  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
-    <path d="M3 16.5h14" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
-    <path d="M6 16.5V11M10 16.5V7.5M14 16.5v-5" stroke="#94a3b8" strokeWidth="1.6" strokeLinecap="round" />
-    <path d="M3.5 11l4-3.5 3 2.5 4-5.5" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-const HistoryIcon = () => (
-  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
-    <path d="M3.5 10a6.5 6.5 0 1 0 2.1-4.8" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
-    <path d="M3.5 5.5v4h4" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
-    <path d="M10 7.5v3l2 1.5" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-
-const CalendarIcon = () => (
-  <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
-    <rect x="2.5" y="4" width="15" height="13.5" rx="2" stroke="#94a3b8" strokeWidth="1.4" />
-    <path d="M2.5 8.5h15" stroke="#94a3b8" strokeWidth="1.4" />
-    <path d="M6.5 2.5v3M13.5 2.5v3" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
-    <rect x="5.5" y="11" width="2.5" height="2.5" rx="0.5" fill="#94a3b8" />
-    <rect x="10" y="11" width="2.5" height="2.5" rx="0.5" fill="#94a3b8" opacity="0.4" />
-    <rect x="14.5" y="11" width="2.5" height="2.5" rx="0.5" fill="#94a3b8" opacity="0.2" />
-  </svg>
-);
-
 // ── Animated value components (GSAP) ─────────────────────────────────────────
 
 const AnimatedValue = ({ value, suffix = '', prefix = '', duration = 0.8, delay = 0, className = '', decimals = 0, format }) => {
@@ -348,42 +293,36 @@ const cardData = [
     label: 'Question Bank',
     title: 'Browse & Filter',
     description: 'Narrow the full SAT catalog by section, domain, type, and difficulty — with instant fuzzy search.',
-    icon: <QuestionBankIcon />,
     preview: <QuestionBankPreview />,
   },
   {
     label: 'Wrong Log',
     title: 'Log & Import Mistakes',
     description: 'Capture errors manually or bulk-import CSVs. Export your log as PDF or CSV any time.',
-    icon: <WrongLogIcon />,
     preview: <WrongLogPreview />,
   },
   {
     label: 'Practice',
     title: 'Timed Practice Quizzes',
     description: 'Focused or full-length sessions with timers, elimination mode, and per-question flagging. Results flow straight into your analytics and wrong log.',
-    icon: <QuizIcon />,
     preview: <QuizPreview />,
   },
   {
     label: 'Analytics',
     title: 'Performance Analytics',
     description: 'Results broken down by section, domain, difficulty, and question type. Adjustable time ranges to track improvement week over week.',
-    icon: <AnalyticsIcon />,
     preview: <AnalyticsPreview />,
   },
   {
     label: 'History',
     title: 'Quiz History',
     description: 'Track completed and in-progress quizzes, filter by score or status, and revisit any question.',
-    icon: <HistoryIcon />,
     preview: <HistoryPreview />,
   },
   {
     label: 'Planning',
     title: 'Study Calendar',
     description: 'Schedule sessions, attach daily notes, and maintain a consistent study rhythm week to week.',
-    icon: <CalendarIcon />,
     preview: <CalendarPreview />,
   },
 ];
@@ -914,10 +853,8 @@ const MagicBento = ({
                 clickEffect={clickEffect}
                 enableMagnetism={enableMagnetism}
               >
-                {/* Top row: label chip + small icon accent */}
                 <div className="magic-bento-card__top">
                   <span className="magic-bento-card__label">{card.label}</span>
-                  <div className="magic-bento-card__icon-sm">{card.icon}</div>
                 </div>
 
                 {/* Feature title + one-line description */}
