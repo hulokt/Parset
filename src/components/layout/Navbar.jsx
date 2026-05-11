@@ -102,8 +102,8 @@ export default function Navbar({ onGetStarted, onLogin, nonSticky = false }) {
             background: nonSticky
               ? "transparent"
               : scrolled
-                ? "rgba(250, 247, 239, 0.94)"
-                : "rgba(250, 247, 239, 0.7)",
+                ? "rgba(250, 250, 247, 0.94)"
+                : "rgba(250, 250, 247, 0.7)",
             borderBottom:
               nonSticky
                 ? "none"

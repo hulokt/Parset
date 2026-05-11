@@ -165,11 +165,11 @@ export function DataTable({ columns, rows, marginTop = 8, variant, compact }) {
   );
 }
 
-export function MetricCardCompact({ value, label, hint, accent = 'var(--accent, #B1561F)', minHeight = 88 }) {
+export function MetricCardCompact({ value, label, hint, accent = 'var(--accent, #B45F2A)', minHeight = 88 }) {
   return (
     <div
       style={{
-        background: 'var(--paper, #F5F2EA)',
+        background: 'var(--paper, #FFFFFF)',
         border: '1px solid rgba(11,11,10,0.14)',
         padding: '9px 11px 8px',
         breakInside: 'avoid',
@@ -264,7 +264,7 @@ export function DecorativeReportCode({ reportId, alignRight }) {
             style={{
               width: h,
               height: 10 + (i % 5) * 3,
-              background: i % 7 === 0 ? 'rgba(177, 86, 31, 0.85)' : 'rgba(11, 11, 10, 0.78)',
+              background: i % 7 === 0 ? 'rgba(180, 95, 42, 0.85)' : 'rgba(11, 11, 10, 0.78)',
               borderRadius: 0,
             }}
           />
@@ -287,7 +287,7 @@ export function SectionAccuracyTiles({ entries }) {
             key={row.section}
             style={{
               padding: '10px 11px',
-              background: 'var(--paper, #F5F2EA)',
+              background: 'var(--paper, #FFFFFF)',
               border: '1px solid rgba(11,11,10,0.14)',
             }}
           >

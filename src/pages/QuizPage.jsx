@@ -75,7 +75,7 @@ const QUIZ_MODAL_QUESTION_NAV_CSS = `
         }
         .quiz-question-nav-modal .question-box.current {
           border-color: var(--accent);
-          background-color: var(--cream);
+          background-color: var(--section-subtle);
           box-shadow: inset 0 -2px 0 var(--accent);
         }
         .quiz-question-nav-modal .question-box.current span {
@@ -94,7 +94,7 @@ const QUIZ_MODAL_QUESTION_NAV_CSS = `
         .quiz-question-nav-modal .question-box.current:hover,
         .quiz-question-nav-modal .question-box.current:focus {
           border-color: var(--accent) !important;
-          background-color: var(--cream) !important;
+          background-color: var(--section-subtle) !important;
         }
         .quiz-question-nav-modal .question-box.answered {
           background-color: var(--ink);
@@ -129,7 +129,7 @@ const QUIZ_MODAL_QUESTION_NAV_CSS = `
         }
         .quiz-question-nav-modal .question-box.current.flagged {
           border-color: var(--accent);
-          background-color: var(--cream);
+          background-color: var(--section-subtle);
         }
 `;
 
@@ -186,7 +186,7 @@ const QUIZ_REVIEW_QUESTION_GRID_CSS = `
         }
         .quiz-review-question-grid .question-box.current {
           border-color: var(--accent);
-          background-color: var(--cream);
+          background-color: var(--section-subtle);
           box-shadow: inset 0 -2px 0 var(--accent);
         }
         .quiz-review-question-grid .question-box.current span {
@@ -205,7 +205,7 @@ const QUIZ_REVIEW_QUESTION_GRID_CSS = `
         .quiz-review-question-grid .question-box.current:hover,
         .quiz-review-question-grid .question-box.current:focus {
           border-color: var(--accent) !important;
-          background-color: var(--cream) !important;
+          background-color: var(--section-subtle) !important;
         }
         .quiz-review-question-grid .question-box.answered {
           background-color: var(--ink);
@@ -240,7 +240,7 @@ const QUIZ_REVIEW_QUESTION_GRID_CSS = `
         }
         .quiz-review-question-grid .question-box.current.flagged {
           border-color: var(--accent);
-          background-color: var(--cream);
+          background-color: var(--section-subtle);
         }
 `;
 
@@ -1688,7 +1688,7 @@ const QuizPage = ({
   
 
   return (
-    <div className="quiz-page-container flex flex-col h-screen overflow-hidden" style={{ background: 'var(--cream)', color: 'var(--ink)' }}>
+    <div className="quiz-page-container flex flex-col h-screen overflow-hidden" style={{ background: 'var(--paper)', color: 'var(--ink)' }}>
       <style>{`
         /* Disable outer page scrolling */
         html, body {
@@ -1721,7 +1721,7 @@ const QuizPage = ({
           cursor: not-allowed !important;
         }
         .save-exit-btn:focus {
-          outline: 2px solid rgba(177, 86, 31, 0.55) !important;
+          outline: 2px solid rgba(180, 95, 42, 0.55) !important;
           outline-offset: 2px !important;
         }
 
@@ -1811,21 +1811,21 @@ const QuizPage = ({
           box-shadow: none;
         }
         .question-option.selected {
-          background-color: var(--cream);
+          background-color: var(--section-subtle);
           border-color: var(--ink);
           box-shadow: inset 3px 0 0 var(--accent);
         }
         .dark .question-option.selected {
-          background-color: var(--cream);
+          background-color: var(--section-subtle);
           border-color: var(--ink);
           box-shadow: inset 3px 0 0 var(--accent);
         }
         .question-option.selected:hover {
-          background-color: var(--cream);
+          background-color: var(--section-subtle);
           border-color: var(--ink);
         }
         .dark .question-option.selected:hover {
-          background-color: var(--cream);
+          background-color: var(--section-subtle);
           border-color: var(--ink);
         }
         
@@ -1844,12 +1844,12 @@ const QuizPage = ({
         }
         .question-option.correct-answer .option-letter {
           background-color: #3F5A2A;
-          color: #F5F2EA;
+          color: #ffffff;
           border-color: #3F5A2A;
         }
         .question-option.selected.correct-answer .option-letter {
           background-color: #3F5A2A !important;
-          color: #F5F2EA !important;
+          color: #ffffff !important;
           border-color: #3F5A2A !important;
         }
         .question-option.correct-answer:hover {
@@ -1873,12 +1873,12 @@ const QuizPage = ({
         }
         .question-option.incorrect-answer .option-letter {
           background-color: #8C2E1E;
-          color: #F5F2EA;
+          color: #ffffff;
           border-color: #8C2E1E;
         }
         .question-option.selected.incorrect-answer .option-letter {
           background-color: #8C2E1E !important;
-          color: #F5F2EA !important;
+          color: #ffffff !important;
           border-color: #8C2E1E !important;
         }
         .question-option.incorrect-answer:hover {
@@ -1888,7 +1888,7 @@ const QuizPage = ({
         }
         
         .question-option.unselected-wrong {
-          background-color: var(--paper-warm);
+          background-color: var(--paper);
           border-color: var(--line);
           color: var(--muted);
           opacity: 0.85;
@@ -1900,7 +1900,7 @@ const QuizPage = ({
           border-color: var(--line);
         }
         .question-option.unselected-wrong:hover {
-          background-color: var(--paper-warm);
+          background-color: var(--paper);
           border-color: var(--line);
           opacity: 0.85;
           cursor: not-allowed;
@@ -1909,7 +1909,7 @@ const QuizPage = ({
         .question-option.eliminated {
           opacity: 0.38;
           pointer-events: none;
-          background-color: var(--paper-warm);
+          background-color: var(--paper);
           border-color: var(--line);
           position: relative;
           overflow: visible !important;
@@ -1933,7 +1933,7 @@ const QuizPage = ({
           border-color: var(--line);
         }
         .question-option.eliminated:hover {
-          background-color: var(--paper-warm);
+          background-color: var(--paper);
           border-color: var(--line);
           opacity: 0.38;
         }
@@ -1957,12 +1957,12 @@ const QuizPage = ({
           font-family: var(--font-display), Georgia, serif;
           transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
           color: var(--muted);
-          background: var(--cream);
+          background: var(--paper);
         }
         .dark .option-letter {
           border-color: var(--line);
           color: var(--muted);
-          background: var(--cream);
+          background: var(--paper);
         }
         .question-option.selected .option-letter {
           background: var(--ink);
@@ -2005,7 +2005,7 @@ const QuizPage = ({
         .quiz-explanation-panel {
           margin-top: 1.5rem;
           padding: 1.25rem 1.35rem;
-          background: var(--cream);
+          background: var(--paper);
           border: 1px solid var(--line);
           border-left: 3px solid var(--accent);
         }
@@ -2169,7 +2169,7 @@ const QuizPage = ({
           {/* Question Info Section - Top on mobile */}
           <div
             className="p-3 sm:p-4 flex-shrink-0"
-            style={{ background: 'var(--cream)', borderBottom: '1px solid var(--line)' }}
+            style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)' }}
           >
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
               <div className="flex items-center flex-wrap gap-y-2">
@@ -2221,7 +2221,7 @@ const QuizPage = ({
           {/* Passage Section - Middle on mobile */}
           <div
             className="flex-1 p-4 sm:p-6 flex flex-col border-b"
-            style={{ background: 'var(--cream)', borderColor: 'var(--line)' }}
+            style={{ background: 'var(--paper)', borderColor: 'var(--line)' }}
           >
             <div className="flex justify-between items-center mb-3 sm:mb-4 flex-shrink-0">
               <p className="text-xs app-eyebrow m-0" style={{ color: 'var(--muted)' }}>Passage</p>
@@ -2330,9 +2330,9 @@ const QuizPage = ({
                           onClick={handleCheckSelectedChoice}
                           className="box-border flex min-h-10 shrink-0 items-center justify-center self-stretch rounded-lg border px-2.5 text-xs font-semibold leading-none transition-opacity hover:opacity-95"
                           style={{
-                            borderColor: 'rgba(177, 86, 31, 0.45)',
+                            borderColor: 'rgba(180, 95, 42, 0.45)',
                             color: 'var(--accent, #b1561f)',
-                            background: 'rgba(177, 86, 31, 0.08)',
+                            background: 'rgba(180, 95, 42, 0.08)',
                             fontFamily: 'var(--font-ui, system-ui)',
                           }}
                         >
@@ -2396,7 +2396,7 @@ const QuizPage = ({
           {/* Passage Section - Left side on desktop */}
           <div
             className="w-1/2 p-6 overflow-y-auto flex flex-col h-full border-r"
-            style={{ background: 'var(--cream)', borderColor: 'var(--line)' }}
+            style={{ background: 'var(--paper)', borderColor: 'var(--line)' }}
           >
             <div className="flex justify-between items-center mb-4 flex-shrink-0">
               <p className="text-sm app-eyebrow m-0" style={{ color: 'var(--muted)' }}>Passage</p>
@@ -2550,9 +2550,9 @@ const QuizPage = ({
                           onClick={handleCheckSelectedChoice}
                           className="box-border flex min-h-11 shrink-0 items-center justify-center self-stretch rounded-xl border px-3 text-sm font-semibold leading-none transition-opacity hover:opacity-95"
                           style={{
-                            borderColor: 'rgba(177, 86, 31, 0.45)',
+                            borderColor: 'rgba(180, 95, 42, 0.45)',
                             color: 'var(--accent, #b1561f)',
-                            background: 'rgba(177, 86, 31, 0.08)',
+                            background: 'rgba(180, 95, 42, 0.08)',
                             fontFamily: 'var(--font-ui, system-ui)',
                           }}
                         >

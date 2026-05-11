@@ -376,7 +376,7 @@ const FooterBottom = () => {
 const Footer = () => (
   <footer
     className="relative w-full border-t"
-    style={{ background: 'var(--cream)', borderColor: 'var(--line)' }}
+    style={{ background: '#FFFFFF', borderColor: 'var(--line)' }}
   >
     <div className="relative mx-auto max-w-7xl px-6 sm:px-10 lg:px-14">
       <FooterCTA />

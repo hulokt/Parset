@@ -48,7 +48,7 @@ function CoverInfoCard({ title, children }) {
     <section
       style={{
         border: '1px solid rgba(11,11,10,0.14)',
-        background: 'rgba(245,242,234,0.94)',
+        background: 'rgba(255,255,255,0.94)',
         padding: '11px 12px',
         boxSizing: 'border-box',
         minHeight: 112,
@@ -86,7 +86,7 @@ function CoverMetric({ label, value, hint }) {
     <div
       style={{
         border: '1px solid rgba(11,11,10,0.14)',
-        background: 'rgba(250,247,239,0.72)',
+        background: '#FFFFFF',
         padding: '9px 10px',
         minWidth: 0,
         minHeight: 68,
@@ -199,7 +199,7 @@ export default function ReportCoverPage({
         >
           SAT practice report
           <br />
-          <span style={{ color: 'var(--accent, #B1561F)' }}>Analytics export</span>
+          <span style={{ color: 'var(--accent, #B45F2A)' }}>Analytics export</span>
         </div>
       </div>
 
@@ -295,8 +295,8 @@ export default function ReportCoverPage({
         <section
           style={{
             border: '1px solid rgba(11,11,10,0.14)',
-            borderLeft: '3px solid rgba(177,86,31,0.55)',
-            background: 'rgba(245,242,234,0.94)',
+            borderLeft: '3px solid rgba(180,95,42,0.55)',
+            background: 'rgba(255,255,255,0.94)',
             padding: '14px 16px 13px',
             boxSizing: 'border-box',
             minHeight: 190,
@@ -328,7 +328,7 @@ export default function ReportCoverPage({
                 fontWeight: 700,
                 letterSpacing: '0.22em',
                 textTransform: 'uppercase',
-                color: 'var(--accent, #B1561F)',
+                color: 'var(--accent, #B45F2A)',
               }}
             >
               Coach

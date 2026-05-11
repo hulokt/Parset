@@ -299,7 +299,7 @@ const AdminPage = () => {
 
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
+    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--paper)' }}>
       <div className="relative z-10 h-full flex flex-col flex-1 overflow-auto">
           <QuestionLogger
             questions={filteredCatalog}

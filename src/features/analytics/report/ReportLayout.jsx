@@ -114,7 +114,7 @@ export function ReportCard({ children, title, eyebrow, subtitle, style, bodyStyl
     <section
       style={{
         border: '1px solid rgba(11,11,10,0.14)',
-        background: 'rgba(245,242,234,0.94)',
+        background: 'rgba(255,255,255,0.94)',
         padding: '12px 14px',
         boxSizing: 'border-box',
         minHeight: 0,
@@ -146,7 +146,7 @@ export function ReportCard({ children, title, eyebrow, subtitle, style, bodyStyl
                 fontSize: 15,
                 lineHeight: 1.2,
                 letterSpacing: '-0.01em',
-                color: 'var(--ink, #0B0B0A)',
+                color: 'var(--ink, #111111)',
               }}
             >
               {title}
@@ -187,8 +187,8 @@ export function ReportInsightCard({ kicker, children, style }) {
         marginTop: PDF_LAYOUT.rhythmM,
         padding: '10px 13px',
         border: '1px solid rgba(11,11,10,0.12)',
-        borderLeft: '3px solid rgba(177,86,31,0.5)',
-        background: 'rgba(245,242,234,0.78)',
+        borderLeft: '3px solid rgba(180,95,42,0.5)',
+        background: 'rgba(255,255,255,0.78)',
         fontSize: 10.5,
         lineHeight: 1.52,
         color: 'var(--ink)',

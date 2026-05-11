@@ -1,14 +1,9 @@
 /* =========================================================================
-   STUDENTI EDITORIAL DESIGN SYSTEM — TOKENS, PRIMITIVES, GLOBAL OVERRIDES
+   THINKLYTICS EDITORIAL DESIGN SYSTEM — TOKENS, PRIMITIVES, GLOBAL OVERRIDES
    -------------------------------------------------------------------------
-   This file is the single source of truth for the app's visual language.
-   It defines the editorial palette, typography, and a small set of
-   composable primitives (.btn, .input, .card, .eyebrow, .page-shell, …)
-   that every redesigned page reuses.
-
-   It also includes a focused "repaint" layer that re-skins older Tailwind
-   utility classes still used by larger dashboard pages. We only repaint
-   surfaces (backgrounds / borders / text / primary actions) — never layout.
+   Single source of truth: neutrals are a tight cool-warm off-white system
+   (page / card / soft stripe / subtle section) plus ink, line, and copper
+   accent. Dashboard Tailwind repaints map legacy utilities to these tokens.
 
    IMPORTANT: do not change behavior here, only presentation.
    ========================================================================= */
@@ -16,16 +11,23 @@
 /* ---------- 1. Tokens ---------------------------------------------------- */
 
 :root {
-  /* Editorial palette */
-  --ink: #0B0B0A;
-  --ink-soft: #1C1C1A;
-  --paper: #F5F2EA;
-  --paper-warm: #EDE8DB;
-  --cream: #FAF7EF;
-  --muted: #6C6A60;
-  --muted-soft: #9B998F;
-  --line: #D9D4C4;
-  --accent: #B1561F;
+  /* Logged-in neutrals — cool grays only (no yellow card fills).
+     Legacy names: --paper-warm = row hover; --section-subtle = selected tint;
+     --surface-header = tab/table header strips; --cream = outer shell only. */
+  --ink: #111111;
+  --ink-soft: #5f5c55;
+  --paper: #ffffff;
+  --paper-warm: #f3f3f1;
+  --section-subtle: #f0f0ed;
+  --surface-header: #f5f5f3;
+  --cream: #fcfcfb;
+  --muted: #8a857c;
+  --muted-soft: #9a968e;
+  --line: #e1e1dc;
+  --line-soft: #ecece8;
+  --accent: #b45f2a;
+  /* Strong rail / chrome black (sidebar, auth brand) — separate from body ink */
+  --sidebar-bg: #090909;
   /* Accuracy / status tiers — same hues as Analytics `PERF` (strong · build · weak) */
   --perf-strong: #3f5a2a;
   --perf-weak: #8c2e1e;
@@ -89,7 +91,7 @@ p { color: var(--ink-soft); }
 a { color: var(--ink); text-decoration: none; transition: color var(--t-base); }
 a:hover { color: var(--accent); }
 
-::selection { background: var(--ink); color: var(--cream); }
+::selection { background: var(--ink); color: var(--paper); }
 
 *:focus-visible {
   outline: 2px solid var(--ink);
@@ -102,7 +104,7 @@ textarea:focus,
 select:focus {
   box-shadow: none !important;
   outline: none !important;
-  background-color: var(--cream) !important;
+  background-color: var(--paper) !important;
   border-color: var(--ink) !important;
 
   /* Neutralize Tailwind ring utilities */
@@ -152,7 +154,7 @@ select:focus {
   padding: 0 22px;
   border: 1px solid var(--ink);
   background: var(--ink);
-  color: var(--cream);
+  color: var(--paper);
   font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 500;
@@ -162,7 +164,7 @@ select:focus {
   transition: background var(--t-base), color var(--t-base), border-color var(--t-base);
   white-space: nowrap;
 }
-.btn:hover { background: var(--ink-soft); color: var(--cream); }
+.btn:hover { background: #1a1a1a; border-color: #1a1a1a; color: var(--paper); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .btn-ghost {
@@ -189,9 +191,9 @@ select:focus {
 .btn-accent {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--cream);
+  color: var(--paper);
 }
-.btn-accent:hover { background: #8e4519; border-color: #8e4519; }
+.btn-accent:hover { background: #924a1f; border-color: #924a1f; }
 
 .btn-sm { height: 36px; padding: 0 16px; font-size: 13px; }
 .btn-lg { height: 52px; padding: 0 28px; font-size: 15px; }
@@ -204,7 +206,7 @@ select:focus {
   width: 100%;
   height: 46px;
   padding: 0 14px;
-  background: var(--cream);
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 0;
   color: var(--ink);
@@ -214,7 +216,7 @@ select:focus {
   transition: border-color var(--t-base), background var(--t-base);
 }
 .textarea { height: auto; min-height: 120px; padding: 12px 14px; resize: vertical; }
-.select { padding-right: 36px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%236C6A60'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; }
+.select { padding-right: 36px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%238A857C'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px; }
 
 .input::placeholder,
 .textarea::placeholder { color: var(--muted-soft); }
@@ -223,7 +225,7 @@ select:focus {
 .input:focus, .textarea:focus, .select:focus {
   outline: none;
   border-color: var(--ink);
-  background: var(--cream);
+  background: var(--paper);
   box-shadow: none !important;
 
   /* Neutralize Tailwind ring utilities (blue focus glow) */
@@ -256,7 +258,7 @@ select:focus {
   border-radius: 0;
   padding: 28px;
 }
-.card--cream { background: var(--cream); }
+.card--cream { background: var(--paper); }
 .card--ink { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .card--ink h1, .card--ink h2, .card--ink h3, .card--ink h4 { color: var(--paper); }
 .card--ink p { color: var(--muted-soft); }
@@ -274,7 +276,7 @@ select:focus {
 /* Page shell (used by every dashboard page) */
 .page-shell {
   min-height: 100%;
-  background: var(--cream);
+  background: var(--paper);
   color: var(--ink);
   padding: var(--shell-pad-y) var(--shell-pad-x);
 }
@@ -311,7 +313,7 @@ select:focus {
   text-align: left;
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
-  background: transparent;
+  background: var(--surface-header);
 }
 .ledger td {
   padding: 14px 16px;
@@ -330,7 +332,7 @@ select:focus {
   height: 40px;
   border-radius: 999px;
   background: var(--ink);
-  color: var(--cream);
+  color: var(--paper);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -364,13 +366,13 @@ select:focus {
   height: 26px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  background: var(--cream);
+  background: var(--paper);
   font-size: 12px;
   letter-spacing: 0.04em;
   color: var(--ink);
   border-radius: 0;
 }
-.chip--ink { background: var(--ink); color: var(--cream); border-color: var(--ink); }
+.chip--ink { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
 /* ---------- 4. Auth shell ----------------------------------------------- */
 
@@ -402,8 +404,8 @@ select:focus {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 22% 18%, rgba(245,242,234,0.05), transparent 55%),
-              radial-gradient(circle at 80% 90%, rgba(177,86,31,0.18), transparent 50%);
+  background: radial-gradient(circle at 22% 18%, rgba(255,255,255,0.05), transparent 55%),
+              radial-gradient(circle at 80% 90%, rgba(180,95,42,0.18), transparent 50%);
   pointer-events: none;
 }
 .auth-brand > * { position: relative; z-index: 1; }
@@ -437,7 +439,7 @@ select:focus {
 .auth-brand__quote {
   margin-top: auto;
   padding-top: 28px;
-  border-top: 1px solid rgba(245,242,234,0.12);
+  border-top: 1px solid rgba(255,255,255,0.12);
 }
 .auth-brand__quote blockquote {
   font-family: var(--font-display);
@@ -529,15 +531,15 @@ select:focus {
   top: 0;
   align-self: start;
   height: 100vh;
-  background: var(--ink);
+  background: var(--sidebar-bg);
   color: var(--paper);
-  border-right: 1px solid rgba(11, 11, 10, 0.6);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   padding: 28px 14px 20px;
   display: flex;
   flex-direction: column;
   gap: 22px;
   overflow-y: auto;
-  box-shadow: 1px 0 0 rgba(11, 11, 10, 0.25);
+  box-shadow: 1px 0 0 rgba(0, 0, 0, 0.35);
 }
 /* Soft bronze glow in the lower area, matching the auth brand panel. */
 .app-sidebar::before {
@@ -545,8 +547,8 @@ select:focus {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 22% 18%, rgba(245, 242, 234, 0.05), transparent 55%),
-    radial-gradient(circle at 80% 90%, rgba(177, 86, 31, 0.2), transparent 50%);
+    radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.05), transparent 55%),
+    radial-gradient(circle at 80% 90%, rgba(180, 95, 42, 0.06), transparent 50%);
   pointer-events: none;
   z-index: 0;
 }
@@ -578,7 +580,7 @@ select:focus {
     gap: 12px;
     padding-bottom: 14px;
     margin-bottom: 6px;
-    border-bottom: 1px solid rgba(245, 242, 234, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   }
   .app-sidebar__mobile-header-label {
     font-family: var(--font-ui);
@@ -649,7 +651,7 @@ select:focus {
   gap: 10px;
   padding: 2px 12px 16px;
   margin-bottom: 2px;
-  border-bottom: 1px solid rgba(245, 242, 234, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   position: relative;
 }
 .app-sidebar__brand::after {
@@ -694,7 +696,7 @@ select:focus {
   display: inline-block;
   width: 14px;
   height: 1px;
-  background: rgba(245, 242, 234, 0.15);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .app-nav-link {
@@ -703,7 +705,7 @@ select:focus {
   align-items: center;
   gap: 11px;
   padding: 9px 12px 9px 16px;
-  color: rgba(245, 242, 234, 0.78);
+  color: rgba(255, 255, 255, 0.78);
   font-family: var(--font-ui);
   font-size: 13.5px;
   font-weight: 500;
@@ -720,27 +722,27 @@ select:focus {
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
-  color: rgba(245, 242, 234, 0.5);
+  color: rgba(255, 255, 255, 0.5);
   transition: color var(--t-base);
 }
 .app-nav-link:hover {
-  background: rgba(245, 242, 234, 0.06);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--paper);
-  border-color: rgba(245, 242, 234, 0.08);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 .app-nav-link:hover svg { color: var(--paper); }
 
 .app-nav-link--active {
-  background: rgba(245, 242, 234, 0.09);
+  background: rgba(255, 255, 255, 0.09);
   color: var(--paper);
-  border-color: rgba(245, 242, 234, 0.14);
+  border-color: rgba(255, 255, 255, 0.14);
   box-shadow: inset 3px 0 0 var(--accent);
 }
 .app-nav-link--active svg { color: var(--accent); }
 
 .app-sidebar__footer {
   margin-top: auto;
-  border-top: 1px solid rgba(245, 242, 234, 0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   padding-top: 12px;
   display: flex;
   flex-direction: column;
@@ -752,8 +754,8 @@ select:focus {
   border-color: transparent;
 }
 .app-sidebar__footer .app-nav-link:hover {
-  background: rgba(245, 242, 234, 0.06);
-  border-color: rgba(245, 242, 234, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
 .app-main {
@@ -762,7 +764,7 @@ select:focus {
   min-width: 0;
   min-height: 100vh;
   height: 100vh;
-  background: var(--cream);
+  background: var(--paper);
   overflow: hidden;
 }
 .app-content {
@@ -785,7 +787,7 @@ select:focus {
   justify-content: space-between;
   gap: 12px;
   padding: 12px clamp(16px, 4vw, 24px);
-  background: var(--cream);
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 .app-topbar__title {
@@ -820,12 +822,12 @@ select:focus {
   .app-sidebar .icon-btn.app-sidebar__mobile-close {
     flex-shrink: 0;
     color: var(--paper);
-    border-color: rgba(245, 242, 234, 0.35);
-    background: rgba(245, 242, 234, 0.08);
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.08);
   }
   .app-sidebar .icon-btn.app-sidebar__mobile-close:hover {
-    background: rgba(245, 242, 234, 0.14);
-    border-color: rgba(245, 242, 234, 0.5);
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.5);
     color: var(--paper);
   }
 }
@@ -857,7 +859,7 @@ select:focus {
    palette here. We only target things that affect appearance, never layout.
 */
 
-/* Page / section backgrounds — soft gray-scales become cream */
+/* Page / section backgrounds — pale utility washes read as white (no cream fill) */
 .bg-gray-50, .bg-gray-100,
 .bg-slate-50, .bg-slate-100,
 .bg-neutral-50, .bg-neutral-100,
@@ -866,7 +868,7 @@ select:focus {
 .bg-blue-50, .bg-indigo-50, .bg-sky-50,
 .bg-light,
 .bg-\[\#f8fafc\], .bg-\[\#f0f2f5\], .bg-\[\#fafafa\] {
-  background-color: var(--cream) !important;
+  background-color: var(--paper) !important;
 }
 
 /*
@@ -876,10 +878,14 @@ select:focus {
    same rule re-colors below, the net effect is "paper card on cream page".
 */
 .bg-white,
-.bg-slate-200,
-.bg-gray-200,
 .bg-paper {
   background-color: var(--paper) !important;
+}
+
+/* Slightly recessed stripes / secondary rows — soft neutral, not yellow */
+.bg-slate-200,
+.bg-gray-200 {
+  background-color: var(--paper-warm) !important;
 }
 
 .bg-gray-800, .bg-gray-900,
@@ -894,7 +900,7 @@ select:focus {
   color: var(--paper);
 }
 
-/* Force gradients on dashboard backgrounds to a flat editorial cream */
+/* Force gradients on dashboard backgrounds to a flat white field */
 .bg-gradient-to-br.from-gray-50,
 .bg-gradient-to-br.from-blue-50,
 .bg-gradient-to-br.from-slate-50,
@@ -902,7 +908,7 @@ select:focus {
 .bg-gradient-to-br.from-blue-900,
 .bg-gradient-to-br.from-slate-900 {
   background-image: none !important;
-  background-color: var(--cream) !important;
+  background-color: var(--paper) !important;
 }
 
 /* Text colors */
@@ -933,7 +939,7 @@ select:focus {
 .bg-sky-600, .bg-sky-700,
 .bg-primary {
   background-color: var(--ink) !important;
-  color: var(--cream) !important;
+  color: var(--paper) !important;
   border-color: var(--ink) !important;
 }
 .hover\:bg-blue-700:hover, .hover\:bg-blue-800:hover,
@@ -971,7 +977,7 @@ select:focus {
 input.bg-gray-50, input.bg-white, input.bg-gray-100,
 textarea.bg-gray-50, textarea.bg-white, textarea.bg-gray-100,
 select.bg-gray-50, select.bg-white, select.bg-gray-100 {
-  background-color: var(--cream) !important;
+  background-color: var(--paper) !important;
   border-color: var(--line) !important;
   color: var(--ink) !important;
 }
@@ -979,7 +985,7 @@ input:focus, textarea:focus, select:focus {
   border-color: var(--ink) !important;
   background-color: var(--paper) !important;
   outline: none !important;
-  box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.14) !important;
+  box-shadow: 0 0 0 3px rgba(180, 95, 42, 0.16) !important;
 }
 
 /* Anything inside ink-coloured surfaces should read as paper */
@@ -1018,7 +1024,7 @@ input:focus, textarea:focus, select:focus {
             emerald / teal / amber / orange / pink / rose / fuchsia color,
             including /## opacity variants → editorial neutrals -------- */
 
-/* Pale (50–200) chromatic backgrounds → cream */
+/* Pale (50–200) chromatic backgrounds → white surfaces (no tinted panels) */
 [class*="bg-blue-50"],     [class*="bg-blue-100"],   [class*="bg-blue-200"],
 [class*="bg-indigo-50"],   [class*="bg-indigo-100"], [class*="bg-indigo-200"],
 [class*="bg-sky-50"],      [class*="bg-sky-100"],    [class*="bg-sky-200"],
@@ -1034,7 +1040,7 @@ input:focus, textarea:focus, select:focus {
 [class*="bg-amber-50"],    [class*="bg-amber-100"],
 [class*="bg-orange-50"],   [class*="bg-orange-100"],
 [class*="bg-yellow-50"],   [class*="bg-yellow-100"] {
-  background-color: var(--paper-warm) !important;
+  background-color: var(--paper) !important;
 }
 
 /* Mid (300–500) → paper-warm */
@@ -1059,7 +1065,7 @@ input:focus, textarea:focus, select:focus {
 [class*="bg-violet-600"], [class*="bg-violet-700"], [class*="bg-violet-800"], [class*="bg-violet-900"], [class*="bg-violet-950"],
 [class*="bg-purple-600"], [class*="bg-purple-700"], [class*="bg-purple-800"], [class*="bg-purple-900"], [class*="bg-purple-950"] {
   background-color: var(--ink) !important;
-  color: var(--cream) !important;
+  color: var(--paper) !important;
   border-color: var(--ink) !important;
 }
 
@@ -1067,7 +1073,7 @@ input:focus, textarea:focus, select:focus {
 [class*="bg-orange-300"], [class*="bg-orange-400"], [class*="bg-orange-500"], [class*="bg-orange-600"], [class*="bg-orange-700"],
 [class*="bg-amber-300"], [class*="bg-amber-400"], [class*="bg-amber-500"], [class*="bg-amber-600"], [class*="bg-amber-700"] {
   background-color: var(--accent) !important;
-  color: var(--cream) !important;
+  color: var(--paper) !important;
   border-color: var(--accent) !important;
 }
 
@@ -1075,14 +1081,14 @@ input:focus, textarea:focus, select:focus {
 [class*="bg-emerald-300"], [class*="bg-emerald-400"], [class*="bg-emerald-500"], [class*="bg-emerald-600"], [class*="bg-emerald-700"],
 [class*="bg-green-300"], [class*="bg-green-400"], [class*="bg-green-500"], [class*="bg-green-600"], [class*="bg-green-700"] {
   background-color: var(--ink) !important;
-  color: var(--cream) !important;
+  color: var(--paper) !important;
   border-color: var(--ink) !important;
 }
 
 /* Reds for danger → keep them but tone down */
-[class*="bg-red-50"], [class*="bg-red-100"] { background-color: var(--paper-warm) !important; }
+[class*="bg-red-50"], [class*="bg-red-100"] { background-color: #f0ddd7 !important; }
 [class*="bg-red-500"], [class*="bg-red-600"], [class*="bg-red-700"] {
-  background-color: #a3261b !important; color: var(--cream) !important; border-color: #a3261b !important;
+  background-color: #a3261b !important; color: var(--paper) !important; border-color: #a3261b !important;
 }
 
 /* ---- 8b. Text colors -------------------------------------------------- */
@@ -1158,7 +1164,7 @@ input:focus, textarea:focus, select:focus {
 [class*="hover\\:bg-violet-"]:hover,
 [class*="hover\\:bg-purple-"]:hover {
   background-color: var(--ink-soft) !important;
-  color: var(--cream) !important;
+  color: var(--paper) !important;
 }
 [class*="hover\\:text-blue-"]:hover,
 [class*="hover\\:text-indigo-"]:hover,
@@ -1335,28 +1341,37 @@ input[type="radio"] {
    CSS as a safety net even though we also remove it from JSX. */
 .app-topbar__search { display: none !important; }
 
-/* ---- 8k. Scrollbar — warm accent so it feels part of the brand ------- */
+/* ---- 8k. Scrollbar — neutral (matches index.css) -------------------- */
 
-* { scrollbar-color: rgba(177, 86, 31, 0.55) transparent; }
+* { scrollbar-color: rgba(17, 17, 17, 0.28) transparent; }
 *::-webkit-scrollbar { width: 10px; height: 10px; }
 *::-webkit-scrollbar-thumb {
-  background: rgba(177, 86, 31, 0.55);
-  border: 2px solid var(--cream);
+  background: rgba(17, 17, 17, 0.22);
+  border: 2px solid transparent;
+  background-clip: padding-box;
   border-radius: 999px;
   transition: background 160ms ease;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  background: rgba(17, 17, 17, 0.38);
+  background-clip: padding-box;
 }
 *::-webkit-scrollbar-corner { background: transparent; }
+.dark * { scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
+.dark *::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+.dark *::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.38);
+}
 
 /* ---- 8l. Text selection — warm accent, not the OS blue --------------- */
 ::selection {
-  background: rgba(177, 86, 31, 0.22);
+  background: rgba(180, 95, 42, 0.22);
   color: var(--ink);
 }
 ::-moz-selection {
-  background: rgba(177, 86, 31, 0.22);
+  background: rgba(180, 95, 42, 0.22);
   color: var(--ink);
 }
 
@@ -1440,7 +1455,7 @@ input[type="radio"] {
    without introducing any color or motion. */
 .hp-root {
   position: relative;
-  background: var(--cream);
+  background: #fafafa;
   /* overflow-x: clip keeps the hero's bleeding panels contained WITHOUT
      promoting the root to a scrolling box (which would break `sticky`
      inside children like the stepper preview). */
@@ -1452,11 +1467,11 @@ input[type="radio"] {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.35;
+  opacity: 0.18;
   background-image: url("data:image/svg+xml;utf8,\
 <svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'>\
 <filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/>\
-<feColorMatrix values='0 0 0 0 0.042  0 0 0 0 0.042  0 0 0 0 0.039  0 0 0 0.32 0'/></filter>\
+<feColorMatrix values='0 0 0 0 0.065  0 0 0 0 0.065  0 0 0 0 0.065  0 0 0 0.26 0'/></filter>\
 <rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
   background-size: 180px 180px;
   mix-blend-mode: multiply;
@@ -1467,10 +1482,10 @@ input[type="radio"] {
 .hp-tint {
   background: linear-gradient(
     180deg,
-    var(--cream) 0%,
-    var(--paper) 20%,
-    var(--paper) 80%,
-    var(--cream) 100%
+    var(--paper) 0%,
+    var(--surface-header) 24%,
+    var(--surface-header) 76%,
+    var(--paper) 100%
   );
 }
 
@@ -1481,8 +1496,8 @@ input[type="radio"] {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(60% 55% at 12% 18%, rgba(177, 86, 31, 0.06), transparent 65%),
-    radial-gradient(50% 50% at 92% 82%, rgba(11, 11, 10, 0.05), transparent 70%);
+    radial-gradient(60% 55% at 12% 18%, rgba(11, 11, 10, 0.04), transparent 65%),
+    radial-gradient(50% 50% at 92% 82%, rgba(17, 17, 17, 0.035), transparent 70%);
 }
 
 /* Faint asymmetric accent wash — kinder than .hp-tint on cream sections
@@ -1498,9 +1513,9 @@ input[type="radio"] {
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(55% 45% at 8% 12%,  rgba(177, 86, 31, 0.055), transparent 70%),
-    radial-gradient(45% 40% at 96% 90%, rgba(177, 86, 31, 0.035), transparent 70%),
-    radial-gradient(40% 35% at 55% 42%, rgba(11, 11, 10, 0.025), transparent 75%);
+    radial-gradient(55% 45% at 8% 12%, rgba(11, 11, 10, 0.03), transparent 70%),
+    radial-gradient(45% 40% at 96% 90%, rgba(11, 11, 10, 0.025), transparent 70%),
+    radial-gradient(40% 35% at 55% 42%, rgba(17, 17, 17, 0.02), transparent 75%);
 }
 .hp-wash::after {
   content: "";
@@ -1519,15 +1534,14 @@ input[type="radio"] {
    it reads as a textured sheet of paper, not a different surface entirely. */
 .hp-sandpaper {
   position: relative;
-  /* Eases from cream → paper-warm → cream so the top and bottom of the
-     section blend with whatever is above/below. */
   background:
     linear-gradient(
       180deg,
-      var(--cream) 0%,
-      var(--paper-warm) 14%,
-      var(--paper-warm) 86%,
-      var(--cream) 100%
+      var(--paper) 0%,
+      var(--surface-header) 14%,
+      var(--surface-header) 50%,
+      var(--surface-header) 86%,
+      var(--paper) 100%
     );
   isolation: isolate;
 }
@@ -1546,7 +1560,7 @@ input[type="radio"] {
   background-image: url("data:image/svg+xml;utf8,\
 <svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'>\
 <filter id='g'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' stitchTiles='stitch'/>\
-<feColorMatrix values='0 0 0 0 0.042  0 0 0 0 0.042  0 0 0 0 0.039  0 0 0 0.45 0'/></filter>\
+<feColorMatrix values='0 0 0 0 0.065  0 0 0 0 0.065  0 0 0 0 0.065  0 0 0 0.38 0'/></filter>\
 <rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
   background-size: 220px 220px;
   /* Fade the grain in/out at the gradient seam so the texture never
@@ -1562,10 +1576,9 @@ input[type="radio"] {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  /* Slow, off-axis warm wash — bronze + ink only, kept very low-opacity. */
   background:
-    radial-gradient(60% 50% at 12% 14%, rgba(177, 86, 31, 0.06), transparent 70%),
-    radial-gradient(50% 45% at 92% 88%, rgba(11, 11, 10, 0.045), transparent 70%);
+    radial-gradient(60% 50% at 12% 14%, rgba(11, 11, 10, 0.03), transparent 70%),
+    radial-gradient(50% 45% at 92% 88%, rgba(17, 17, 17, 0.03), transparent 70%);
 }
 .hp-sandpaper > * { position: relative; z-index: 1; }
 /* Edge rules are now optional decorations — the gradient bookends already
@@ -1607,16 +1620,16 @@ input[type="radio"] {
   background:
     /* Top edge: cream-tinted fade so the seam with the cream section above
        reads as a soft handover, not a wall. */
-    linear-gradient(180deg, rgba(250, 247, 239, 0.18) 0%, transparent 8%),
+    linear-gradient(180deg, rgba(252, 252, 251, 0.18) 0%, transparent 8%),
     /* Bottom edge mirrors it so the exit to the next cream section also
        blends. */
-    linear-gradient(0deg,   rgba(250, 247, 239, 0.18) 0%, transparent 8%),
-    radial-gradient(55% 50% at 12% 8%,  rgba(245, 242, 234, 0.06), transparent 60%),
-    radial-gradient(50% 50% at 92% 96%, rgba(177, 86, 31, 0.18),   transparent 65%),
-    radial-gradient(70% 60% at 50% 50%, rgba(28, 28, 26, 0.6),     transparent 80%);
+    linear-gradient(0deg,   rgba(252, 252, 251, 0.18) 0%, transparent 8%),
+    radial-gradient(55% 50% at 12% 8%,  rgba(255, 255, 255, 0.06), transparent 60%),
+    radial-gradient(50% 50% at 92% 96%, rgba(180, 95, 42, 0.18),   transparent 65%),
+    radial-gradient(70% 60% at 50% 50%, rgba(17, 17, 17, 0.55), transparent 80%);
 }
 /* Paper grain on the dark canvas — kept low-opacity so the section reads
-   as ink-on-newsprint, not as flat #0B0B0A. */
+   as ink-on-newsprint, not as flat #111. */
 .hp-ink-section::after {
   content: "";
   position: absolute;
@@ -1628,7 +1641,7 @@ input[type="radio"] {
   background-image: url("data:image/svg+xml;utf8,\
 <svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'>\
 <filter id='gi'><feTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/>\
-<feColorMatrix values='0 0 0 0 0.96  0 0 0 0 0.95  0 0 0 0 0.92  0 0 0 0.5 0'/></filter>\
+<feColorMatrix values='0 0 0 0 0.97  0 0 0 0 0.97  0 0 0 0 0.965  0 0 0 0.42 0'/></filter>\
 <rect width='100%25' height='100%25' filter='url(%23gi)'/></svg>");
   background-size: 220px 220px;
   /* Fade the grain near the section edges so it never visibly tiles
@@ -1650,8 +1663,8 @@ input[type="radio"] {
    the hero or the cream section below). */
 .hp-ink-section.hp-ink-section--solid::before {
   background:
-    radial-gradient(50% 50% at 92% 96%, rgba(177, 86, 31, 0.14), transparent 65%),
-    radial-gradient(70% 60% at 50% 50%, rgba(28, 28, 26, 0.45), transparent 80%);
+    radial-gradient(50% 50% at 92% 96%, rgba(180, 95, 42, 0.16), transparent 65%),
+    radial-gradient(70% 60% at 50% 50%, rgba(17, 17, 17, 0.42), transparent 80%);
 }
 .hp-ink-section.hp-ink-section--solid::after {
   opacity: 0;
@@ -1669,8 +1682,8 @@ input[type="radio"] {
   background: linear-gradient(
     180deg,
     transparent 0%,
-    rgba(177, 86, 31, 0.28) 25%,
-    rgba(177, 86, 31, 0.28) 75%,
+    rgba(180, 95, 42, 0.28) 25%,
+    rgba(180, 95, 42, 0.28) 75%,
     transparent 100%
   );
   pointer-events: none;
@@ -1916,7 +1929,7 @@ input[type="radio"] {
 .app-content [class*="bg-gradient-to-br"][class*="from-teal-500"] {
   background: var(--ink) !important;
   background-image: none !important;
-  color: var(--cream) !important;
+  color: var(--paper) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
@@ -1938,8 +1951,8 @@ input[type="radio"] {
 .app-content [class*="bg-gradient-to-br"][class*="from-red-400"] svg,
 .app-content [class*="bg-gradient-to-br"][class*="from-red-500"] svg,
 .app-content [class*="bg-gradient-to-br"][class*="from-indigo-500"] svg {
-  color: var(--cream) !important;
-  stroke: var(--cream) !important;
+  color: var(--paper) !important;
+  stroke: var(--paper) !important;
 }
 
 /* Small dot indicators next to section titles (e.g. "w-3 h-3 bg-gradient-to-r
@@ -1995,7 +2008,7 @@ input[type="radio"] {
   display: flex !important;
   height: 46px !important;
   margin-bottom: 0 !important;
-  background: var(--paper-warm) !important;
+  background: var(--surface-header) !important;
   border-bottom: 1px solid var(--line) !important;
 }
 .react-calendar__navigation button {
@@ -2008,7 +2021,7 @@ input[type="radio"] {
 }
 .react-calendar__navigation button:enabled:hover,
 .react-calendar__navigation button:enabled:focus {
-  background: var(--cream) !important;
+  background: var(--paper-warm) !important;
   color: var(--ink) !important;
 }
 
@@ -2021,7 +2034,7 @@ input[type="radio"] {
   font-size: 10.5px !important;
   letter-spacing: 0.14em !important;
   color: var(--muted) !important;
-  background: var(--paper) !important;
+  background: var(--surface-header) !important;
   padding: 10px 0 !important;
   border-bottom: 1px solid var(--line) !important;
 }
@@ -2048,7 +2061,7 @@ input[type="radio"] {
 }
 .react-calendar__tile--now,
 .qs-cal .react-calendar__tile--now {
-  background: var(--paper-warm) !important;
+  background: var(--section-subtle) !important;
   color: var(--ink) !important;
   box-shadow: inset 0 -2px 0 var(--accent) !important;
 }
@@ -2057,7 +2070,7 @@ input[type="radio"] {
 .react-calendar__tile--active:enabled:focus,
 .qs-cal .react-calendar__tile--active {
   background: var(--ink) !important;
-  color: var(--cream) !important;
+  color: var(--paper) !important;
   box-shadow: none !important;
 }
 .react-calendar__month-view__days__day--neighboringMonth { color: var(--muted-soft) !important; }
@@ -2087,7 +2100,7 @@ input[type="radio"] {
 }
 .recharts-legend-item-text { color: var(--muted) !important; font-size: 12px !important; }
 .recharts-default-tooltip {
-  background: var(--cream) !important;
+  background: var(--paper) !important;
   border: 1px solid var(--line) !important;
   border-radius: 0 !important;
   box-shadow: 0 12px 24px -14px rgba(11, 11, 10, 0.22) !important;
@@ -2108,24 +2121,10 @@ input[type="radio"] {
 .app-content {
   position: relative;
 }
+/* Noise overlay removed — it read as warm dust on white surfaces. */
 .app-content::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  left: 272px;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.22;
-  background-image: url("data:image/svg+xml;utf8,\
-<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'>\
-<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/>\
-<feColorMatrix values='0 0 0 0 0.042  0 0 0 0 0.042  0 0 0 0 0.039  0 0 0 0.25 0'/></filter>\
-<rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  background-size: 180px 180px;
-  mix-blend-mode: multiply;
-}
-@media (max-width: 900px) {
-  .app-content::before { left: 0; }
+  content: none;
+  display: none;
 }
 .app-content > * { position: relative; z-index: 1; }
 
@@ -2158,9 +2157,9 @@ input[type="radio"] {
   background-image: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(250, 247, 239, 0.85) 45%,
-    rgba(250, 247, 239, 0.95) 50%,
-    rgba(250, 247, 239, 0.85) 55%,
+    rgba(252, 252, 251, 0.85) 45%,
+    rgba(252, 252, 251, 0.95) 50%,
+    rgba(252, 252, 251, 0.85) 55%,
     transparent 100%
   );
   background-size: 200% 100%;
@@ -2205,9 +2204,9 @@ input[type="radio"] {
     linear-gradient(
       90deg,
       transparent 0%,
-      rgba(250, 247, 239, 0.75) 45%,
-      rgba(250, 247, 239, 0.95) 50%,
-      rgba(250, 247, 239, 0.75) 55%,
+      rgba(252, 252, 251, 0.75) 45%,
+      rgba(252, 252, 251, 0.95) 50%,
+      rgba(252, 252, 251, 0.75) 55%,
       transparent 100%
     );
   background-size: 200% 100%;
@@ -2259,7 +2258,7 @@ input[type="radio"] {
   height: 100%;
   min-height: 220px;
   border: 1px solid var(--line);
-  background-color: var(--paper-warm);
+  background-color: var(--paper);
   overflow: hidden;
 }
 
@@ -2308,9 +2307,9 @@ input[type="radio"] {
   background-image: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(250, 247, 239, 0.88) 48%,
-    rgba(250, 247, 239, 0.95) 50%,
-    rgba(250, 247, 239, 0.88) 52%,
+    rgba(255, 255, 255, 0.88) 48%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0.88) 52%,
     transparent 100%
   );
   background-size: 200% 100%;
@@ -2435,9 +2434,9 @@ input[type="radio"] {
   background-image: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(250, 247, 239, 0.85) 45%,
-    rgba(250, 247, 239, 0.95) 50%,
-    rgba(250, 247, 239, 0.85) 55%,
+    rgba(252, 252, 251, 0.85) 45%,
+    rgba(252, 252, 251, 0.95) 50%,
+    rgba(252, 252, 251, 0.85) 55%,
     transparent 100%
   );
   background-size: 200% 100%;
@@ -2581,7 +2580,7 @@ input[type="radio"] {
 .app-content .app-search input:focus {
   outline: none !important;
   border-color: var(--ink) !important;
-  box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.14) !important;
+  box-shadow: 0 0 0 3px rgba(180, 95, 42, 0.16) !important;
   background-color: var(--paper) !important;
 }
 /* Native <option> highlight colors — the browser paints the active row
@@ -2593,19 +2592,19 @@ input[type="radio"] {
 }
 .app-content select option:checked,
 .app-content select option:hover {
-  background: var(--cream) !important;
+  background: var(--paper-warm) !important;
   color: var(--ink) !important;
-  box-shadow: inset 0 0 0 9999px var(--cream) !important;
+  box-shadow: inset 0 0 0 9999px var(--paper-warm) !important;
 }
 
 /* 14c. Global ::selection on the signed-in app — text highlight color.
    Default browser blue looks wrong on the cream palette. */
 .app-content ::selection {
-  background: rgba(177, 86, 31, 0.22);
+  background: rgba(180, 95, 42, 0.22);
   color: var(--ink);
 }
 .app-content ::-moz-selection {
-  background: rgba(177, 86, 31, 0.22);
+  background: rgba(180, 95, 42, 0.22);
   color: var(--ink);
 }
 
@@ -2629,20 +2628,20 @@ input[type="radio"] {
   border-color: rgba(63, 90, 42, 0.48);
 }
 .modern-quiz-card__well--progress {
-  background-color: rgba(177, 86, 31, 0.11);
-  border: 1px solid rgba(177, 86, 31, 0.34);
+  background-color: rgba(180, 95, 42, 0.11);
+  border: 1px solid rgba(180, 95, 42, 0.34);
 }
 .dark .modern-quiz-card__well--progress {
-  background-color: rgba(177, 86, 31, 0.22);
-  border-color: rgba(177, 86, 31, 0.42);
+  background-color: rgba(180, 95, 42, 0.22);
+  border-color: rgba(180, 95, 42, 0.42);
 }
 .modern-quiz-card__well--planned {
   background-color: var(--paper-warm);
   border: 1px solid var(--line);
 }
 .dark .modern-quiz-card__well--planned {
-  background-color: rgba(237, 232, 219, 0.08);
-  border-color: rgba(217, 212, 196, 0.42);
+  background-color: rgba(248, 248, 245, 0.12);
+  border-color: rgba(226, 225, 220, 0.45);
 }
 .modern-quiz-card__pill {
   border-radius: 999px;
@@ -2660,21 +2659,21 @@ input[type="radio"] {
   color: #d0dfc6;
 }
 .modern-quiz-card__pill--progress {
-  background-color: rgba(177, 86, 31, 0.13);
+  background-color: rgba(180, 95, 42, 0.13);
   color: #7a3d17;
 }
 .dark .modern-quiz-card__pill--progress {
-  background-color: rgba(177, 86, 31, 0.28);
+  background-color: rgba(180, 95, 42, 0.28);
   color: #f0d9c8;
 }
 .modern-quiz-card__pill--planned {
-  background-color: rgba(237, 232, 219, 0.85);
+  background-color: var(--section-subtle);
   color: var(--ink-soft);
   border: 1px solid var(--line);
 }
 .dark .modern-quiz-card__pill--planned {
   background-color: rgba(237, 232, 219, 0.1);
-  color: rgba(250, 247, 239, 0.88);
+  color: rgba(252, 252, 251, 0.88);
   border-color: rgba(217, 212, 196, 0.35);
 }
 .modern-quiz-card__icon {
@@ -2696,7 +2695,7 @@ input[type="radio"] {
   color: var(--muted);
 }
 .dark .modern-quiz-card__icon--planned {
-  color: rgba(250, 247, 239, 0.78);
+  color: rgba(252, 252, 251, 0.78);
 }
 .modern-quiz-card__score {
   font-weight: 500;
@@ -2859,7 +2858,7 @@ input[type="radio"] {
 .app-content .qh-html-content,
 .app-content .qh-review-panel,
 .app-content [class*="bg-white\/90"] {
-  background: var(--cream) !important;
+  background: var(--paper) !important;
 }
 
 /* 14j. Blue ring focus utility (ring-blue-*, ring-indigo-*) applied by
@@ -2868,16 +2867,16 @@ input[type="radio"] {
 .app-content [class*="focus:ring-blue"]:focus,
 .app-content [class*="focus:ring-indigo"]:focus,
 .app-content [class*="focus:ring-sky"]:focus {
-  --tw-ring-color: rgba(177, 86, 31, 0.28) !important;
+  --tw-ring-color: rgba(180, 95, 42, 0.28) !important;
   --tw-ring-offset-shadow: 0 0 #0000 !important;
-  box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.22) !important;
+  box-shadow: 0 0 0 3px rgba(180, 95, 42, 0.22) !important;
 }
 
 /* 14k. Calendar cell backgrounds we set via inline style will take
    precedence, but the react-calendar default library still ships with
    a gray-on-blue "today" square. Section 11 handles react-calendar;
    this adds a safety net for our custom month grid indicators. */
-.app-content .react-calendar__tile--now { background: var(--cream) !important; }
+.app-content .react-calendar__tile--now { background: var(--section-subtle) !important; }
 .app-content .react-calendar__tile--active { background: var(--ink) !important; color: var(--paper) !important; }
 
 /* =========================================================================
@@ -2890,10 +2889,10 @@ input[type="radio"] {
    ========================================================================= */
 
 .homepage-bg {
-  background: var(--cream) !important;
+  background: #fafafa !important;
 }
 .dark .homepage-bg {
-  background: var(--cream) !important;
+  background: #fafafa !important;
 }
 
 .homepage-card {
@@ -2940,7 +2939,7 @@ input[type="radio"] {
 .dark .homepage-cta-primary {
   background: var(--ink) !important;
   background-image: none !important;
-  color: var(--cream) !important;
+  color: var(--paper) !important;
   border: 1px solid var(--ink) !important;
   box-shadow: none !important;
 }

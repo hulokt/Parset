@@ -1251,7 +1251,7 @@ const QuizHistory = ({
 
   if (detailNotFound) {
     return (
-      <div className="h-full overflow-y-auto p-6 sm:p-10" style={{ background: 'var(--cream)' }}>
+      <div className="h-full overflow-y-auto p-6 sm:p-10" style={{ background: 'var(--paper)' }}>
         <div className="app-empty-state">
           <span className="app-empty-state__eyebrow">Quiz not found</span>
           <h4>This quiz record is unavailable.</h4>
@@ -1465,12 +1465,12 @@ const QuizHistory = ({
           .qv-skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 
           /* Filter chips — editorial accent ring, not inverted fill */
-          .qv-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--line); background: var(--cream); color: var(--ink); font-family: var(--font-ui); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color 0.12s, background 0.12s, box-shadow 0.12s; white-space: nowrap; line-height: 1; }
-          .qv-chip:hover { background: var(--paper-warm); border-color: var(--line); }
+          .qv-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color 0.12s, background 0.12s, box-shadow 0.12s; white-space: nowrap; line-height: 1; }
+          .qv-chip:hover { background: #fafafa; border-color: var(--line); }
           .qv-chip[data-active="true"] { background: var(--paper); border-color: var(--accent); color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
           .qv-chip[data-active="true"] svg { color: var(--accent); }
           .qv-chip-count { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 500; }
-          select.qv-chip { padding-right: 28px; background-color: var(--cream); background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; color: var(--ink); font-weight: 500; }
+          select.qv-chip { padding-right: 28px; background-color: var(--paper); background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; color: var(--ink); font-weight: 500; }
           select.qv-chip[data-active="true"] { background-color: var(--paper); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
           /* Question cards */
@@ -1493,12 +1493,12 @@ const QuizHistory = ({
           }
 
           .qv-page {
-            background: radial-gradient(1100px 420px at 50% -180px, rgba(177,86,31,0.14), transparent 64%), linear-gradient(180deg, var(--cream), var(--paper-warm));
+            background: var(--paper);
           }
           .qv-shell { padding: clamp(18px, 2.5vw, 34px) clamp(16px, 3.5vw, 44px) 56px; max-width: 1440px; margin: 0 auto; }
-          .qv-surface { background: rgba(255,253,248,0.88); border: 1px solid rgba(52,42,31,0.12); box-shadow: 0 22px 55px -42px rgba(30,22,14,0.45); }
+          .qv-surface { background: var(--paper); border: 1px solid var(--line); box-shadow: 0 22px 55px -42px rgba(11,11,10,0.08); }
           .qv-hero { display: grid; grid-template-columns: minmax(260px, .86fr) minmax(0, 1.14fr); overflow: hidden; margin-bottom: 24px; }
-          .qv-hero-score { padding: clamp(24px, 3vw, 38px); border-right: 1px solid rgba(52,42,31,0.12); background: linear-gradient(145deg, rgba(255,253,248,0.76), rgba(244,237,225,0.72)); }
+          .qv-hero-score { padding: clamp(24px, 3vw, 38px); border-right: 1px solid var(--line); background: var(--paper); }
           .qv-hero-score__number { font-family: var(--font-display); font-size: clamp(56px, 8vw, 82px); line-height: .9; letter-spacing: -.055em; font-weight: 300; margin: 0; }
           .qv-hero-meta { display:flex; flex-wrap:wrap; gap: 14px 26px; margin-top: 20px; }
           .qv-hero-meta p { margin: 0; }
@@ -1519,38 +1519,38 @@ const QuizHistory = ({
           .qv-section h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.1; letter-spacing: -.025em; color: var(--ink); margin: 0; }
           .qv-section-intro { font-family: var(--font-ui); font-size: 13.5px; color: var(--muted); line-height:1.55; max-width: 62ch; margin: 6px 0 0; }
           .qv-queue { display:grid; grid-template-columns: repeat(auto-fit, minmax(210px,1fr)); gap: 12px; }
-          .qv-queue-card { background: var(--paper); border: 1px solid rgba(52,42,31,0.1); padding: 14px 15px; display:flex; flex-direction:column; gap: 8px; min-height: 132px; }
+          .qv-queue-card { background: var(--paper); border: 1px solid var(--line); padding: 14px 15px; display:flex; flex-direction:column; gap: 8px; min-height: 132px; }
           .qv-queue-card[data-kind='Missed'], .qv-queue-card[data-kind='Fast miss'] { border-left: 3px solid #8C2E1E; }
           .qv-queue-card[data-kind='Flagged'] { border-left: 3px solid var(--accent); }
           .qv-queue-card[data-kind='Slow correct'] { border-left: 3px solid #8A735E; }
           .qv-skills { gap: 14px; background: transparent; border: none; }
-          .qv-skill { padding: 16px 17px; background: var(--paper); border: 1px solid rgba(52,42,31,0.1); min-height: 136px; }
+          .qv-skill { padding: 16px 17px; background: var(--paper); border: 1px solid var(--line); min-height: 136px; }
           .qv-skill[data-tone='strong'] { background: linear-gradient(145deg, rgba(63,90,42,.08), var(--paper) 68%); }
-          .qv-skill[data-tone='watch'] { background: linear-gradient(145deg, rgba(177,86,31,.09), var(--paper) 68%); }
-          .qv-skill[data-tone='weak'] { background: linear-gradient(145deg, rgba(140,46,30,.08), var(--paper) 68%); }
-          .qv-chip { height:34px; padding:0 13px; border:1px solid rgba(52,42,31,.15); background:rgba(255,253,248,.7); border-radius:999px; font-size:12.5px; }
+          .qv-skill[data-tone='watch'] { background: linear-gradient(145deg, rgba(11,11,10,.04), var(--paper) 68%); }
+          .qv-skill[data-tone='weak'] { background: linear-gradient(145deg, rgba(11,11,10,.05), var(--paper) 68%); border-left: 3px solid #8C2E1E; }
+          .qv-chip { height:34px; padding:0 13px; border:1px solid var(--line); background:var(--paper); border-radius:999px; font-size:12.5px; }
           .qv-chip[data-active="true"] { border-color:var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background:var(--paper); }
-          .qv-q { box-shadow: 0 14px 38px -34px rgba(20,15,10,.45); border-color: rgba(52,42,31,.12); }
-          .qv-q + .qv-q { margin-top: 12px; border-top: 1px solid rgba(52,42,31,.12); }
-          .qv-q[data-status="missed"] { border-left: 4px solid #8C2E1E; background: linear-gradient(90deg, rgba(140,46,30,.045), var(--paper) 28%); }
+          .qv-q { box-shadow: 0 14px 38px -34px rgba(11,11,10,.08); border-color: var(--line); }
+          .qv-q + .qv-q { margin-top: 12px; border-top: 1px solid var(--line); }
+          .qv-q[data-status="missed"] { border-left: 4px solid #8C2E1E; background: var(--paper); box-shadow: none; }
           .qv-q[data-status="correct"] { border-left: 4px solid rgba(63,90,42,.25); }
-          .qv-note { padding:14px 16px; background:rgba(244,237,225,.72); border-left:3px solid var(--accent); font:13px/1.65 var(--font-ui); color:var(--ink); }
-          .qv-img-frame { border:1px solid rgba(52,42,31,.12); background:var(--cream); box-shadow:0 16px 34px -26px rgba(0,0,0,.35); overflow:hidden; }
+          .qv-note { padding:14px 16px; background:var(--surface-header); border-left:3px solid var(--accent); font:13px/1.65 var(--font-ui); color:var(--ink); }
+          .qv-img-frame { border:1px solid var(--line-soft); background:var(--paper); box-shadow:0 16px 34px -26px rgba(0,0,0,.35); overflow:hidden; }
           .qv-sidebar { top:12px; gap: 12px; }
           .qv-nav-card { padding:16px 18px; }
           .qv-nav-card button { color:var(--accent); background:transparent; border:0; padding:7px 0; text-align:left; cursor:pointer; text-decoration: underline; text-underline-offset: 3px; font:500 13px var(--font-ui); }
           @media (max-width: 1180px) { .qv-workspace { grid-template-columns:1fr; } .qv-sidebar { position:static; max-height:none; display:grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); } }
-          @media (max-width: 900px) { .qv-hero { grid-template-columns:1fr; } .qv-hero-score { border-right:0; border-bottom:1px solid rgba(52,42,31,.12); } .qv-insights, .qv-skills { grid-template-columns:1fr; } }
+          @media (max-width: 900px) { .qv-hero { grid-template-columns:1fr; } .qv-hero-score { border-right:0; border-bottom:1px solid var(--line); } .qv-insights, .qv-skills { grid-template-columns:1fr; } }
         `}</style>
 
         {/* ── HEADER ──────────────────────────────────────────────── */}
-        <header style={{ background: 'rgba(255,253,248,0.92)', borderBottom: '1px solid rgba(52,42,31,0.12)', padding: '9px clamp(16px, 3.5vw, 40px)', flexShrink: 0, position: 'relative', zIndex: 20, backdropFilter: 'blur(10px)' }}>
+        <header style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)', padding: '9px clamp(16px, 3.5vw, 40px)', flexShrink: 0, position: 'relative', zIndex: 20, backdropFilter: 'blur(10px)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', minWidth: 0, flex: '1 1 200px' }}>
               <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 20, letterSpacing: '-0.015em', margin: 0, color: 'var(--ink)', lineHeight: 1.1 }}>
                 Quiz <em style={{ color: 'var(--accent)' }}>#{getQuizDisplayNumber(quizForRender)}</em>
               </h1>
-              <span style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', border: '1px solid var(--line)', background: 'var(--paper-warm)', fontSize: 12, fontFamily: 'var(--font-ui)', fontWeight: 600, color: newScore >= 70 ? '#3F5A2A' : newScore >= 40 ? 'var(--accent)' : '#8C2E1E' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', border: '1px solid var(--line)', background: 'var(--paper)', fontSize: 12, fontFamily: 'var(--font-ui)', fontWeight: 600, color: newScore >= 70 ? '#3F5A2A' : newScore >= 40 ? 'var(--accent)' : '#8C2E1E' }}>
                 {newScore}%
               </span>
               <span style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'var(--font-ui)' }}>
@@ -1625,7 +1625,7 @@ const QuizHistory = ({
                       ))}
                     </div>
                     {aiData?.parse_failed && (
-                      <div style={{ marginTop: 16, padding: '11px 13px', background: 'rgba(177,86,31,0.07)', border: '1px solid rgba(177,86,31,0.25)', font: '12px var(--font-ui)', color: 'var(--muted)' }}>
+                      <div style={{ marginTop: 16, padding: '11px 13px', background: 'var(--surface-header)', border: '1px solid var(--line)', borderLeft: '3px solid var(--accent)', font: '12px var(--font-ui)', color: 'var(--muted)' }}>
                         Structured analysis was repaired. <button type="button" disabled={aiAnalysisGenerating} onClick={() => runJsonAnalysisForQuiz(quizForRender, { force: true })} style={{ color: 'var(--accent)', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', textDecoration: 'underline' }}>{aiAnalysisGenerating ? 'Regenerating…' : 'Regenerate'}</button>
                       </div>
                     )}
@@ -1804,7 +1804,7 @@ const QuizHistory = ({
                       fontSize: 11.5,
                       border: `1px solid ${showQuizFilters ? 'var(--accent)' : 'var(--line)'}`,
                       borderRadius: 6,
-                      background: showQuizFilters ? 'var(--paper)' : 'rgba(255,253,248,.5)',
+                      background: showQuizFilters ? 'var(--paper)' : 'var(--surface-header)',
                       color: 'var(--ink)',
                       cursor: 'pointer',
                       fontFamily: 'var(--font-ui)',
@@ -1827,7 +1827,7 @@ const QuizHistory = ({
                 </div>
 
                 {showQuizFilters && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 14, padding: '12px 14px', border: '1px solid var(--line)', background: 'var(--paper-warm)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 14, padding: '12px 14px', border: '1px solid var(--line)', background: 'var(--surface-header)' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: 10.5, fontWeight: 500, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 5, fontFamily: 'var(--font-ui)' }}>Question type</label>
                       <select value={quizFilters.questionType} onChange={(e) => setQuizFilters(prev => ({ ...prev, questionType: e.target.value }))} className="select" style={{ height: 32, fontSize: 12.5, width: '100%' }}>
@@ -1894,17 +1894,17 @@ const QuizHistory = ({
                         style={{ animationDelay: `${Math.min(displayIdx * 25, 250)}ms` }}
                       >
                         {/* Header row */}
-                        <div className="qv-q-meta" style={{ padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderBottom: isQuestionCorrect ? 'none' : '1px solid var(--line)', background: isQuestionCorrect ? 'transparent' : 'var(--paper-warm)' }}>
+                        <div className="qv-q-meta" style={{ padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderBottom: isQuestionCorrect ? 'none' : '1px solid var(--line)', background: isQuestionCorrect ? 'transparent' : 'var(--surface-header)' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', minWidth: 0 }}>
                             <span style={{ fontSize: 11.5, fontWeight: 700, color: isQuestionCorrect ? 'var(--muted-soft)' : 'var(--muted)', fontFamily: 'var(--font-ui)', letterSpacing: '0.04em', flexShrink: 0 }}>Q{qNum}</span>
                             {question.domain && (
-                              <span style={{ fontSize: 10.5, color: 'var(--ink-soft)', fontFamily: 'var(--font-ui)', border: '1px solid var(--line)', padding: '1px 7px', background: 'var(--cream)' }}>{question.domain}</span>
+                              <span style={{ fontSize: 10.5, color: 'var(--ink-soft)', fontFamily: 'var(--font-ui)', border: '1px solid var(--line)', padding: '1px 7px', background: 'var(--paper)' }}>{question.domain}</span>
                             )}
                             {question.questionType && (
-                              <span style={{ fontSize: 10.5, color: 'var(--muted)', fontFamily: 'var(--font-ui)', border: '1px solid var(--line)', padding: '1px 7px', background: 'var(--cream)' }}>{question.questionType}</span>
+                              <span style={{ fontSize: 10.5, color: 'var(--muted)', fontFamily: 'var(--font-ui)', border: '1px solid var(--line)', padding: '1px 7px', background: 'var(--paper)' }}>{question.questionType}</span>
                             )}
                             {question.difficulty && (
-                              <span style={{ fontSize: 10.5, fontFamily: 'var(--font-ui)', border: '1px solid var(--line)', padding: '1px 7px', background: 'var(--cream)', color: question.difficulty === 'Easy' ? '#3F5A2A' : question.difficulty === 'Medium' ? 'var(--accent)' : '#8C2E1E' }}>{question.difficulty}</span>
+                              <span style={{ fontSize: 10.5, fontFamily: 'var(--font-ui)', border: '1px solid var(--line)', padding: '1px 7px', background: 'var(--paper)', color: question.difficulty === 'Easy' ? '#3F5A2A' : question.difficulty === 'Medium' ? 'var(--accent)' : '#8C2E1E' }}>{question.difficulty}</span>
                             )}
                             {timeSec > 0 && (
                               <span style={{ fontSize: 10.5, color: 'var(--muted)', fontFamily: 'var(--font-ui)', display: 'inline-flex', alignItems: 'center', gap: 3, fontVariantNumeric: 'tabular-nums' }}>
@@ -1912,7 +1912,7 @@ const QuizHistory = ({
                               </span>
                             )}
                             {isFlagged && (
-                              <span style={{ fontSize: 10.5, fontFamily: 'var(--font-ui)', border: '1px solid var(--accent)', padding: '1px 7px', background: 'var(--cream)', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                              <span style={{ fontSize: 10.5, fontFamily: 'var(--font-ui)', border: '1px solid var(--accent)', padding: '1px 7px', background: 'var(--paper)', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                                 <Flag size={9} /> Flagged
                               </span>
                             )}
@@ -1960,31 +1960,32 @@ const QuizHistory = ({
                               const isUserAnswer = choice === currentAnswer;
 
                               let borderColor = 'var(--line)';
-                              let bg = 'var(--cream)';
-                              let letterBg = 'var(--paper-warm)';
+                              let bg = 'var(--paper)';
+                              let letterBg = 'var(--surface-header)';
                               let letterColor = 'var(--muted)';
                               let textColor = 'var(--ink-soft)';
                               let letterBorder = '1px solid var(--line)';
 
                               if (isUserAnswer && isCorrectAnswer) {
                                 borderColor = '#3F5A2A';
-                                bg = 'rgba(63,90,42,0.05)';
+                                bg = 'var(--section-subtle)';
                                 letterBg = '#3F5A2A';
                                 letterColor = 'white';
                                 textColor = '#2A4018';
                                 letterBorder = 'none';
                               } else if (isUserAnswer && !isCorrectAnswer) {
                                 borderColor = '#8C2E1E';
-                                bg = 'rgba(140,46,30,0.05)';
+                                bg = 'var(--paper)';
                                 letterBg = '#8C2E1E';
                                 letterColor = 'white';
-                                textColor = '#6B2018';
+                                textColor = 'var(--ink-soft)';
                                 letterBorder = 'none';
                               } else if (isCorrectAnswer) {
                                 borderColor = '#3F5A2A';
-                                letterBg = 'rgba(63,90,42,0.1)';
+                                bg = 'var(--paper)';
+                                letterBg = 'var(--surface-header)';
                                 letterColor = '#3F5A2A';
-                                letterBorder = 'none';
+                                letterBorder = '1px solid var(--line)';
                               }
 
                               return (
@@ -2031,13 +2032,13 @@ const QuizHistory = ({
                                   if (next.has(question.id)) next.delete(question.id); else next.add(question.id);
                                   return next;
                                 })}
-                                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 13px', background: 'rgba(244,237,225,.62)', border: '1px solid rgba(52,42,31,.12)', cursor: 'pointer', textAlign: 'left' }}
+                                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 13px', background: 'var(--surface-header)', border: '1px solid var(--line)', cursor: 'pointer', textAlign: 'left' }}
                               >
                                 <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', fontFamily: 'var(--font-ui)' }}>Explanation</span>
                                 <ChevronDown size={15} style={{ color: 'var(--muted)', flexShrink: 0, transform: expandedExplanations.has(question.id) ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                               </button>
                               {expandedExplanations.has(question.id) && (
-                                <div className="qv-note" style={{ marginTop: 12, borderLeftColor: 'var(--line)', background: 'rgba(255,253,248,.76)' }}>
+                                <div className="qv-note" style={{ marginTop: 12, borderLeftColor: 'var(--line)', background: 'var(--paper)' }}>
                                   {question.explanationImage && (
                                     <div className="qv-img-frame" style={{ marginBottom: 12 }}>
                                       <img src={question.explanationImage} alt="Explanation" style={{ maxHeight: 210, width: 'auto', display: 'block', margin: '0 auto', cursor: 'pointer' }} onClick={() => handleImageClick(question.explanationImage, 'Explanation')} />
@@ -2111,7 +2112,7 @@ const QuizHistory = ({
   }
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
+    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--paper)' }}>
       <div className="relative z-10 h-full overflow-hidden flex flex-col">
       <style>{`
         .qh-html-content ul { list-style-type: disc; margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
@@ -2327,7 +2328,7 @@ const QuizHistory = ({
           <div
             role="dialog"
             aria-modal="true"
-            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
               <div className="min-w-0">
@@ -2344,7 +2345,7 @@ const QuizHistory = ({
               <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
                 The next quiz you create will be numbered 1. Existing quiz numbers stay as they are.
               </p>
-              <div className="rounded-xl border border-[var(--line)] bg-[var(--paper-warm)] p-3.5">
+              <div className="rounded-xl border border-[var(--line)] bg-[var(--surface-header)] p-3.5">
                 <p className="text-[13px] text-[var(--ink-soft)]">Only the sequence for <em className="not-italic text-[var(--accent)]">future</em> quizzes changes.</p>
               </div>
             </div>
@@ -2376,7 +2377,7 @@ const QuizHistory = ({
           <div
             role="dialog"
             aria-modal="true"
-            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
           >
             <div className="border-b border-[var(--line)] px-6 py-4">
               <p className="app-eyebrow text-[10px] text-[var(--muted)]">Danger zone</p>
@@ -2386,7 +2387,7 @@ const QuizHistory = ({
               <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
                 This permanently removes every quiz — in progress and completed.
               </p>
-              <div className="rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_7%,var(--cream))] p-3.5">
+              <div className="rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_7%,var(--paper))] p-3.5">
                 <p className="text-[13px] font-medium text-[var(--accent-red,#d83b3b)]">This cannot be undone.</p>
               </div>
             </div>
@@ -2403,7 +2404,7 @@ const QuizHistory = ({
                 type="button"
                 onClick={confirmDeleteAllQuizzes}
                 disabled={isDeletingAllQuizzes}
-                className="flex flex-1 justify-center border border-[var(--accent-red,#d83b3b)] bg-[var(--accent-red,#d83b3b)] px-4 py-2.5 text-[13px] font-medium text-[var(--cream)] transition-colors hover:brightness-95 disabled:opacity-50"
+                className="flex flex-1 justify-center border border-[var(--accent-red,#d83b3b)] bg-[var(--accent-red,#d83b3b)] px-4 py-2.5 text-[13px] font-medium text-[var(--paper)] transition-colors hover:brightness-95 disabled:opacity-50"
               >
                 {isDeletingAllQuizzes ? 'Deleting…' : 'Delete all'}
               </button>
@@ -2423,12 +2424,12 @@ const QuizHistory = ({
           <div
             role="dialog"
             aria-modal="true"
-            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
               <div className="flex min-w-0 items-start gap-3">
                 <div
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_9%,var(--cream))] text-[var(--accent-red,#d83b3b)]"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_9%,var(--paper))] text-[var(--accent-red,#d83b3b)]"
                   aria-hidden="true"
                 >
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
@@ -2454,7 +2455,7 @@ const QuizHistory = ({
                   ? 'All progress on this attempt will be lost.'
                   : 'This quiz and its recorded answers will be removed from your history.'}
               </p>
-              <div className="flex items-start gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_7%,var(--cream))] px-3.5 py-3">
+              <div className="flex items-start gap-2.5 rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_7%,var(--paper))] px-3.5 py-3">
                 <svg
                   className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-red,#d83b3b)]"
                   fill="none"
@@ -2475,7 +2476,7 @@ const QuizHistory = ({
                 type="button"
                 onClick={confirmDeleteQuiz}
                 disabled={isDeletingQuiz}
-                className="flex flex-1 justify-center border border-[var(--accent-red,#d83b3b)] bg-[var(--accent-red,#d83b3b)] px-4 py-2.5 text-[13px] font-medium text-[var(--cream)] transition-colors hover:brightness-95 disabled:opacity-50"
+                className="flex flex-1 justify-center border border-[var(--accent-red,#d83b3b)] bg-[var(--accent-red,#d83b3b)] px-4 py-2.5 text-[13px] font-medium text-[var(--paper)] transition-colors hover:brightness-95 disabled:opacity-50"
               >
                 {isDeletingQuiz ? 'Deleting…' : 'Delete quiz'}
               </button>

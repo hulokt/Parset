@@ -177,9 +177,9 @@ const AnimatedQuestionList = ({
             borderLeft: isSelected ? '3px solid var(--accent)' : '1px solid var(--line)',
             paddingLeft: isSelected ? 12 : 14,
             background: isSelected
-              ? 'var(--cream)'
+              ? '#fafafa'
               : selectedIndex === index
-              ? 'var(--paper-warm)'
+              ? '#f5f5f5'
               : 'var(--paper)',
             color: 'var(--ink)',
             cursor: 'pointer',
@@ -212,7 +212,7 @@ const AnimatedQuestionList = ({
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: 'var(--paper-warm)',
+                  background: 'var(--surface-header)',
                   border: '1px solid var(--line)',
                   color: 'var(--muted)',
                   flexShrink: 0,
@@ -307,9 +307,9 @@ const AnimatedQuestionList = ({
                     letterSpacing: '0.12em',
                     textTransform: 'uppercase',
                     color: question.origin === 'catalog' ? 'var(--accent)' : 'var(--muted)',
-                    background: question.origin === 'catalog' ? 'rgba(177,86,31,0.08)' : 'var(--paper-warm)',
+                    background: 'var(--surface-header)',
                     border: '1px solid',
-                    borderColor: question.origin === 'catalog' ? 'rgba(177,86,31,0.22)' : 'var(--line)',
+                    borderColor: 'var(--line)',
                     flexShrink: 0,
                   }}
                 >

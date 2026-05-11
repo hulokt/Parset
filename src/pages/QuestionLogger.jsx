@@ -2330,7 +2330,7 @@ const QuestionLogger = ({
   };
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
+    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--paper)' }}>
       <div className="relative z-10 h-full flex flex-col overflow-hidden">
       {/* Editorial page hero */}
       <div className="page-hero" style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}>
@@ -2353,7 +2353,7 @@ const QuestionLogger = ({
                   : editingId ? 'Update the question details below.' : 'Add a new question to your bank — every entry sharpens future analytics.')}
           </p>
           {isImportMode && (
-            <div style={{ marginTop: 14, height: 4, background: 'var(--paper-warm)' }}>
+            <div style={{ marginTop: 14, height: 4, background: 'var(--line-soft)' }}>
               <div style={{ height: '100%', background: 'var(--ink)', width: `${((currentQuestionIndex + 1) / importProgress.total) * 100}%`, transition: 'width 250ms ease' }} />
             </div>
           )}
@@ -2508,7 +2508,7 @@ const QuestionLogger = ({
                   className="flex flex-wrap gap-0"
                   style={{
                     border: '1px solid var(--line)',
-                    background: 'var(--cream)',
+                    background: 'var(--paper)',
                     padding: 3,
                   }}
                 >
@@ -2519,16 +2519,22 @@ const QuestionLogger = ({
                         key={section}
                         type="button"
                         onClick={() => handleInputChange('section', section)}
-                        className={active ? 'app-tab-active' : 'app-tab'}
                         style={{
                           flex: 1,
                           minWidth: 0,
                           textAlign: 'center',
-                          padding: '8px 14px',
+                          padding: '10px 14px',
                           fontSize: 12.5,
                           letterSpacing: '0.04em',
                           borderRadius: 0,
-                          border: 0,
+                          border: 'none',
+                          cursor: 'pointer',
+                          fontFamily: 'var(--font-ui)',
+                          fontWeight: active ? 600 : 500,
+                          color: 'var(--ink)',
+                          background: active ? '#F0F0ED' : '#FFFFFF',
+                          boxShadow: active ? 'inset 0 -2px 0 var(--accent)' : 'none',
+                          transition: 'background 0.15s ease, box-shadow 0.15s ease',
                         }}
                       >
                         {section}
@@ -2548,7 +2554,7 @@ const QuestionLogger = ({
                   <select
                     value={formData.domain}
                     onChange={(e) => handleInputChange('domain', e.target.value)}
-                    className={`app-select w-full ${validationErrors.domain ? 'border-red-400 focus:ring-red-400 bg-red-50 dark:bg-red-900/20' : ''}`}
+                    className={`app-select w-full ${validationErrors.domain ? 'border-red-500 bg-[#ffffff]' : ''}`}
                   >
                     <option value="">Select Domain</option>
                     {getDomainOptions(formData.section).map((domain) => (
@@ -2562,7 +2568,7 @@ const QuestionLogger = ({
                   <select
                     value={formData.questionType}
                     onChange={(e) => handleInputChange('questionType', e.target.value)}
-                    className={`app-select w-full ${validationErrors.questionType ? 'border-red-400' : ''}`}
+                    className={`app-select w-full ${validationErrors.questionType ? 'border-red-500 bg-[#ffffff]' : ''}`}
                   >
                     <option value="">Select Question Type</option>
                     {(formData.domain
@@ -2579,7 +2585,7 @@ const QuestionLogger = ({
               <div>
                 <label className="app-label mb-1 block">Passage Text <span className="text-red-500">*</span></label>
                 {formData.passageImage && (
-                  <div className="mb-3 p-3 bg-slate-50 dark:bg-slate-700/40 rounded-lg border border-slate-200 dark:border-slate-600">
+                  <div className="mb-3 rounded-none border border-[var(--line)] bg-[#ffffff] p-3">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Passage Image</span>
                       <button type="button" onClick={handleRemovePassageImage} className="text-[11px] text-red-600 hover:underline">Remove</button>
@@ -2587,13 +2593,15 @@ const QuestionLogger = ({
                     <img src={formData.passageImage} alt="Passage" className="max-h-48 w-auto rounded-lg border border-slate-200 dark:border-slate-600 cursor-pointer hover:opacity-90" onClick={() => handleImageClick(formData.passageImage, 'Passage')} />
                   </div>
                 )}
-                <div className={`border rounded-lg overflow-hidden ${validationErrors.passageText ? 'border-red-400' : 'border-slate-200 dark:border-slate-600'} bg-white dark:bg-slate-800`}>
+                <div
+                  className={`overflow-hidden rounded-none border ${validationErrors.passageText ? 'border-red-500' : 'border-[var(--line)]'} bg-[#ffffff]`}
+                >
                   <RichNotesEditor
+                    variant="logger"
                     value={formData.passageText}
                     onChange={(html) => handleInputChange('passageText', sanitizeHtml(html))}
                     onPaste={handlePassagePaste}
                     placeholder={formData.passageImage ? 'Add text to accompany the image above…' : 'Enter the reading passage or paste a picture…'}
-                    className="min-h-[160px]"
                   />
                 </div>
                 <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Tip: Paste images (Ctrl+V) to add visual content.</p>
@@ -2620,13 +2628,15 @@ const QuestionLogger = ({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {ANSWER_CHOICES.map((choice) => (
                     <div key={choice} className="relative">
-                      <div className={`border rounded-xl p-3.5 transition-colors ${
-                        validationErrors[`answerChoice_${choice}`]
-                          ? 'border-red-400 bg-red-50 dark:bg-red-900/20'
-                          : formData.correctAnswer === choice 
-                          ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-900/20' 
-                          : 'border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-500'
-                      }`}>
+                      <div
+                        className={`rounded-none border p-3.5 transition-colors ${
+                          validationErrors[`answerChoice_${choice}`]
+                            ? 'border-red-500 bg-[#ffffff]'
+                            : formData.correctAnswer === choice
+                              ? 'border-[var(--line)] bg-[#ffffff] border-l-[3px] border-l-[var(--accent)]'
+                              : 'border-[var(--line)] bg-[#ffffff] hover:border-[var(--ink-soft)]'
+                        }`}
+                      >
                         <div className="flex items-center mb-1.5">
                           <input
                             type="radio"
@@ -2635,14 +2645,15 @@ const QuestionLogger = ({
                             value={choice}
                             checked={formData.correctAnswer === choice}
                             onChange={(e) => handleInputChange('correctAnswer', e.target.value)}
-                            className="w-4 h-4 text-blue-600 border-slate-300 dark:border-slate-600 focus:ring-blue-500"
+                            className="h-4 w-4 border-[var(--line)] text-[var(--accent)] focus:ring-0 focus:ring-offset-0"
                           />
                           <label 
                             htmlFor={`correct-${choice}`}
-                            className="ml-2 text-[12.5px] font-medium text-slate-800 dark:text-slate-200 cursor-pointer"
+                            className="ml-2 cursor-pointer text-[12.5px] font-medium text-[var(--ink)]"
                           >
-                            Choice {choice} {formData.correctAnswer === choice && (
-                              <span className="text-emerald-600 dark:text-emerald-400 text-[11px]">(Correct)</span>
+                            Choice {choice}{' '}
+                            {formData.correctAnswer === choice && (
+                              <span className="text-[11px] font-semibold text-[var(--accent)]">(Correct)</span>
                             )}
                           </label>
                         </div>
@@ -2666,7 +2677,7 @@ const QuestionLogger = ({
                 <div>
                   <label className="app-label">Explanation <span className="font-normal text-slate-400">(optional)</span></label>
                   {formData.explanationImage && (
-                    <div className="mb-2 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+                    <div className="mb-2 rounded-none border border-[var(--line)] bg-[#ffffff] p-3">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Explanation Image</span>
                         <button type="button" onClick={handleRemoveExplanationImage} className="text-[11px] text-red-500 hover:text-red-700">Remove</button>
@@ -2842,14 +2853,14 @@ const QuestionLogger = ({
           </div>
 
           {/* Questions List Section */}
-          <div className="bg-white dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/60 flex flex-col lg:h-full overflow-hidden min-h-[400px] md:min-h-[500px]">
-            <div className="px-4 py-3.5 border-b border-slate-200 dark:border-slate-700/60 flex-shrink-0">
+          <div className="app-panel flex min-h-[400px] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[#ffffff] md:min-h-[500px] lg:h-full">
+            <div className="flex-shrink-0 border-b border-[var(--line)] bg-[#ffffff] px-4 py-3.5">
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
-                    <h2 className="text-[14px] font-semibold text-slate-900 dark:text-white">Wrong Log</h2>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-[12px] text-slate-500 dark:text-slate-400">
+                    <h2 className="text-[14px] font-semibold text-[var(--ink)]">Wrong Log</h2>
+                    <div className="mt-0.5 flex items-center gap-2">
+                      <span className="text-[12px] text-[var(--muted)]">
                         {isImportMode ? 'Import in progress' : (() => {
                           const visibleQuestions = filteredQuestions.filter(q => !q.hidden);
                           return `${visibleQuestions.length} questions`;
@@ -2925,7 +2936,7 @@ const QuestionLogger = ({
             </div>
 
             {/* Questions List */}
-            <div className="p-3 flex-1 lg:overflow-hidden">
+            <div className="flex-1 bg-[#ffffff] p-3 lg:overflow-hidden">
               {loading ? (
                 <div className="text-center py-8">
                   <NewtonsCradle size="lg" text="Loading questions…" className="mx-auto" />
@@ -2953,7 +2964,7 @@ const QuestionLogger = ({
                   <AnimatedList
                     items={questionItems}
                     onItemSelect={handleQuestionSelect}
-                    showGradients={true}
+                    showGradients={false}
                     enableArrowNavigation={!isImportMode}
                     displayScrollbar={true}
                     disabled={isImportMode}
@@ -2978,41 +2989,46 @@ const QuestionLogger = ({
             </div>
 
             {filteredQuestions.length > 0 && (
-              <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800/40 flex-shrink-0 flex items-center justify-between">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="flex flex-shrink-0 items-center justify-between gap-3 border-t border-[var(--line)] bg-[#fafafa] px-4 py-3">
+                <span className="text-[11px] text-[var(--muted)]">
                   {bulkSelectionMode ? `${selectedQuestions.size} selected` : 'Click to edit'}
                 </span>
                 {!bulkSelectionMode && !editingId && !isImportMode && (
-                  <div className="relative" ref={actionsMenuRef}>
+                  <div className="relative ml-auto shrink-0" ref={actionsMenuRef}>
                     <button
+                      type="button"
                       onClick={() => setShowActionsMenu(!showActionsMenu)}
-                      className="app-btn-ghost h-9 w-9 p-0 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"
+                      className="inline-flex h-9 min-h-[32px] min-w-[32px] w-9 items-center justify-center rounded-md border border-[var(--line)] bg-[#ffffff] text-[var(--ink)] shadow-sm transition-colors hover:border-[var(--ink-soft)] hover:bg-[#F3F3F1]"
                       title="More actions"
+                      aria-expanded={showActionsMenu}
+                      aria-haspopup="menu"
                     >
-                      <svg className="w-5 h-5 text-slate-600 dark:text-slate-400" fill="currentColor" viewBox="0 0 24 24">
-                        <circle cx="12" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18" r="2"/>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <circle cx="5" cy="12" r="2.25" />
+                        <circle cx="12" cy="12" r="2.25" />
+                        <circle cx="19" cy="12" r="2.25" />
                       </svg>
                     </button>
                     {showActionsMenu && (
-                      <div className="absolute bottom-full right-0 mb-1 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 py-1.5 z-50">
+                      <div className="absolute bottom-full right-0 mb-1 w-44 rounded-none border border-[var(--line)] bg-[#ffffff] py-1 shadow-[0_8px_24px_rgba(11,11,10,0.08)] z-50">
                         <button
                           onClick={() => { setShowCsvModal(true); setCsvInput(''); setCsvError(''); setShowActionsMenu(false); }}
-                          className="w-full px-3 py-2 text-left text-[12px] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2"
+                          className="w-full px-3 py-2 text-left text-[12px] text-[var(--ink)] hover:bg-[#fafafa] flex items-center gap-2"
                         >
-                          <svg className="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
+                          <svg className="w-3.5 h-3.5 text-[var(--muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
                           Paste CSV
                         </button>
                         <button
                           onClick={() => { handleCleanupDuplicates(); setShowActionsMenu(false); }}
-                          className="w-full px-3 py-2 text-left text-[12px] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center gap-2"
+                          className="w-full px-3 py-2 text-left text-[12px] text-[var(--ink)] hover:bg-[#fafafa] flex items-center gap-2"
                         >
-                          <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                          <svg className="w-3.5 h-3.5 text-[var(--muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                           Clean Duplicates
                         </button>
-                        <div className="border-t border-slate-200 dark:border-slate-700 my-1" />
+                        <div className="border-t border-[var(--line)] my-1" />
                         <button
                           onClick={() => { handleDeleteAllQuestions(); setShowActionsMenu(false); }}
-                          className="w-full px-3 py-2 text-left text-[12px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
+                          className="w-full px-3 py-2 text-left text-[12px] text-[var(--accent-red,#d83b3b)] hover:bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_6%,#ffffff)] flex items-center gap-2"
                         >
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                           Delete All

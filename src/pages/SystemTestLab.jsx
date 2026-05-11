@@ -364,7 +364,7 @@ export default function SystemTestLab() {
   if (!isAdmin) {
     return (
       <div className="p-8 max-w-lg mx-auto">
-        <div className="flex items-center gap-3 p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400">
+        <div className="flex items-center gap-3 p-4 rounded-lg border border-[var(--line)] bg-[#fafafa] text-[var(--ink)]">
           <Shield className="w-6 h-6 shrink-0" />
           <div>
             <p className="font-semibold">Access Denied</p>
@@ -376,13 +376,13 @@ export default function SystemTestLab() {
   }
 
   return (
-    <div className="h-full overflow-auto" style={{ background: 'var(--cream)' }}>
+    <div className="h-full overflow-auto" style={{ background: 'var(--paper)' }}>
       <div
         className="page-hero"
         style={{
           margin: 0,
           padding: 'var(--shell-pad-y) var(--shell-pad-x)',
-          background: 'var(--cream)',
+          background: 'var(--paper)',
         }}
       >
         <div>
@@ -398,9 +398,9 @@ export default function SystemTestLab() {
       </div>
       <div className="max-w-6xl mx-auto p-6 space-y-6">
         {/* Environment Proof Panel */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
-          <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
-            <Server className="w-4 h-4" />
+        <div className="rounded-none border border-[var(--line)] bg-[#ffffff] p-4">
+          <h2 className="text-sm font-semibold text-[var(--ink)] mb-3 flex items-center gap-2">
+            <Server className="w-4 h-4 text-[var(--muted)]" />
             Environment Proof
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm font-mono">
@@ -410,7 +410,7 @@ export default function SystemTestLab() {
             </div>
             <div>
               <span className="text-slate-500 dark:text-slate-400 block text-xs">userId present</span>
-              <span className={userId ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+              <span className={userId ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}>
                 {userId ? 'Yes' : 'No'}
               </span>
             </div>
@@ -436,19 +436,19 @@ export default function SystemTestLab() {
         </div>
 
         {/* Section A: Header */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6">
+        <div className="rounded-none border border-[var(--line)] bg-[#ffffff] p-6">
           <div className="flex items-start gap-4">
-            <div className="p-2 rounded-lg bg-amber-500/10">
-              <Beaker className="w-8 h-8 text-amber-500" />
+            <div className="p-2 rounded-lg border border-[var(--line)] bg-[#fafafa]">
+              <Beaker className="w-8 h-8 text-[var(--ink-soft)]" />
             </div>
             <div className="flex-1">
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">System Test Lab</h1>
-              <p className="mt-1 text-slate-600 dark:text-slate-400">
+              <h1 className="text-2xl font-bold text-[var(--ink)]">System Test Lab</h1>
+              <p className="mt-1 text-[var(--muted)]">
                 Internal testing harness. Runs real flows against Supabase and app logic to detect breakage.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
-                  <AlertTriangle className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[var(--line)] bg-[#fafafa] text-[var(--ink-soft)]">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--muted)]" />
                   Admin-only
                 </span>
                 {lastRun && (
@@ -462,8 +462,8 @@ export default function SystemTestLab() {
         </div>
 
         {/* Section B: Run Controls */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
-          <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Run Controls</h2>
+        <div className="rounded-none border border-[var(--line)] bg-[#ffffff] p-4">
+          <h2 className="text-sm font-semibold text-[var(--ink)] mb-3">Run Controls</h2>
 
           <div className="flex flex-wrap gap-2">
             <button
@@ -482,7 +482,7 @@ export default function SystemTestLab() {
             <select
               value={runFilter}
               onChange={(e) => setRunFilter(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              className="px-3 py-2 rounded-lg border border-[var(--line)] bg-[#ffffff] text-[var(--ink)]"
             >
               <option value="all">All tests</option>
               <option value="smoke">Smoke only</option>
@@ -496,7 +496,7 @@ export default function SystemTestLab() {
             <select
               value={displayFilter}
               onChange={(e) => setDisplayFilter(e.target.value)}
-              className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
+              className="px-3 py-2 rounded-lg border border-[var(--line)] bg-[#ffffff] text-[var(--ink)]"
             >
               <option value="all">All results</option>
               <option value="realSupabaseOnly">Real Supabase only</option>
@@ -518,7 +518,7 @@ export default function SystemTestLab() {
             <button
               onClick={handleCleanupOnly}
               disabled={running || !userId}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--line)] bg-[#ffffff] text-[var(--ink)] hover:bg-[#fafafa] disabled:opacity-50"
             >
               Run cleanup only
             </button>
@@ -542,18 +542,18 @@ export default function SystemTestLab() {
 
         {/* Section E: Final Summary */}
         {summary && (
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
-            <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
-              <Database className="w-4 h-4" />
+          <div className="rounded-none border border-[var(--line)] bg-[#ffffff] p-4">
+            <h2 className="text-sm font-semibold text-[var(--ink)] mb-3 flex items-center gap-2">
+              <Database className="w-4 h-4 text-[var(--muted)]" />
               Run Summary
-              <span className="ml-auto text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400">
+              <span className="ml-auto text-xs px-2 py-0.5 rounded border border-[var(--line)] bg-[#fafafa] text-[var(--ink-soft)]">
                 {summary.strictMode ? 'strict mode ON' : 'strict mode OFF'}
               </span>
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-sm">
-              <div className="p-2 rounded bg-slate-50 dark:bg-slate-700/50">
-                <div className="text-xs text-slate-500 dark:text-slate-400">Total run</div>
-                <div className="text-lg font-bold text-slate-900 dark:text-white">{summary.total}</div>
+              <div className="p-2 rounded border border-[var(--line)] bg-[#ffffff]">
+                <div className="text-xs text-[var(--muted)]">Total run</div>
+                <div className="text-lg font-bold text-[var(--ink)]">{summary.total}</div>
               </div>
               <div className="p-2 rounded bg-emerald-50 dark:bg-emerald-900/20">
                 <div className="text-xs text-emerald-600 dark:text-emerald-400">Passed</div>
@@ -568,30 +568,30 @@ export default function SystemTestLab() {
                 {summary.failedRequestError > 0 && <div className="text-xs text-red-500">{summary.failedRequestError} request errors</div>}
                 {summary.failedAssertion > 0 && <div className="text-xs text-rose-500">{summary.failedAssertion} assertion fails</div>}
               </div>
-              <div className="p-2 rounded bg-slate-50 dark:bg-slate-700/50">
-                <div className="text-xs text-slate-500 dark:text-slate-400">Skipped</div>
-                <div className="text-lg font-bold text-slate-600 dark:text-slate-400">{summary.skipped}</div>
+              <div className="p-2 rounded border border-[var(--line)] bg-[#ffffff]">
+                <div className="text-xs text-[var(--muted)]">Skipped</div>
+                <div className="text-lg font-bold text-[var(--ink-soft)]">{summary.skipped}</div>
               </div>
               {summary.passedShallow > 0 && (
-                <div className="p-2 rounded bg-amber-50 dark:bg-amber-900/20">
-                  <div className="text-xs text-amber-600 dark:text-amber-400">Passed shallow</div>
-                  <div className="text-lg font-bold text-amber-700 dark:text-amber-300">{summary.passedShallow}</div>
-                  <div className="text-xs text-amber-500">low confidence</div>
+                <div className="p-2 rounded border border-[var(--line)] bg-[#fafafa]">
+                  <div className="text-xs text-[var(--muted)]">Passed shallow</div>
+                  <div className="text-lg font-bold text-[var(--ink)]">{summary.passedShallow}</div>
+                  <div className="text-xs text-[var(--muted)]">low confidence</div>
                 </div>
               )}
-              <div className="p-2 rounded bg-blue-50 dark:bg-blue-900/20">
-                <div className="text-xs text-blue-600 dark:text-blue-400">Real Supabase calls</div>
-                <div className="text-lg font-bold text-blue-700 dark:text-blue-300">{summary.totalWithRealSupabaseCalls ?? 0}</div>
+              <div className="p-2 rounded border border-[var(--line)] bg-[#ffffff]">
+                <div className="text-xs text-[var(--muted)]">Real Supabase calls</div>
+                <div className="text-lg font-bold text-[var(--ink)]">{summary.totalWithRealSupabaseCalls ?? 0}</div>
                 {(summary.totalLocalOnly ?? 0) > 0 && <div className="text-xs text-slate-400">{summary.totalLocalOnly} local-only</div>}
               </div>
-              <div className="p-2 rounded bg-slate-50 dark:bg-slate-700/50">
-                <div className="text-xs text-slate-500 dark:text-slate-400">Cleanup verified</div>
-                <div className="text-lg font-bold text-slate-700 dark:text-slate-300">{summary.cleanupVerified ?? 0}</div>
-                {(summary.cleanupProofMissing ?? 0) > 0 && <div className="text-xs text-amber-500">{summary.cleanupProofMissing} missing</div>}
+              <div className="p-2 rounded border border-[var(--line)] bg-[#ffffff]">
+                <div className="text-xs text-[var(--muted)]">Cleanup verified</div>
+                <div className="text-lg font-bold text-[var(--ink)]">{summary.cleanupVerified ?? 0}</div>
+                {(summary.cleanupProofMissing ?? 0) > 0 && <div className="text-xs text-[var(--muted)]">{summary.cleanupProofMissing} missing</div>}
               </div>
-              <div className="p-2 rounded bg-slate-50 dark:bg-slate-700/50">
-                <div className="text-xs text-slate-500 dark:text-slate-400">Duration</div>
-                <div className="text-lg font-bold text-slate-700 dark:text-slate-300">{formatDuration(summary.duration)}</div>
+              <div className="p-2 rounded border border-[var(--line)] bg-[#ffffff]">
+                <div className="text-xs text-[var(--muted)]">Duration</div>
+                <div className="text-lg font-bold text-[var(--ink)]">{formatDuration(summary.duration)}</div>
               </div>
             </div>
             {summary.error && (
@@ -601,12 +601,12 @@ export default function SystemTestLab() {
         )}
 
         {/* Coverage Dashboard */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden">
+        <div className="rounded-none border border-[var(--line)] bg-[#ffffff] overflow-hidden">
           <button
             onClick={() => setShowCoverage((v) => !v)}
-            className="w-full flex items-center justify-between p-4 text-left hover:bg-slate-50 dark:hover:bg-slate-700/30"
+            className="w-full flex items-center justify-between p-4 text-left hover:bg-[#fafafa]"
           >
-            <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-[var(--ink)] flex items-center gap-2">
               <Database className="w-4 h-4" />
               Coverage Manifest
               <span className="text-xs font-normal text-slate-400">{FEATURES.length} features mapped</span>
@@ -617,7 +617,7 @@ export default function SystemTestLab() {
             <div className="border-t border-slate-200 dark:border-slate-700">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-700/50">
+                  <thead className="bg-[#fafafa]">
                     <tr>
                       <th className="text-left p-2 text-slate-500">Feature</th>
                       <th className="text-left p-2 text-slate-500">Area</th>
@@ -632,9 +632,9 @@ export default function SystemTestLab() {
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                     {FEATURES.map((f) => {
                       const allIds = Object.values(f.testIds || {}).flat();
-                      const riskColor = { critical: 'text-red-600', high: 'text-amber-600', medium: 'text-blue-500', low: 'text-slate-400' }[f.riskLevel] || '';
+                      const riskColor = { critical: 'text-red-600', high: 'text-slate-600', medium: 'text-blue-500', low: 'text-slate-400' }[f.riskLevel] || '';
                       return (
-                        <tr key={f.featureId} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/20">
+                        <tr key={f.featureId} className="hover:bg-[#fafafa]">
                           <td className="p-2 font-mono text-slate-700 dark:text-slate-300">{f.name}</td>
                           <td className="p-2 text-slate-500">{f.area}</td>
                           <td className="p-2 text-slate-400 max-w-[140px] truncate" title={f.tables?.join(', ')}>{f.tables?.slice(0, 2).join(', ')}{f.tables?.length > 2 ? '…' : ''}</td>
@@ -658,11 +658,11 @@ export default function SystemTestLab() {
         </div>
 
         {/* Section C/D: Category list and individual tests */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden">
-          <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 p-4 border-b border-slate-200 dark:border-slate-700">
+        <div className="rounded-none border border-[var(--line)] bg-[#ffffff] overflow-hidden">
+          <h2 className="text-sm font-semibold text-[var(--ink)] p-4 border-b border-[var(--line)] bg-[#fafafa]">
             Test Results
           </h2>
-          <div className="divide-y divide-slate-200 dark:divide-slate-700">
+          <div className="divide-y divide-[var(--line)]">
             {Object.entries(categoryStats)
               .filter(([, s]) => (s.testCount ?? 0) > 0)
               .sort((a, b) => (a[1].order || 0) - (b[1].order || 0))
@@ -673,7 +673,7 @@ export default function SystemTestLab() {
                   <div key={catId}>
                     <button
                       onClick={() => setExpandedCategory(isExpanded ? null : catId)}
-                      className="w-full flex items-center justify-between p-4 text-left hover:bg-slate-50 dark:hover:bg-slate-700/50"
+                      className="w-full flex items-center justify-between p-4 text-left hover:bg-[#fafafa]"
                     >
                       <div className="flex items-center gap-2">
                         {isExpanded ? (
@@ -689,7 +689,7 @@ export default function SystemTestLab() {
                       </div>
                     </button>
                     {isExpanded && (
-                      <div className="border-t border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50">
+                      <div className="border-t border-[var(--line)] bg-[#fafafa]">
                         {(catResults.length > 0 ? catResults : tests.filter((t) => t.category === catId).map((t) => ({ id: t.id, name: t.name, category: t.category, status: 'pending', type: t.type, requiresCleanup: t.requiresCleanup, tablesTouched: t.tablesTouched || [], proof: null }))).map((r) => {
                           const exp = expandedTest === r.id;
                           const StatusIcon =
@@ -707,7 +707,7 @@ export default function SystemTestLab() {
                             >
                               <button
                                 onClick={() => setExpandedTest(exp ? null : r.id)}
-                                className="w-full flex items-center gap-3 p-3 pl-8 text-left hover:bg-slate-100/50 dark:hover:bg-slate-700/30"
+                                className="w-full flex items-center gap-3 p-3 pl-8 text-left hover:bg-[#fafafa]"
                               >
                                 <StatusIcon
                                   className={`w-4 h-4 shrink-0 ${
@@ -724,7 +724,7 @@ export default function SystemTestLab() {
                                 {r.level && r.level !== 'easy' && (
                                   <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
                                     r.level === 'very_strict' ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300' :
-                                    r.level === 'strict' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300' :
+                                    r.level === 'strict' ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' :
                                     'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'
                                   }`}>{LEVEL_META[r.level]?.label || r.level}</span>
                                 )}
@@ -732,7 +732,7 @@ export default function SystemTestLab() {
                                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-300 font-semibold">LOCAL ONLY</span>
                                 )}
                                 {(r.proof?.assertionLevel === 'shallow' || r.proof?.hasWeakAssertion) && (
-                                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${strictMode ? 'bg-amber-300 dark:bg-amber-700 text-amber-900 dark:text-amber-100' : 'bg-amber-200 dark:bg-amber-800/50 text-amber-800 dark:text-amber-300'}`} title={strictMode ? 'Low confidence in strict mode' : 'Shallow assertion'}>
+                                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold border border-[var(--line)] ${strictMode ? 'bg-[#e8e8e6] text-[var(--ink)]' : 'bg-[#fafafa] text-[var(--ink-soft)]'}`} title={strictMode ? 'Low confidence in strict mode' : 'Shallow assertion'}>
                                     SHALLOW {strictMode && '(low confidence)'}
                                   </span>
                                 )}
@@ -745,7 +745,7 @@ export default function SystemTestLab() {
                                 <span
                                   className={`text-xs px-1.5 py-0.5 rounded ${
                                     r.type === 'write' || r.requiresCleanup
-                                      ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
+                                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                                       : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
                                   }`}
                                 >
@@ -761,7 +761,7 @@ export default function SystemTestLab() {
 
                                   {/* Verifies / doesNotVerify summary */}
                                   {(r.proof?.verifies?.length > 0 || r.proof?.doesNotVerify?.length > 0) && (
-                                    <div className="rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/70 p-3 text-xs space-y-1">
+                                    <div className="rounded-none border border-[var(--line)] bg-[#ffffff] p-3 text-xs space-y-1">
                                       {r.proof.verifies?.length > 0 && (
                                         <div>
                                           <span className="font-semibold text-emerald-700 dark:text-emerald-400">Verifies: </span>
@@ -770,7 +770,7 @@ export default function SystemTestLab() {
                                       )}
                                       {r.proof.doesNotVerify?.length > 0 && (
                                         <div>
-                                          <span className="font-semibold text-amber-600 dark:text-amber-400">Does NOT verify: </span>
+                                          <span className="font-semibold text-[var(--ink-soft)]">Does NOT verify: </span>
                                           <span className="text-slate-500 dark:text-slate-400">{r.proof.doesNotVerify.join(' · ')}</span>
                                         </div>
                                       )}
@@ -778,7 +778,7 @@ export default function SystemTestLab() {
                                   )}
 
                                   {r.proof && (
-                                    <div className="rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/70 p-3 space-y-1 text-xs font-mono">
+                                    <div className="rounded-none border border-[var(--line)] bg-[#ffffff] p-3 space-y-1 text-xs font-mono">
                                       <div className="font-semibold text-slate-700 dark:text-slate-300 mb-2">Request proof</div>
                                       <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                                         <span className="text-slate-500">Test ID:</span>
@@ -810,7 +810,7 @@ export default function SystemTestLab() {
                                           </>
                                         )}
                                         <span className="text-slate-500">userId present:</span>
-                                        <span className={r.proof.userIdPresent ? 'text-emerald-600' : 'text-amber-600'}>{r.proof.userIdPresent ? 'Yes' : 'No'}</span>
+                                        <span className={r.proof.userIdPresent ? 'text-emerald-600' : 'text-slate-500'}>{r.proof.userIdPresent ? 'Yes' : 'No'}</span>
                                         <span className="text-slate-500">Cleanup ran:</span>
                                         <span>{r.proof.cleanupRan ? 'Yes' : 'No'}</span>
                                         {r.proof.cleanupRan && r.proof.cleanupResult && (
@@ -822,7 +822,7 @@ export default function SystemTestLab() {
                                           </>
                                         )}
                                         <span className="text-slate-500">Assertion:</span>
-                                        <span className={r.proof.assertionLevel === 'strict_integration' || r.proof.assertionLevel === 'medium' ? 'text-emerald-600' : 'text-amber-600'}>{r.proof.assertionLevel ?? r.proof.assertionStrength}</span>
+                                        <span className={r.proof.assertionLevel === 'strict_integration' || r.proof.assertionLevel === 'medium' ? 'text-emerald-600' : 'text-slate-600'}>{r.proof.assertionLevel ?? r.proof.assertionStrength}</span>
                                       </div>
                                     </div>
                                   )}
@@ -886,7 +886,7 @@ export default function SystemTestLab() {
                                   {r.logs?.length > 0 && (
                                     <details>
                                       <summary className="cursor-pointer">Logs</summary>
-                                      <pre className="mt-1 p-2 rounded bg-slate-100 dark:bg-slate-800 text-xs overflow-x-auto max-h-40 overflow-y-auto">
+                                      <pre className="mt-1 p-2 rounded-none border border-[var(--line)] bg-[#fafafa] text-xs overflow-x-auto max-h-40 overflow-y-auto">
                                         {JSON.stringify(r.logs, null, 2)}
                                       </pre>
                                     </details>
@@ -894,7 +894,7 @@ export default function SystemTestLab() {
                                   {r.errorStack && (
                                     <details>
                                       <summary className="cursor-pointer">Stack trace</summary>
-                                      <pre className="mt-1 p-2 rounded bg-slate-100 dark:bg-slate-800 text-xs overflow-x-auto max-h-40 overflow-y-auto text-red-600 dark:text-red-400">
+                                      <pre className="mt-1 p-2 rounded-none border border-[var(--line)] bg-[#fafafa] text-xs overflow-x-auto max-h-40 overflow-y-auto text-red-600 dark:text-red-400">
                                         {r.errorStack}
                                       </pre>
                                     </details>
@@ -913,8 +913,8 @@ export default function SystemTestLab() {
         </div>
 
         {/* Section F: Export */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
-          <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3">Export Results</h2>
+        <div className="rounded-none border border-[var(--line)] bg-[#ffffff] p-4">
+          <h2 className="text-sm font-semibold text-[var(--ink)] mb-3">Export Results</h2>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={handleExportJson}

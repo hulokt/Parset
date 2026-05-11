@@ -58,7 +58,7 @@ function SummaryPanel({ eyebrow, subtitle, children, style }) {
     <section
       style={{
         border: '1px solid rgba(11,11,10,0.14)',
-        background: 'var(--paper, #F5F2EA)',
+        background: 'var(--paper, #FFFFFF)',
         padding: '12px 13px',
         boxSizing: 'border-box',
         ...style,
@@ -230,7 +230,7 @@ function NextFocusCard({ label, value, hint }) {
     <div
       style={{
         border: '1px solid rgba(11,11,10,0.12)',
-        background: 'rgba(250,247,239,0.72)',
+        background: '#FFFFFF',
         padding: '10px 11px',
         minHeight: 76,
         boxSizing: 'border-box',

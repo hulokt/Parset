@@ -26,9 +26,9 @@ export default function VideoExplanationControl({
           disabled
           className={`opacity-60 cursor-not-allowed rounded-xl border px-3 py-2 text-xs font-semibold ${buttonClassName}`}
           style={{
-            borderColor: 'var(--line, rgba(52,42,31,.15))',
-            color: 'var(--muted, #6b6458)',
-            background: 'rgba(244,237,225,.35)',
+            borderColor: 'var(--line)',
+            color: 'var(--muted)',
+            background: 'var(--surface-header)',
             fontFamily: 'var(--font-ui, system-ui)',
           }}
         >
@@ -46,9 +46,9 @@ export default function VideoExplanationControl({
         onClick={() => enabled && setOpen(true)}
         className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${buttonClassName} ${!enabled ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-95'}`}
         style={{
-          borderColor: 'rgba(177, 86, 31, 0.35)',
-          color: 'var(--accent, #b1561f)',
-          background: 'rgba(177, 86, 31, 0.08)',
+          borderColor: 'color-mix(in srgb, var(--accent) 38%, var(--line))',
+          color: 'var(--accent)',
+          background: 'color-mix(in srgb, var(--accent) 8%, var(--paper))',
           fontFamily: 'var(--font-ui, system-ui)',
         }}
       >

@@ -503,7 +503,7 @@ const CalendarPage = ({
   return (
     <div
       className="flex h-full min-h-0 flex-col overflow-hidden"
-      style={{ background: 'var(--cream)' }}
+      style={{ background: 'var(--paper)' }}
     >
       {/* Editorial page hero — two direct children so .page-hero splits title vs legend */}
       <div
@@ -511,7 +511,7 @@ const CalendarPage = ({
         style={{
           margin: 0,
           padding: 'var(--shell-pad-y) var(--shell-pad-x)',
-          background: 'var(--cream)',
+          background: 'var(--paper)',
         }}
       >
         <div className="min-w-0 flex-1">
@@ -559,7 +559,7 @@ const CalendarPage = ({
               {/* Calendar Header */}
               <div
                 className="flex items-center justify-between flex-wrap gap-3"
-                style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)' }}
+                style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)', background: '#fafafa' }}
               >
                 <div className="flex items-center gap-3">
                   <span className="app-eyebrow">Month</span>
@@ -621,7 +621,7 @@ const CalendarPage = ({
               {/* Week Days Header */}
               <div
                 className="grid grid-cols-7"
-                style={{ borderBottom: '1px solid var(--line)', background: 'var(--paper-warm)' }}
+                style={{ borderBottom: '1px solid var(--line)', background: '#fafafa' }}
               >
                 {weekDays.map((day, idx) => (
                   <div
@@ -653,9 +653,9 @@ const CalendarPage = ({
                   const hasEvents = indicators.completed + indicators.inProgress + indicators.planned + indicators.custom > 0;
 
                   const cellBg = isSelected
-                    ? 'var(--cream)'
+                    ? '#ffffff'
                     : isHovered
-                    ? 'var(--paper-warm)'
+                    ? '#fafafa'
                     : !dayData.isCurrentMonth
                     ? 'transparent'
                     : 'var(--paper)';
@@ -679,7 +679,7 @@ const CalendarPage = ({
                         borderBottom: '1px solid var(--line)',
                         borderRight: (idx + 1) % 7 === 0 ? 'none' : '1px solid var(--line)',
                         transition: 'background 180ms ease',
-                        boxShadow: isSelected ? 'inset 0 0 0 1px var(--accent)' : 'none',
+                        boxShadow: isSelected ? 'inset 0 0 0 2px var(--accent)' : 'none',
                       }}
                     >
                       {/* Day Number */}
@@ -691,7 +691,7 @@ const CalendarPage = ({
                           width: isToday || isSelected ? 28 : 'auto',
                           height: isToday || isSelected ? 28 : 'auto',
                           background: isToday ? 'var(--ink)' : 'transparent',
-                          color: isToday ? 'var(--cream)' : dayNumberColor,
+                          color: isToday ? 'var(--paper)' : dayNumberColor,
                           fontFamily: 'var(--font-display)',
                           fontSize: isToday || isSelected ? 13 : 14,
                           fontWeight: isToday ? 500 : 300,
@@ -777,13 +777,15 @@ const CalendarPage = ({
               </div>
               <div
                 style={{
-                  height: 176,
+                  height: 220,
                   border: '1px solid var(--line)',
-                  background: 'var(--cream)',
+                  background: '#ffffff',
                   overflow: 'hidden',
                 }}
               >
                 <RichNotesEditor
+                  variant="logger"
+                  compact
                   value={notes}
                   onChange={(newValue) => {
                     notesDirtyRef.current = true;

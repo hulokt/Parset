@@ -1,9 +1,9 @@
 import { MATH_DOMAINS, READING_WRITING_DOMAINS } from '../../lib/constants/satDomains';
 
-export const EDITORIAL_INK = 'rgba(11, 11, 10, 1)';
-export const EDITORIAL_ACCENT = 'rgba(177, 86, 31, 1)';
-export const EDITORIAL_PAPER = 'rgba(249, 246, 239, 1)';
-export const PERF = { strong: '#3F5A2A', build: '#B1561F', weak: '#8C2E1E' };
+export const EDITORIAL_INK = 'rgba(17, 17, 17, 1)';
+export const EDITORIAL_ACCENT = 'rgba(180, 95, 42, 1)';
+export const EDITORIAL_PAPER = 'rgba(255, 255, 255, 1)';
+export const PERF = { strong: '#3F5A2A', build: '#B45F2A', weak: '#8C2E1E' };
 
 export const accuracyBarColor = (pct) => {
   if (pct >= 80) return PERF.strong;
@@ -13,7 +13,7 @@ export const accuracyBarColor = (pct) => {
 
 export const accuracyBarFill = (pct) => {
   if (pct >= 80) return 'rgba(63, 90, 42, 0.9)';
-  if (pct >= 60) return 'rgba(177, 86, 31, 0.85)';
+  if (pct >= 60) return 'rgba(180, 95, 42, 0.85)';
   return 'rgba(140, 46, 30, 0.82)';
 };
 
@@ -69,7 +69,7 @@ export function buildQuizProgressLineData(recentQuizzes) {
         label: 'Score %',
         data: list.map((quiz) => quiz.score),
         borderColor: EDITORIAL_ACCENT,
-        backgroundColor: 'rgba(177, 86, 31, 0.12)',
+        backgroundColor: 'rgba(180, 95, 42, 0.12)',
         tension: 0.35,
         fill: true,
         pointBackgroundColor: EDITORIAL_ACCENT,
@@ -94,7 +94,7 @@ export function buildDifficultyDoughnutData(difficultyStats) {
         ),
         backgroundColor: [
           'rgba(63, 90, 42, 0.88)',
-          'rgba(177, 86, 31, 0.84)',
+          'rgba(180, 95, 42, 0.84)',
           'rgba(140, 46, 30, 0.8)',
         ],
         borderColor: [PERF.strong, PERF.build, PERF.weak],
@@ -300,7 +300,7 @@ export function buildChartOptions(reportMode, type) {
       elements: {
         arc: {
           borderWidth: 2,
-          borderColor: '#FAF7EF',
+          borderColor: '#FFFFFF',
         },
       },
     };

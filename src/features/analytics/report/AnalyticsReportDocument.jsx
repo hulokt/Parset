@@ -199,7 +199,7 @@ function WeekCard({ w, weekInsight }) {
       style={{
         border: '1px solid rgba(11,11,10,0.14)',
         borderTop: '3px solid rgba(11,11,10,0.18)',
-        background: '#F5F2EA',
+        background: '#FFFFFF',
         padding: 0,
         breakInside: 'avoid',
         pageBreakInside: 'avoid',
@@ -254,8 +254,8 @@ function WeekCard({ w, weekInsight }) {
               lineHeight: 1.45,
               color: '#333',
               border: '1px solid rgba(11,11,10,0.12)',
-              borderLeft: '3px solid rgba(177,86,31,0.42)',
-              background: 'rgba(250,247,239,0.95)',
+              borderLeft: '3px solid rgba(180,95,42,0.42)',
+              background: '#FFFFFF',
             }}
           >
             {weekInsight}
@@ -322,7 +322,7 @@ export default function AnalyticsReportDocument({
   const firstWeeklyPlanIndex = plan.findIndex((p) => p.type === 'weeklyBatch');
 
   return (
-    <div style={{ background: '#FAF7EF' }}>
+    <div style={{ background: '#FFFFFF' }}>
       {plan.map((cfg, idx) => {
         const pageIndex = idx + 1;
         if (cfg.type === 'cover') {
@@ -479,21 +479,21 @@ export default function AnalyticsReportDocument({
                     >
                       {displayQuizzes.map((quiz) => {
                         const c =
-                          quiz.score >= 80 ? '#3F5A2A' : quiz.score >= 60 ? 'var(--accent, #B1561F)' : '#8C2E1E';
+                          quiz.score >= 80 ? '#3F5A2A' : quiz.score >= 60 ? 'var(--accent, #B45F2A)' : '#8C2E1E';
                         return (
                           <div
                             key={`${quiz.quiz}-${quiz.date}`}
                             style={{
                               border: '1px solid rgba(11,11,10,0.12)',
-                              background: 'rgba(250,247,239,0.7)',
+                              background: '#FFFFFF',
                             }}
                           >
                             <div
                               style={{
                                 padding: '5px 4px',
                                 background: c,
-                                color: '#FAF7EF',
-                                border: '1px solid rgba(250,247,239,0.25)',
+                                color: '#FFFFFF',
+                                border: '1px solid rgba(255,255,255,0.35)',
                                 fontFamily: 'var(--font-display)',
                                 fontSize: 12,
                                 fontWeight: 500,

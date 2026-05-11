@@ -181,19 +181,19 @@ const AboutPage = ({ onBack }) => {
             </div>
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(245,242,234,0.5)]" style={{ background: 'var(--accent)' }} aria-hidden />
+                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(255,255,255,0.45)]" style={{ background: 'var(--accent)' }} aria-hidden />
                 <span>2020 — Founded with a mission to democratize SAT prep</span>
               </div>
               <div className="flex items-center gap-3">
-                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(245,242,234,0.5)]" style={{ background: 'var(--accent)' }} aria-hidden />
+                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(255,255,255,0.45)]" style={{ background: 'var(--accent)' }} aria-hidden />
                 <span>2021 — Launched first AI-powered analytics</span>
               </div>
               <div className="flex items-center gap-3">
-                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(245,242,234,0.5)]" style={{ background: 'var(--accent)' }} aria-hidden />
+                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(255,255,255,0.45)]" style={{ background: 'var(--accent)' }} aria-hidden />
                 <span>2022 — Reached 1,000 active students</span>
               </div>
               <div className="flex items-center gap-3">
-                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(245,242,234,0.5)]" style={{ background: 'var(--accent)' }} aria-hidden />
+                <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(255,255,255,0.45)]" style={{ background: 'var(--accent)' }} aria-hidden />
                 <span>2024 — Expanded to serve 1,000+ students</span>
               </div>
             </div>

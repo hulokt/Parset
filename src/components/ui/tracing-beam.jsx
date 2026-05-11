@@ -62,15 +62,15 @@ export const TracingBeam = ({
                 : "rgba(0, 0, 0, 0.24) 0px 3px 8px",
           }}
           className="ml-[27px] flex h-4 w-4 items-center justify-center rounded-full border shadow-sm"
-          style={{ borderColor: "#D9D4C4", background: "#FAF7EF" }}>
+          style={{ borderColor: "var(--line)", background: "var(--cream)" }}>
           <motion.div
             transition={{
               duration: 0.2,
               delay: 0.5,
             }}
             animate={{
-              backgroundColor: scrollYProgress.get() > 0 ? "#FAF7EF" : "#B1561F",
-              borderColor: scrollYProgress.get() > 0 ? "#D9D4C4" : "#0B0B0A",
+              backgroundColor: scrollYProgress.get() > 0 ? "var(--cream)" : "var(--accent)",
+              borderColor: scrollYProgress.get() > 0 ? "var(--line)" : "var(--ink)",
             }}
             className="h-2 w-2 rounded-full border" />
         </motion.div>
@@ -84,7 +84,7 @@ export const TracingBeam = ({
           <motion.path
             d={`M 1 0V -36 l 18 24 V ${svgHeight * 0.8} l -18 24V ${svgHeight}`}
             fill="none"
-            stroke="#D9D4C4"
+            stroke="var(--line)"
             strokeOpacity="0.9"
             transition={{
               duration: 10,
@@ -106,10 +106,10 @@ export const TracingBeam = ({
               x2="0"
               y1={y1}
               y2={y2}>
-              <stop stopColor="#B1561F" stopOpacity="0"></stop>
-              <stop stopColor="#B1561F"></stop>
-              <stop offset="0.5" stopColor="#0B0B0A"></stop>
-              <stop offset="1" stopColor="#0B0B0A" stopOpacity="0"></stop>
+              <stop stopColor="#B45F2A" stopOpacity="0"></stop>
+              <stop stopColor="#B45F2A"></stop>
+              <stop offset="0.5" stopColor="#111111"></stop>
+              <stop offset="1" stopColor="#111111" stopOpacity="0"></stop>
             </motion.linearGradient>
           </defs>
         </svg>

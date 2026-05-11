@@ -48,12 +48,12 @@
 
 .item.hovered,
 .item:hover {
-  background-color: var(--paper-warm);
+  background-color: #fafafa;
 }
 
-/* Selected row: cream tint + bronze left rule, no blue glow */
+/* Selected row: very light fill + bronze left rule */
 .item.selected {
-  background-color: var(--cream) !important;
+  background-color: #fafafa !important;
   border-color: var(--line) !important;
   box-shadow: inset 3px 0 0 var(--accent) !important;
   transform: none !important;

@@ -22,8 +22,8 @@ export function AccountToggle({ checked, onChange, disabled, id, label }) {
       <span
         className={`relative inline-flex h-7 w-[52px] shrink-0 overflow-hidden rounded-full border border-[var(--line)] transition-colors duration-200 ${
           checked
-            ? 'border-[color-mix(in_srgb,var(--accent)_40%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_15%,var(--paper-warm))]'
-            : 'bg-[var(--paper-warm)]'
+            ? 'border-[color-mix(in_srgb,var(--accent)_40%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_15%,var(--paper))]'
+            : 'bg-[var(--paper)]'
         }`}
         aria-hidden
       >
@@ -31,7 +31,7 @@ export function AccountToggle({ checked, onChange, disabled, id, label }) {
           className={`absolute top-1/2 h-[22px] w-[22px] -translate-y-1/2 rounded-full border border-[var(--line)] shadow-sm transition-[left,background-color] duration-200 ease-out ${
             checked
               ? 'left-[calc(100%-24px)] bg-[var(--accent)]'
-              : 'left-[2px] bg-[var(--cream)]'
+              : 'left-[2px] bg-[var(--section-subtle)]'
           }`}
         />
       </span>

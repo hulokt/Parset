@@ -236,7 +236,7 @@ export default function QuizAnalysisDashboard({ analysis }) {
     <div style={{ color: 'var(--ink)', fontFamily: 'var(--font-ui)' }}>
 
       {parseFailed && (
-        <div style={{ display: 'flex', gap: 10, border: '1px solid var(--accent)', background: 'rgba(177,86,31,0.05)', padding: '10px 12px', fontSize: 12.5, marginBottom: 16 }}>
+        <div style={{ display: 'flex', gap: 10, border: '1px solid var(--line)', borderLeft: '3px solid var(--accent)', background: 'var(--surface-header)', padding: '10px 12px', fontSize: 12.5, marginBottom: 16 }}>
           <AlertCircle size={14} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} aria-hidden />
           <div>
             <p style={{ fontWeight: 600, margin: '0 0 2px', color: 'var(--ink)' }}>Partial analysis</p>

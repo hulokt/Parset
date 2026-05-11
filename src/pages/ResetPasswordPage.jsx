@@ -188,7 +188,7 @@ const ResetPasswordPage = () => {
                 {error && (
                   <div role="alert" style={{
                     border: '1px solid var(--accent)',
-                    background: 'rgba(177,86,31,0.06)',
+                    background: 'rgba(180,95,42,0.06)',
                     padding: '12px 14px', fontSize: 13, color: 'var(--ink)',
                     display: 'flex', gap: 10, alignItems: 'flex-start',
                   }}>

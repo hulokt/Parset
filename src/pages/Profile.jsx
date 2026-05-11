@@ -97,7 +97,7 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="relative flex h-full items-center justify-center" style={{ background: 'var(--cream)' }}>
+      <div className="relative flex h-full items-center justify-center" style={{ background: 'var(--paper)' }}>
         <NewtonsCradle size="lg" text="Loading your stats…" />
       </div>
     );
@@ -106,15 +106,15 @@ const Profile = () => {
   return (
     <div
       className="relative max-md:h-auto max-md:min-h-0 max-md:overflow-visible md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden"
-      style={{ background: 'var(--cream)' }}
+      style={{ background: 'var(--paper)' }}
     >
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[min(360px,48vh)] bg-gradient-to-b from-[color-mix(in_srgb,var(--accent)_07%,var(--cream))] to-transparent max-md:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[min(360px,48vh)] bg-gradient-to-b from-[color-mix(in_srgb,var(--accent)_07%,var(--paper))] to-transparent max-md:hidden"
         aria-hidden
       />
       <div className="relative z-10 flex min-h-0 flex-1 flex-col md:min-h-0 md:overflow-hidden">
         <header
-          className="page-hero shrink-0 bg-[color-mix(in_srgb,var(--paper-warm)_12%,var(--cream))]"
+          className="page-hero shrink-0 bg-[var(--paper)]"
           style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}
         >
           <div>
@@ -137,7 +137,7 @@ const Profile = () => {
             style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}
           >
             <section className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-8">
-              <div className="flex flex-col rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_28%,var(--cream))] p-6 shadow-[0_16px_40px_rgba(11,11,10,0.05)] sm:p-8 lg:col-span-7">
+              <div className="flex flex-col rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-[0_16px_40px_rgba(11,11,10,0.05)] sm:p-8 lg:col-span-7">
                 <div className="flex flex-wrap items-start justify-between gap-6">
                   <div className="min-w-0 flex-1">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--muted)]">Learner</p>
@@ -150,16 +150,16 @@ const Profile = () => {
                       </p>
                     ) : null}
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <span className="inline-flex items-center rounded-sm border border-[var(--line)] bg-[var(--cream)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
+                      <span className="inline-flex items-center rounded-sm border border-[var(--line)] bg-[var(--paper)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--muted)]">
                         Level {userStats?.rank_position || 1}
                       </span>
-                      <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--accent)_32%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_08%,var(--cream))] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--accent)]">
+                      <span className="inline-flex items-center rounded-sm border border-[color-mix(in_srgb,var(--accent)_32%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_08%,var(--paper))] px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.08em] text-[var(--accent)]">
                         {levelInfo.title}
                       </span>
                     </div>
                   </div>
                   <div
-                    className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[var(--line)] bg-[var(--cream)] font-[family-name:var(--font-display)] text-[26px] font-light text-[var(--accent)] sm:h-[72px] sm:w-[72px] sm:text-[30px]"
+                    className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[var(--line)] bg-[var(--paper)] font-[family-name:var(--font-display)] text-[26px] font-light text-[var(--accent)] sm:h-[72px] sm:w-[72px] sm:text-[30px]"
                     aria-hidden
                   >
                     {userStats?.avatar}
@@ -193,7 +193,7 @@ const Profile = () => {
               </div>
 
               <div className="flex flex-col gap-4 lg:col-span-5">
-                <div className="rounded-2xl border border-[var(--line)] bg-[var(--cream)] p-6 shadow-[0_12px_32px_rgba(11,11,10,0.04)] sm:p-7">
+                <div className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-[0_12px_32px_rgba(11,11,10,0.04)] sm:p-7">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">Total points</p>
                   <div className="mt-2 font-[family-name:var(--font-display)] text-[clamp(40px,6vw,56px)] font-light tabular-nums leading-none tracking-tight text-[var(--accent)]">
                     <CountUp
@@ -207,7 +207,7 @@ const Profile = () => {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_22%,var(--cream))] p-4 sm:p-5">
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-5">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Streak</p>
                     <p className="mt-2 font-[family-name:var(--font-display)] text-[28px] font-light tabular-nums text-[var(--ink)] sm:text-[32px]">
                       <CountUp
@@ -220,7 +220,7 @@ const Profile = () => {
                     </p>
                     <p className="mt-1 text-[12px] text-[var(--muted)]">Consecutive days</p>
                   </div>
-                  <div className="rounded-xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_22%,var(--cream))] p-4 sm:p-5">
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-5">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Active days</p>
                     <p className="mt-2 font-[family-name:var(--font-display)] text-[28px] font-light tabular-nums text-[var(--ink)] sm:text-[32px]">
                       <CountUp
@@ -266,10 +266,10 @@ const Profile = () => {
                   {pointRules.map((item) => (
                     <div
                       key={item.action}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--cream)] px-4 py-3.5"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-4 py-3.5"
                     >
                       <span className="text-[13px] text-[var(--ink-soft)]">{item.action}</span>
-                      <span className="shrink-0 rounded-sm border border-[color-mix(in_srgb,var(--accent)_28%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_06%,var(--cream))] px-2.5 py-1 text-[12px] font-semibold tabular-nums text-[var(--accent)]">
+                      <span className="shrink-0 rounded-sm border border-[color-mix(in_srgb,var(--accent)_28%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_06%,var(--paper))] px-2.5 py-1 text-[12px] font-semibold tabular-nums text-[var(--accent)]">
                         {item.points}
                       </span>
                     </div>

@@ -227,14 +227,14 @@ const AnalyticsPage = ({
   /* Editorial chart palette — single-accent ink/bronze system so the
      charts stop reading as generic SaaS rainbows and start feeling like
      part of the Studenti product. */
-  const EDITORIAL_INK = 'rgba(11, 11, 10, 1)';
-  const EDITORIAL_INK_FILL = 'rgba(11, 11, 10, 0.85)';
-  const EDITORIAL_ACCENT = 'rgba(177, 86, 31, 1)';
-  const EDITORIAL_ACCENT_FILL = 'rgba(177, 86, 31, 0.78)';
-  const EDITORIAL_PAPER = 'rgba(249, 246, 239, 1)';
+  const EDITORIAL_INK = 'rgba(17, 17, 17, 1)';
+  const EDITORIAL_INK_FILL = 'rgba(17, 17, 17, 0.85)';
+  const EDITORIAL_ACCENT = 'rgba(180, 95, 42, 1)';
+  const EDITORIAL_ACCENT_FILL = 'rgba(180, 95, 42, 0.78)';
+  const EDITORIAL_PAPER = 'rgba(255, 255, 255, 1)';
 
   /** One scale for every accuracy-based control: bar chart, section detail, activity tiles. */
-  const PERF = { strong: '#3F5A2A', build: '#B1561F', weak: '#8C2E1E' };
+  const PERF = { strong: '#3F5A2A', build: '#B45F2A', weak: '#8C2E1E' };
   const accuracyBarColor = (pct) => {
     if (pct >= 80) return PERF.strong;
     if (pct >= 60) return PERF.build;
@@ -242,7 +242,7 @@ const AnalyticsPage = ({
   };
   const accuracyBarFill = (pct) => {
     if (pct >= 80) return 'rgba(63, 90, 42, 0.9)';
-    if (pct >= 60) return 'rgba(177, 86, 31, 0.85)';
+    if (pct >= 60) return 'rgba(180, 95, 42, 0.85)';
     return 'rgba(140, 46, 30, 0.82)';
   };
 
@@ -276,7 +276,7 @@ const AnalyticsPage = ({
         label: 'Score %',
         data: analytics.recentQuizzes.map(quiz => quiz.score),
         borderColor: EDITORIAL_ACCENT,
-        backgroundColor: 'rgba(177, 86, 31, 0.12)',
+        backgroundColor: 'rgba(11, 11, 10, 0.06)',
         tension: 0.35,
         fill: true,
         pointBackgroundColor: EDITORIAL_ACCENT,
@@ -304,7 +304,7 @@ const AnalyticsPage = ({
         })(),
         backgroundColor: [
           'rgba(63, 90, 42, 0.88)',
-          'rgba(177, 86, 31, 0.84)',
+          'rgba(180, 95, 42, 0.84)',
           'rgba(140, 46, 30, 0.8)',
         ],
         borderColor: [PERF.strong, PERF.build, PERF.weak],
@@ -417,8 +417,8 @@ const AnalyticsPage = ({
       },
       tooltip: {
         backgroundColor: 'rgba(11, 11, 10, 0.94)',
-        titleColor: '#FAF7EF',
-        bodyColor: '#EDE8DB',
+        titleColor: '#FFFFFF',
+        bodyColor: '#F1F1EC',
         borderColor: 'rgba(217, 212, 196, 0.35)',
         borderWidth: 1,
         cornerRadius: 0,
@@ -613,8 +613,8 @@ const AnalyticsPage = ({
       },
       tooltip: {
         backgroundColor: 'rgba(11, 11, 10, 0.94)',
-        titleColor: '#FAF7EF',
-        bodyColor: '#EDE8DB',
+        titleColor: '#FFFFFF',
+        bodyColor: '#F1F1EC',
         borderColor: 'rgba(217, 212, 196, 0.35)',
         borderWidth: 1,
         cornerRadius: 0,
@@ -645,9 +645,9 @@ const AnalyticsPage = ({
     elements: {
       arc: {
         borderWidth: 2,
-        borderColor: '#FAF7EF',
+        borderColor: '#FFFFFF',
         hoverBorderWidth: 3,
-        hoverBorderColor: '#FAF7EF'
+        hoverBorderColor: '#FFFFFF'
       }
     }
   };
@@ -908,7 +908,7 @@ const AnalyticsPage = ({
           style={{
             padding: '20px 18px',
             border: '1px solid var(--line)',
-            background: 'var(--paper-warm)',
+            background: 'var(--paper)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -980,18 +980,14 @@ const AnalyticsPage = ({
     <div
       className="relative h-full overflow-hidden flex flex-col"
       style={{
-        backgroundColor: 'var(--cream)',
-        backgroundImage: `
-          radial-gradient(ellipse 95% 60% at 50% -18%, rgba(177, 86, 31, 0.075), transparent 55%),
-          radial-gradient(ellipse 75% 50% at 100% 25%, rgba(63, 90, 42, 0.06), transparent 52%),
-          radial-gradient(ellipse 60% 45% at 0% 80%, rgba(11, 11, 10, 0.04), transparent 50%)`,
+        backgroundColor: 'var(--paper)',
       }}
     >
       <div
         className="pointer-events-none absolute inset-0 z-0 opacity-[0.5]"
         aria-hidden
         style={{
-          backgroundImage: `linear-gradient(180deg, var(--paper-warm) 0%, transparent 32%),
+          backgroundImage: `linear-gradient(180deg, rgba(11, 11, 10, 0.03) 0%, transparent 32%),
             repeating-linear-gradient(
               0deg,
               transparent,
@@ -1008,7 +1004,7 @@ const AnalyticsPage = ({
         style={{
           margin: 0,
           padding: 'var(--shell-pad-y) var(--shell-pad-x)',
-          background: 'var(--cream)',
+          background: 'var(--paper)',
         }}
       >
           <div className="min-w-0 flex-1">
@@ -1166,7 +1162,7 @@ const AnalyticsPage = ({
 
           {/* Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
-            <div className="app-chart-card app-card--accent">
+            <div className="app-chart-card">
               <div className="app-chart-card__header">
                 <div className="min-w-0">
                   <div className="app-chart-card__sub">Accuracy</div>
@@ -1361,9 +1357,9 @@ const AnalyticsPage = ({
                             justifyContent: 'space-between',
                             gap: 12,
                             padding: '12px 14px',
-                            background: 'var(--cream)',
+                            background: 'var(--paper)',
                             border: '1px solid var(--line)',
-                            borderLeft: '3px solid rgba(177, 86, 31, 0.45)',
+                            borderLeft: '3px solid var(--accent)',
                             transition: 'background 150ms ease, border-color 150ms ease',
                           }}
                         >
@@ -1378,7 +1374,7 @@ const AnalyticsPage = ({
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                background: 'var(--paper-warm)',
+                                background: 'var(--surface-header)',
                                 border: '1px solid var(--line)',
                                 fontFamily: 'var(--font-ui)',
                                 fontSize: 12,
@@ -1470,7 +1466,7 @@ const AnalyticsPage = ({
                             justifyContent: 'space-between',
                             gap: 12,
                             padding: '12px 14px',
-                            background: 'var(--cream)',
+                            background: 'var(--paper)',
                             border: '1px solid var(--line)',
                             borderLeft: '3px solid rgba(63, 90, 42, 0.4)',
                             transition: 'background 150ms ease, border-color 150ms ease',
@@ -1487,7 +1483,7 @@ const AnalyticsPage = ({
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                background: 'var(--paper-warm)',
+                                background: 'var(--surface-header)',
                                 border: '1px solid var(--line)',
                                 fontFamily: 'var(--font-ui)',
                                 fontSize: 12,
@@ -1578,7 +1574,7 @@ const AnalyticsPage = ({
                         width: 140,
                         height: 140,
                         borderRadius: 999,
-                        border: '12px solid var(--paper-warm)',
+                        border: '12px solid var(--line-soft)',
                         background: 'var(--paper)',
                       }}
                       aria-hidden="true"
@@ -1631,7 +1627,7 @@ const AnalyticsPage = ({
                           key={section}
                           style={{
                             padding: '14px 16px',
-                            background: 'var(--cream)',
+                            background: 'var(--paper)',
                             border: '1px solid var(--line)',
                             boxShadow: '0 1px 0 rgba(255,255,255,0.5) inset',
                           }}
@@ -1668,7 +1664,7 @@ const AnalyticsPage = ({
                               position: 'relative',
                               width: '100%',
                               height: 9,
-                              background: 'var(--paper-warm)',
+                              background: 'var(--surface-header)',
                               border: '1px solid var(--line)',
                               overflow: 'hidden',
                               marginBottom: 10,
@@ -1807,9 +1803,9 @@ const AnalyticsPage = ({
                     // Editorial palette — no black tiles. Each score bucket
                     // gets a studied on-brand surface with cream numerals.
                     const quizColor = (score) => {
-                      if (score >= 80) return { bg: '#3F5A2A', fg: 'var(--cream)' };
-                      if (score >= 60) return { bg: 'var(--accent)', fg: 'var(--cream)' };
-                      return { bg: '#8C2E1E', fg: 'var(--cream)' };
+                      if (score >= 80) return { bg: '#3F5A2A', fg: 'var(--paper)' };
+                      if (score >= 60) return { bg: 'var(--accent)', fg: 'var(--paper)' };
+                      return { bg: '#8C2E1E', fg: 'var(--paper)' };
                     };
                     const rows = [0, 7, 14, 21];
                     return (
@@ -1844,7 +1840,7 @@ const AnalyticsPage = ({
                                       justifyContent: 'center',
                                       background: c.bg,
                                       color: c.fg,
-                                      border: '1px solid rgba(250, 247, 239, 0.25)',
+                                      border: '1px solid rgba(250, 250, 247, 0.25)',
                                       fontFamily: 'var(--font-display)',
                                       fontWeight: 400,
                                       fontSize: 15,
@@ -1880,7 +1876,7 @@ const AnalyticsPage = ({
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'center',
-                                      background: 'var(--paper-warm)',
+                                      background: 'var(--surface-header)',
                                       color: 'var(--muted-soft)',
                                       border: '1px solid var(--line)',
                                       fontSize: 12,
@@ -1982,7 +1978,7 @@ const AnalyticsPage = ({
                         justifyContent: 'center',
                         textAlign: 'center',
                         padding: '16px 12px',
-                        background: 'var(--cream)',
+                        background: 'var(--paper)',
                         border: '1px solid var(--line)',
                         boxShadow: '0 1px 0 rgba(255,255,255,0.5) inset',
                       }}
@@ -1994,7 +1990,7 @@ const AnalyticsPage = ({
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          background: 'var(--paper-warm)',
+                          background: 'var(--surface-header)',
                           color: 'var(--accent)',
                           border: '1px solid var(--line)',
                           marginBottom: 10,
@@ -2110,7 +2106,7 @@ const AnalyticsPage = ({
               width: '794px',
               pointerEvents: 'none',
               zIndex: 60,
-              background: '#FAF7EF',
+              background: 'var(--paper)',
             }}
             aria-hidden
           >

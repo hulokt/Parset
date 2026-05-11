@@ -64,7 +64,7 @@ export async function exportAnalyticsPdfFromDom(rootEl, fileName, meta = {}) {
     const canvas = await html2canvas(el, {
       scale: 2,
       useCORS: true,
-      backgroundColor: '#FAF7EF',
+      backgroundColor: '#FFFFFF',
       logging: false,
       scrollX: 0,
       scrollY: -window.scrollY,

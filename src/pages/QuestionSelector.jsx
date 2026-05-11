@@ -807,7 +807,7 @@ const QuestionSelector = ({
   const today = getTodayString();
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--cream)' }}>
+    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--paper)' }}>
       <div className="relative z-10 flex flex-col h-full">
       {/* Editorial page hero — use same shell padding as other dashboard pages
           so .app-content rules restore horizontal inset next to the sidebar */}
@@ -845,9 +845,9 @@ const QuestionSelector = ({
                     <span
                       className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
                       style={{
-                        background: 'rgba(177, 86, 31, 0.12)',
+                        background: 'var(--surface-header)',
                         color: 'var(--accent)',
-                        border: '1px solid rgba(177, 86, 31, 0.25)',
+                        border: '1px solid var(--line)',
                       }}
                     >
                       Active
@@ -1081,7 +1081,7 @@ const QuestionSelector = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="qs-schedule-title"
-            className="app-modal relative w-full max-w-md max-h-[90vh] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+            className="app-modal relative w-full max-w-md max-h-[90vh] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
               <div className="min-w-0">
@@ -1107,7 +1107,7 @@ const QuestionSelector = ({
               <style>{`
                 .qs-cal .react-calendar {
                   width: 100%;
-                  background: var(--cream);
+                  background: var(--paper);
                   border: 1px solid var(--line);
                   border-radius: 10px;
                   font-family: var(--font-ui), system-ui, sans-serif;
@@ -1118,7 +1118,7 @@ const QuestionSelector = ({
                   display: flex;
                   height: 44px;
                   margin-bottom: 0.5em;
-                  background: var(--paper-warm);
+                  background: #fafafa;
                   border-radius: 8px 8px 0 0;
                 }
                 .qs-cal .react-calendar__navigation button {
@@ -1130,14 +1130,14 @@ const QuestionSelector = ({
                 }
                 .qs-cal .react-calendar__navigation button:enabled:hover,
                 .qs-cal .react-calendar__navigation button:enabled:focus {
-                  background-color: color-mix(in srgb, var(--accent) 12%, var(--paper-warm));
+                  background-color: #f0f0f0;
                 }
                 .qs-cal .react-calendar__month-view__weekdays {
                   text-align: center;
                   text-transform: uppercase;
                   font-weight: 600;
                   font-size: 0.7em;
-                  background: var(--paper-warm);
+                  background: #fafafa;
                   color: var(--muted);
                   padding: 6px 0;
                 }
@@ -1164,20 +1164,20 @@ const QuestionSelector = ({
                 }
                 .qs-cal .react-calendar__tile:enabled:hover,
                 .qs-cal .react-calendar__tile:enabled:focus {
-                  background-color: color-mix(in srgb, var(--accent) 14%, var(--cream));
+                  background-color: #f3f3f3;
                   color: var(--ink);
                 }
                 .qs-cal .react-calendar__tile--now {
-                  background: color-mix(in srgb, var(--accent) 10%, var(--cream));
+                  background: #ffffff;
                   color: var(--ink);
                   font-weight: 700;
-                  box-shadow: inset 0 0 0 2px var(--accent);
+                  box-shadow: inset 0 0 0 1px var(--accent);
                 }
                 .qs-cal .react-calendar__tile--active,
                 .qs-cal .react-calendar__tile--hasActive,
                 .qs-cal .qs-cal-selected {
                   background: var(--accent) !important;
-                  color: var(--cream) !important;
+                  color: var(--paper) !important;
                   font-weight: 700;
                   box-shadow: none !important;
                 }
@@ -1185,11 +1185,11 @@ const QuestionSelector = ({
                 .qs-cal .react-calendar__tile--hasActive:enabled:hover,
                 .qs-cal .qs-cal-selected:enabled:hover {
                   background: color-mix(in srgb, var(--accent) 88%, var(--ink)) !important;
-                  color: var(--cream) !important;
+                  color: var(--paper) !important;
                 }
                 .qs-cal .qs-cal-today-ring {
                   box-shadow: inset 0 0 0 2px var(--accent) !important;
-                  background: var(--cream) !important;
+                  background: var(--paper) !important;
                   color: var(--ink) !important;
                   font-weight: 700;
                 }
@@ -1217,24 +1217,6 @@ const QuestionSelector = ({
                     return '';
                   }}
                 />
-              </div>
-
-              <div className="mt-4 overflow-hidden rounded-xl border border-[var(--line)]">
-                <div className="border-b border-[var(--line)] bg-[var(--paper-warm)] px-4 py-2.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Summary</span>
-                </div>
-                <div className="space-y-2 bg-[var(--cream)] px-4 py-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[12px] text-[var(--muted)]">Questions</span>
-                    <span className="text-[13px] font-semibold text-[var(--ink)]">{selectedQuestions.length}</span>
-                  </div>
-                  <div className="flex items-start justify-between gap-4">
-                    <span className="shrink-0 text-[12px] text-[var(--muted)]">Date</span>
-                    <span className="text-right text-[12px] font-medium text-[var(--ink-soft)]">
-                      {calendarDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                    </span>
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -1271,13 +1253,13 @@ const QuestionSelector = ({
           <div
             className={`app-modal flex max-w-sm items-center gap-3 rounded-xl border p-4 shadow-[0_16px_40px_rgba(11,11,10,0.1)] ${
               toastError
-                ? 'border-[var(--accent-red,#d83b3b)]/35 bg-[var(--cream)]'
-                : 'border-[var(--accent-green,#2f8b5d)]/35 bg-[var(--cream)]'
+                ? 'border-[var(--accent-red,#d83b3b)]/35 bg-[var(--paper)]'
+                : 'border-[var(--accent-green,#2f8b5d)]/35 bg-[var(--paper)]'
             }`}
           >
             <div
               className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                toastError ? 'bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_14%,var(--cream))] text-[var(--accent-red,#d83b3b)]' : 'bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_14%,var(--cream))] text-[var(--accent-green,#2f8b5d)]'
+                toastError ? 'bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_14%,var(--paper))] text-[var(--accent-red,#d83b3b)]' : 'bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_14%,var(--paper))] text-[var(--accent-green,#2f8b5d)]'
               }`}
             >
               {toastError ? (
@@ -1311,7 +1293,7 @@ const QuestionSelector = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="qs-export-title"
-            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
@@ -1342,15 +1324,15 @@ const QuestionSelector = ({
                 disabled={csvCopied}
                 className={`group flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-left transition-[border-color,background-color,box-shadow] ${
                   csvCopied
-                    ? 'cursor-default border-[var(--accent-green,#2f8b5d)]/40 bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_8%,var(--cream))]'
-                    : 'border-[var(--line)] bg-[var(--cream)] hover:border-[var(--accent)] hover:bg-[var(--paper-warm)] hover:shadow-[0_8px_24px_rgba(11,11,10,0.06)]'
+                    ? 'cursor-default border-[var(--accent-green,#2f8b5d)]/40 bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_8%,var(--paper))]'
+                    : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--accent)] hover:bg-[var(--paper-warm)] hover:shadow-[0_8px_24px_rgba(11,11,10,0.06)]'
                 }`}
               >
                 <div
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                     csvCopied
-                      ? 'border-transparent bg-[var(--accent-green,#2f8b5d)] text-[var(--cream)]'
-                      : 'border-[var(--line)] bg-[var(--paper-warm)] text-[var(--accent)] group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--line))]'
+                      ? 'border-transparent bg-[var(--accent-green,#2f8b5d)] text-[var(--paper)]'
+                      : 'border-[var(--line)] bg-[var(--surface-header)] text-[var(--accent)] group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--line))]'
                   }`}
                 >
                   {csvCopied ? (
@@ -1378,17 +1360,17 @@ const QuestionSelector = ({
                   isExporting
                     ? 'cursor-not-allowed border-[var(--line)] opacity-60'
                     : exportSuccess
-                      ? 'cursor-default border-[var(--accent-green,#2f8b5d)]/40 bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_8%,var(--cream))]'
-                      : 'border-[var(--line)] bg-[var(--cream)] hover:border-[var(--accent)] hover:bg-[var(--paper-warm)] hover:shadow-[0_8px_24px_rgba(11,11,10,0.06)]'
+                      ? 'cursor-default border-[var(--accent-green,#2f8b5d)]/40 bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_8%,var(--paper))]'
+                      : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--accent)] hover:bg-[var(--paper-warm)] hover:shadow-[0_8px_24px_rgba(11,11,10,0.06)]'
                 }`}
               >
                 <div
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                     exportSuccess
-                      ? 'border-transparent bg-[var(--accent-green,#2f8b5d)] text-[var(--cream)]'
+                      ? 'border-transparent bg-[var(--accent-green,#2f8b5d)] text-[var(--paper)]'
                       : isExporting
-                        ? 'border-[var(--line)] bg-[var(--paper-warm)] text-[var(--muted)]'
-                        : 'border-[var(--line)] bg-[var(--paper-warm)] text-[var(--accent)] group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--line))]'
+                        ? 'border-[var(--line)] bg-[var(--surface-header)] text-[var(--muted)]'
+                        : 'border-[var(--line)] bg-[var(--surface-header)] text-[var(--accent)] group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--line))]'
                   }`}
                 >
                   {isExporting ? (

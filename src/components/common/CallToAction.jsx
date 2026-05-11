@@ -46,7 +46,7 @@ const CallToAction = () => {
     <section
       ref={sectionRef}
       className="relative overflow-hidden px-6 py-24 sm:py-28"
-      style={{ background: 'var(--cream)' }}
+      style={{ background: 'var(--paper)' }}
     >
       {/* Top rule only — the Footer's newsletter band carries its own
           top border, so painting a bottom rule here would stack with it
@@ -147,7 +147,7 @@ const CallToAction = () => {
           <div
             className="border"
             style={{
-              borderColor: 'rgba(177, 86, 31, 0.42)',
+              borderColor: 'rgba(180, 95, 42, 0.42)',
               background: 'var(--paper)',
               boxShadow: '0 34px 80px -66px rgba(11,11,10,0.45)'
             }}
@@ -210,7 +210,7 @@ const CallToAction = () => {
               <div
                 className="mb-6"
                 style={{
-                  background: 'var(--cream)',
+                  background: '#ffffff',
                   border: '1px solid var(--line)',
                   padding: '18px'
                 }}
@@ -264,7 +264,7 @@ const CallToAction = () => {
                     className="grid gap-4 px-5 py-5 sm:grid-cols-[1fr_auto]"
                     style={{
                       border: '1px solid var(--line)',
-                      background: i === 0 ? 'var(--cream)' : 'rgba(250,247,239,0.62)'
+                      background: '#ffffff'
                     }}
                   >
                     <div>
@@ -277,7 +277,7 @@ const CallToAction = () => {
                       <p className="mt-2 text-xs" style={{ color: 'var(--muted-soft)' }}>
                         {stat.detail}
                       </p>
-                      <div className="mt-4" style={{ height: 4, background: 'var(--paper-warm)' }}>
+                      <div className="mt-4" style={{ height: 4, background: 'var(--line-soft)' }}>
                         <span
                           aria-hidden="true"
                           className="block h-full"
@@ -392,7 +392,7 @@ const CallToAction = () => {
         .cta-primary__foot {
           margin-top: 14px;
           padding-top: 12px;
-          border-top: 1px solid rgba(245, 242, 234, 0.12);
+          border-top: 1px solid rgba(255, 255, 255, 0.12);
           font-size: 11.5px;
           color: var(--muted-soft);
         }

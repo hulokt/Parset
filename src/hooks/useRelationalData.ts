@@ -686,7 +686,9 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
       prevEnabledRef.current = null
       return
     }
-    const shouldForce = prevEnabledRef.current !== true
+    // If the hook is re-enabled due to navigation, keep the in-memory cache.
+    // Only force when we have no cached rows for this user.
+    const shouldForce = prevEnabledRef.current !== true && dataRef.current === null
     prevEnabledRef.current = true
     void load({ force: shouldForce, reason: shouldForce ? 'became-enabled' : 'initial' })
   }, [load, userId, enabled])
@@ -921,9 +923,6 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
   useEffect(() => {
     if (!enabled) {
       setLoading(false)
-      // Next time this hook is enabled (e.g. user navigates Calendar ← Question bank),
-      // allow a full fetch — otherwise load() early-exits on stale in-memory rows.
-      loadedForUserRef.current = null
       return
     }
     if (userId) void load()

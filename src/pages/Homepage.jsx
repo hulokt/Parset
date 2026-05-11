@@ -192,7 +192,7 @@ const Hero = ({ onGetStarted, onLogin }) => {
       id="home"
       className="relative hero-viewport"
       style={{
-        background: "var(--cream)",
+        background: "#fafafa",
         overflow: "hidden",
         display: "flex",
         flexDirection: "column"
@@ -427,8 +427,8 @@ const Hero = ({ onGetStarted, onLogin }) => {
                     position: "absolute",
                     inset: 0,
                     background:
-                      "radial-gradient(70% 60% at 10% 0%, rgba(245,242,234,0.08), transparent 60%), " +
-                      "radial-gradient(60% 50% at 95% 100%, rgba(177,86,31,0.22), transparent 55%)",
+                      "radial-gradient(70% 60% at 10% 0%, rgba(255,255,255,0.08), transparent 60%), " +
+                      "radial-gradient(60% 50% at 95% 100%, rgba(180,95,42,0.22), transparent 55%)",
                     pointerEvents: "none"
                   }}
                 />
@@ -438,7 +438,7 @@ const Hero = ({ onGetStarted, onLogin }) => {
                   className="relative flex items-center justify-between"
                   style={{
                     padding: "4px 8px 14px",
-                    borderBottom: "1px solid rgba(245,242,234,0.12)",
+                    borderBottom: "1px solid rgba(255,255,255,0.12)",
                     marginBottom: 14
                   }}
                 >
@@ -471,7 +471,7 @@ const Hero = ({ onGetStarted, onLogin }) => {
                         width: 6,
                         borderRadius: 999,
                         background: "var(--accent)",
-                        boxShadow: "0 0 0 3px rgba(177,86,31,0.18)"
+                        boxShadow: "0 0 0 3px rgba(180,95,42,0.18)"
                       }}
                     />
                     Synced
@@ -483,13 +483,12 @@ const Hero = ({ onGetStarted, onLogin }) => {
                   <picture>
                     <source
                       type="image/webp"
-                      srcSet="/images/anlyEx-640.webp 640w, /images/anlyEx-960.webp 960w"
-                      sizes="(min-width: 1024px) 46vw, 92vw"
+                      srcSet="/images/anlyEx.webp"
                     />
                     <img
-                      src="/images/anlyEx.png"
+                      src="/images/anlyEx.webp"
                       alt="Thinklytics analytics dashboard preview"
-                      className="hero-mock-img block h-full w-full object-cover"
+                      className="hero-mock-img block h-full w-full object-contain"
                       width="960"
                       height="598"
                       loading="lazy"
@@ -503,7 +502,7 @@ const Hero = ({ onGetStarted, onLogin }) => {
                 <div
                   className="relative mt-4 grid grid-cols-3 gap-0"
                   style={{
-                    borderTop: "1px solid rgba(245,242,234,0.12)",
+                    borderTop: "1px solid rgba(255,255,255,0.12)",
                     paddingTop: 14
                   }}
                 >
@@ -517,7 +516,7 @@ const Hero = ({ onGetStarted, onLogin }) => {
                       className="px-3"
                       style={{
                         borderRight:
-                          i < 2 ? "1px solid rgba(245,242,234,0.12)" : "none"
+                          i < 2 ? "1px solid rgba(255,255,255,0.12)" : "none"
                       }}
                     >
                       <div
@@ -577,7 +576,7 @@ const Hero = ({ onGetStarted, onLogin }) => {
                       fontSize: 10,
                       color: "var(--accent)",
                       border: "1px solid var(--line)",
-                      background: "var(--paper-warm)",
+                      background: "#ffffff",
                       padding: "2px 8px",
                       letterSpacing: "0.1em",
                       textTransform: "uppercase"
@@ -642,24 +641,24 @@ const Hero = ({ onGetStarted, onLogin }) => {
           }
         }
         .hero-mock-frame {
-          background: var(--paper-warm);
+          background: #ffffff;
           overflow: hidden;
-          aspect-ratio: 4 / 3;
-          max-height: min(42vh, 480px);
+          /* Match the real preview image ratio (1300×853) so contain doesn't look "off". */
+          aspect-ratio: 1300 / 853;
+          max-height: min(56vh, 620px);
           width: 100%;
         }
         @media (min-width: 640px) {
           .hero-mock-frame {
-            aspect-ratio: 16 / 10;
-            max-height: min(48vh, 540px);
+            max-height: min(60vh, 680px);
           }
         }
         @media (min-width: 1024px) {
           .hero-mock-frame {
-            max-height: min(52vh, 600px);
+            max-height: min(64vh, 720px);
           }
         }
-        .hero-mock-img { display: block; min-height: 0; }
+        .hero-mock-img { display: block; min-height: 0; object-position: center; background: #ffffff; }
         .hero-showcase {
           position: relative;
         }
@@ -1130,7 +1129,7 @@ const ProcessShowcase = () => {
           align-items: center;
           gap: 10px 14px;
           padding-top: 16px;
-          border-top: 1px solid rgba(245, 242, 234, 0.14);
+          border-top: 1px solid rgba(255, 255, 255, 0.14);
           font-size: 11px;
           letter-spacing: 0.16em;
           text-transform: uppercase;
@@ -1158,7 +1157,7 @@ const ProcessShowcase = () => {
           font-size: clamp(16rem, 30vw, 32rem);
           line-height: 0.85;
           letter-spacing: -0.04em;
-          color: rgba(245, 242, 234, 0.04);
+          color: rgba(255, 255, 255, 0.04);
           pointer-events: none;
           user-select: none;
           z-index: 0;
@@ -1193,15 +1192,15 @@ const ProcessShowcase = () => {
           text-align: left;
           background: transparent;
           border: 0;
-          border-top: 1px solid rgba(245, 242, 234, 0.14);
+          border-top: 1px solid rgba(255, 255, 255, 0.14);
           padding: clamp(20px, 2.4vw, 28px) 8px clamp(20px, 2.4vw, 28px) 18px;
           cursor: pointer;
           width: 100%;
           color: var(--paper);
           transition: background 280ms ease;
         }
-        .ps-tab:last-of-type { border-bottom: 1px solid rgba(245, 242, 234, 0.14); }
-        .ps-tab:hover { background: rgba(245, 242, 234, 0.025); }
+        .ps-tab:last-of-type { border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+        .ps-tab:hover { background: rgba(255, 255, 255, 0.025); }
 
         .ps-tab__rail {
           position: absolute;
@@ -1218,7 +1217,7 @@ const ProcessShowcase = () => {
           font-weight: 300;
           font-size: 26px;
           line-height: 1;
-          color: rgba(245, 242, 234, 0.42);
+          color: rgba(255, 255, 255, 0.42);
           padding-top: 4px;
           letter-spacing: -0.01em;
           transition: color 240ms ease;
@@ -1230,7 +1229,7 @@ const ProcessShowcase = () => {
           font-size: 10.5px;
           letter-spacing: 0.22em;
           text-transform: uppercase;
-          color: rgba(245, 242, 234, 0.5);
+          color: rgba(255, 255, 255, 0.5);
           margin-bottom: 8px;
           transition: color 240ms ease;
         }
@@ -1243,7 +1242,7 @@ const ProcessShowcase = () => {
           font-size: clamp(1.15rem, 1.6vw, 1.45rem);
           line-height: 1.25;
           letter-spacing: -0.01em;
-          color: rgba(245, 242, 234, 0.62);
+          color: rgba(255, 255, 255, 0.62);
           transition: color 240ms ease;
         }
         .ps-tab--active .ps-tab__title { color: var(--paper); }
@@ -1265,7 +1264,7 @@ const ProcessShowcase = () => {
         .ps-copy-inner {
           display: block;
           overflow: hidden;
-          color: rgba(245, 242, 234, 0.68);
+          color: rgba(255, 255, 255, 0.68);
           font-size: 14.5px;
           line-height: 1.7;
           max-width: 48ch;
@@ -1292,7 +1291,7 @@ const ProcessShowcase = () => {
           display: inline-block;
           height: 3px;
           width: 14px;
-          background: rgba(245, 242, 234, 0.2);
+          background: rgba(255, 255, 255, 0.2);
           border: 0;
           padding: 0;
           cursor: pointer;
@@ -1307,7 +1306,7 @@ const ProcessShowcase = () => {
           font-size: 11px;
           letter-spacing: 0.18em;
           text-transform: uppercase;
-          color: rgba(245, 242, 234, 0.55);
+          color: rgba(255, 255, 255, 0.55);
         }
 
         /* ── Preview frame ─────────────────────────────────────────────────── */
@@ -1323,7 +1322,7 @@ const ProcessShowcase = () => {
           justify-content: space-between;
           gap: 14px;
           padding: 0 4px 14px;
-          border-bottom: 1px solid rgba(245, 242, 234, 0.16);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.16);
           margin-bottom: 16px;
         }
         .ps-preview__figure {
@@ -1341,14 +1340,14 @@ const ProcessShowcase = () => {
           font-size: 10.5px;
           letter-spacing: 0.18em;
           text-transform: uppercase;
-          color: rgba(245, 242, 234, 0.55);
+          color: rgba(255, 255, 255, 0.55);
         }
         .ps-preview__source-dot {
           display: inline-block;
           height: 6px; width: 6px;
           border-radius: 999px;
           background: var(--accent);
-          box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.18);
+          box-shadow: 0 0 0 3px rgba(180, 95, 42, 0.18);
         }
 
         /* The actual paper card holding the per-step product mock.
@@ -1362,7 +1361,7 @@ const ProcessShowcase = () => {
           position: relative;
           background: var(--paper);
           color: var(--ink);
-          border: 1px solid rgba(245, 242, 234, 0.12);
+          border: 1px solid rgba(255, 255, 255, 0.12);
           padding: clamp(20px, 2.6vw, 30px);
           height: clamp(440px, 56vh, 540px);
           display: flex;
@@ -1379,12 +1378,12 @@ const ProcessShowcase = () => {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
           margin-top: 16px;
-          border-top: 1px solid rgba(245, 242, 234, 0.16);
+          border-top: 1px solid rgba(255, 255, 255, 0.16);
           padding-top: 16px;
         }
         .ps-ledger {
           padding: 0 14px;
-          border-left: 1px solid rgba(245, 242, 234, 0.14);
+          border-left: 1px solid rgba(255, 255, 255, 0.14);
         }
         .ps-ledger:first-child { padding-left: 4px; border-left: 0; }
         .ps-ledger__k {
@@ -1392,7 +1391,7 @@ const ProcessShowcase = () => {
           font-size: 10.5px;
           letter-spacing: 0.18em;
           text-transform: uppercase;
-          color: rgba(245, 242, 234, 0.5);
+          color: rgba(255, 255, 255, 0.5);
         }
         .ps-ledger__v {
           display: block;
@@ -1475,15 +1474,15 @@ const ProcessShowcase = () => {
         }
         .ps-tag--accent {
           color: var(--accent);
-          border-color: rgba(177, 86, 31, 0.32);
-          background: rgba(177, 86, 31, 0.06);
+          border-color: rgba(180, 95, 42, 0.32);
+          background: rgba(180, 95, 42, 0.06);
         }
         .ps-tag--accent::before {
           content: "";
           width: 5px; height: 5px;
           background: var(--accent);
           border-radius: 999px;
-          box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.18);
+          box-shadow: 0 0 0 3px rgba(180, 95, 42, 0.18);
         }
 
         /* Form rows expand to fill the middle of the frame so the whole
@@ -1544,8 +1543,8 @@ const ProcessShowcase = () => {
         }
         .ps-chip--right {
           color: var(--accent);
-          border-color: rgba(177, 86, 31, 0.32);
-          background: rgba(177, 86, 31, 0.06);
+          border-color: rgba(180, 95, 42, 0.32);
+          background: rgba(180, 95, 42, 0.06);
         }
         .ps-chip--more { color: var(--muted); }
 
@@ -1579,7 +1578,7 @@ const ProcessShowcase = () => {
           flex-direction: column;
           gap: 4px;
           padding: 9px 11px;
-          background: var(--paper-warm);
+          background: #ffffff;
           border: 1px solid var(--line);
           min-width: 0;
         }
@@ -1698,7 +1697,7 @@ const ProcessShowcase = () => {
           display: flex;
           align-items: center;
           justify-content: center;
-          background: rgba(177, 86, 31, calc(var(--n, 0.5) * 0.85 + 0.05));
+          background: rgba(180, 95, 42, calc(var(--n, 0.5) * 0.85 + 0.05));
           color: var(--paper);
           font-family: var(--font-display, 'Fraunces', serif);
           font-weight: 400;
@@ -1711,9 +1710,9 @@ const ProcessShowcase = () => {
         .ps-heat__n { position: relative; z-index: 1; }
         .ps-heat--strong { background: rgba(11, 11, 10, 0.92);  color: var(--paper); }
         .ps-heat--ok     { background: rgba(11, 11, 10, 0.55);  color: var(--paper); }
-        .ps-heat--mid    { background: rgba(177, 86, 31, 0.58); color: var(--paper); }
+        .ps-heat--mid    { background: rgba(180, 95, 42, 0.58); color: var(--paper); }
         .ps-heat--weak   {
-          background: rgba(177, 86, 31, 0.95);
+          background: rgba(180, 95, 42, 0.95);
           color: var(--paper);
           outline: 1.5px solid var(--ink);
           outline-offset: -1.5px;
@@ -1766,7 +1765,7 @@ const ProcessShowcase = () => {
           width: 7px; height: 7px;
           background: var(--accent);
           border-radius: 999px;
-          box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.18);
+          box-shadow: 0 0 0 3px rgba(180, 95, 42, 0.18);
         }
 
         /* ── 03 Drill — quiz UI ────────────────────────────────────────────── */
@@ -1792,13 +1791,13 @@ const ProcessShowcase = () => {
           color: var(--ink);
           padding: 6px 11px;
           border: 1px solid var(--line);
-          background: var(--paper-warm);
+          background: #ffffff;
         }
         .ps-drill__pill-dot {
           width: 6px; height: 6px;
           background: var(--accent);
           border-radius: 999px;
-          box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.18);
+          box-shadow: 0 0 0 3px rgba(180, 95, 42, 0.18);
         }
         .ps-drill__timer {
           display: inline-flex;
@@ -1822,7 +1821,7 @@ const ProcessShowcase = () => {
         }
         .ps-drill__progress {
           height: 3px;
-          background: var(--paper-warm);
+          background: #ffffff;
           overflow: hidden;
           flex: 0 0 auto;
         }
@@ -1893,7 +1892,7 @@ const ProcessShowcase = () => {
         }
         .ps-drill__choice--elim {
           color: var(--muted-soft);
-          background: var(--paper-warm);
+          background: #ffffff;
           border-color: var(--line);
         }
         .ps-drill__choice-letter {
@@ -2059,11 +2058,10 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                   <picture>
                     <source
                       type="image/webp"
-                      srcSet="/images/anlyEx2-640.webp 640w, /images/anlyEx2-960.webp 960w"
-                      sizes="(min-width: 960px) 70vw, 92vw"
+                      srcSet="/images/anlyEx2.webp"
                     />
                     <img
-                      src="/images/anlyEx2.png"
+                      src="/images/anlyEx2.webp"
                       alt="Thinklytics Analytics Dashboard"
                       className="block h-full w-full object-contain"
                       width="960"
@@ -2152,10 +2150,10 @@ const Homepage = ({ onGetStarted, onLogin }) => {
             width: 6px; height: 6px;
             background: var(--accent);
             border-radius: 999px;
-            box-shadow: 0 0 0 3px rgba(177, 86, 31, 0.18);
+            box-shadow: 0 0 0 3px rgba(180, 95, 42, 0.18);
           }
           .excel-frame__image-wrap {
-            background: var(--paper-warm);
+            background: #ffffff;
             overflow: hidden;
             border: 1px solid var(--line);
           }
@@ -2273,7 +2271,7 @@ const Homepage = ({ onGetStarted, onLogin }) => {
                 clickEffect={true}
                 spotlightRadius={400}
                 particleCount={8}
-                glowColor="177, 86, 31"
+                glowColor="180, 95, 42"
                 disableAnimations={false}
               />
             </LazyOnVisible>

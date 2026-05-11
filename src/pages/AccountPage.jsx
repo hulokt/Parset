@@ -610,7 +610,7 @@ const AccountPage = ({ onBack }) => {
     return (
       <div
         className="relative flex h-full items-center justify-center"
-        style={{ background: 'var(--cream)' }}
+        style={{ background: 'var(--paper)' }}
       >
         <NewtonsCradle size="lg" text="Loading account…" />
       </div>
@@ -627,10 +627,10 @@ const AccountPage = ({ onBack }) => {
   return (
     <div
       className="relative w-full min-w-0 max-md:h-auto max-md:min-h-0 max-md:overflow-visible md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden"
-      style={{ background: 'var(--cream)' }}
+      style={{ background: 'var(--paper)' }}
     >
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[min(420px,55vh)] bg-gradient-to-b from-[color-mix(in_srgb,var(--accent)_10%,var(--cream))] to-transparent max-md:hidden"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[min(420px,55vh)] bg-gradient-to-b from-[color-mix(in_srgb,var(--ink)_2.5%,var(--paper))] to-transparent max-md:hidden"
         aria-hidden
       />
       <div className="relative z-10 mx-auto flex w-full min-w-0 max-w-[1120px] flex-col max-md:flex-none max-md:pb-10 md:h-full md:min-h-0 md:flex-1 px-[var(--shell-pad-x)] pb-3 pt-[var(--shell-pad-y)]">
@@ -645,13 +645,13 @@ const AccountPage = ({ onBack }) => {
         </header>
 
         <section
-          className="mb-4 shrink-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_22%,var(--cream))] shadow-[0_20px_50px_rgba(11,11,10,0.07)] md:mb-3"
+          className="mb-4 shrink-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_20px_50px_rgba(11,11,10,0.07)] md:mb-3"
           aria-label="Profile summary"
         >
           <div className="flex flex-col gap-4 p-5 md:gap-3 md:p-4 lg:px-6">
             <div className="flex w-full min-w-0 items-start gap-4 sm:gap-5">
               <div
-                className="flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-2xl border border-[var(--line)] bg-[var(--paper-warm)] font-[family-name:var(--font-display)] text-[26px] font-light text-[var(--accent)] md:h-[56px] md:w-[56px] md:text-[22px]"
+                className="flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-2xl border border-[var(--line)] bg-[var(--surface-header)] font-[family-name:var(--font-display)] text-[26px] font-light text-[var(--accent)] md:h-[56px] md:w-[56px] md:text-[22px]"
                 aria-hidden
               >
                 {userData.name?.charAt(0)?.toUpperCase() || 'U'}
@@ -689,9 +689,9 @@ const AccountPage = ({ onBack }) => {
           </div>
         </section>
 
-        <div className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)] shadow-[0_16px_40px_rgba(11,11,10,0.05)] max-md:grow-0 max-md:overflow-visible md:min-h-0 md:flex-1">
+        <div className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_16px_40px_rgba(11,11,10,0.05)] max-md:grow-0 max-md:overflow-visible md:min-h-0 md:flex-1">
           <nav
-            className="flex shrink-0 overflow-x-auto overflow-y-hidden border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_65%,var(--cream))] px-0.5 sm:px-2 [scrollbar-width:thin]"
+            className="flex shrink-0 overflow-x-auto overflow-y-hidden border-b border-[var(--line)] bg-[#fafafa] px-0.5 sm:px-2 [scrollbar-width:thin]"
             aria-label="Account sections"
           >
             {tabs.map((tab) => {
@@ -704,17 +704,17 @@ const AccountPage = ({ onBack }) => {
                   onClick={() => setActiveTab(tab.id)}
                   className={`relative flex min-h-[48px] min-w-0 flex-1 shrink-0 basis-0 flex-col items-center justify-center gap-0.5 px-2 py-2.5 text-center text-[11px] font-medium leading-tight transition-colors sm:flex-none sm:flex-row sm:gap-2 sm:px-5 sm:py-3 sm:text-[13px] ${
                     active
-                      ? 'text-[var(--ink)]'
-                      : 'text-[var(--muted)] hover:bg-[color-mix(in_srgb,var(--cream)_80%,transparent)] hover:text-[var(--ink)]'
+                      ? 'text-[var(--ink)] bg-[#ffffff]'
+                      : 'text-[var(--muted)] hover:bg-[#f0f0f0] hover:text-[var(--ink)]'
                   }`}
                 >
                   {active ? (
                     <span
-                      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--accent)] sm:inset-x-4"
+                      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--ink)] sm:inset-x-4"
                       aria-hidden
                     />
                   ) : null}
-                  <Icon className={`h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 ${active ? 'text-[var(--accent)]' : ''}`} aria-hidden />
+                  <Icon className={`h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 ${active ? 'text-[var(--ink)]' : ''}`} aria-hidden />
                   <span className="max-w-[5.5rem] break-words sm:max-w-none sm:whitespace-nowrap">
                     {tab.label}
                   </span>
@@ -745,7 +745,7 @@ const AccountPage = ({ onBack }) => {
                   ].map(({ label, value }) => (
                     <div
                       key={label}
-                      className="group relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_18%,var(--cream))] p-4 shadow-[0_10px_30px_rgba(11,11,10,0.04)] transition-shadow hover:shadow-[0_14px_36px_rgba(11,11,10,0.07)] md:rounded-xl md:p-3"
+                      className="group relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 shadow-[0_10px_30px_rgba(11,11,10,0.04)] transition-shadow hover:shadow-[0_14px_36px_rgba(11,11,10,0.07)] md:rounded-xl md:p-3"
                     >
                       <div
                         className="absolute inset-y-0 left-0 w-1 bg-[var(--accent)] opacity-70 transition-opacity group-hover:opacity-100"
@@ -764,7 +764,7 @@ const AccountPage = ({ onBack }) => {
                 </div>
 
                 <div className="grid grid-cols-1 items-stretch gap-6 md:min-h-0 md:flex-1 md:grid md:grid-cols-12 md:gap-3 md:overflow-hidden">
-                  <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_38%,var(--cream))] p-6 shadow-sm md:col-span-7 md:rounded-xl md:p-3.5">
+                  <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-sm md:col-span-7 md:rounded-xl md:p-3.5">
                     <div className="mb-3 shrink-0 border-b border-[var(--line)] pb-3 md:mb-2 md:pb-2">
                       <h3 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)] md:text-[15px]">
                         Performance
@@ -802,7 +802,7 @@ const AccountPage = ({ onBack }) => {
                     </div>
                   </div>
 
-                  <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_12%,var(--cream))] p-6 shadow-sm md:col-span-5 md:rounded-xl md:p-3.5">
+                  <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-sm md:col-span-5 md:rounded-xl md:p-3.5">
                     <div className="mb-3 shrink-0 border-b border-[var(--line)] pb-3 md:mb-2 md:pb-2">
                       <h3 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)] md:text-[15px]">
                         Highlights
@@ -844,7 +844,7 @@ const AccountPage = ({ onBack }) => {
                     </p>
                   </div>
                   {settingsDirty ? (
-                    <span className="inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_8%,var(--cream))] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
+                    <span className="inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_8%,var(--paper))] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
                       Unsaved changes
                     </span>
                   ) : null}
@@ -852,7 +852,7 @@ const AccountPage = ({ onBack }) => {
 
                 <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-2 md:gap-5">
                   <div className="flex min-h-0 flex-col">
-                    <div className="flex flex-1 flex-col rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_40%,var(--cream))] p-6 md:rounded-xl md:p-4">
+                    <div className="flex flex-1 flex-col rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 md:rounded-xl md:p-4">
                       <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] md:text-[11px]">
                         Identity
                       </h3>
@@ -877,13 +877,13 @@ const AccountPage = ({ onBack }) => {
 
                         <div>
                           <label className="app-label">Email</label>
-                          <div className="flex min-h-[44px] items-center rounded-sm border border-[var(--line)] bg-[color-mix(in_srgb,var(--muted)_06%,var(--cream))] px-3.5 text-[14px] text-[var(--muted)] md:min-h-[40px] md:text-[13px]">
+                          <div className="flex min-h-[44px] items-center rounded-sm border border-[var(--line)] bg-[color-mix(in_srgb,var(--muted)_06%,var(--paper))] px-3.5 text-[14px] text-[var(--muted)] md:min-h-[40px] md:text-[13px]">
                             {userData.email}
                           </div>
                           <p className="mt-1 text-[11.5px] text-[var(--muted)] md:text-[11px]">Read-only.</p>
                         </div>
 
-                        <div className="rounded-xl border border-[var(--line)] bg-[var(--cream)] p-3.5 md:p-3">
+                        <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3.5 md:p-3">
                           <div className="flex items-center justify-between gap-4">
                             <div className="min-w-0">
                               <p className="text-[14px] font-medium text-[var(--ink)] md:text-[13px]">Sound effects</p>
@@ -935,7 +935,7 @@ const AccountPage = ({ onBack }) => {
                   </div>
 
                   <div className="flex min-h-0 flex-col">
-                    <div className="flex flex-1 flex-col rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_10%,var(--cream))] p-6 md:rounded-xl md:p-4">
+                    <div className="flex flex-1 flex-col rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 md:rounded-xl md:p-4">
                       <div className="mb-5 flex items-center gap-2 border-b border-[var(--line)] pb-4">
                         <Lock className="h-4 w-4 text-[var(--accent)]" aria-hidden />
                         <h3 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
@@ -1046,13 +1046,13 @@ const AccountPage = ({ onBack }) => {
                 </div>
 
                 {exportError ? (
-                  <p className="rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#b42318)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#b42318)_08%,var(--cream))] px-4 py-3 text-[13px] text-[var(--accent-red,#8b1a1a)]" role="alert">
+                  <p className="rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#b42318)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#b42318)_08%,var(--paper))] px-4 py-3 text-[13px] text-[var(--accent-red,#8b1a1a)]" role="alert">
                     {exportError}
                   </p>
                 ) : null}
 
                 <div className="grid grid-cols-1 gap-6 md:gap-4 lg:grid-cols-2">
-                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--cream)] p-6 shadow-sm">
+                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-sm">
                     <div className="mb-4 flex items-center gap-2">
                       <Download className="h-4 w-4 text-[var(--accent)]" aria-hidden />
                       <h3 className="text-[15px] font-semibold text-[var(--ink)]">Export</h3>
@@ -1215,7 +1215,7 @@ const AccountPage = ({ onBack }) => {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-warm)_35%,var(--cream))] p-6 shadow-sm">
+                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-sm">
                     <div className="mb-4 flex items-center gap-2">
                       <Upload className="h-4 w-4 text-[var(--accent)]" aria-hidden />
                       <h3 className="text-[15px] font-semibold text-[var(--ink)]">Import</h3>
@@ -1242,7 +1242,7 @@ const AccountPage = ({ onBack }) => {
                     Choose what we may email you about. Preferences sync to your profile.
                   </p>
                 </div>
-                <div className="divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--cream)]">
+                <div className="divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)]">
                   {[
                     {
                       key: 'email',
@@ -1267,7 +1267,7 @@ const AccountPage = ({ onBack }) => {
                   ].map(({ key, label, desc }) => (
                     <div
                       key={key}
-                      className="flex flex-col gap-4 p-5 transition-colors hover:bg-[color-mix(in_srgb,var(--paper-warm)_40%,var(--cream))] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                      className="flex flex-col gap-4 p-5 transition-colors hover:bg-[var(--paper-warm)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-[14px] font-medium text-[var(--ink)]">{label}</p>

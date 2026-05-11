@@ -356,7 +356,7 @@ const QASection = () => {
         .qa-section {
           position: relative;
           padding: clamp(80px, 11vh, 140px) 0;
-          background: var(--paper-warm);
+          background: #fafafa;
         }
         .qa-rule {
           position: absolute;
@@ -405,10 +405,8 @@ const QASection = () => {
           opacity: 0.7;
         }
 
-        /* Two-column spread — shared panel height so the answer column never
-           grows with content; topics card matches on large screens. */
+        /* Two-column spread — panels grow with content; page scrolls (no inner scroll traps). */
         .qa-spread {
-          --qa-panel-height: clamp(480px, 62vh, 720px);
           display: grid;
           grid-template-columns: 1fr;
           gap: clamp(28px, 4vw, 56px);
@@ -418,7 +416,7 @@ const QASection = () => {
           .qa-spread {
             grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.15fr);
             gap: clamp(40px, 5vw, 80px);
-            align-items: stretch;
+            align-items: start;
           }
         }
 
@@ -428,13 +426,6 @@ const QASection = () => {
           display: flex;
           flex-direction: column;
           min-height: 0;
-        }
-        @media (min-width: 1024px) {
-          .qa-toc {
-            align-self: stretch;
-            max-height: var(--qa-panel-height);
-            overflow: hidden;
-          }
         }
         .qa-toc__inner {
           background: var(--paper);
@@ -446,15 +437,6 @@ const QASection = () => {
           box-shadow:
             0 1px 0 rgba(255, 255, 255, 0.4) inset,
             0 24px 50px -40px rgba(11, 11, 10, 0.18);
-        }
-        @media (min-width: 1024px) {
-          .qa-toc__inner {
-            flex: 1 1 auto;
-            min-height: 0;
-            height: var(--qa-panel-height);
-            max-height: var(--qa-panel-height);
-            overflow: hidden;
-          }
         }
         .qa-toc__title {
           flex-shrink: 0;
@@ -482,14 +464,6 @@ const QASection = () => {
           display: flex;
           flex-direction: column;
         }
-        @media (min-width: 1024px) {
-          .qa-toc__list {
-            flex: 1 1 auto;
-            min-height: 0;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-          }
-        }
         .qa-toc__item {
           border-bottom: 1px solid var(--line);
         }
@@ -509,7 +483,7 @@ const QASection = () => {
           cursor: pointer;
           transition: background 220ms ease, color 220ms ease;
         }
-        .qa-toc__btn:hover { background: var(--paper-warm); }
+        .qa-toc__btn:hover { background: #fafafa; }
         .qa-toc__num {
           font-family: ui-monospace, "JetBrains Mono", monospace;
           font-size: 10.5px;
@@ -529,7 +503,7 @@ const QASection = () => {
           color: var(--muted);
           transition: color 220ms ease;
         }
-        .qa-toc__item.is-active .qa-toc__btn { background: var(--paper-warm); }
+        .qa-toc__item.is-active .qa-toc__btn { background: #f3f3f1; }
         .qa-toc__item.is-active .qa-toc__num   { color: var(--accent); }
         /* Same type metrics as inactive — only ink color shifts so rows never
            reflow or grow when a topic is selected. */
@@ -551,12 +525,9 @@ const QASection = () => {
         }
         .qa-toc__email { color: var(--ink); border-bottom: 1px solid var(--line); }
         .qa-toc__email:hover { color: var(--accent); border-color: currentColor; }
-        @media (min-width: 1024px) {
-          .qa-toc__footer { margin-top: auto; }
-        }
+        .qa-toc__footer { margin-top: 8px; }
 
         /* ── Answer ───────────────────────────────────────────────────────── */
-        /* Locked height — content never changes outer box size; overflow scrolls. */
         .qa-answer {
           position: relative;
           background: var(--paper);
@@ -566,17 +537,14 @@ const QASection = () => {
             0 1px 0 rgba(255, 255, 255, 0.45) inset,
             0 36px 72px -56px rgba(11, 11, 10, 0.25);
           box-sizing: border-box;
-          height: var(--qa-panel-height);
-          min-height: var(--qa-panel-height);
-          max-height: var(--qa-panel-height);
           display: flex;
           flex-direction: column;
-          overflow: hidden;
+          overflow: visible;
         }
         .qa-answer__inner {
-          flex: 1 1 auto;
+          flex: 0 0 auto;
           min-height: 0;
-          overflow-y: auto;
+          overflow: visible;
           transition: opacity 100ms ease;
           opacity: 1;
         }
@@ -694,7 +662,7 @@ const QASection = () => {
           font-size: 12px;
           letter-spacing: 0.04em;
           padding: 6px 10px;
-          background: var(--paper-warm);
+          background: #f5f5f3;
           border: 1px solid var(--line);
           color: var(--ink);
           transition: background 200ms ease, color 200ms ease, border-color 200ms ease;

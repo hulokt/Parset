@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   Bold, 
   Italic, 
@@ -15,13 +15,52 @@ import {
   Highlighter,
   Type,
   ChevronDown,
-  Palette
+  Palette,
+  Minus,
+  Plus,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
-const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onPasteExternal }) => {
-  const [isFocused, setIsFocused] = useState(false);
+const FONT_PRESETS = [
+  { label: 'X-Small', px: 11 },
+  { label: 'Small', px: 13 },
+  { label: 'Normal', px: 16 },
+  { label: 'Large', px: 18 },
+  { label: 'XL', px: 22 },
+  { label: '2XL', px: 28 },
+  { label: '3XL', px: 36 },
+  { label: 'Display', px: 48 },
+];
+
+const HIGHLIGHT_RGB = new Set([
+  'rgb(254, 240, 138)',
+  'rgb(253, 224, 71)',
+  'rgb(254, 249, 195)',
+]);
+
+function elementHasYellowHighlight(el) {
+  if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
+  const comp = window.getComputedStyle(el).backgroundColor;
+  if (HIGHLIGHT_RGB.has(comp)) return true;
+  const inline = (el.getAttribute('style') || '').toLowerCase().replace(/\s/g, '');
+  return inline.includes('fef08a') || inline.includes('254,240,138');
+}
+
+const RichNotesEditor = ({
+  value,
+  onChange,
+  placeholder,
+  className,
+  onPaste: onPasteExternal,
+  /** `logger` — white field + neutral toolbar (e.g. Mistake Logger passage), matches plain inputs */
+  variant = 'default',
+  /** Short fixed-height shells (e.g. calendar daily notes) — fill parent, no tall min-height */
+  compact = false,
+}) => {
+  const isLogger = variant === 'logger';
   const editorRef = useRef(null);
+  /** Saved when opening font/color menus so applying a choice restores the text selection. */
+  const savedRangeRef = useRef(null);
   const [showFontSize, setShowFontSize] = useState(false);
   const [showColors, setShowColors] = useState(false);
   const [activeFormats, setActiveFormats] = useState({
@@ -34,27 +73,78 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
     justifyLeft: false,
     justifyCenter: false,
     justifyRight: false,
+    highlight: false,
   });
 
-  const updateActiveFormats = () => {
-    const formats = {
-      bold: document.queryCommandState('bold'),
-      italic: document.queryCommandState('italic'),
-      underline: document.queryCommandState('underline'),
-      strikeThrough: document.queryCommandState('strikeThrough'),
-      insertUnorderedList: document.queryCommandState('insertUnorderedList'),
-      insertOrderedList: document.queryCommandState('insertOrderedList'),
-      justifyLeft: document.queryCommandState('justifyLeft'),
-      justifyCenter: document.queryCommandState('justifyCenter'),
-      justifyRight: document.queryCommandState('justifyRight'),
-    };
-    setActiveFormats(formats);
+  const saveEditorSelection = () => {
+    const root = editorRef.current;
+    const sel = window.getSelection();
+    if (!root || !sel?.rangeCount) return null;
+    const r = sel.getRangeAt(0);
+    if (!root.contains(r.commonAncestorContainer)) return null;
+    return r.cloneRange();
   };
 
-  const execCommand = (command, val = null) => {
+  const restoreEditorSelection = (range) => {
+    if (!range) return false;
+    const root = editorRef.current;
+    if (!root) return false;
+    try {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      root.focus({ preventScroll: true });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const selectionHasHighlight = useCallback(() => {
+    const root = editorRef.current;
+    const sel = window.getSelection();
+    if (!root || !sel?.rangeCount) return false;
+    let node = sel.anchorNode;
+    if (node?.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    while (node && node !== root) {
+      if (elementHasYellowHighlight(node)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }, []);
+
+  const updateActiveFormats = useCallback(() => {
+    const root = editorRef.current;
+    const sel = window.getSelection();
+    const inEditor = root && sel?.anchorNode && root.contains(sel.anchorNode);
+    const formats = {
+      bold: inEditor && document.queryCommandState('bold'),
+      italic: inEditor && document.queryCommandState('italic'),
+      underline: inEditor && document.queryCommandState('underline'),
+      strikeThrough: inEditor && document.queryCommandState('strikeThrough'),
+      insertUnorderedList: inEditor && document.queryCommandState('insertUnorderedList'),
+      insertOrderedList: inEditor && document.queryCommandState('insertOrderedList'),
+      justifyLeft: inEditor && document.queryCommandState('justifyLeft'),
+      justifyCenter: inEditor && document.queryCommandState('justifyCenter'),
+      justifyRight: inEditor && document.queryCommandState('justifyRight'),
+      highlight: inEditor && selectionHasHighlight(),
+    };
+    setActiveFormats(formats);
+  }, [selectionHasHighlight]);
+
+  /** Run on toolbar mousedown so the contenteditable selection is not cleared before the command. */
+  const execToolbar = (command, val = null) => {
     document.execCommand(command, false, val);
-    editorRef.current?.focus();
+    editorRef.current?.focus({ preventScroll: true });
+    const content = editorRef.current?.innerHTML || '';
+    onChange(content);
     updateActiveFormats();
+  };
+
+  const toolbarMouseDown = (run) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    run();
   };
 
   const handleInput = () => {
@@ -67,22 +157,23 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
     // Handle backspace for better list behavior
     if (e.key === 'Backspace') {
       const selection = window.getSelection();
+      if (!selection.rangeCount) return;
       const range = selection.getRangeAt(0);
-      
+
       // If at the start of a list item and it's empty, remove the list
       if (range.startOffset === 0 && range.endOffset === 0) {
         const listItem = range.startContainer.parentElement?.closest('li');
         if (listItem && listItem.textContent.trim() === '') {
           e.preventDefault();
           if (activeFormats.insertUnorderedList) {
-            execCommand('insertUnorderedList');
+            execToolbar('insertUnorderedList');
           } else if (activeFormats.insertOrderedList) {
-            execCommand('insertOrderedList');
+            execToolbar('insertOrderedList');
           }
         }
       }
     }
-    
+
     // Update active formats on arrow keys or selection changes
     setTimeout(updateActiveFormats, 10);
   };
@@ -91,11 +182,149 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
     updateActiveFormats();
   };
 
-  const insertLink = () => {
-    const url = prompt('Enter URL:');
-    if (url) {
-      execCommand('createLink', url);
+  const getFontSizePxAtAnchor = () => {
+    const root = editorRef.current;
+    if (!root) return 16;
+    const sel = window.getSelection();
+    if (!sel?.rangeCount) return 16;
+    let node = sel.anchorNode;
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    if (!node || !root.contains(node)) return 16;
+    const px = parseFloat(window.getComputedStyle(node).fontSize);
+    return Number.isFinite(px) ? Math.round(px) : 16;
+  };
+
+  const applyFontSizePxToSelection = (px) => {
+    const root = editorRef.current;
+    if (!root) return;
+    const clamped = Math.min(72, Math.max(8, Math.round(px)));
+    root.focus({ preventScroll: true });
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    if (!root.contains(range.commonAncestorContainer)) return;
+
+    try {
+      document.execCommand('styleWithCSS', false, 'true');
+    } catch (_) {}
+
+    if (range.collapsed) {
+      const span = document.createElement('span');
+      span.style.fontSize = `${clamped}px`;
+      const z = document.createTextNode('\u200b');
+      span.appendChild(z);
+      range.insertNode(span);
+      range.setStart(z, 1);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } else {
+      const original = range.cloneRange();
+      const span = document.createElement('span');
+      span.style.fontSize = `${clamped}px`;
+      try {
+        range.surroundContents(span);
+      } catch {
+        const contents = range.extractContents();
+        while (contents.firstChild) span.appendChild(contents.firstChild);
+        range.insertNode(span);
+      }
+      sel.removeAllRanges();
+      // Keep the text selected (do not collapse). If surroundContents failed and we
+      // inserted a span, selecting span contents is the closest consistent behavior.
+      const nr = document.createRange();
+      nr.selectNodeContents(span);
+      sel.addRange(nr);
+      // Best-effort: if the span ended up empty due to an edge case, restore.
+      if (!nr.toString() && original.toString()) {
+        sel.removeAllRanges();
+        sel.addRange(original);
+      }
     }
+    handleInput();
+    updateActiveFormats();
+  };
+
+  const nudgeFontSize = (delta) => {
+    applyFontSizePxToSelection(getFontSizePxAtAnchor() + delta);
+  };
+
+  const unwrapIfBareSpan = (el) => {
+    if (!el || el.tagName !== 'SPAN') return;
+    const st = el.getAttribute('style');
+    if (st && st.trim()) return;
+    const p = el.parentNode;
+    if (!p) return;
+    while (el.firstChild) p.insertBefore(el.firstChild, el);
+    p.removeChild(el);
+  };
+
+  const toggleHighlight = () => {
+    const root = editorRef.current;
+    if (!root) return;
+    root.focus({ preventScroll: true });
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    if (!root.contains(range.commonAncestorContainer)) return;
+
+    try {
+      document.execCommand('styleWithCSS', false, 'true');
+    } catch (_) {}
+
+    let node = range.commonAncestorContainer;
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    let found = null;
+    while (node && node !== root) {
+      if (elementHasYellowHighlight(node)) {
+        found = node;
+        break;
+      }
+      node = node.parentElement;
+    }
+
+    if (found) {
+      found.style.backgroundColor = '';
+      found.style.background = '';
+      if (!found.getAttribute('style')?.trim()) found.removeAttribute('style');
+      unwrapIfBareSpan(found);
+      handleInput();
+      updateActiveFormats();
+      return;
+    }
+
+    document.execCommand('hiliteColor', false, '#fef08a');
+    handleInput();
+    updateActiveFormats();
+  };
+
+  const wrapSelectionWithCurlyQuotes = () => {
+    const root = editorRef.current;
+    if (!root) return;
+    root.focus({ preventScroll: true });
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) return;
+    const range = sel.getRangeAt(0);
+    if (!root.contains(range.commonAncestorContainer)) return;
+    if (!range.toString()) return;
+
+    const open = document.createTextNode('\u201C');
+    const mid = range.extractContents();
+    const close = document.createTextNode('\u201D');
+    const frag = document.createDocumentFragment();
+    frag.appendChild(open);
+    frag.appendChild(mid);
+    frag.appendChild(close);
+    range.insertNode(frag);
+
+    // Keep the quoted content selected.
+    const nr = document.createRange();
+    nr.setStartBefore(open);
+    nr.setEndAfter(close);
+    sel.removeAllRanges();
+    sel.addRange(nr);
+    handleInput();
+    updateActiveFormats();
   };
 
   const handlePaste = (e) => {
@@ -212,6 +441,29 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
     }
   }, [value]);
 
+  useEffect(() => {
+    const onSelectionChange = () => {
+      const root = editorRef.current;
+      const sel = window.getSelection();
+      if (!root || !sel?.anchorNode || !root.contains(sel.anchorNode)) return;
+      updateActiveFormats();
+    };
+    document.addEventListener('selectionchange', onSelectionChange);
+    return () => document.removeEventListener('selectionchange', onSelectionChange);
+  }, [updateActiveFormats]);
+
+  const tbIdle = isLogger
+    ? 'text-[var(--ink-soft)] hover:bg-[#F3F3F1]'
+    : 'hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300';
+  const tbGhost = isLogger
+    ? 'text-[var(--ink-soft)] hover:bg-[#F3F3F1]'
+    : 'hover:bg-white dark:hover:bg-gray-700';
+
+  /** Active format / alignment — logger uses ink chip so state reads clearly on white */
+  const fmtToolbarActive = isLogger
+    ? 'bg-[#1a1a1a] text-white shadow-sm ring-1 ring-inset ring-black/10 [&_svg]:stroke-white [&_svg]:text-white'
+    : 'bg-blue-500 text-white shadow-sm [&_svg]:stroke-white [&_svg]:text-white';
+
   const colors = [
     { name: 'Red', value: '#ef4444' },
     { name: 'Orange', value: '#f97316' },
@@ -224,100 +476,129 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
   ];
 
   return (
-    <div className={cn("relative flex flex-col h-full", className)}>
+    <div
+      className={cn(
+        'relative flex flex-col h-full',
+        isLogger && 'border-0 bg-[#ffffff]',
+        compact && 'min-h-0',
+        className
+      )}
+    >
       {/* Toolbar */}
-      <div className="flex items-center gap-0.5 p-1 border-b border-gray-200 dark:border-gray-600 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-750 flex-wrap">
-        {/* Text Formatting */}
+      <div
+        className={cn(
+          'flex flex-wrap items-center gap-0.5 border-b border-[var(--line)] p-1',
+          isLogger ? 'bg-[#ffffff]' : 'bg-[var(--paper)]'
+        )}
+      >
+        {/* Text Formatting — mousedown only so the editor selection is preserved */}
         <button
-          onClick={() => execCommand('bold')}
-          onMouseDown={(e) => e.preventDefault()}
+          type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('bold'))}
           className={cn(
             "p-1.5 rounded transition-all",
-            activeFormats.bold 
-              ? "bg-blue-500 text-white shadow-sm" 
-              : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+            activeFormats.bold ? fmtToolbarActive : tbIdle
           )}
           title="Bold (Ctrl+B)"
-          type="button"
         >
           <Bold className="w-3.5 h-3.5" />
         </button>
         <button
-          onClick={() => execCommand('italic')}
-          onMouseDown={(e) => e.preventDefault()}
+          type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('italic'))}
           className={cn(
             "p-1.5 rounded transition-all",
             activeFormats.italic 
-              ? "bg-blue-500 text-white shadow-sm" 
-              : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+              ? fmtToolbarActive 
+              : tbIdle
           )}
           title="Italic (Ctrl+I)"
-          type="button"
         >
           <Italic className="w-3.5 h-3.5" />
         </button>
         <button
-          onClick={() => execCommand('underline')}
-          onMouseDown={(e) => e.preventDefault()}
+          type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('underline'))}
           className={cn(
             "p-1.5 rounded transition-all",
             activeFormats.underline 
-              ? "bg-blue-500 text-white shadow-sm" 
-              : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+              ? fmtToolbarActive 
+              : tbIdle
           )}
           title="Underline (Ctrl+U)"
-          type="button"
         >
           <Underline className="w-3.5 h-3.5" />
         </button>
         <button
-          onClick={() => execCommand('strikeThrough')}
-          onMouseDown={(e) => e.preventDefault()}
+          type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('strikeThrough'))}
           className={cn(
             "p-1.5 rounded transition-all",
             activeFormats.strikeThrough 
-              ? "bg-blue-500 text-white shadow-sm" 
-              : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+              ? fmtToolbarActive 
+              : tbIdle
           )}
           title="Strikethrough"
-          type="button"
         >
           <Strikethrough className="w-3.5 h-3.5" />
         </button>
 
         <div className="w-px h-4 bg-gray-300 dark:bg-gray-600 mx-0.5"></div>
 
-        {/* Font Size Dropdown */}
+        {/* Font size: nudge by 1px + named presets (pixel-accurate) */}
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onMouseDown={toolbarMouseDown(() => nudgeFontSize(-1))}
+            className={cn('p-1.5 rounded transition-colors', tbGhost)}
+            title="Decrease font size (1px)"
+          >
+            <Minus className={cn('w-3.5 h-3.5', isLogger ? 'text-[var(--ink-soft)]' : 'text-gray-700 dark:text-gray-300')} />
+          </button>
+          <button
+            type="button"
+            onMouseDown={toolbarMouseDown(() => nudgeFontSize(1))}
+            className={cn('p-1.5 rounded transition-colors', tbGhost)}
+            title="Increase font size (1px)"
+          >
+            <Plus className={cn('w-3.5 h-3.5', isLogger ? 'text-[var(--ink-soft)]' : 'text-gray-700 dark:text-gray-300')} />
+          </button>
+        </div>
         <div className="relative">
           <button
-            onClick={() => setShowFontSize(!showFontSize)}
-            onMouseDown={(e) => e.preventDefault()}
-            className="p-1.5 rounded hover:bg-white dark:hover:bg-gray-700 transition-colors flex items-center gap-1"
-            title="Font Size"
             type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setShowFontSize((prev) => {
+                if (!prev) {
+                  savedRangeRef.current = saveEditorSelection();
+                  setShowColors(false);
+                }
+                return !prev;
+              });
+            }}
+            className={cn('p-1.5 rounded transition-colors flex items-center gap-1', tbGhost)}
+            title="Font size presets"
           >
             <Type className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
             <ChevronDown className="w-2.5 h-2.5 text-gray-700 dark:text-gray-300" />
           </button>
           {showFontSize && (
-            <div className="absolute top-full left-0 mt-1 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-50 min-w-[140px]">
-              {[
-                { label: 'Small', value: '1' },
-                { label: 'Normal', value: '3' },
-                { label: 'Large', value: '5' },
-                { label: 'Huge', value: '7' }
-              ].map(size => (
+            <div className="absolute top-full left-0 mt-1 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-50 min-w-[168px] max-h-[min(320px,70vh)] overflow-y-auto">
+              {FONT_PRESETS.map((preset) => (
                 <button
-                  key={size.value}
-                  onClick={() => {
-                    execCommand('fontSize', size.value);
-                    setShowFontSize(false);
-                  }}
-                  onMouseDown={(e) => e.preventDefault()}
-                  className="w-full px-4 py-2.5 text-left text-sm hover:bg-blue-50 dark:hover:bg-gray-700 first:rounded-t-lg last:rounded-b-lg transition-colors font-medium"
+                  key={preset.px}
                   type="button"
+                  onMouseDown={toolbarMouseDown(() => {
+                    restoreEditorSelection(savedRangeRef.current);
+                    applyFontSizePxToSelection(preset.px);
+                    setShowFontSize(false);
+                  })}
+                  className="w-full px-4 py-2.5 text-left text-sm hover:bg-blue-50 dark:hover:bg-gray-700 first:rounded-t-lg last:rounded-b-lg transition-colors font-medium flex justify-between gap-3"
                 >
-                  {size.label}
+                  <span>{preset.label}</span>
+                  <span className="text-xs text-gray-400 dark:text-gray-500 tabular-nums">{preset.px}px</span>
                 </button>
               ))}
             </div>
@@ -327,11 +608,20 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
         {/* Text Color */}
         <div className="relative">
           <button
-            onClick={() => setShowColors(!showColors)}
-            onMouseDown={(e) => e.preventDefault()}
-            className="p-1.5 rounded hover:bg-white dark:hover:bg-gray-700 transition-colors flex items-center gap-1"
-            title="Text Color"
             type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setShowColors((prev) => {
+                if (!prev) {
+                  savedRangeRef.current = saveEditorSelection();
+                  setShowFontSize(false);
+                }
+                return !prev;
+              });
+            }}
+            className={cn('p-1.5 rounded transition-colors flex items-center gap-1', tbGhost)}
+            title="Text Color"
           >
             <Palette className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
             <ChevronDown className="w-2.5 h-2.5 text-gray-700 dark:text-gray-300" />
@@ -341,60 +631,67 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
               {colors.map(color => (
                 <button
                   key={color.value}
-                  onClick={() => {
-                    execCommand('foreColor', color.value);
+                  type="button"
+                  onMouseDown={toolbarMouseDown(() => {
+                    restoreEditorSelection(savedRangeRef.current);
+                    document.execCommand('foreColor', false, color.value);
+                    editorRef.current?.focus({ preventScroll: true });
+                    handleInput();
                     setShowColors(false);
-                  }}
-                  onMouseDown={(e) => e.preventDefault()}
+                  })}
                   className="w-7 h-7 rounded-md border-2 border-gray-300 dark:border-gray-600 hover:scale-110 hover:shadow-lg transition-all"
                   style={{ backgroundColor: color.value }}
                   title={color.name}
-                  type="button"
                 />
               ))}
             </div>
           )}
         </div>
 
-        {/* Highlight */}
+        {/* Highlight — second click on highlighted text removes it */}
         <button
-          onClick={() => execCommand('hiliteColor', '#fef08a')}
-          onMouseDown={(e) => e.preventDefault()}
-          className="p-1.5 rounded hover:bg-white dark:hover:bg-gray-700 transition-colors"
-          title="Highlight"
           type="button"
+          onMouseDown={toolbarMouseDown(toggleHighlight)}
+          className={cn(
+            'p-1.5 rounded transition-colors',
+            activeFormats.highlight ? fmtToolbarActive : tbGhost
+          )}
+          title="Highlight / remove highlight"
         >
-          <Highlighter className="w-3.5 h-3.5 text-yellow-600 dark:text-yellow-400" />
+          <Highlighter
+            className={cn(
+              'w-3.5 h-3.5',
+              activeFormats.highlight ? 'text-white' : 'text-yellow-600 dark:text-yellow-400'
+            )}
+          />
         </button>
 
         <div className="w-px h-4 bg-gray-300 dark:bg-gray-600 mx-0.5"></div>
 
         {/* Lists */}
         <button
-          onClick={() => execCommand('insertUnorderedList')}
-          onMouseDown={(e) => e.preventDefault()}
+          type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('insertUnorderedList'))}
           className={cn(
             "p-1.5 rounded transition-all",
             activeFormats.insertUnorderedList 
-              ? "bg-blue-500 text-white shadow-sm" 
-              : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+              ? fmtToolbarActive 
+              : tbIdle
           )}
           title="Bullet List"
-          type="button"
         >
           <List className="w-3.5 h-3.5" />
         </button>
         <button
-          onClick={() => execCommand('insertOrderedList')}
-          onMouseDown={(e) => e.preventDefault()}
+          type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('insertOrderedList'))}
           className={cn(
             "p-1.5 rounded transition-all",
             activeFormats.insertOrderedList 
-              ? "bg-blue-500 text-white shadow-sm" 
-              : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+              ? fmtToolbarActive 
+              : tbIdle
           )}
           title="Numbered List"
-          type="button"
         >
           <ListOrdered className="w-3.5 h-3.5" />
         </button>
@@ -403,44 +700,41 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
 
         {/* Alignment */}
         <button
-          onClick={() => execCommand('justifyLeft')}
-          onMouseDown={(e) => e.preventDefault()}
+          type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('justifyLeft'))}
           className={cn(
             "p-1.5 rounded transition-all",
             activeFormats.justifyLeft 
-              ? "bg-blue-500 text-white shadow-sm" 
-              : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+              ? fmtToolbarActive 
+              : tbIdle
           )}
           title="Align Left"
-          type="button"
         >
           <AlignLeft className="w-3.5 h-3.5" />
         </button>
         <button
-          onClick={() => execCommand('justifyCenter')}
-          onMouseDown={(e) => e.preventDefault()}
+          type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('justifyCenter'))}
           className={cn(
             "p-1.5 rounded transition-all",
             activeFormats.justifyCenter 
-              ? "bg-blue-500 text-white shadow-sm" 
-              : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+              ? fmtToolbarActive 
+              : tbIdle
           )}
           title="Align Center"
-          type="button"
         >
           <AlignCenter className="w-3.5 h-3.5" />
         </button>
         <button
-          onClick={() => execCommand('justifyRight')}
-          onMouseDown={(e) => e.preventDefault()}
+          type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('justifyRight'))}
           className={cn(
             "p-1.5 rounded transition-all",
             activeFormats.justifyRight 
-              ? "bg-blue-500 text-white shadow-sm" 
-              : "hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+              ? fmtToolbarActive 
+              : tbIdle
           )}
           title="Align Right"
-          type="button"
         >
           <AlignRight className="w-3.5 h-3.5" />
         </button>
@@ -449,29 +743,29 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
 
         {/* Other Features */}
         <button
-          onClick={() => execCommand('formatBlock', 'blockquote')}
-          onMouseDown={(e) => e.preventDefault()}
-          className="p-1.5 rounded hover:bg-white dark:hover:bg-gray-700 transition-colors"
-          title="Quote"
           type="button"
+          onMouseDown={toolbarMouseDown(wrapSelectionWithCurlyQuotes)}
+          className={cn('p-1.5 rounded transition-colors', tbGhost)}
+          title="Wrap selection in quotation marks"
         >
           <Quote className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
         </button>
         <button
-          onClick={() => execCommand('formatBlock', 'pre')}
-          onMouseDown={(e) => e.preventDefault()}
-          className="p-1.5 rounded hover:bg-white dark:hover:bg-gray-700 transition-colors"
-          title="Code Block"
           type="button"
+          onMouseDown={toolbarMouseDown(() => execToolbar('formatBlock', 'pre'))}
+          className={cn('p-1.5 rounded transition-colors', tbGhost)}
+          title="Code Block"
         >
           <Code className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
         </button>
         <button
-          onClick={insertLink}
-          onMouseDown={(e) => e.preventDefault()}
-          className="p-1.5 rounded hover:bg-white dark:hover:bg-gray-700 transition-colors"
-          title="Insert Link"
           type="button"
+          onMouseDown={toolbarMouseDown(() => {
+            const url = prompt('Enter URL:');
+            if (url) execToolbar('createLink', url);
+          })}
+          className={cn('p-1.5 rounded transition-colors', tbGhost)}
+          title="Insert Link"
         >
           <Link className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
         </button>
@@ -484,25 +778,26 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
         onInput={handleInput}
         onKeyDown={handleKeyDown}
         onClick={handleClick}
+        onMouseUp={updateActiveFormats}
         onPaste={handlePaste}
         onFocus={() => {
-          setIsFocused(true);
           updateActiveFormats();
         }}
         onBlur={() => {
-          setIsFocused(false);
           setTimeout(() => {
             setShowFontSize(false);
             setShowColors(false);
           }, 200);
         }}
         className={cn(
-          "rich-notes-editor",
-          "flex-1 px-4 py-3 overflow-y-auto",
-          "bg-white dark:bg-gray-800",
-          "text-gray-900 dark:text-gray-100",
-          "focus:outline-none",
-          "text-base leading-relaxed",
+          'rich-notes-editor',
+          isLogger && 'rich-notes-editor--logger',
+          'flex-1 px-4 py-3 overflow-y-auto',
+          isLogger
+            ? '!bg-[#ffffff] text-[var(--ink)] dark:!bg-[#ffffff] dark:text-[var(--ink)]'
+            : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100',
+          'focus:outline-none',
+          'text-base leading-relaxed',
           "[&_b]:font-bold",
           "[&_strong]:font-bold",
           "[&_i]:italic",
@@ -512,13 +807,21 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
           "[&_ul]:list-disc [&_ul]:ml-6 [&_ul]:my-2",
           "[&_ol]:list-decimal [&_ol]:ml-6 [&_ol]:my-2",
           "[&_li]:my-1",
-          "[&_blockquote]:border-l-4 [&_blockquote]:border-gray-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-2",
-          "[&_pre]:bg-gray-100 [&_pre]:dark:bg-gray-900 [&_pre]:p-2 [&_pre]:rounded [&_pre]:font-mono [&_pre]:text-xs [&_pre]:my-2",
+          isLogger
+            ? '[&_blockquote]:border-l-4 [&_blockquote]:border-[var(--line)] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-2'
+            : '[&_blockquote]:border-l-4 [&_blockquote]:border-gray-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-2',
+          isLogger
+            ? '[&_pre]:!bg-[#f2f2f2] [&_pre]:p-2 [&_pre]:rounded [&_pre]:font-mono [&_pre]:text-xs [&_pre]:my-2'
+            : '[&_pre]:bg-gray-100 [&_pre]:dark:bg-gray-900 [&_pre]:p-2 [&_pre]:rounded [&_pre]:font-mono [&_pre]:text-xs [&_pre]:my-2',
           "[&_a]:text-blue-600 [&_a]:dark:text-blue-400 [&_a]:underline"
         )}
         data-placeholder={placeholder || "Start typing..."}
         style={{
-          minHeight: '400px'
+          minHeight: compact
+            ? '0'
+            : isLogger
+              ? 'min(420px, 52vh)'
+              : '400px',
         }}
       />
 
@@ -528,6 +831,9 @@ const RichNotesEditor = ({ value, onChange, placeholder, className, onPaste: onP
           color: #9ca3af;
           pointer-events: none;
           position: absolute;
+        }
+        .rich-notes-editor--logger[contenteditable]:empty:before {
+          color: var(--muted) !important;
         }
         /* Text selection — faint slate, no color invert */
         .rich-notes-editor::selection,
