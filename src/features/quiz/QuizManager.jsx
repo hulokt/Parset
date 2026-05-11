@@ -24,11 +24,11 @@ export class QuizManager {
     this.allQuizzes = Array.isArray(newAllQuizzes) ? newAllQuizzes : [];
   }
 
-  async ensureQuizDetail(quizId) {
+  async ensureQuizDetail(quizId, opts) {
     if (typeof this.ensureQuizDetailFn !== 'function') {
       return this.findQuizById(quizId);
     }
-    const detailed = await this.ensureQuizDetailFn(quizId);
+    const detailed = await this.ensureQuizDetailFn(quizId, opts);
     if (detailed) {
       this.allQuizzes = this.allQuizzes.map((quiz) =>
         String(quiz.id) === String(detailed.id) ? detailed : quiz

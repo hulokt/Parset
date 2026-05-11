@@ -14,10 +14,11 @@ import { DarkModeProvider } from '../contexts/DarkModeContext';
 import { UndoProvider, useUndo } from '../contexts/UndoContext';
 import { SoundSettingsProvider } from '../contexts/SoundSettingsContext';
 import UndoToast from '../components/ui/UndoToast';
-import { useCalendarEvents, useQuestionAnswers } from '../hooks/useUserData';
+import { useCalendarEvents, useQuestionAnswers, useQuestionBankAnswerSummary } from '../hooks/useUserData';
 import { useUserQuestions } from '../hooks/useUserQuestions';
 import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
+import { fetchUserQuestionDetail, fetchUserQuestionDetails } from '../lib/questionDetailFetch';
 import { supabase } from '../lib/supabaseClient';
 import { routes } from './routes';
 import { CookieConsentBanner } from '../components/common/CookieConsentBanner';
@@ -395,9 +396,10 @@ function AppContent() {
       location.pathname === routes.calendar
     );
 
-  // Calendar rows must stay fresh when scheduling from Question bank; share one hook with QuestionSelector.
-  const needsCalendarData =
-    isAuthedArea && (location.pathname === routes.calendar || location.pathname === routes.selector);
+  const needsCalendarData = isAuthedArea && location.pathname === routes.calendar;
+
+  const needsQuestionBankAnswerSummary =
+    isAuthedArea && location.pathname === routes.selector;
 
   // Use optimized relational user_questions hook (lazy by route).
   const { 
@@ -410,7 +412,14 @@ function AppContent() {
     deleteAllQuestions,
     loading: questionsLoading
   } = useUserQuestions({ enabled: needsQuestionBankData });
-  
+
+  const {
+    data: questionBankAnswerSummary,
+    loading: questionBankAnswerSummaryLoading,
+  } = useQuestionBankAnswerSummary({ enabled: needsQuestionBankAnswerSummary });
+
+  const quizActiveHydration = location.pathname === routes.selector ? 'none' : 'full';
+
   // Use new QuizManager
   const { 
     quizManager, 
@@ -418,7 +427,7 @@ function AppContent() {
     allQuizzesLoading,
     inProgressQuizzes,
     completedQuizzes,
-  } = useQuizManager({ enabled: needsQuizData });
+  } = useQuizManager({ enabled: needsQuizData, activeHydration: quizActiveHydration });
 
   const findQuizByRouteId = (id) => {
     if (id == null || id === '') return null;
@@ -478,17 +487,23 @@ function AppContent() {
   };
 
   // Calendar data (for planned quizzes) — only load when Calendar page is opened.
-  const { data: calendarEvents, upsertData: upsertCalendarEvents, upsertOne: upsertCalendarEvent } = useCalendarEvents({ enabled: needsCalendarData });
+  const {
+    data: calendarEvents,
+    upsertData: upsertCalendarEvents,
+    upsertOne: upsertCalendarEvent,
+    deleteOne: deleteCalendarEvent,
+  } = useCalendarEvents({ enabled: needsCalendarData });
 
   // Global catalog questions available to all users
-  const { data: catalog, loading: catalogLoading } = useGlobalCatalogQuestions({ enabled: needsQuestionBankData });
+  const { data: catalog, loading: catalogLoading } = useGlobalCatalogQuestions({
+    enabled: needsQuestionBankData,
+    catalogMode: 'preview',
+  });
 
-  // Per-question attempt history (filters on Question Bank, analytics, quiz history + detail).
-  // Include `/history/:id` — exact `/history` only left `/history/123` with the hook disabled.
+  // Per-question attempt history (analytics, quiz history + detail). Question Bank uses RPC summary instead.
   const needsQuestionAnswersData =
     isAuthedArea &&
-    (location.pathname === routes.selector ||
-      location.pathname === routes.analytics ||
+    (location.pathname === routes.analytics ||
       location.pathname === routes.history ||
       location.pathname.startsWith(`${routes.history}/`));
 
@@ -749,16 +764,24 @@ function AppContent() {
   const { addUndoAction } = useUndo();
 
   const handleDeleteQuestion = async (questionId) => {
-    const questionToDelete = questionsArray.find(q => q.id === questionId);
-    if (!questionToDelete) return;
-    
+    const questionPreview = questionsArray.find(q => q.id === questionId);
+    if (!questionPreview) return;
+
+    let snapshotForUndo = null;
+    try {
+      snapshotForUndo = await fetchUserQuestionDetail(questionId, { userId: user?.id });
+    } catch {
+      snapshotForUndo = null;
+    }
+    const questionToDelete = snapshotForUndo ?? questionPreview;
+
     try {
       const success = await deleteQuestion(questionId);
       if (!success) {
         alert('Failed to delete question. Please check your connection and try again.');
         return;
       }
-      
+
       // Add to undo stack
       addUndoAction({
         id: `question-${questionId}-${Date.now()}`,
@@ -780,9 +803,17 @@ function AppContent() {
 
   const handleBulkDeleteQuestions = async (questionIds) => {
     if (!Array.isArray(questionIds) || questionIds.length === 0) return;
-    
-    const questionsToDelete = questionsArray.filter(q => questionIds.includes(q.id));
-    
+
+    let detailMap;
+    try {
+      detailMap = await fetchUserQuestionDetails(questionIds, { userId: user?.id });
+    } catch {
+      detailMap = new Map();
+    }
+    const questionsToDelete = questionIds
+      .map((id) => detailMap.get(String(id)) ?? questionsArray.find(q => q.id === id))
+      .filter(Boolean);
+
     try {
       const success = await bulkDeleteQuestions(questionIds);
       if (!success) {
@@ -813,7 +844,16 @@ function AppContent() {
 
   const handleDeleteAllQuestions = async () => {
     if (!questionsArray || questionsArray.length === 0) return;
-    
+
+    const allIds = questionsArray.map(q => q.id);
+    let detailMap;
+    try {
+      detailMap = await fetchUserQuestionDetails(allIds, { userId: user?.id });
+    } catch {
+      detailMap = new Map();
+    }
+    const snapshotsForUndo = allIds.map(id => detailMap.get(String(id)) ?? questionsArray.find(q => q.id === id)).filter(Boolean);
+
     try {
       const success = await deleteAllQuestions();
       if (!success) {
@@ -825,7 +865,7 @@ function AppContent() {
       addUndoAction({
         id: `delete-all-questions-${Date.now()}`,
         type: 'questions',
-        data: { questions: questionsArray },
+        data: { questions: snapshotsForUndo },
         onUndo: async (data) => {
           // Restore all the deleted questions
           await bulkAddQuestions(data.questions);
@@ -879,7 +919,7 @@ function AppContent() {
         }
 
         if (!plannedRecord && event.quizId && typeof quizManager?.ensureQuizDetail === 'function') {
-          plannedRecord = await quizManager.ensureQuizDetail(event.quizId);
+          plannedRecord = await quizManager.ensureQuizDetail(event.quizId, { force: true });
         }
 
         const builderTemplate = quizManager.createNewQuiz(event.questions || []);
@@ -902,10 +942,18 @@ function AppContent() {
           await quizManager.addQuiz(inProgressQuiz);
         }
 
-        const updatedEvents = (calendarEvents || []).map(ev =>
-          ev.id === event.id ? { ...ev, status: 'in-progress', quizId: inProgressQuiz.id } : ev
-        );
-        await upsertCalendarEvents(updatedEvents);
+        const calEv =
+          (calendarEvents || []).find((ev) => String(ev.id) === String(event.id)) ||
+          (event.quizId != null
+            ? (calendarEvents || []).find((ev) => String(ev.quizId) === String(event.quizId))
+            : null)
+        if (calEv && typeof upsertCalendarEvent === 'function') {
+          await upsertCalendarEvent({
+            ...calEv,
+            status: 'in-progress',
+            quizId: inProgressQuiz.id,
+          })
+        }
 
         setCurrentQuiz(inProgressQuiz.questions);
         setIsResumingQuiz(true);
@@ -926,7 +974,7 @@ function AppContent() {
         }
 
         if (!existingQuiz && event.quizId && typeof quizManager?.ensureQuizDetail === 'function') {
-          existingQuiz = await quizManager.ensureQuizDetail(event.quizId);
+          existingQuiz = await quizManager.ensureQuizDetail(event.quizId, { force: true });
         }
 
         if (existingQuiz) {
@@ -963,7 +1011,7 @@ function AppContent() {
     inflight.quizId = quizId;
     const hydrated =
       (typeof quizManager?.ensureQuizDetail === 'function'
-        ? await quizManager.ensureQuizDetail(quizData.id)
+        ? await quizManager.ensureQuizDetail(quizData.id, { force: true })
         : null) || quizData;
     setCurrentQuiz(hydrated.questions || []);
     setIsResumingQuiz(true);
@@ -1147,7 +1195,8 @@ function AppContent() {
             >
               {(((questionsLoading && (!questionsArray || questionsArray.length === 0)) ||
                  (allQuizzesLoading && !inProgressQuizzes) ||
-                 (catalogLoading && (!catalog || catalog.length === 0)))) ? (
+                 (catalogLoading && (!catalog || catalog.length === 0)) ||
+                 questionBankAnswerSummaryLoading)) ? (
                 <div className="flex items-center justify-center h-full min-h-0">
                   <NewtonsCradle size="lg" text="Loading questions..." />
                 </div>
@@ -1165,9 +1214,8 @@ function AppContent() {
                       inProgressQuizzes={inProgressQuizzes || []}
                       quizManager={quizManager}
                       completedQuizzes={completedQuizzes}
-                      questionAnswers={questionAnswers}
-                      calendarEvents={calendarEvents ?? []}
-                      upsertCalendarEvent={upsertCalendarEvent}
+                      useQuestionBankSummary
+                      questionBankAnswerSummary={questionBankAnswerSummary ?? {}}
                     />
                   );
                 })()
@@ -1307,6 +1355,7 @@ function AppContent() {
                 calendarEvents={calendarEvents}
                 upsertCalendarEvents={upsertCalendarEvents}
                 upsertCalendarEvent={upsertCalendarEvent}
+                deleteCalendarEvent={deleteCalendarEvent}
                 quizManager={quizManager}
                 completedQuizzes={completedQuizzes}
                 inProgressQuizzes={inProgressQuizzes}

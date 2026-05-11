@@ -30,6 +30,8 @@ const AnimatedQuestionList = ({
   className = '',
   displayScrollbar = true,
   onCopyId = null,
+  /** When set, replaces the default created/updated relative time (Question Bank selector only). */
+  getListTimestampLine = null,
 }) => {
   const listRef = useRef(null);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -136,6 +138,7 @@ const AnimatedQuestionList = ({
   }, [selectedIndex, keyboardNav]);
 
   const renderQuestion = (question, index) => {
+    void currentTime; // re-render on interval so relative timestamps stay fresh
     // Validate question data with consistent logic
     const hasBaseData = question && question.id && question.section;
     const isMathQuestion = question?.section === 'Math';
@@ -284,8 +287,21 @@ const AnimatedQuestionList = ({
               }}
             >
               {(() => {
-                const plain = stripHtmlTags(question.passageText || '');
-                if (!plain.trim()) return <span style={{ color: 'var(--muted)', fontStyle: 'italic' }}>No passage text</span>;
+                const preview = (question.previewText && String(question.previewText).trim()) || '';
+                if (preview) {
+                  const words = preview.trim().split(/\s+/).slice(0, 12);
+                  return `${words.join(' ')}${preview.split(/\s+/).length > 12 ? '…' : ''}`;
+                }
+                const passagePlain = stripHtmlTags(question.passageText || '');
+                const qPlain = stripHtmlTags(question.questionText || '');
+                const plain = passagePlain.trim() ? passagePlain : qPlain;
+                if (!plain.trim()) {
+                  return (
+                    <span style={{ color: 'var(--muted)', fontStyle: 'italic' }}>
+                      {question.isPreviewOnly ? 'Open for full question' : 'No passage text'}
+                    </span>
+                  );
+                }
                 const words = plain.trim().split(/\s+/).slice(0, 12);
                 return `${words.join(' ')}${plain.split(/\s+/).length > 12 ? '…' : ''}`;
               })()}
@@ -336,9 +352,18 @@ const AnimatedQuestionList = ({
                   </>
                 )}
               </div>
-              <span style={{ fontSize: 10.5, color: 'var(--muted-soft)', flexShrink: 0, letterSpacing: '0.04em' }}>
-                {formatRelativeTime(question.createdAt || question.lastUpdated)}
-              </span>
+              {(() => {
+                const line =
+                  typeof getListTimestampLine === 'function'
+                    ? getListTimestampLine(question)
+                    : formatRelativeTime(question.createdAt || question.lastUpdated);
+                if (line == null || String(line).trim() === '') return null;
+                return (
+                  <span style={{ fontSize: 10.5, color: 'var(--muted-soft)', flexShrink: 0, letterSpacing: '0.04em' }}>
+                    {line}
+                  </span>
+                );
+              })()}
             </div>
           </div>
         </div>

@@ -313,6 +313,10 @@ export async function awardPoints(userId, actionType, additionalData = {}) {
       .from('user_stats')
       .upsert(patch, { onConflict: 'user_id' });
 
+    // Keep Profile/Rank freshness: userStatsSessionCache is session-scoped.
+    // Invalidate only after DB update succeeds.
+    invalidateUserStatsCache(userId)
+
     return {
       success: true,
       pointsAwarded,

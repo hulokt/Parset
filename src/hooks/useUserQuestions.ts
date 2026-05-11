@@ -2,26 +2,22 @@
  * useUserQuestions
  *
  * Single-source-of-truth hook for the user's personal question bank.
- * All reads and writes go directly to the `user_questions` table.
- *
- * The user_questions table is the active storage
- * path since deployment; the JSONB path was dead code triggered only on
- * table errors. Removing it eliminates dual-write complexity, reduces
- * storage duplication, and makes every operation predictable.
+ * Preview-first: initial load selects metadata only; full rows load on demand.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { dbLogStart, dbLogSuccess, dbLogError } from '../lib/dbLogger'
 import { useAuth } from '../contexts/AuthContext'
+import { isQuestionImageStoragePath, questionImageBucket, uploadQuestionImage } from '../lib/questionImageStorage'
 import {
-  getQuestionImageSignedUrl,
-  isQuestionImageStoragePath,
-  questionImageBucket,
-  uploadQuestionImage,
-} from '../lib/questionImageStorage'
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+  clearQuestionDataCachesOnLogout,
+  deleteQuestionDetailCached,
+  putQuestionDetailCached,
+  setPreviewCacheUser,
+} from '../lib/questionDataCache'
+import { clearQuizDetailCacheOnLogout, setQuizDetailCacheUser } from '../lib/quizDetailCache'
+import { computePreviewTextClient } from '../lib/previewText'
 
 interface UserQuestion {
   id: string
@@ -43,6 +39,10 @@ interface UserQuestion {
   hidden?: boolean
   createdAt?: string
   lastUpdated?: string
+  /** True when row was loaded via preview select (heavy fields intentionally absent until detail fetch). */
+  isPreviewOnly?: boolean
+  /** DB-generated short line for list cards */
+  previewText?: string
 }
 
 export interface UseUserQuestionsOptions {
@@ -50,6 +50,7 @@ export interface UseUserQuestionsOptions {
   pageSize?: number
   pageOffset?: number
   sortAscending?: boolean
+  /** @deprecated Preview load is always lightweight; unused. */
   lightweight?: boolean
   /** When false, skips fetching (for lazy-load / route gating). */
   enabled?: boolean
@@ -68,36 +69,42 @@ interface UseUserQuestionsResult {
   refreshData: () => Promise<void>
 }
 
-// ─── DB <→ App field mapping ───────────────────────────────────────────────
+const USER_PREVIEW_COLUMNS =
+  'id, user_id, origin, section, domain, questiontype, difficulty, hidden, createdat, lastupdated, preview_text'
 
-const SELECTED_COLUMNS =
-  'id, user_id, origin, section, domain, questiontype, passagetext, passage_image_path, ' +
-  'questiontext, answerchoices, correctanswer, explanation, explanation_image_path, ' +
-  'difficulty, hidden, createdat, lastupdated'
-const LIGHTWEIGHT_SELECTED_COLUMNS =
-  'id, user_id, origin, section, domain, questiontype, difficulty, hidden, createdat, lastupdated'
-
-const fromDb = (row: any): UserQuestion => ({
+const fromPreviewDb = (row: any): UserQuestion => ({
   id: row.id,
   user_id: row.user_id,
-  origin: row.origin,
+  origin: row.origin ?? 'user',
   section: row.section,
   domain: row.domain,
   questionType: row.questiontype,
-  passageText: row.passagetext,
-  passageImage: row.passage_image_path,
-  passageImagePath: row.passage_image_path ?? null,
-  questionText: row.questiontext,
-  answerChoices: row.answerchoices,
-  correctAnswer: row.correctanswer,
-  explanation: row.explanation,
-  explanationImage: row.explanation_image_path,
-  explanationImagePath: row.explanation_image_path ?? null,
   difficulty: row.difficulty,
-  hidden: row.hidden,
+  hidden: Boolean(row.hidden),
   createdAt: row.createdat,
   lastUpdated: row.lastupdated,
+  previewText: (row.preview_text as string | undefined) ?? '',
+  isPreviewOnly: true,
 })
+
+function stripToPreviewRow(q: UserQuestion): UserQuestion {
+  return {
+    id: q.id,
+    user_id: q.user_id,
+    origin: q.origin ?? 'user',
+    section: q.section,
+    domain: q.domain,
+    questionType: q.questionType,
+    difficulty: q.difficulty,
+    hidden: q.hidden ?? false,
+    createdAt: q.createdAt,
+    lastUpdated: q.lastUpdated,
+    previewText: q.previewText ?? computePreviewTextClient(q.passageText, q.questionText),
+    isPreviewOnly: true,
+  }
+}
+
+export const userQuestionToPreview = stripToPreviewRow
 
 const toDb = (q: UserQuestion) => ({
   id: q.id,
@@ -119,18 +126,7 @@ const toDb = (q: UserQuestion) => ({
   lastupdated: q.lastUpdated ?? new Date().toISOString(),
 })
 
-const generateId = (index = 0) =>
-  `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}-${index}`
-
-const resolveQuestionReadImages = async (question: UserQuestion): Promise<UserQuestion> => {
-  const passageImage = question.passageImagePath
-    ? await getQuestionImageSignedUrl(question.passageImagePath)
-    : question.passageImage ?? null
-  const explanationImage = question.explanationImagePath
-    ? await getQuestionImageSignedUrl(question.explanationImagePath)
-    : question.explanationImage ?? null
-  return { ...question, passageImage, explanationImage }
-}
+const generateId = (index = 0) => `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}-${index}`
 
 const removeIfUnused = async (path: string | null | undefined) => {
   if (!path || !isQuestionImageStoragePath(path)) return
@@ -151,15 +147,12 @@ const removeIfUnused = async (path: string | null | undefined) => {
   await supabase.storage.from(questionImageBucket).remove([path])
 }
 
-// ─── Hook ─────────────────────────────────────────────────────────────────────
-
 export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQuestionsResult {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const userId = user?.id
   const pageSize = options?.pageSize
   const pageOffset = options?.pageOffset ?? 0
   const sortAscending = options?.sortAscending ?? false
-  const lightweight = options?.lightweight ?? false
   const enabled = options?.enabled ?? true
 
   const [data, setData] = useState<UserQuestion[] | null>(null)
@@ -174,7 +167,15 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
     dataRef.current = data
   }, [data])
 
-  // ── Load ────────────────────────────────────────────────────────────────
+  useEffect(() => {
+    setPreviewCacheUser(userId ?? null)
+    setQuizDetailCacheUser(userId ?? null)
+    if (authLoading) return
+    if (!userId) {
+      clearQuestionDataCachesOnLogout()
+      clearQuizDetailCacheOnLogout()
+    }
+  }, [userId, authLoading])
 
   const loadData = useCallback(async () => {
     if (!userId || isLoadingRef.current) return
@@ -185,17 +186,12 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
     isLoadingRef.current = true
     setLoading(true)
     setError(null)
-    // (debug logs removed)
 
-    const logId = dbLogStart(
-      'useUserQuestions.loadData',
-      'user_questions: select',
-      { userId }
-    )
+    const logId = dbLogStart('useUserQuestions.loadData', 'user_questions: select preview', { userId })
     try {
       let q = supabase
         .from('user_questions')
-        .select(lightweight ? LIGHTWEIGHT_SELECTED_COLUMNS : SELECTED_COLUMNS)
+        .select(USER_PREVIEW_COLUMNS)
         .eq('user_id', userId)
         .order('createdat', { ascending: sortAscending })
 
@@ -208,10 +204,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
 
       if (err) throw err
 
-      const baseQuestions = (rows ?? []).map((row: any) => fromDb(row))
-      const questions = lightweight
-        ? baseQuestions
-        : await Promise.all(baseQuestions.map((row: any) => resolveQuestionReadImages(row)))
+      const questions = (rows ?? []).map((row: any) => fromPreviewDb(row))
       setData(questions)
       loadedForUserRef.current = userId
       dbLogSuccess('useUserQuestions.loadData', logId, { count: questions.length })
@@ -223,14 +216,10 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       isLoadingRef.current = false
       setLoading(false)
     }
-  }, [userId, pageSize, pageOffset, sortAscending, lightweight])
-
-  // ── Add single question ─────────────────────────────────────────────────
+  }, [userId, pageSize, pageOffset, sortAscending])
 
   const addQuestion = useCallback(
-    async (
-      question: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>
-    ): Promise<boolean> => {
+    async (question: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>): Promise<boolean> => {
       if (!userId) return false
 
       const now = new Date().toISOString()
@@ -255,39 +244,32 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         explanationImagePath: question.explanationImagePath ?? explanationImagePath ?? null,
         createdAt: now,
         lastUpdated: now,
+        isPreviewOnly: false,
       }
 
-      const logId = dbLogStart(
-        'useUserQuestions.addQuestion',
-        'user_questions: insert',
-        { userId }
-      )
-      // Optimistic update
-      setData(prev => (prev ? [newQ, ...prev] : [newQ]))
+      const logId = dbLogStart('useUserQuestions.addQuestion', 'user_questions: insert', { userId })
+      setData(prev => (prev ? [stripToPreviewRow(newQ), ...prev] : [stripToPreviewRow(newQ)]))
+      putQuestionDetailCached('user', questionId, { ...newQ })
 
       try {
-        const { error: err } = await supabase
-          .from('user_questions')
-          .insert([toDb(newQ)])
+        const { error: err } = await supabase.from('user_questions').insert([toDb(newQ)])
         if (err) throw err
         dbLogSuccess('useUserQuestions.addQuestion', logId)
         return true
       } catch (err: any) {
         dbLogError('useUserQuestions.addQuestion', logId, err)
-        // Revert optimistic update
+        deleteQuestionDetailCached('user', questionId)
         setData(prev => (prev ? prev.filter(q => q.id !== newQ.id) : []))
         setError(`Failed to add question: ${err.message}`)
         return false
       }
     },
-    [userId]
+    [userId],
   )
-
-  // ── Bulk add ────────────────────────────────────────────────────────────
 
   const bulkAddQuestions = useCallback(
     async (
-      questions: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>[]
+      questions: Omit<UserQuestion, 'id' | 'user_id' | 'createdAt' | 'lastUpdated'>[],
     ): Promise<boolean> => {
       if (!userId || questions.length === 0) return false
 
@@ -298,50 +280,52 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         user_id: userId,
         createdAt: now,
         lastUpdated: now,
+        isPreviewOnly: false,
       }))
       for (const q of newQs) {
-        q.passageImagePath = q.passageImagePath ?? await uploadQuestionImage(q.passageImage ?? '', {
-          scope: 'user',
-          userId,
-          questionId: q.id,
-          kind: 'passage',
-        })
-        q.explanationImagePath = q.explanationImagePath ?? await uploadQuestionImage(q.explanationImage ?? '', {
-          scope: 'user',
-          userId,
-          questionId: q.id,
-          kind: 'explanation',
-        })
+        q.passageImagePath =
+          q.passageImagePath ??
+          (await uploadQuestionImage(q.passageImage ?? '', {
+            scope: 'user',
+            userId,
+            questionId: q.id,
+            kind: 'passage',
+          }))
+        q.explanationImagePath =
+          q.explanationImagePath ??
+          (await uploadQuestionImage(q.explanationImage ?? '', {
+            scope: 'user',
+            userId,
+            questionId: q.id,
+            kind: 'explanation',
+          }))
       }
 
-      const logId = dbLogStart(
-        'useUserQuestions.bulkAddQuestions',
-        'user_questions: insert many',
-        { userId, count: newQs.length }
+      const logId = dbLogStart('useUserQuestions.bulkAddQuestions', 'user_questions: insert many', {
+        userId,
+        count: newQs.length,
+      })
+      setData(prev =>
+        prev ? [...newQs.map(stripToPreviewRow), ...prev] : newQs.map(stripToPreviewRow),
       )
-      setData(prev => (prev ? [...newQs, ...prev] : newQs))
+      newQs.forEach(q => putQuestionDetailCached('user', q.id, q))
 
       try {
-        const { error: err } = await supabase
-          .from('user_questions')
-          .insert(newQs.map(toDb))
+        const { error: err } = await supabase.from('user_questions').insert(newQs.map(toDb))
         if (err) throw err
-        dbLogSuccess('useUserQuestions.bulkAddQuestions', logId, {
-          inserted: newQs.length,
-        })
+        dbLogSuccess('useUserQuestions.bulkAddQuestions', logId, { inserted: newQs.length })
         return true
       } catch (err: any) {
         dbLogError('useUserQuestions.bulkAddQuestions', logId, err)
         const inserted = new Set(newQs.map(q => q.id))
+        inserted.forEach(id => deleteQuestionDetailCached('user', id))
         setData(prev => (prev ? prev.filter(q => !inserted.has(q.id)) : []))
         setError(`Failed to add questions: ${err.message}`)
         return false
       }
     },
-    [userId]
+    [userId],
   )
-
-  // ── Update ──────────────────────────────────────────────────────────────
 
   const updateQuestion = useCallback(
     async (id: string, updates: Partial<UserQuestion>): Promise<boolean> => {
@@ -350,12 +334,17 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       const now = new Date().toISOString()
       const patch = { ...updates, lastUpdated: now }
 
-      const logId = dbLogStart(
-        'useUserQuestions.updateQuestion',
-        'user_questions: update',
-        { id, userId }
+      const logId = dbLogStart('useUserQuestions.updateQuestion', 'user_questions: update', { id, userId })
+
+      setData(prev =>
+        prev
+          ? prev.map(q => {
+              if (q.id !== id) return q
+              const merged = { ...q, ...patch } as UserQuestion
+              return stripToPreviewRow(merged)
+            })
+          : [],
       )
-      setData(prev => (prev ? prev.map(q => (q.id === id ? { ...q, ...patch } : q)) : []))
 
       try {
         const { data: existingRow } = await supabase
@@ -368,24 +357,24 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
           updates.passageImage === null
             ? null
             : (updates.passageImagePath ??
-              await uploadQuestionImage(updates.passageImage ?? '', {
+              (await uploadQuestionImage(updates.passageImage ?? '', {
                 scope: 'user',
                 userId,
                 questionId: id,
                 kind: 'passage',
-              }) ??
+              })) ??
               existingRow?.passage_image_path ??
               null)
         const nextExplanationPath =
           updates.explanationImage === null
             ? null
             : (updates.explanationImagePath ??
-              await uploadQuestionImage(updates.explanationImage ?? '', {
+              (await uploadQuestionImage(updates.explanationImage ?? '', {
                 scope: 'user',
                 userId,
                 questionId: id,
                 kind: 'explanation',
-              }) ??
+              })) ??
               existingRow?.explanation_image_path ??
               null)
         const { error: err } = await supabase
@@ -415,30 +404,27 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         if (existingRow?.explanation_image_path && existingRow.explanation_image_path !== nextExplanationPath) {
           await removeIfUnused(existingRow.explanation_image_path)
         }
+
+        deleteQuestionDetailCached('user', id)
         dbLogSuccess('useUserQuestions.updateQuestion', logId)
         return true
       } catch (err: any) {
         dbLogError('useUserQuestions.updateQuestion', logId, err)
-        await loadData() // Revert optimistic update
+        await loadData()
         setError(`Failed to update question: ${err.message}`)
         return false
       }
     },
-    [userId, loadData]
+    [userId, loadData],
   )
-
-  // ── Delete single ───────────────────────────────────────────────────────
 
   const deleteQuestion = useCallback(
     async (id: string): Promise<boolean> => {
       if (!userId) return false
 
-      const logId = dbLogStart(
-        'useUserQuestions.deleteQuestion',
-        'user_questions: delete',
-        { id, userId }
-      )
+      const logId = dbLogStart('useUserQuestions.deleteQuestion', 'user_questions: delete', { id, userId })
       setData(prev => (prev ? prev.filter(q => q.id !== id) : []))
+      deleteQuestionDetailCached('user', id)
 
       try {
         const { data: existingRow } = await supabase
@@ -447,11 +433,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
           .eq('id', id)
           .eq('user_id', userId)
           .maybeSingle()
-        const { error: err } = await supabase
-          .from('user_questions')
-          .delete()
-          .eq('id', id)
-          .eq('user_id', userId)
+        const { error: err } = await supabase.from('user_questions').delete().eq('id', id).eq('user_id', userId)
         if (err) throw err
         await removeIfUnused(existingRow?.passage_image_path)
         await removeIfUnused(existingRow?.explanation_image_path)
@@ -464,21 +446,19 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         return false
       }
     },
-    [userId, loadData]
+    [userId, loadData],
   )
-
-  // ── Bulk delete ─────────────────────────────────────────────────────────
 
   const bulkDeleteQuestions = useCallback(
     async (ids: string[]): Promise<boolean> => {
       if (!userId || ids.length === 0) return false
 
-      const logId = dbLogStart(
-        'useUserQuestions.bulkDeleteQuestions',
-        'user_questions: delete many',
-        { count: ids.length, userId }
-      )
+      const logId = dbLogStart('useUserQuestions.bulkDeleteQuestions', 'user_questions: delete many', {
+        count: ids.length,
+        userId,
+      })
       setData(prev => (prev ? prev.filter(q => !ids.includes(q.id)) : []))
+      ids.forEach(id => deleteQuestionDetailCached('user', id))
 
       try {
         const { error: err } = await supabase
@@ -487,9 +467,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
           .in('id', ids)
           .eq('user_id', userId)
         if (err) throw err
-        dbLogSuccess('useUserQuestions.bulkDeleteQuestions', logId, {
-          deleted: ids.length,
-        })
+        dbLogSuccess('useUserQuestions.bulkDeleteQuestions', logId, { deleted: ids.length })
         return true
       } catch (err: any) {
         dbLogError('useUserQuestions.bulkDeleteQuestions', logId, err)
@@ -498,26 +476,19 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         return false
       }
     },
-    [userId, loadData]
+    [userId, loadData],
   )
-
-  // ── Delete all ──────────────────────────────────────────────────────────
 
   const deleteAllQuestions = useCallback(async (): Promise<boolean> => {
     if (!userId) return false
 
-    const logId = dbLogStart(
-      'useUserQuestions.deleteAllQuestions',
-      'user_questions: delete all',
-      { userId }
-    )
+    const logId = dbLogStart('useUserQuestions.deleteAllQuestions', 'user_questions: delete all', { userId })
+    const snap = dataRef.current ?? []
+    snap.forEach(q => deleteQuestionDetailCached('user', q.id))
     setData([])
 
     try {
-      const { error: err } = await supabase
-        .from('user_questions')
-        .delete()
-        .eq('user_id', userId)
+      const { error: err } = await supabase.from('user_questions').delete().eq('user_id', userId)
       if (err) throw err
       dbLogSuccess('useUserQuestions.deleteAllQuestions', logId)
       return true
@@ -529,13 +500,10 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
     }
   }, [userId, loadData])
 
-  // ── Refresh ─────────────────────────────────────────────────────────────
-
   const refreshData = useCallback(async () => {
+    loadedForUserRef.current = null
     await loadData()
   }, [loadData])
-
-  // ── Initial load ────────────────────────────────────────────────────────
 
   useEffect(() => {
     if (!enabled) {

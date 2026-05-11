@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AnimatedQuestionList from '../components/common/AnimatedQuestionList';
-import { useQuestionAnswers } from '../hooks/useUserData';
+import { useCalendarEvents, useQuestionAnswers } from '../hooks/useUserData';
 import { QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { 
   SAT_SECTIONS, 
@@ -13,15 +13,12 @@ import {
   READING_WRITING_QUESTION_TYPES_BY_DOMAIN,
   MATH_QUESTION_TYPES_BY_DOMAIN
 } from '../lib/constants/satDomains';
-import jsPDF from 'jspdf';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
-import {
-  buildSearchIndex,
-  runQuestionBankSearch,
-  createFuzzyFallback,
-} from '../lib/questionBankSearch';
+import { hydrateFullQuestionsInOrderForQuiz } from '../lib/questionDetailFetch';
 import { useAuth } from '../contexts/AuthContext';
+import { useQuestionBankDeepSearch } from '../hooks/useQuestionBankDeepSearch';
+import { filterPreviewsByLocalNeedle } from '../lib/previewText';
 import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import { exportQuestionsAsPDF } from '../lib/export/pdfExport';
@@ -32,6 +29,7 @@ import {
   QUESTION_BANK_QUERY_MAX_CHARS,
 } from '../lib/questionBankUrlState';
 import { DownloadPdfIcon } from '../components/icons/DownloadPdfIcon';
+import { formatRelativeTime } from '../lib/utils';
 
 const QB_FILTERS_PANEL_ID = 'question-bank-filters-panel';
 
@@ -44,9 +42,9 @@ const QuestionSelector = ({
   quizManager,
   completedQuizzes,
   questionAnswers,
-  /** Shared with Calendar route — same Supabase-backed list as App `useCalendarEvents`. */
-  calendarEvents,
-  upsertCalendarEvent,
+  /** When true, status / answered-at use RPC summary (no full `quiz_responses` load). */
+  useQuestionBankSummary = false,
+  questionBankAnswerSummary = null,
 }) => {
   const [isStartingQuiz, setIsStartingQuiz] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -63,22 +61,139 @@ const QuestionSelector = ({
     source: 'All' // All | Catalog | Wrong Log
   });
   const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [isSearchActive, setIsSearchActive] = useState(false);
   const [sortBy, setSortBy] = useState('unsolved-first');
-  const debounceTimerRef = useRef(null);
-  const [filteredQuestions, setFilteredQuestions] = useState([]);
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [csvCopied, setCsvCopied] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
+  const { data: calendarEventsForModal, upsertOne: upsertCalendarEvent } = useCalendarEvents({
+    enabled: showCalendarModal,
+  });
 
-  // Fallback to fetching only if not provided.
-  const { data: questionAnswersFetched } = useQuestionAnswers({ enabled: !questionAnswers });
+  // Fallback to fetching only if not provided (non–Question Bank routes).
+  const { data: questionAnswersFetched } = useQuestionAnswers({
+    enabled: !questionAnswers && !useQuestionBankSummary,
+  });
   const resolvedQuestionAnswers = questionAnswers ?? questionAnswersFetched;
   const managerInProgressQuizzes = inProgressQuizzes;
+  const summaryByQuestionId =
+    useQuestionBankSummary && questionBankAnswerSummary && typeof questionBankAnswerSummary === 'object'
+      ? questionBankAnswerSummary
+      : null;
+
+  /** Answers that count toward Question Bank status (completed quizzes only). */
+  const getCompletedQuizAnswers = React.useCallback(
+    (questionId) => {
+      if (!resolvedQuestionAnswers?.[questionId]) return [];
+      const answers = resolvedQuestionAnswers[questionId];
+      if (!Array.isArray(answers) || answers.length === 0) return [];
+
+      return answers.filter((answer) => {
+        const isFromCompletedQuiz =
+          completedQuizzes &&
+          completedQuizzes.some((quiz) => {
+            const hasScore = quiz.score !== undefined && quiz.score !== null;
+            const hasEndTime = quiz.endTime !== undefined && quiz.endTime !== null;
+            const isCompleted = hasScore && hasEndTime;
+            const isNewSystemCompleted = quiz.status === QUIZ_STATUS.COMPLETED;
+            return (isCompleted || isNewSystemCompleted) && quiz.id === answer.quizId;
+          });
+        return isFromCompletedQuiz;
+      });
+    },
+    [resolvedQuestionAnswers, completedQuizzes],
+  );
+
+  const getQuestionStatus = React.useCallback(
+    (questionId) => {
+      const key = String(questionId);
+      if (summaryByQuestionId) {
+        const s = summaryByQuestionId[key];
+        if (!s) return 'not-attempted';
+        const correctCount = Number(s.correctCount) || 0;
+        const incorrectCount = Number(s.incorrectCount) || 0;
+        if (correctCount === 0 && incorrectCount === 0) return 'not-attempted';
+        if (correctCount > 0 && incorrectCount > 0) return 'mixed';
+        if (correctCount > 0) return 'correct';
+        if (incorrectCount > 0) return 'incorrect';
+        return 'not-attempted';
+      }
+
+      const completedAnswers = getCompletedQuizAnswers(questionId);
+
+      if (completedAnswers.length === 0) {
+        return 'not-attempted';
+      }
+
+      const correctCount = completedAnswers.filter((answer) => answer && answer.isCorrect === true).length;
+      const incorrectCount = completedAnswers.filter((answer) => answer && answer.isCorrect === false).length;
+
+      if (correctCount > 0 && incorrectCount > 0) {
+        return 'mixed';
+      } else if (correctCount > 0) {
+        return 'correct';
+      } else if (incorrectCount > 0) {
+        return 'incorrect';
+      } else {
+        return 'not-attempted';
+      }
+    },
+    [getCompletedQuizAnswers, summaryByQuestionId],
+  );
+
+  /** Latest `answeredAt` among completed-quiz attempts (ms); 0 if none. */
+  const getLatestCompletedAnsweredAtMs = React.useCallback(
+    (questionId) => {
+      const key = String(questionId);
+      if (summaryByQuestionId) {
+        const iso = summaryByQuestionId[key]?.lastAnsweredAt;
+        if (!iso) return 0;
+        const t = new Date(iso).getTime();
+        return Number.isNaN(t) ? 0 : t;
+      }
+
+      const completedAnswers = getCompletedQuizAnswers(questionId);
+      let maxT = 0;
+      for (const a of completedAnswers) {
+        const t = new Date(a.answeredAt || a.date || 0).getTime();
+        if (!Number.isNaN(t) && t > maxT) maxT = t;
+      }
+      return maxT;
+    },
+    [getCompletedQuizAnswers, summaryByQuestionId],
+  );
+
+  /** Question Bank list only: catalog hides created-at; shows last completed answer time when present. Wrong log shows "Created …" or "Answered …". */
+  const getBankListTimestampLine = React.useCallback(
+    (question) => {
+      if (!question?.id) return null;
+      const answeredMs = getLatestCompletedAnsweredAtMs(question.id);
+      if (answeredMs > 0) {
+        const rel = formatRelativeTime(new Date(answeredMs).toISOString());
+        return rel ? `Answered ${rel}` : null;
+      }
+      const isCatalog = String(question.origin || '').toLowerCase() === 'catalog';
+      if (isCatalog) return null;
+      const created = question.createdAt || question.lastUpdated;
+      if (!created) return null;
+      const rel = formatRelativeTime(created);
+      return rel ? `Created ${rel}` : null;
+    },
+    [getLatestCompletedAnsweredAtMs],
+  );
+
+  const isQuestionFlagged = React.useCallback(
+    (questionId) => {
+      const allQuizzes = [...(completedQuizzes || []), ...(managerInProgressQuizzes || [])];
+      return allQuizzes.some(quiz =>
+        quiz.flaggedQuestions && Array.isArray(quiz.flaggedQuestions) && quiz.flaggedQuestions.includes(questionId)
+      );
+    },
+    [completedQuizzes, managerInProgressQuizzes],
+  );
 
   const [calendarDate, setCalendarDate] = useState(new Date());
   const [showToast, setShowToast] = useState(false);
@@ -112,18 +227,30 @@ const QuestionSelector = ({
     sortBy,
   ]);
 
-  const safeCalendarEvents = Array.isArray(calendarEvents) ? calendarEvents : [];
+  const safeCalendarEvents = Array.isArray(calendarEventsForModal) ? calendarEventsForModal : [];
 
-  // Debounce search input (200ms) for performance
+  const deepFilterSnapshot = useMemo(
+    () => ({
+      sourceUi: filters.source,
+      section: filters.section,
+      domain: filters.domain,
+      questionType: filters.questionType,
+      difficulty: filters.difficulty,
+    }),
+    [filters.source, filters.section, filters.domain, filters.questionType, filters.difficulty],
+  );
+
+  const { debouncedTerm, deepRows, deepLoading, fireEnter } = useQuestionBankDeepSearch({
+    searchQuery,
+    filters: deepFilterSnapshot,
+    debounceMs: 600,
+    minChars: 3,
+    limit: 400,
+    offset: 0,
+  });
+
   useEffect(() => {
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-      setIsSearchActive(searchQuery.trim().length > 0);
-    }, 200);
-    return () => {
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    };
+    setIsSearchActive(searchQuery.trim().length > 0);
   }, [searchQuery]);
 
   // URL -> local state sync (single source of truth is the URL)
@@ -151,62 +278,149 @@ const QuestionSelector = ({
 
   // Debounced search -> URL (replace history to avoid spam). `q` is clamped in applyQuestionBankParam.
   useEffect(() => {
-    const trimmed = (debouncedSearchQuery || '').trim();
+    const trimmed = (debouncedTerm || '').trim();
     if (trimmed === (urlState.q || '')) return;
     setSearchParams((prev) => applyQuestionBankParam(prev, 'q', trimmed, { resetPage: true }), { replace: true });
-  }, [debouncedSearchQuery, setSearchParams, urlState.q]);
+  }, [debouncedTerm, setSearchParams, urlState.q]);
 
-  // Memoized search index - rebuild only when questions change
-  const searchIndex = useMemo(() => {
-    return buildSearchIndex(questions, undefined, undefined);
-  }, [questions]);
-
-  useEffect(() => {
-    applyFilters();
-  }, [questions, filters, sortBy, resolvedQuestionAnswers, completedQuizzes, managerInProgressQuizzes, debouncedSearchQuery, searchIndex]);
-
-  const applyFilters = () => {
-
-    let filtered = [...questions];
-
-
-
-    // Only exclude hidden questions from quiz builder
-    filtered = filtered.filter(q => !q.hidden);
-
-    // Apply source filter (visually distinguish catalog vs user wrong-log)
+  const taxonomyFiltered = useMemo(() => {
+    let arr = Array.isArray(questions) ? [...questions] : [];
     if (filters.source !== 'All') {
-      filtered = filtered.filter(q => {
+      arr = arr.filter((q) => {
+        const origin = q.origin || 'user';
+        return filters.source === 'Catalog' ? origin === 'catalog' : origin !== 'catalog';
+      });
+    }
+    if (filters.section !== 'All') arr = arr.filter((q) => q.section === filters.section);
+    if (filters.domain !== 'All') arr = arr.filter((q) => q.domain === filters.domain);
+    if (filters.questionType !== 'All') arr = arr.filter((q) => q.questionType === filters.questionType);
+    if (filters.difficulty !== 'All') arr = arr.filter((q) => q.difficulty === filters.difficulty);
+    return arr;
+  }, [questions, filters.source, filters.section, filters.domain, filters.questionType, filters.difficulty]);
+
+  const localSearchPool = useMemo(() => {
+    const q = searchQuery.trim();
+    if (!q) return taxonomyFiltered;
+    return filterPreviewsByLocalNeedle(taxonomyFiltered, q);
+  }, [taxonomyFiltered, searchQuery]);
+
+  const effectivePool = useMemo(() => {
+    const q = searchQuery.trim();
+    if (q.length >= 3 && deepRows !== null) return deepRows;
+    return localSearchPool;
+  }, [searchQuery, deepRows, localSearchPool]);
+
+  const applySorting = React.useCallback(
+    (questionsToSort) => {
+      if (!questionsToSort || questionsToSort.length === 0) {
+        return [];
+      }
+
+      const sortedQuestions = [...questionsToSort];
+
+      switch (sortBy) {
+        case 'unsolved-first': {
+          const result = sortedQuestions.sort((a, b) => {
+            const statusA = getQuestionStatus(a.id);
+            const statusB = getQuestionStatus(b.id);
+
+            const getPriority = (status) => {
+              switch (status) {
+                case 'not-attempted':
+                  return 1;
+                case 'incorrect':
+                  return 2;
+                case 'mixed':
+                  return 3;
+                case 'correct':
+                  return 4;
+                default:
+                  return 5;
+              }
+            };
+
+            const priorityA = getPriority(statusA);
+            const priorityB = getPriority(statusB);
+
+            if (priorityA !== priorityB) {
+              return priorityA - priorityB;
+            }
+
+            const dateA = new Date(a.createdAt || a.id || 0);
+            const dateB = new Date(b.createdAt || b.id || 0);
+            return dateB - dateA;
+          });
+
+          return result;
+        }
+
+        case 'newest-first': {
+          return sortedQuestions.sort((a, b) => {
+            const dateA = new Date(a.createdAt || a.id || 0);
+            const dateB = new Date(b.createdAt || b.id || 0);
+            return dateB - dateA;
+          });
+        }
+
+        case 'oldest-first': {
+          return sortedQuestions.sort((a, b) => {
+            const dateA = new Date(a.createdAt || a.id || 0);
+            const dateB = new Date(b.createdAt || b.id || 0);
+            return dateA - dateB;
+          });
+        }
+
+        case 'answered-at-latest': {
+          return sortedQuestions.sort((a, b) => {
+            const tb = getLatestCompletedAnsweredAtMs(b.id);
+            const ta = getLatestCompletedAnsweredAtMs(a.id);
+            if (tb !== ta) return tb - ta;
+            const dateA = new Date(a.createdAt || a.id || 0).getTime();
+            const dateB = new Date(b.createdAt || b.id || 0).getTime();
+            return dateB - dateA;
+          });
+        }
+
+        default: {
+          return sortedQuestions;
+        }
+      }
+    },
+    [sortBy, getQuestionStatus, getLatestCompletedAnsweredAtMs],
+  );
+
+  const filteredQuestions = useMemo(() => {
+    let filtered = [...effectivePool];
+
+    filtered = filtered.filter((q) => !q.hidden);
+
+    if (filters.source !== 'All') {
+      filtered = filtered.filter((q) => {
         const origin = q.origin || 'user';
         return filters.source === 'Catalog' ? origin === 'catalog' : origin !== 'catalog';
       });
     }
 
-    // Apply section filter
     if (filters.section !== 'All') {
-      filtered = filtered.filter(q => q.section === filters.section);
+      filtered = filtered.filter((q) => q.section === filters.section);
     }
 
-    // Apply domain filter
     if (filters.domain !== 'All') {
-      filtered = filtered.filter(q => q.domain === filters.domain);
+      filtered = filtered.filter((q) => q.domain === filters.domain);
     }
 
-    // Apply question type filter
     if (filters.questionType !== 'All') {
-      filtered = filtered.filter(q => q.questionType === filters.questionType);
+      filtered = filtered.filter((q) => q.questionType === filters.questionType);
     }
 
-    // Apply difficulty filter
     if (filters.difficulty !== 'All') {
-      filtered = filtered.filter(q => q.difficulty === filters.difficulty);
+      filtered = filtered.filter((q) => q.difficulty === filters.difficulty);
     }
 
-    // Apply status filter
     if (filters.status !== 'All') {
-      filtered = filtered.filter(q => {
+      filtered = filtered.filter((q) => {
         const status = getQuestionStatus(q.id);
-        
+
         switch (filters.status) {
           case 'Correct':
             return status === 'correct';
@@ -224,108 +438,21 @@ const QuestionSelector = ({
       });
     }
 
-    // --- Apply Search Query (new layered pipeline) ---
-    if (debouncedSearchQuery.trim() && searchIndex.length > 0) {
-      const filteredIds = new Set(filtered.map((q) => q.id));
-      const filteredIndex = searchIndex.filter((ix) => filteredIds.has(ix._item.id));
-      const fuzzyFallback = createFuzzyFallback(filteredIndex);
-      filtered = runQuestionBankSearch(
-        filteredIndex,
-        debouncedSearchQuery,
-        fuzzyFallback
-      );
-    }
-
-
-    // Apply sorting: when search active, results are relevance-ranked; else apply sort dropdown
-    const sorted = debouncedSearchQuery.trim() ? filtered : applySorting(filtered);
-    
-
-    if (sortBy === 'unsolved-first' && sorted.length > 0) {
-      // Log first few questions to verify sorting
-      const statusSample = sorted.slice(0, 5).map(q => ({
-        id: q.id,
-        status: getQuestionStatus(q.id)
-      }));
-
-    }
-    
-    setFilteredQuestions(sorted);
-  };
-
-  const applySorting = (questionsToSort) => {
-    if (!questionsToSort || questionsToSort.length === 0) {
-      return [];
-    }
-
-    const sortedQuestions = [...questionsToSort];
-
-    switch (sortBy) {
-      case 'unsolved-first': {
-
-        
-        const result = sortedQuestions.sort((a, b) => {
-          const statusA = getQuestionStatus(a.id);
-          const statusB = getQuestionStatus(b.id);
-          
-          // Define priority order: not-attempted > incorrect/mixed > correct
-          const getPriority = (status) => {
-            switch (status) {
-              case 'not-attempted': return 1; // Highest priority (truly unsolved)
-              case 'incorrect': return 2;     // Medium priority (attempted but wrong)
-              case 'mixed': return 3;         // Medium priority (mixed results)
-              case 'correct': return 4;       // Lowest priority (solved correctly)
-              default: return 5;
-            }
-          };
-          
-          const priorityA = getPriority(statusA);
-          const priorityB = getPriority(statusB);
-          
-                  // Log some comparisons for debugging
-        if (Math.random() < 0.2) { // 20% chance to log
-          // Debug comparison removed
-        }
-          
-          // Primary sort: By priority (lower number = higher priority)
-          if (priorityA !== priorityB) {
-            return priorityA - priorityB;
-          }
-          
-          // Secondary sort: By creation date (newest first)
-          const dateA = new Date(a.createdAt || a.id || 0);
-          const dateB = new Date(b.createdAt || b.id || 0);
-          return dateB - dateA;
-        });
-
-        
-        return result;
-      }
-      
-      case 'newest-first': {
-
-        return sortedQuestions.sort((a, b) => {
-          const dateA = new Date(a.createdAt || a.id || 0);
-          const dateB = new Date(b.createdAt || b.id || 0);
-          return dateB - dateA;
-        });
-      }
-      
-      case 'oldest-first': {
-
-        return sortedQuestions.sort((a, b) => {
-          const dateA = new Date(a.createdAt || a.id || 0);
-          const dateB = new Date(b.createdAt || b.id || 0);
-          return dateA - dateB;
-        });
-      }
-      
-      default: {
-
-        return sortedQuestions;
-      }
-    }
-  };
+    const sorted = searchQuery.trim() ? filtered : applySorting(filtered);
+    return sorted;
+  }, [
+    effectivePool,
+    filters.source,
+    filters.section,
+    filters.domain,
+    filters.questionType,
+    filters.difficulty,
+    filters.status,
+    searchQuery,
+    applySorting,
+    getQuestionStatus,
+    isQuestionFlagged,
+  ]);
 
   const handleSearchChange = (e) => {
     let query = e.target.value;
@@ -334,6 +461,13 @@ const QuestionSelector = ({
     }
     setSearchQuery(query);
     setIsSearchActive(query.trim().length > 0);
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      fireEnter();
+    }
   };
 
   const handleCopyId = (question, event) => {
@@ -373,7 +507,19 @@ const QuestionSelector = ({
   };
 
   const handleFilterChange = (field, value) => {
-    setSearchParams((prev) => applyQuestionBankParam(prev, field, value, { resetPage: true }));
+    const wasAllStatus = urlState.status === 'All';
+    setSearchParams((prev) => {
+      let next = applyQuestionBankParam(prev, field, value, { resetPage: true });
+      if (
+        field === 'status' &&
+        wasAllStatus &&
+        value !== 'All' &&
+        value !== 'Not Attempted'
+      ) {
+        next = applyQuestionBankParam(next, 'sort', 'answered-at-latest', { resetPage: false });
+      }
+      return next;
+    });
   };
 
   const handleClearAllFilters = () => {
@@ -409,15 +555,28 @@ const QuestionSelector = ({
     setSelectedQuestions([]);
   };
 
+  const resolveBankPreviewRow = React.useCallback(
+    (questionId) =>
+      filteredQuestions.find((q) => q.id === questionId) ??
+      questions.find((q) => q.id === questionId),
+    [filteredQuestions, questions],
+  );
+
   const handleStartQuiz = () => {
-    // Preserve the order in which questions were selected
-    const selectedQuestionData = selectedQuestions.map(questionId => 
-      questions.find(q => q.id === questionId)
-    ).filter(Boolean); // Remove any undefined entries
+    const orderedPreviews = selectedQuestions.map((questionId) => resolveBankPreviewRow(questionId)).filter(Boolean);
+
     setIsStartingQuiz(true);
     Promise.resolve()
-      .then(() => onStartQuiz(selectedQuestionData))
-      .catch(() => setIsStartingQuiz(false));
+      .then(async () => {
+        const orderedIds = orderedPreviews.map((p) => ({
+          id: p.id,
+          origin: p.origin || 'user',
+        }));
+        const full = await hydrateFullQuestionsInOrderForQuiz(orderedIds);
+        await Promise.resolve(onStartQuiz(full));
+      })
+      .catch(() => {})
+      .finally(() => setIsStartingQuiz(false));
   };
 
   const handleAddToCalendar = () => {
@@ -433,15 +592,24 @@ const QuestionSelector = ({
     if (isScheduling) return;
     setIsScheduling(true);
     try {
-      const selectedQuestionData = selectedQuestions.map(questionId => 
-        questions.find(q => q.id === questionId)
-      ).filter(Boolean);
-      
+      const orderedPreviews = selectedQuestions
+        .map((questionId) => resolveBankPreviewRow(questionId))
+        .filter(Boolean);
+
+      if (orderedPreviews.length === 0) {
+        setIsScheduling(false);
+        return;
+      }
+
+      const selectedQuestionData = await hydrateFullQuestionsInOrderForQuiz(
+        orderedPreviews.map((p) => ({ id: p.id, origin: p.origin || 'user' })),
+      );
+
       if (selectedQuestionData.length === 0) {
         setIsScheduling(false);
         return;
       }
-      
+
       if (!quizManager) {
         setIsScheduling(false);
         return;
@@ -521,63 +689,6 @@ const QuestionSelector = ({
     }
   };
 
-  const getQuestionStatus = (questionId) => {
-    if (!resolvedQuestionAnswers) {
-      return 'not-attempted';
-    }
-    if (!resolvedQuestionAnswers[questionId]) {
-      return 'not-attempted';
-    }
-    const answers = resolvedQuestionAnswers[questionId];
-    if (!Array.isArray(answers) || answers.length === 0) {
-      return 'not-attempted';
-    }
-    
-    // Only consider answers from completed quizzes
-    const completedAnswers = answers.filter(answer => {
-      // Check if this answer is from a completed quiz
-      const isFromCompletedQuiz = completedQuizzes && completedQuizzes.some(quiz => {
-        // Old system: completed quizzes have score and endTime
-        const hasScore = quiz.score !== undefined && quiz.score !== null;
-        const hasEndTime = quiz.endTime !== undefined && quiz.endTime !== null;
-        const isCompleted = hasScore && hasEndTime;
-        
-        // New system: completed quizzes have status === 'completed'
-        const isNewSystemCompleted = quiz.status === QUIZ_STATUS.COMPLETED;
-        
-        return (isCompleted || isNewSystemCompleted) && quiz.id === answer.quizId;
-      });
-      return isFromCompletedQuiz;
-    });
-    
-    if (completedAnswers.length === 0) {
-      return 'not-attempted';
-    }
-    
-    const correctCount = completedAnswers.filter(answer => answer && answer.isCorrect === true).length;
-    const incorrectCount = completedAnswers.filter(answer => answer && answer.isCorrect === false).length;
-    
-    // Determine status based on answer history from completed quizzes only
-    if (correctCount > 0 && incorrectCount > 0) {
-      return 'mixed';
-    } else if (correctCount > 0) {
-      return 'correct';
-    } else if (incorrectCount > 0) {
-      return 'incorrect';
-    } else {
-      return 'not-attempted';
-    }
-  };
-
-  const isQuestionFlagged = (questionId) => {
-    // Check if question was flagged in any completed quiz
-    // In the old system, we need to check both quiz history and in-progress quizzes
-    const allQuizzes = [...(completedQuizzes || []), ...(managerInProgressQuizzes || [])];
-    return allQuizzes.some(quiz => 
-      quiz.flaggedQuestions && Array.isArray(quiz.flaggedQuestions) && quiz.flaggedQuestions.includes(questionId)
-    );
-  };
-
   // Get unique values for filter options
   const sections = ['All', ...Object.values(SAT_SECTIONS)];
   
@@ -634,14 +745,27 @@ const QuestionSelector = ({
   // Modern Export as PDF function for selected questions
   // Copy selected questions as CSV to clipboard
   const copySelectedQuestionsAsCSV = async () => {
-    // Preserve the order in which questions were selected
-    const selected = selectedQuestions.map(questionId => 
-      questions.find(q => q.id === questionId)
-    ).filter(Boolean); // Remove any undefined entries
-    
-    // Filter out hidden questions from export
-    const exportableQuestions = selected.filter(q => !q.hidden);
-    
+    const orderedPreviews = selectedQuestions
+      .map((questionId) => resolveBankPreviewRow(questionId))
+      .filter(Boolean);
+
+    if (orderedPreviews.length === 0) {
+      alert('No questions selected.');
+      return;
+    }
+
+    let exportableQuestions = [];
+    try {
+      exportableQuestions = (
+        await hydrateFullQuestionsInOrderForQuiz(
+          orderedPreviews.map((p) => ({ id: p.id, origin: p.origin || 'user' })),
+        )
+      ).filter((q) => !q.hidden);
+    } catch {
+      alert('Could not load full question details for export. Please try again.');
+      return;
+    }
+
     if (exportableQuestions.length === 0) {
       alert('No visible questions to copy!');
       return;
@@ -758,13 +882,26 @@ const QuestionSelector = ({
   };
 
   const exportSelectedQuestionsAsPDF = async () => {
-    // Preserve the order in which questions were selected
-    const selected = selectedQuestions.map(questionId => 
-      questions.find(q => q.id === questionId)
-    ).filter(Boolean); // Remove any undefined entries
-    
-    // Filter out hidden questions from export
-    const exportableQuestions = selected.filter(q => !q.hidden);
+    const orderedPreviews = selectedQuestions
+      .map((questionId) => resolveBankPreviewRow(questionId))
+      .filter(Boolean);
+
+    if (orderedPreviews.length === 0) {
+      alert('No questions selected.');
+      return;
+    }
+
+    let exportableQuestions = [];
+    try {
+      exportableQuestions = (
+        await hydrateFullQuestionsInOrderForQuiz(
+          orderedPreviews.map((p) => ({ id: p.id, origin: p.origin || 'user' })),
+        )
+      ).filter((q) => !q.hidden);
+    } catch {
+      alert('Could not load full question details for PDF. Please try again.');
+      return;
+    }
 
     setIsExporting(true);
     setExportSuccess(false);
@@ -911,6 +1048,7 @@ const QuestionSelector = ({
                     <option value="unsolved-first">Unsolved First</option>
                     <option value="newest-first">Newest First</option>
                     <option value="oldest-first">Oldest First</option>
+                    <option value="answered-at-latest">Answered at</option>
                   </select>
                 </div>
               </div>
@@ -925,11 +1063,12 @@ const QuestionSelector = ({
                   type="text"
                   value={searchQuery}
                   onChange={handleSearchChange}
+                  onKeyDown={handleSearchKeyDown}
                   placeholder="Search by section, domain, type, keyword…"
                 />
                 {searchQuery && (
                   <button
-                    onClick={() => { setSearchQuery(''); setDebouncedSearchQuery(''); setIsSearchActive(false); setSearchParams((prev) => applyQuestionBankParam(prev, 'q', '', { resetPage: true }), { replace: true }); }}
+                    onClick={() => { setSearchQuery(''); setIsSearchActive(false); setSearchParams((prev) => applyQuestionBankParam(prev, 'q', '', { resetPage: true }), { replace: true }); }}
                     aria-label="Clear search"
                     style={{
                       position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
@@ -947,7 +1086,7 @@ const QuestionSelector = ({
               <div className="flex items-center gap-2 sm:gap-3 flex-wrap min-w-0">
                 <span className="app-body flex items-baseline gap-1.5 shrink-0" style={{ fontSize: 12, letterSpacing: '0.02em' }}>
                   <span style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 17, lineHeight: 1 }}>
-                    {filteredQuestions.length}
+                    {deepLoading ? '…' : filteredQuestions.length}
                   </span>
                   <span className="app-eyebrow" style={{ fontSize: 10 }}>Questions</span>
                 </span>
@@ -1036,6 +1175,7 @@ const QuestionSelector = ({
                       enableArrowNavigation={true}
                       displayScrollbar={true}
                       onCopyId={handleCopyId}
+                      getListTimestampLine={getBankListTimestampLine}
                     />
                   </div>
                   <div className="flex items-center justify-between gap-3 px-2 py-2 flex-shrink-0 border-t border-[var(--line)]">

@@ -36,7 +36,7 @@ export const QUESTION_BANK_DEFAULTS: QuestionBankUrlState = {
  */
 export const QUESTION_BANK_QUERY_MAX_CHARS = 8000
 
-const SORT_VALUES = new Set(['unsolved-first', 'newest-first', 'oldest-first'])
+const SORT_VALUES = new Set(['unsolved-first', 'newest-first', 'oldest-first', 'answered-at-latest'])
 const STATUS_VALUES = new Set(['All', 'Not Attempted', 'Correct', 'Incorrect', 'Mixed', 'Flagged'])
 const SOURCE_VALUES = new Set(['All', 'Catalog', 'Wrong Log'])
 const DIFFICULTY_VALUES = new Set(['All', ...Object.values(DIFFICULTY_LEVELS)])

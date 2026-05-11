@@ -14,8 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import { awardPoints, POINTS_CONFIG } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
-import Fuse from 'fuse.js/dist/fuse.esm.js';
-import { formatRelativeTime, stripHtmlTags } from '../lib/utils';
+import { formatRelativeTime } from '../lib/utils';
 import { exportQuestionsAsPDF } from '../lib/export/pdfExport';
 import ImageModal from '../components/common/ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
@@ -25,6 +24,15 @@ import { sanitizeHtml } from '../lib/sanitizeHtml';
 import { parseAnswerChoicesPaste } from '../lib/parseAnswerChoicesPaste';
 import { parseMultipleSatQuestionBankPastes } from '../lib/parseSatQuestionBankPaste';
 import { reflowPreservingParagraphBreaks } from '../lib/reflowSoftWrappedText';
+import { filterPreviewsByLocalNeedle } from '../lib/previewText';
+import { useQuestionBankDeepSearch } from '../hooks/useQuestionBankDeepSearch';
+import {
+  fetchUserQuestionDetail,
+  fetchCatalogQuestionDetail,
+  fetchUserQuestionDetails,
+  hydrateQuestionImagesForQuestion,
+  hydrateQuestionImagesForQuestions,
+} from '../lib/questionDetailFetch';
 
 // Import sound files
 import addedOrEditedNewQuestionSound from '../assets/audio/addedOrEditedNewQuestion.wav';
@@ -222,6 +230,28 @@ const QuestionLogger = ({
 
     return () => clearInterval(interval);
   }, []);
+
+  const searchCombined = (searchTerm ?? '') || searchQuery || '';
+
+  const deepFilterSnapshot = useMemo(
+    () => ({
+      sourceUi: isGlobalCatalog ? 'Catalog' : 'Wrong Log',
+      section: 'All',
+      domain: 'All',
+      questionType: 'All',
+      difficulty: 'All',
+    }),
+    [isGlobalCatalog],
+  )
+
+  const { debouncedTerm, deepRows, deepLoading, fireEnter } = useQuestionBankDeepSearch({
+    searchQuery: searchCombined,
+    filters: deepFilterSnapshot,
+    debounceMs: 600,
+    minChars: 3,
+    limit: 400,
+    offset: 0,
+  })
 
   // Initialize audio
   useEffect(() => {
@@ -620,29 +650,45 @@ const QuestionLogger = ({
     }
   };
 
-  const handleEdit = (question, questionIndex = -1) => {
-    setEditingId(question.id);
+  const handleEdit = async (question, questionIndex = -1) => {
     setSelectedQuestionIndex(questionIndex);
-    const questionData = {
-      section: question.section,
-      domain: question.domain,
-      questionType: question.questionType,
-      passageText: question.passageText,
-      passageImage: question.passageImage || null,
-      passageImagePath: question.passageImagePath || null,
-      questionText: question.questionText,
-      answerChoices: question.answerChoices,
-      correctAnswer: question.correctAnswer,
-      explanation: question.explanation,
-      explanationImage: question.explanationImage || null,
-      explanationImagePath: question.explanationImagePath || null,
-      difficulty: question.difficulty,
-      questionBankItemId: question.questionBankItemId ?? '',
-      explanationVideoUrl: question.explanationVideoUrl ?? '',
-      isBluebook: question.isBluebook ?? false,
-    };
-    setFormData(questionData);
-    setOriginalFormData(questionData);
+    try {
+      let loaded = { ...question };
+      if (question.isPreviewOnly) {
+        const row = isGlobalCatalog
+          ? await fetchCatalogQuestionDetail(String(question.id))
+          : await fetchUserQuestionDetail(String(question.id), { userId: user?.id });
+        if (!row) {
+          alert('Could not load this question. Check your connection and try again.');
+          return;
+        }
+        loaded = row;
+      }
+      const hydrated = await hydrateQuestionImagesForQuestion(loaded);
+      setEditingId(question.id);
+      const questionData = {
+        section: hydrated.section,
+        domain: hydrated.domain,
+        questionType: hydrated.questionType,
+        passageText: hydrated.passageText,
+        passageImage: hydrated.passageImage || null,
+        passageImagePath: hydrated.passageImagePath || null,
+        questionText: hydrated.questionText,
+        answerChoices: hydrated.answerChoices || { A: '', B: '', C: '', D: '' },
+        correctAnswer: hydrated.correctAnswer,
+        explanation: hydrated.explanation,
+        explanationImage: hydrated.explanationImage || null,
+        explanationImagePath: hydrated.explanationImagePath || null,
+        difficulty: hydrated.difficulty,
+        questionBankItemId: hydrated.questionBankItemId ?? '',
+        explanationVideoUrl: hydrated.explanationVideoUrl ?? '',
+        isBluebook: hydrated.isBluebook ?? false,
+      };
+      setFormData(questionData);
+      setOriginalFormData(questionData);
+    } catch (e) {
+      alert('Could not load this question. Check your connection and try again.');
+    }
   };
 
   // Function to detect if form has changes
@@ -777,141 +823,79 @@ const QuestionLogger = ({
     );
   };
 
-  // Setup Fuse.js for fuzzy searching across many fields
-  const fuseOptions = {
-    includeScore: true,
-    shouldSort: false, // we will sort manually by score
-    threshold: 0.3,
-    ignoreLocation: true,
-    minMatchCharLength: 2,
-    keys: [
-      { name: 'section', weight: 0.3 },
-      { name: 'domain', weight: 0.3 },
-      { name: 'questionType', weight: 0.3 },
-      { name: 'difficulty', weight: 0.3 },
-      { name: 'correctAnswer', weight: 0.4 },
-      { name: 'questionText', weight: 0.2 },
-      { name: 'passageText', weight: 0.15 },
-      { name: 'answerChoices.A', weight: 0.05 },
-      { name: 'answerChoices.B', weight: 0.05 },
-      { name: 'answerChoices.C', weight: 0.05 },
-      { name: 'answerChoices.D', weight: 0.05 },
-      { name: 'explanation', weight: 0.05 }
-    ]
-  };
-
-  const fuse = useMemo(() => new Fuse(questionsArray, fuseOptions), [questionsArray]);
-
-  // Synonym map for common alternate spellings / phrases
-  const synonymMap = {
-    'english': SAT_SECTIONS.READING_WRITING,
-    'reading writing': SAT_SECTIONS.READING_WRITING,
-    'reading and writing': SAT_SECTIONS.READING_WRITING,
-    'reading & writing': SAT_SECTIONS.READING_WRITING,
-    'rw': SAT_SECTIONS.READING_WRITING,
-    'r/w': SAT_SECTIONS.READING_WRITING,
-    'maths': SAT_SECTIONS.MATH,
-    'mathematics': SAT_SECTIONS.MATH,
-    'mth': SAT_SECTIONS.MATH,
-    'mths': SAT_SECTIONS.MATH
-  };
-
-  // Filter questions based on search query and other criteria
   const filteredQuestions = useMemo(() => {
-    // Start with the complete list as received
-    let filtered = [...questions];
+    const immediateRaw = (searchTerm || searchQuery || '').trim();
+    const immediateLower = immediateRaw.toLowerCase();
 
-    // Use external searchTerm if provided, otherwise use internal searchQuery
-    const effectiveSearchTerm = searchTerm || searchQuery;
-
-    // If the user has NOT typed "hidden", exclude hidden questions from the list
-    const searchLower = effectiveSearchTerm.trim().toLowerCase();
-    if (!searchLower.includes('hidden')) {
-      filtered = filtered.filter(q => !q.hidden);
-    }
-
-    // Textual search across multiple fields (and "hidden" keyword for toggling)
-    if (searchLower) {
-      // Check for multiple ID search (comma or space separated)
-      // If the search query looks like an ID (alphanumeric with possible separators), treat as ID search
-      const idQuery = effectiveSearchTerm.trim().replace(/^question\s*id\s*:\s*/i, '').trim();
-      const cleanQuery = idQuery.replace(/[,\s]/g, '');
-      if (/^[a-zA-Z0-9\-]+$/.test(cleanQuery) && idQuery.length >= 3) {
-        const ids = idQuery.split(/[,\s]+/).filter((id) => id.trim());
-        if (ids.length > 0) {
-          filtered = filtered.filter((question) =>
-            ids.some((rawId) => {
-              const searchId = rawId.trim().toLowerCase();
-              const questionId = question.id ? String(question.id).toLowerCase() : '';
-              const bankId = String(question.questionBankItemId || '').toLowerCase();
-              return (
-                (questionId && questionId.includes(searchId)) ||
-                (bankId && (bankId === searchId || bankId.includes(searchId)))
-              );
-            })
-          );
-        }
-      } else {
-        // Regular text search
-        filtered = filtered.filter(question => {
-          const searchableText = [
-            question.section,
-            question.domain,
-            question.questionType,
-            question.questionText,
-            question.explanation,
-            question.questionBankItemId,
-            question.hidden ? 'hidden' : ''
-          ].join(' ').toLowerCase();
-          return searchableText.includes(searchLower);
-        });
-      }
-    }
-
-    // Helper to safely obtain a sortable timestamp
     const safeGetTime = (q) => {
       const val = q.createdAt || q.date || q.lastUpdated || 0;
       const t = new Date(val).getTime();
       return Number.isNaN(t) ? 0 : t;
     };
 
-    // Sort newest → oldest with sensible fallbacks when no dates exist
-    return filtered.sort((a, b) => {
-      const diff = safeGetTime(b) - safeGetTime(a);
-      if (diff !== 0) return diff;
+    const sortNewestFirst = (rows) =>
+      [...rows].sort((a, b) => {
+        const diff = safeGetTime(b) - safeGetTime(a);
+        if (diff !== 0) return diff;
+        if (typeof b.id === 'number' && typeof a.id === 'number') {
+          return b.id - a.id;
+        }
+        return 0;
+      });
 
-      // Fallback to numeric id comparison if timestamps are identical / missing
-      if (typeof b.id === 'number' && typeof a.id === 'number') {
-        return b.id - a.id;
+    const applyHidden = (rows) =>
+      immediateLower.includes('hidden') ? rows : rows.filter((q) => !q.hidden);
+
+    let base = [...questionsArray];
+
+    if (immediateRaw) {
+      const idQuery = immediateRaw.replace(/^question\s*id\s*:\s*/i, '').trim();
+      const cleanQuery = idQuery.replace(/[,\s]/g, '');
+      if (/^[a-zA-Z0-9\-]+$/.test(cleanQuery) && idQuery.length >= 3) {
+        const ids = idQuery.split(/[,\s]+/).filter((id) => id.trim());
+        base =
+          ids.length === 0
+            ? base
+            : base.filter((question) =>
+                ids.some((rawId) => {
+                  const searchId = rawId.trim().toLowerCase();
+                  const questionId = question.id ? String(question.id).toLowerCase() : '';
+                  const bankId = String(question.questionBankItemId || '').toLowerCase();
+                  return (
+                    (questionId && questionId.includes(searchId)) ||
+                    (bankId && (bankId === searchId || bankId.includes(searchId)))
+                  );
+                }),
+              );
+        return sortNewestFirst(applyHidden(base));
       }
+    }
 
-      // Otherwise keep original relative order
-      return 0;
-    });
-  }, [questions, searchQuery, searchTerm]);
+    const localPool = immediateRaw ? filterPreviewsByLocalNeedle(base, immediateRaw) : base;
+    const pool =
+      immediateRaw.length >= 3 && deepRows !== null ? deepRows : localPool;
+
+    return sortNewestFirst(applyHidden(pool));
+  }, [questionsArray, searchQuery, searchTerm, deepRows, debouncedTerm]);
 
   // Prepare questions for AnimatedList - use useMemo for performance and currentTime dependency
   const questionItems = useMemo(() => {
-    return filteredQuestions.map(question => {
-      // Get first 5 words from passage text (strip HTML tags first)
-      const passageTextPlain = stripHtmlTags(question.passageText || '');
-      const passageWords = passageTextPlain.trim().split(/\s+/);
-      const firstFiveWords = passageWords.slice(0, 5).join(' ');
-      const passagePreview = firstFiveWords && firstFiveWords.length > 0 
-        ? `${firstFiveWords}${passageWords.length > 5 ? '...' : ''}` 
-        : 'No passage text';
-      
-      // Add hidden indicator for hidden questions
+    return filteredQuestions.map((question) => {
+      const previewLine =
+        (question.previewText && String(question.previewText).trim()) ||
+        `${[question.domain, question.questionType].filter(Boolean).join(' · ')}`.trim() ||
+        'Question';
+
       const hiddenIndicator = question.hidden ? ' 🔒' : '';
-      
-      // Add timestamp (currentTime dependency ensures this updates every minute)
-      const timeStamp = question.createdAt || question.lastUpdated 
-        ? ` • ${formatRelativeTime(question.createdAt || question.lastUpdated)}` 
-        : '';
-      
+
+      const timeStamp =
+        question.createdAt || question.lastUpdated
+          ? ` • ${formatRelativeTime(question.createdAt || question.lastUpdated)}`
+          : '';
+
       return {
-        text: `${question.section} | ${passagePreview}${hiddenIndicator}${timeStamp}`,
-        question: question
+        text: `${question.section} | ${previewLine}${hiddenIndicator}${timeStamp}`,
+        question,
       };
     });
   }, [filteredQuestions, currentTime]);
@@ -2175,15 +2159,21 @@ const QuestionLogger = ({
 
   // Export questions as PDF
   const handleExportQuestionsAsPDF = async () => {
-    // Filter out hidden questions from export
-    const exportableQuestions = filteredQuestions.filter(q => !q.hidden);
+    const visible = filteredQuestions.filter((q) => !q.hidden);
 
     setIsExporting(true);
     setExportSuccess(false);
 
     try {
-      const result = await exportQuestionsAsPDF(exportableQuestions, 'Thinklytics_SAT_Question_Bank');
-      
+      let exportRows = visible;
+      if (!isGlobalCatalog) {
+        const detailMap = await fetchUserQuestionDetails(visible.map((q) => String(q.id)), { userId: user?.id });
+        exportRows = visible.map((q) => detailMap.get(String(q.id)) || q);
+      }
+      exportRows = await hydrateQuestionImagesForQuestions(exportRows);
+
+      const result = await exportQuestionsAsPDF(exportRows, 'Thinklytics_SAT_Question_Bank');
+
       if (result.success) {
         setIsExporting(false);
         setExportSuccess(true);
@@ -2210,11 +2200,22 @@ const QuestionLogger = ({
 
   // Copy questions as CSV to clipboard
   const copyQuestionsAsCSV = async () => {
-    // Filter out hidden questions from export
-    const exportableQuestions = filteredQuestions.filter(q => !q.hidden);
-    
-    if (exportableQuestions.length === 0) {
+    const visible = filteredQuestions.filter((q) => !q.hidden);
+
+    if (visible.length === 0) {
       alert('No visible questions to copy!');
+      return;
+    }
+
+    let exportableQuestions = visible;
+    try {
+      if (!isGlobalCatalog) {
+        const detailMap = await fetchUserQuestionDetails(visible.map((q) => String(q.id)), { userId: user?.id });
+        exportableQuestions = visible.map((q) => detailMap.get(String(q.id)) || q);
+      }
+      exportableQuestions = await hydrateQuestionImagesForQuestions(exportableQuestions);
+    } catch (e) {
+      alert('Could not prepare export. Check your connection and try again.');
       return;
     }
 
@@ -2918,6 +2919,12 @@ const QuestionLogger = ({
                         type="text"
                         value={searchTerm}
                         onChange={(e) => onSearchChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            fireEnter();
+                          }
+                        }}
                         placeholder="Search questions…"
                         className="app-input h-8 pl-8 text-[12px]"
                       />
@@ -2940,6 +2947,13 @@ const QuestionLogger = ({
               {loading ? (
                 <div className="text-center py-8">
                   <NewtonsCradle size="lg" text="Loading questions…" className="mx-auto" />
+                </div>
+              ) : !isImportMode &&
+                deepLoading &&
+                (searchCombined || '').trim().length >= 3 &&
+                filteredQuestions.length === 0 ? (
+                <div className="text-center py-8">
+                  <NewtonsCradle size="lg" text="Searching…" className="mx-auto" />
                 </div>
               ) : filteredQuestions.length === 0 ? (
                 <div className="app-empty-state py-12">

@@ -18,6 +18,7 @@ import { Flag, Clock, ChevronDown } from 'lucide-react';
 import { routes } from '../app/routes';
 import { sanitizeHtml } from '../lib/sanitizeHtml';
 import { clearQuizTerminalAction } from '../lib/quizTerminalAction';
+import { patchQuizDetailCachedAi } from '../lib/quizDetailCache';
 
 // Import sound files
 import quizFinishedSound from '../assets/audio/quizFinishedSound.wav';
@@ -311,6 +312,10 @@ const QuizHistory = ({
             ? { ...prev, aiAnalysisJson: json ?? prev.aiAnalysisJson }
             : prev,
         );
+        const rid = quiz?.relationalId != null ? String(quiz.relationalId) : null;
+        if (rid && user?.id && json != null) {
+          patchQuizDetailCachedAi(user.id, rid, json);
+        }
         // Avoid a full quizzes/question snapshots reload after AI analysis generation.
         // The active quiz panel state is already patched above.
       } catch (e) {
@@ -323,7 +328,7 @@ const QuizHistory = ({
         }
       }
     },
-    [],
+    [user?.id, session?.access_token],
   );
 
   // Award points and show animation
@@ -558,52 +563,61 @@ const QuizHistory = ({
       alert('Cannot edit in-progress quizzes. Please complete the quiz first.');
       return;
     }
-    
-    const hydratedQuiz =
-      (typeof quizManager?.ensureQuizDetail === 'function'
-        ? await quizManager.ensureQuizDetail(quiz.id)
-        : null) || quiz;
 
-    // Initialize editing answers with current user answers converted to letters
-    const initialEditingAnswers = {};
-    (hydratedQuiz.questions || []).forEach(question => {
-      if (question.userAnswer) {
-        // Convert user answer to letter format if it's text
-        let userAnswerLetter = question.userAnswer;
-        
-        // If the user answer is not already a letter, find the corresponding letter
-        if (!['A', 'B', 'C', 'D'].includes(question.userAnswer)) {
-          const choices = question.answerChoices || {};
-          for (const [letter, text] of Object.entries(choices)) {
-            if (text === question.userAnswer) {
-              userAnswerLetter = letter;
-              break;
-            }
-          }
-          
-          // Fallback: check options array
-          if (!['A', 'B', 'C', 'D'].includes(userAnswerLetter) && question.options) {
-            const answerIndex = question.options.findIndex(option => option === question.userAnswer);
-            if (answerIndex !== -1) {
-              userAnswerLetter = ['A', 'B', 'C', 'D'][answerIndex];
-            }
-          }
-        }
-        
-        initialEditingAnswers[question.id] = userAnswerLetter;
-      }
-    });
-    
-    setAiAnalysisError(null);
+    // Set before any await so useLayoutEffect can see hydration in-flight and avoid re-entrant
+    // handleEditQuiz calls when ensureQuizDetail's setData updates selectedQuiz mid-await.
     editingQuizIdRef.current = String(quiz.id);
-    setEditingQuiz(hydratedQuiz);
-    setEditingAnswers(initialEditingAnswers);
-    setSelectedQuestionIndex(0);
-    setExpandedExplanations(new Set());
-    // Auto-generate coaching report once when opening a completed quiz.
-    // If the Edge Function isn't deployed, we latch that (404) and stop retrying.
-    if (!hydratedQuiz.isInProgress && !hydratedQuiz.aiAnalysisJson) {
-      void runJsonAnalysisForQuiz(hydratedQuiz);
+    try {
+      const hydratedQuiz =
+        (typeof quizManager?.ensureQuizDetail === 'function'
+          ? await quizManager.ensureQuizDetail(quiz.id)
+          : null) || quiz;
+
+      // Initialize editing answers with current user answers converted to letters
+      const initialEditingAnswers = {};
+      (hydratedQuiz.questions || []).forEach(question => {
+        if (question.userAnswer) {
+          // Convert user answer to letter format if it's text
+          let userAnswerLetter = question.userAnswer;
+
+          // If the user answer is not already a letter, find the corresponding letter
+          if (!['A', 'B', 'C', 'D'].includes(question.userAnswer)) {
+            const choices = question.answerChoices || {};
+            for (const [letter, text] of Object.entries(choices)) {
+              if (text === question.userAnswer) {
+                userAnswerLetter = letter;
+                break;
+              }
+            }
+
+            // Fallback: check options array
+            if (!['A', 'B', 'C', 'D'].includes(userAnswerLetter) && question.options) {
+              const answerIndex = question.options.findIndex(option => option === question.userAnswer);
+              if (answerIndex !== -1) {
+                userAnswerLetter = ['A', 'B', 'C', 'D'][answerIndex];
+              }
+            }
+          }
+
+          initialEditingAnswers[question.id] = userAnswerLetter;
+        }
+      });
+
+      setAiAnalysisError(null);
+      setEditingQuiz(hydratedQuiz);
+      setEditingAnswers(initialEditingAnswers);
+      setSelectedQuestionIndex(0);
+      setExpandedExplanations(new Set());
+      // Auto-generate coaching report once when opening a completed quiz.
+      // If the Edge Function isn't deployed, we latch that (404) and stop retrying.
+      if (!hydratedQuiz.isInProgress && !hydratedQuiz.aiAnalysisJson) {
+        void runJsonAnalysisForQuiz(hydratedQuiz);
+      }
+    } catch (err) {
+      if (String(editingQuizIdRef.current) === String(quiz.id)) {
+        editingQuizIdRef.current = null;
+      }
+      throw err;
     }
   };
 
@@ -651,7 +665,18 @@ const QuizHistory = ({
       return;
     }
     if (allQuizzesLoading) return;
-    if (selectedQuiz && String(editingQuiz?.id) !== String(selectedQuiz.id)) {
+
+    const selectedId = selectedQuiz ? String(selectedQuiz.id) : null;
+    const hydrateInFlight =
+      selectedId != null &&
+      editingQuizIdRef.current != null &&
+      String(editingQuizIdRef.current) === selectedId;
+
+    if (
+      selectedQuiz &&
+      String(editingQuiz?.id) !== String(selectedQuiz.id) &&
+      !hydrateInFlight
+    ) {
       handleEditQuizRef.current?.({ ...selectedQuiz });
       return;
     }

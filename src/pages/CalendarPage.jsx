@@ -7,34 +7,12 @@ import ModernQuizCard from '../components/ui/ModernQuizCard';
 import { motion, AnimatePresence } from 'framer-motion';
 import { sanitizeHtml } from '../lib/sanitizeHtml';
 
-// Suppress verbose calendar debug logging in production
-const dbg = () => {};
-
-/** Cheap dirty-check for calendar merge (avoids JSON.stringify on large payloads). */
-function calendarEventsFingerprint(events) {
-  if (!Array.isArray(events)) return '';
-  return events
-    .map((e) => {
-      const id = e?.id != null ? String(e.id) : '';
-      const t = `${e?.type ?? ''}`;
-      const st = `${e?.status ?? ''}`;
-      const qid = e?.quizId != null ? String(e.quizId) : '';
-      const d = `${e?.date ?? ''}`;
-      const lu = `${e?.lastUpdated ?? ''}`;
-      if (t === 'notes') {
-        const c = typeof e?.content === 'string' ? e.content : '';
-        return `notes|${id}|${d}|${c.length}|${lu}`;
-      }
-      return `evt|${id}|${t}|${st}|${qid}|${d}|${lu}`;
-    })
-    .join('\n');
-}
-
 const CalendarPage = ({
   onStartQuiz,
   calendarEvents,
   upsertCalendarEvents,
   upsertCalendarEvent,
+  deleteCalendarEvent,
   quizManager,
   completedQuizzes,
   inProgressQuizzes,
@@ -85,6 +63,11 @@ const CalendarPage = ({
   const saveNotesForDate = async (dateStr, content) => {
     const token = ++notesSaveTokenRef.current;
     try {
+      const prevContent = getNotesForDate(dateStr);
+      if (prevContent === content) {
+        if (token === notesSaveTokenRef.current) notesDirtyRef.current = false;
+        return;
+      }
       const existingEvents = calendarEvents || [];
       const existingNotesIndex = existingEvents.findIndex(event => 
         event.type === 'notes' && event.date === dateStr
@@ -114,12 +97,11 @@ const CalendarPage = ({
 
       if (typeof upsertCalendarEvent === 'function') {
         await upsertCalendarEvent(notesEvent);
-      } else {
-        // Fallback to legacy full-array path (should be avoided if possible)
-        await mergeAndSaveCalendarEvents(
+      } else if (typeof upsertCalendarEvents === 'function') {
+        await upsertCalendarEvents(
           existingNotesIndex >= 0
             ? [...existingEvents.slice(0, existingNotesIndex), notesEvent, ...existingEvents.slice(existingNotesIndex + 1)]
-            : [...existingEvents, notesEvent]
+            : [...existingEvents, notesEvent],
         );
       }
       if (token === notesSaveTokenRef.current) {
@@ -209,8 +191,26 @@ const CalendarPage = ({
     };
     
     if (Array.isArray(calendarEvents)) {
-      const calendarEventsForDate = calendarEvents.filter(event => event.date === dateStr);
-      calendarEventsForDate.forEach(event => addEventToMap(event, 1));
+      const calendarEventsForDate = calendarEvents.filter((event) => event.date === dateStr);
+      calendarEventsForDate.forEach((raw) => {
+        let event = raw;
+        if (
+          quizManager &&
+          (raw.type === 'planned' || raw.type === 'quiz') &&
+          (raw.quizId == null || raw.quizId === '')
+        ) {
+          const allQuizzes = quizManager.getAllQuizzes() || [];
+          const potentialMatch = allQuizzes.find(
+            (q) =>
+              String(q.id) === String(raw.id) ||
+              (q.metadata && String(q.metadata.calendarEventId) === String(raw.id)),
+          );
+          if (potentialMatch) {
+            event = { ...raw, quizId: potentialMatch.id };
+          }
+        }
+        addEventToMap(event, 1);
+      });
     }
     
     if (inProgressQuizzes && Array.isArray(inProgressQuizzes)) {
@@ -356,50 +356,45 @@ const CalendarPage = ({
 
   const handleStartQuiz = async (quiz) => {
     if (!quiz) return;
-
-    if (quiz.status === 'planned') {
-      const updatedEvents = (calendarEvents || []).map(ev =>
-        ev.id === quiz.id ? { ...ev, status: 'in-progress' } : ev
-      );
-      mergeAndSaveCalendarEvents(updatedEvents);
-    }
-
+    // Calendar row update is handled in App `handleStartQuizFromCalendar` (single upsertOne).
     if (onStartQuiz) {
-      onStartQuiz(quiz);
+      await onStartQuiz(quiz);
     }
   };
 
   const handleDeleteEvent = async (event) => {
     try {
       const eventId = String(event.id || '');
-      
+
+      if (typeof deleteCalendarEvent !== 'function') {
+        throw new Error('Calendar delete is not available');
+      }
+
       if (eventId.startsWith('completed-') || eventId.startsWith('inprogress-')) {
         if (!quizManager || !event.quizId) {
           throw new Error('QuizManager or quizId not available');
         }
-        
+
         const deleteResult = await quizManager.deleteQuiz(event.quizId);
         if (!deleteResult) {
           throw new Error('Failed to delete from QuizManager');
         }
-        
-        const updatedEvents = (calendarEvents || []).filter(e => e.quizId !== event.quizId);
-        if (updatedEvents.length !== (calendarEvents || []).length) {
-          await mergeAndSaveCalendarEvents(updatedEvents);
+
+        const linked = (calendarEvents || []).filter((e) => String(e.quizId) === String(event.quizId));
+        for (const row of linked) {
+          await deleteCalendarEvent(String(row.id));
         }
-        
+
         setToastMessage('Quiz deleted successfully');
       } else if (event.type === 'custom') {
-        const updatedEvents = (calendarEvents || []).filter(e => e.id !== event.id);
-        await mergeAndSaveCalendarEvents(updatedEvents);
+        await deleteCalendarEvent(String(event.id));
         setToastMessage('Event deleted successfully');
       } else {
         if (quizManager && event.quizId) {
           await quizManager.deleteQuiz(event.quizId);
         }
-        
-        const updatedEvents = (calendarEvents || []).filter(e => e.id !== event.id);
-        await mergeAndSaveCalendarEvents(updatedEvents);
+
+        await deleteCalendarEvent(String(event.id));
         setToastMessage('Quiz deleted successfully');
       }
       
@@ -437,48 +432,6 @@ const CalendarPage = ({
       }
     }
     return 'Custom Event';
-  };
-
-  // Cleanup effect
-  useEffect(() => {
-    if (!calendarEvents || !quizManager || allQuizzesLoading) return;
-
-    const eventsArr = Array.isArray(calendarEvents) ? calendarEvents : [];
-    const allQuizzes = quizManager.getAllQuizzes() || [];
-    
-    const patchedEvents = eventsArr.map(evt => {
-      if ((evt.type === 'planned' || evt.type === 'quiz') && !evt.quizId) {
-        const potentialMatch = allQuizzes.find(q => 
-          q.id == evt.id || (q.metadata && q.metadata.calendarEventId === evt.id)
-        );
-        if (potentialMatch) {
-          return { ...evt, quizId: potentialMatch.id };
-        }
-      }
-      return evt;
-    });
-
-    const cleanedEvents = patchedEvents.filter(evt => {
-      if (evt.type === 'custom' || evt.type === 'notes') return true;
-      if (evt.status === 'planned' || evt.status === 'in-progress' || evt.type === 'planned') return true;
-      if (evt.status === 'completed') {
-        return evt.quizId ? true : false;
-      }
-      if ((evt.type === 'quiz' || evt.type === 'planned') && !evt.quizId) return false;
-      return true;
-    });
-
-    // Ignore notes-only changes here; notes are saved via a single-row upsert.
-    const hasChanged =
-      calendarEventsFingerprint(cleanedEvents.filter((e) => e?.type !== 'notes')) !==
-      calendarEventsFingerprint(eventsArr.filter((e) => e?.type !== 'notes'));
-    if (hasChanged) {
-      mergeAndSaveCalendarEvents(cleanedEvents);
-    }
-  }, [calendarEvents, quizManager, allQuizzesLoading]);
-
-  const mergeAndSaveCalendarEvents = async (newOrUpdatedEvents) => {
-    await upsertCalendarEvents(newOrUpdatedEvents);
   };
 
   // Get activity indicators for a date

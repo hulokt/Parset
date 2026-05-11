@@ -8,8 +8,19 @@ import {
   validIsoOrNull,
 } from '../lib/dataAccess/relationalMappers'
 import { getQuestionImageSignedUrl } from '../lib/questionImageStorage'
+import {
+  clearAllQuizDetailCacheEntries,
+  deleteQuizDetailCached,
+  getQuizDetailCached,
+  putQuizDetailCached,
+} from '../lib/quizDetailCache'
 const QUIZ_SELECT_COLUMNS =
   'id,user_id,legacy_quiz_id,quiz_number,status,planned_for,started_at,completed_at,last_saved_at,score,total_questions,correct_count,time_spent_seconds,metadata,created_at,updated_at,ai_analysis_json'
+// Default list payload: keep only fields needed to render quiz rows.
+// Heavy JSON (`metadata`) and AI-coaching JSON (`ai_analysis_json`) are
+// fetched only for quiz details via `ensureDetail`.
+const QUIZ_LIST_SELECT_COLUMNS =
+  'id,user_id,legacy_quiz_id,quiz_number,status,planned_for,started_at,completed_at,last_saved_at,score,total_questions,correct_count,time_spent_seconds,created_at,updated_at'
 const QUIZ_QUESTION_SELECT_COLUMNS =
   'id,quiz_id,user_id,question_id,question_source,position,question_snapshot,created_at'
 const QUIZ_RESPONSE_SELECT_COLUMNS =
@@ -19,6 +30,19 @@ const ANSWER_SELECT_COLUMNS =
 const CALENDAR_SELECT_COLUMNS =
   'id,user_id,legacy_event_id,title,event_type,start_at,end_at,linked_quiz_id,metadata,created_at,updated_at,quizzes(legacy_quiz_id)'
 
+// Quiz history answer freshness invalidation.
+// `useRelationalQuestionAnswers` keeps an in-memory cache; this revision map
+// tells it when quiz_responses were updated meaningfully (e.g. quiz completion).
+const quizResponsesRevisionByUserId = new Map<string, number>()
+function getQuizResponsesRevision(userId: string): number {
+  return quizResponsesRevisionByUserId.get(userId) ?? 0
+}
+function bumpQuizResponsesRevision(userId: string): number {
+  const next = getQuizResponsesRevision(userId) + 1
+  quizResponsesRevisionByUserId.set(userId, next)
+  return next
+}
+
 type HookResult<T> = {
   data: T | null
   loading: boolean
@@ -27,7 +51,7 @@ type HookResult<T> = {
   upsertData: (newData: T, options?: { deleteMissing?: boolean }) => Promise<void>
   deleteData: () => Promise<boolean>
   refreshData: () => Promise<void>
-  ensureDetail?: (quizId: string | number) => Promise<any | null>
+  ensureDetail?: (quizId: string | number, opts?: { force?: boolean }) => Promise<any | null>
 }
 
 const isLocalDev =
@@ -139,10 +163,17 @@ function compactQuestionSnapshot(question: any, checkedIds: string[], showExplan
   return slim
 }
 
-export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookResult<any[]> {
+export function useRelationalAllQuizzes(options?: {
+  enabled?: boolean
+  /** `none`: list row + metadata only (Question Bank). Skips quiz_questions, responses, catalog video, image signing. */
+  activeHydration?: 'full' | 'none'
+}): HookResult<any[]> {
   const { user } = useAuth()
   const userId = user?.id
   const enabled = options?.enabled ?? true
+  const optionsRef = useRef(options)
+  optionsRef.current = options
+  const lastHydrationModeRef = useRef<'full' | 'none' | null>(null)
   const [data, setData] = useState<any[] | null>(null)
   const dataRef = useRef<any[] | null>(null)
   const loadedForUserRef = useRef<string | null>(null)
@@ -255,9 +286,14 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
   const load = useCallback(async (opts?: { force?: boolean; reason?: string }) => {
     if (!userId || loadingRef.current) return
     const force = Boolean(opts?.force)
-    // Cache guard: if we've already loaded for this user, do not refetch
-    // just because the route re-enabled this hook.
-    if (!force && loadedForUserRef.current === userId && dataRef.current !== null) {
+    const mode = optionsRef.current?.activeHydration ?? 'full'
+    const mustRefetchForHydration =
+      mode === 'full' && lastHydrationModeRef.current === 'none' && loadedForUserRef.current === userId
+    const effectiveForce = force || mustRefetchForHydration
+    if (force) {
+      clearAllQuizDetailCacheEntries()
+    }
+    if (!effectiveForce && loadedForUserRef.current === userId && dataRef.current !== null) {
       setLoading(false)
       return
     }
@@ -268,12 +304,45 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
     try {
       const { data: quizzes, error: qErr } = await supabase
         .from('quizzes')
-        .select(QUIZ_SELECT_COLUMNS)
+        .select(QUIZ_LIST_SELECT_COLUMNS)
         .eq('user_id', userId)
         .order('quiz_number', { ascending: true, nullsFirst: false })
         .order('created_at', { ascending: true })
       if (qErr) throw qErr
       logSupabasePayload('quizzes', 'quizzes', 'list', 'initial-load', quizzes, { heavyFieldsIncluded: false })
+      const quizIds = (quizzes ?? []).map((q: any) => q.id).filter(Boolean)
+      const quizMetadataById = new Map<string, any>()
+      if (quizIds.length) {
+        const { data: metaRows, error: metaErr } = await supabase
+          .from('quizzes')
+          .select('id,metadata')
+          .in('id', quizIds)
+        if (metaErr) throw metaErr
+        for (const r of metaRows ?? []) {
+          quizMetadataById.set(String(r.id), r.metadata)
+        }
+      }
+
+      if (mode === 'none') {
+        const mappedLight: any[] = []
+        for (const row of quizzes ?? []) {
+          mappedLight.push(
+            mapRelationalQuizToLegacy(
+              {
+                ...row,
+                status: statusFromDb(row.status),
+                metadata: quizMetadataById.get(String(row.id)),
+              },
+              [],
+            ),
+          )
+        }
+        setData(mappedLight)
+        loadedForUserRef.current = userId
+        lastHydrationModeRef.current = 'none'
+        return
+      }
+
       const activeRows = (quizzes ?? []).filter((q: any) => isActiveQuizStatus(q.status))
       const activeQuizIds = activeRows.map((q: any) => q.id)
       const [{ data: qqRows, error: qqErr }, { data: responseRows, error: rErr }] =
@@ -307,10 +376,11 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
       }
       const mapped: any[] = []
       for (const row of quizzes ?? []) {
+        const meta = quizMetadataById.get(String(row.id))
         if (isActiveQuizStatus(row.status)) {
           mapped.push(
             await buildQuizWithDetail(
-              row,
+              { ...row, metadata: meta },
               questionsByQuiz.get(row.id) ?? [],
               responsesByQuiz.get(row.id) ?? [],
               'list-active',
@@ -318,10 +388,11 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
           )
           continue
         }
-        mapped.push(mapRelationalQuizToLegacy({ ...row, status: statusFromDb(row.status) }, []))
+        mapped.push(mapRelationalQuizToLegacy({ ...row, status: statusFromDb(row.status), metadata: meta }, []))
       }
       setData(mapped)
       loadedForUserRef.current = userId
+      lastHydrationModeRef.current = 'full'
     } catch (e: any) {
       setError(e.message)
       setData([])
@@ -331,58 +402,113 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
     }
   }, [buildQuizWithDetail, userId])
 
-  const ensureDetail = useCallback(async (quizId: string | number) => {
-    if (!userId) return null
-    const lookup = String(quizId)
-    // (debug logs removed)
-    let target = (dataRef.current ?? []).find(
-      (q: any) => String(q?.id) === lookup || String(q?.relationalId) === lookup,
-    )
-    let relationalId = target?.relationalId ?? null
-    if (!relationalId) {
-      const query = supabase.from('quizzes').select(QUIZ_SELECT_COLUMNS).eq('user_id', userId)
-      const { data: row, error: rowErr } = isUuid(lookup)
-        ? await query.eq('id', lookup).maybeSingle()
-        : await query.eq('legacy_quiz_id', lookup).maybeSingle()
-      if (rowErr || !row?.id) return target ?? null
-      relationalId = row.id
-      target = mapRelationalQuizToLegacy({ ...row, status: statusFromDb(row.status) }, [])
-    }
-    // (debug logs removed)
-    const [{ data: qqRows, error: qqErr }, { data: responseRows, error: rErr }, { data: qRow, error: qRowErr }] =
-      await Promise.all([
-        supabase
-          .from('quiz_questions')
-          .select(QUIZ_QUESTION_SELECT_COLUMNS)
-          .eq('quiz_id', relationalId)
-          .order('position', { ascending: true }),
-        supabase
-          .from('quiz_responses')
-          .select(QUIZ_RESPONSE_SELECT_COLUMNS)
-          .eq('quiz_id', relationalId)
-          .order('answered_at', { ascending: true }),
-        supabase
-          .from('quizzes')
-          .select(QUIZ_SELECT_COLUMNS)
-          .eq('id', relationalId)
-          .maybeSingle(),
-      ])
-    if (qqErr || rErr || qRowErr || !qRow) return target ?? null
-    const detailed = await buildQuizWithDetail(qRow, qqRows ?? [], responseRows ?? [], 'detail')
-    setData((prev) => {
-      const list = Array.isArray(prev) ? [...prev] : []
-      const idx = list.findIndex(
-        (q: any) =>
-          String(q?.id) === String(detailed.id) ||
-          String(q?.relationalId) === String(detailed.relationalId),
+  const ensureDetail = useCallback(
+    async (quizId: string | number, opts?: { force?: boolean }) => {
+      if (!userId) return null
+      const lookup = String(quizId)
+      const force = Boolean(opts?.force)
+
+      let target = (dataRef.current ?? []).find(
+        (q: any) => String(q?.id) === lookup || String(q?.relationalId) === lookup,
       )
-      if (idx >= 0) list[idx] = detailed
-      else list.push(detailed)
-      return list
-    })
-    // (debug logs removed)
-    return detailed
-  }, [buildQuizWithDetail, userId])
+      let relationalId = target?.relationalId ?? null
+      if (!relationalId) {
+        const query = supabase.from('quizzes').select(QUIZ_SELECT_COLUMNS).eq('user_id', userId)
+        const { data: row, error: rowErr } = isUuid(lookup)
+          ? await query.eq('id', lookup).maybeSingle()
+          : await query.eq('legacy_quiz_id', lookup).maybeSingle()
+        if (rowErr || !row?.id) return target ?? null
+        relationalId = row.id
+        target = mapRelationalQuizToLegacy({ ...row, status: statusFromDb(row.status) }, [])
+      }
+
+      const rid = String(relationalId)
+      if (!force) {
+        const cached = getQuizDetailCached(userId, rid) as any
+        if (cached) {
+          const completedLike =
+            cached?.status === 'completed' ||
+            (cached?.score != null && cached?.endTime != null)
+          const aiMissing =
+            cached?.aiAnalysisJson == null ||
+            (typeof cached?.aiAnalysisJson === 'string' && !String(cached.aiAnalysisJson).trim())
+
+          // Stale cache: completed quiz in memory without AI, but DB may already have `ai_analysis_json`
+          // (e.g. cache saved before analysis existed). Merge a cheap column read so History does not
+          // re-fire the edge function on every View.
+          if (completedLike && aiMissing) {
+            const { data: aiRow } = await supabase
+              .from('quizzes')
+              .select('ai_analysis_json')
+              .eq('id', rid)
+              .eq('user_id', userId)
+              .maybeSingle()
+            if (aiRow?.ai_analysis_json != null) {
+              const merged = { ...cached, aiAnalysisJson: aiRow.ai_analysis_json }
+              putQuizDetailCached(userId, rid, merged)
+              setData((prev) => {
+                const list = Array.isArray(prev) ? [...prev] : []
+                const idx = list.findIndex(
+                  (q: any) =>
+                    String(q?.id) === String(merged.id) ||
+                    String(q?.relationalId) === String(merged.relationalId),
+                )
+                if (idx >= 0) list[idx] = merged
+                else list.push(merged)
+                return list
+              })
+              return merged
+            }
+          }
+
+          const detailed = cached
+          setData((prev) => {
+            const list = Array.isArray(prev) ? [...prev] : []
+            const idx = list.findIndex(
+              (q: any) =>
+                String(q?.id) === String(detailed.id) ||
+                String(q?.relationalId) === String(detailed.relationalId),
+            )
+            if (idx >= 0) list[idx] = detailed
+            else list.push(detailed)
+            return list
+          })
+          return detailed
+        }
+      }
+
+      const [{ data: qqRows, error: qqErr }, { data: responseRows, error: rErr }, { data: qRow, error: qRowErr }] =
+        await Promise.all([
+          supabase
+            .from('quiz_questions')
+            .select(QUIZ_QUESTION_SELECT_COLUMNS)
+            .eq('quiz_id', rid)
+            .order('position', { ascending: true }),
+          supabase
+            .from('quiz_responses')
+            .select(QUIZ_RESPONSE_SELECT_COLUMNS)
+            .eq('quiz_id', rid)
+            .order('answered_at', { ascending: true }),
+          supabase.from('quizzes').select(QUIZ_SELECT_COLUMNS).eq('id', rid).maybeSingle(),
+        ])
+      if (qqErr || rErr || qRowErr || !qRow) return target ?? null
+      const detailed = await buildQuizWithDetail(qRow, qqRows ?? [], responseRows ?? [], 'detail')
+      putQuizDetailCached(userId, rid, detailed)
+      setData((prev) => {
+        const list = Array.isArray(prev) ? [...prev] : []
+        const idx = list.findIndex(
+          (q: any) =>
+            String(q?.id) === String(detailed.id) ||
+            String(q?.relationalId) === String(detailed.relationalId),
+        )
+        if (idx >= 0) list[idx] = detailed
+        else list.push(detailed)
+        return list
+      })
+      return detailed
+    },
+    [buildQuizWithDetail, userId],
+  )
 
   const upsertData = useCallback(async (nextQuizzes: any[], options?: { deleteMissing?: boolean }) => {
     const uid = await resolveMutationUserId()
@@ -404,6 +530,10 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
         if (!previous) return true
         return quizPersistenceFingerprint(previous) !== quizPersistenceFingerprint(quiz)
       })
+      // Invalidate the quiz-responses read model used by `useRelationalQuestionAnswers`
+      // only when quiz history is meaningfully changed (quiz completion or deletion),
+      // avoiding constant refetches during in-quiz autosaves.
+      let shouldInvalidateQuestionAnswers = false
 
       for (const quiz of changedQuizzes) {
         const legacyId = String(quiz.id)
@@ -441,6 +571,9 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
             userAnswers: quiz.userAnswers ?? {},
             app_source: 'relational',
           },
+        }
+        if (payload.status === 'completed') {
+          shouldInvalidateQuestionAnswers = true
         }
         const { data: existing } = await supabase
           .from('quizzes')
@@ -493,6 +626,7 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
             if (rErr) throw rErr
           }
         }
+        deleteQuizDetailCached(uid, String(quizId))
       }
       if (options?.deleteMissing === true) {
         const { data: existingRows } = await supabase
@@ -505,7 +639,14 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
         if (removeIds.length) {
           const { error: delErr } = await supabase.from('quizzes').delete().in('id', removeIds)
           if (delErr) throw delErr
+          shouldInvalidateQuestionAnswers = true
+          for (const rid of removeIds) {
+            deleteQuizDetailCached(uid, String(rid))
+          }
         }
+      }
+      if (shouldInvalidateQuestionAnswers) {
+        bumpQuizResponsesRevision(uid)
       }
       // Do not call load() here: a full refetch of every quiz, quiz_question, and quiz_response
       // scaled with account size and caused 15–20s saves. Local state is already set via setData(nextQuizzes).
@@ -527,6 +668,9 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
       return false
     }
     setData([])
+    bumpQuizResponsesRevision(userId)
+    clearAllQuizDetailCacheEntries()
+    lastHydrationModeRef.current = null
     return true
   }, [userId])
 
@@ -539,9 +683,10 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
     else {
       setData(null)
       loadedForUserRef.current = null
+      lastHydrationModeRef.current = null
       setLoading(false)
     }
-  }, [load, userId, enabled])
+  }, [load, userId, enabled, options?.activeHydration])
 
   return {
     data,
@@ -554,6 +699,104 @@ export function useRelationalAllQuizzes(options?: { enabled?: boolean }): HookRe
   }
 }
 
+export type QuestionBankAnswerSummaryRow = {
+  correctCount: number
+  incorrectCount: number
+  lastAnsweredAt: string | null
+}
+
+type QuestionBankSummaryHookResult = {
+  data: Record<string, QuestionBankAnswerSummaryRow> | null
+  loading: boolean
+  error: string | null
+  refreshData: () => Promise<void>
+}
+
+/** Per-question aggregates for completed quizzes only (Question Bank status + answered-at sort). */
+export function useQuestionBankAnswerSummary(options?: { enabled?: boolean }): QuestionBankSummaryHookResult {
+  const { user } = useAuth()
+  const userId = user?.id
+  const enabled = options?.enabled ?? true
+  const [data, setData] = useState<Record<string, QuestionBankAnswerSummaryRow> | null>(null)
+  const dataRef = useRef<Record<string, QuestionBankAnswerSummaryRow> | null>(null)
+  const loadedForUserRef = useRef<string | null>(null)
+  const lastLoadedRevisionRef = useRef<number | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    dataRef.current = data
+  }, [data])
+
+  const load = useCallback(
+    async (opts?: { force?: boolean }) => {
+      if (!userId) return
+      const force = Boolean(opts?.force)
+      const revision = getQuizResponsesRevision(userId)
+      if (
+        !force &&
+        loadedForUserRef.current === userId &&
+        dataRef.current !== null &&
+        lastLoadedRevisionRef.current === revision
+      ) {
+        setLoading(false)
+        return
+      }
+      setLoading(true)
+      setError(null)
+      const { data: rows, error: err } = await supabase.rpc('question_bank_completed_answer_summary')
+      if (err) {
+        setError(err.message)
+        setData({})
+        loadedForUserRef.current = userId
+        lastLoadedRevisionRef.current = revision
+      } else {
+        const next: Record<string, QuestionBankAnswerSummaryRow> = {}
+        for (const r of rows ?? []) {
+          const qid = r?.question_id != null ? String(r.question_id) : ''
+          if (!qid) continue
+          next[qid] = {
+            correctCount: Number(r.correct_count) || 0,
+            incorrectCount: Number(r.incorrect_count) || 0,
+            lastAnsweredAt: r.last_answered_at != null ? String(r.last_answered_at) : null,
+          }
+        }
+        setData(next)
+        loadedForUserRef.current = userId
+        lastLoadedRevisionRef.current = getQuizResponsesRevision(userId)
+      }
+      setLoading(false)
+    },
+    [userId],
+  )
+
+  useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      return
+    }
+    if (!userId) {
+      setData(null)
+      loadedForUserRef.current = null
+      lastLoadedRevisionRef.current = null
+      setLoading(false)
+      return
+    }
+    const hasCache = loadedForUserRef.current === userId && dataRef.current !== null
+    const revisionChanged = lastLoadedRevisionRef.current !== getQuizResponsesRevision(userId)
+    void load({ force: !hasCache || revisionChanged })
+  }, [enabled, userId, load])
+
+  return {
+    data,
+    loading,
+    error,
+    refreshData: async () => {
+      await load({ force: true })
+    },
+  }
+}
+
 export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): HookResult<Record<string, any[]>> {
   const { user } = useAuth()
   const userId = user?.id
@@ -561,6 +804,7 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
   const [data, setData] = useState<Record<string, any[]> | null>(null)
   const dataRef = useRef<Record<string, any[]> | null>(null)
   const loadedForUserRef = useRef<string | null>(null)
+  const lastLoadedRevisionRef = useRef<number | null>(null)
   /** Tracks prior `enabled` so we refetch after quiz (hook off on `/quiz/...`) without a full page reload. */
   const prevEnabledRef = useRef<boolean | null>(null)
   const mutationUserIdRef = useRef<string | null>(null)
@@ -620,6 +864,7 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
       }
       setData(grouped)
       loadedForUserRef.current = userId
+      lastLoadedRevisionRef.current = getQuizResponsesRevision(userId)
     }
     setLoading(false)
   }, [userId])
@@ -659,6 +904,10 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
         throw insErr
       }
     }
+    // Invalidate freshness for the question-answers model.
+    const nextRev = bumpQuizResponsesRevision(uid)
+    lastLoadedRevisionRef.current = nextRev
+    loadedForUserRef.current = uid
     return
   }, [load, userId])
 
@@ -670,6 +919,9 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
       return false
     }
     setData({})
+    const nextRev = bumpQuizResponsesRevision(userId)
+    lastLoadedRevisionRef.current = nextRev
+    loadedForUserRef.current = userId
     return true
   }, [userId])
 
@@ -682,15 +934,21 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
     if (!userId) {
       setData(null)
       loadedForUserRef.current = null
+      lastLoadedRevisionRef.current = null
       setLoading(false)
       prevEnabledRef.current = null
       return
     }
-    // If the hook is re-enabled due to navigation, keep the in-memory cache.
-    // Only force when we have no cached rows for this user.
-    const shouldForce = prevEnabledRef.current !== true && dataRef.current === null
+
+    const hasCache = loadedForUserRef.current === userId && dataRef.current !== null
+    const revisionChanged = lastLoadedRevisionRef.current !== getQuizResponsesRevision(userId)
+    // Refresh on re-enable when:
+    // - we have no cached data, or
+    // - quiz_responses changed since the last load (completion / deletion / history edits).
+    // Otherwise preserve the in-memory cache to avoid constant refetches.
+    const shouldForce = !hasCache || revisionChanged
     prevEnabledRef.current = true
-    void load({ force: shouldForce, reason: shouldForce ? 'became-enabled' : 'initial' })
+    void load({ force: shouldForce, reason: shouldForce ? 'became-enabled-or-revised' : 'initial' })
   }, [load, userId, enabled])
 
   return {
@@ -909,6 +1167,29 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
     }
   }, [resolveMutationUserId])
 
+  /** Single-row delete by `legacy_event_id` (matches UI `event.id`). No list sweep. */
+  const deleteOne = useCallback(
+    async (legacyEventId: string | number) => {
+      const uid = await resolveMutationUserId()
+      const id = String(legacyEventId)
+      const { error } = await supabase
+        .from('calendar_events')
+        .delete()
+        .eq('user_id', uid)
+        .eq('legacy_event_id', id)
+      if (error) {
+        setError(error.message)
+        throw error
+      }
+      setData((prev) => {
+        const list = Array.isArray(prev) ? prev.filter((e) => String(e?.id) !== id) : []
+        dataRef.current = list
+        return list
+      })
+    },
+    [resolveMutationUserId],
+  )
+
   const deleteData = useCallback(async () => {
     if (!userId) return false
     const { error } = await supabase.from('calendar_events').delete().eq('user_id', userId)
@@ -922,6 +1203,10 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
 
   useEffect(() => {
     if (!enabled) {
+      // Route-scoped hook (e.g. Calendar page off): drop the load guard so the next
+      // enable refetches `calendar_events` — otherwise scheduling from Question Bank
+      // (different hook instance) never appears until a full browser refresh.
+      loadedForUserRef.current = null
       setLoading(false)
       return
     }
@@ -939,6 +1224,7 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
     error,
     upsertData,
     upsertOne,
+    deleteOne,
     deleteData,
     refreshData: () => load({ force: true, reason: 'manual-refresh' }),
   }
