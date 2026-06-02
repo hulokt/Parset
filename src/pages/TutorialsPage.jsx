@@ -27,7 +27,7 @@ const TutorialsPage = ({ onBack }) => {
       rating: 4.8,
       views: 12500,
       thumbnail: logoImage,
-      instructor: "Dr. Sarah Chen"
+      instructor: "Khaled Hegazy"
     },
     {
       id: 2,
@@ -39,7 +39,7 @@ const TutorialsPage = ({ onBack }) => {
       rating: 4.9,
       views: 8900,
       thumbnail: logoImage,
-      instructor: "Dr. Emily Watson"
+      instructor: "Khaled Hegazy"
     },
     {
       id: 3,
@@ -51,7 +51,7 @@ const TutorialsPage = ({ onBack }) => {
       rating: 4.7,
       views: 6700,
       thumbnail: logoImage,
-      instructor: "Michael Rodriguez"
+      instructor: "Khaled Hegazy"
     },
     {
       id: 4,
@@ -63,7 +63,7 @@ const TutorialsPage = ({ onBack }) => {
       rating: 4.6,
       views: 10200,
       thumbnail: logoImage,
-      instructor: "Dr. Sarah Chen"
+      instructor: "Khaled Hegazy"
     },
     {
       id: 5,
@@ -75,7 +75,7 @@ const TutorialsPage = ({ onBack }) => {
       rating: 4.9,
       views: 5400,
       thumbnail: logoImage,
-      instructor: "Dr. Emily Watson"
+      instructor: "Khaled Hegazy"
     },
     {
       id: 6,
@@ -87,7 +87,7 @@ const TutorialsPage = ({ onBack }) => {
       rating: 4.5,
       views: 7800,
       thumbnail: logoImage,
-      instructor: "Michael Rodriguez"
+      instructor: "Khaled Hegazy"
     }
   ];
 

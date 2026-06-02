@@ -244,6 +244,120 @@ const QUIZ_REVIEW_QUESTION_GRID_CSS = `
         }
 `;
 
+const QUIZ_PASSAGE_UI_CSS = `
+        .quiz-passage-hl-yellow { background-color: rgba(254, 240, 138, 0.9); color: inherit; }
+        .quiz-passage-hl-pink { background-color: rgba(252, 231, 243, 0.95); color: inherit; }
+        .quiz-passage-hl-blue { background-color: rgba(219, 234, 254, 0.95); color: inherit; }
+        .quiz-passage-text mark { padding: 0 1px; border-radius: 2px; }
+        .quiz-passage-annotate-active .quiz-passage-text { cursor: text; user-select: text; }
+        .quiz-split-divider {
+          flex-shrink: 0;
+          width: 6px;
+          cursor: col-resize;
+          background: var(--line);
+          transition: background 0.15s;
+          position: relative;
+          z-index: 2;
+          touch-action: none;
+        }
+        .quiz-split-divider:hover,
+        .quiz-split-divider.quiz-split-divider--active {
+          background: var(--muted-soft);
+        }
+        .quiz-split-divider::after {
+          content: '';
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          left: -5px;
+          right: -5px;
+        }
+        .quiz-annotate-popover {
+          position: absolute;
+          top: calc(100% + 8px);
+          right: 0;
+          z-index: 80;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 10px;
+          border-radius: 14px;
+          background: var(--paper);
+          border: 1px solid var(--line);
+          box-shadow: 0 10px 28px rgba(11, 11, 10, 0.14);
+          white-space: nowrap;
+        }
+        .quiz-annotate-popover::before {
+          content: '';
+          position: absolute;
+          top: -5px;
+          right: 20px;
+          width: 10px;
+          height: 10px;
+          background: var(--paper);
+          border-left: 1px solid var(--line);
+          border-top: 1px solid var(--line);
+          transform: rotate(45deg);
+        }
+        .quiz-annotate-popover__swatch {
+          width: 20px;
+          height: 20px;
+          border-radius: 999px;
+          border: 2px solid var(--line);
+          cursor: pointer;
+          padding: 0;
+        }
+        .quiz-annotate-popover__swatch[aria-pressed="true"] {
+          border-color: var(--ink);
+        }
+`;
+
+const QUIZ_PASSAGE_SPLIT_KEY = 'satlog:quizPassageSplitPercent';
+const HIGHLIGHT_CLASS = {
+  yellow: 'quiz-passage-hl-yellow',
+  pink: 'quiz-passage-hl-pink',
+  blue: 'quiz-passage-hl-blue',
+};
+
+function readStoredPassageSplitPercent() {
+  try {
+    const v = Number(localStorage.getItem(QUIZ_PASSAGE_SPLIT_KEY));
+    if (Number.isFinite(v) && v >= 22 && v <= 78) return v;
+  } catch {
+    /* ignore */
+  }
+  return 50;
+}
+
+function wrapRangeWithHighlight(range, className) {
+  const mark = document.createElement('mark');
+  mark.className = className;
+  try {
+    range.surroundContents(mark);
+  } catch {
+    const fragment = range.extractContents();
+    mark.appendChild(fragment);
+    range.insertNode(mark);
+  }
+}
+
+function applyHighlightInRoot(root, className) {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
+  const range = sel.getRangeAt(0);
+  if (!root.contains(range.commonAncestorContainer)) return false;
+  wrapRangeWithHighlight(range, className);
+  sel.removeAllRanges();
+  return true;
+}
+
+function getBasePassageHtml(question) {
+  if (!question) return '';
+  if (question.passageText) return sanitizeHtml(question.passageText);
+  if (!question.passageImage) return sanitizeHtml(question.questionText || '');
+  return '';
+}
+
 const QuizPage = ({
   questions,
   onBack,
@@ -283,6 +397,18 @@ const QuizPage = ({
   const [wrongVerifiedOptions, setWrongVerifiedOptions] = useState({});
   const [showExplanation, setShowExplanation] = useState({});
   const [imageModal, setImageModal] = useState({ isOpen: false, imageSrc: '', imageAlt: '' });
+  const [passageExpandOpen, setPassageExpandOpen] = useState(false);
+  const [annotateModeActive, setAnnotateModeActive] = useState(false);
+  const [highlightColor, setHighlightColor] = useState('yellow');
+  const [passageHighlightsByQId, setPassageHighlightsByQId] = useState({});
+  const [passageSplitPercent, setPassageSplitPercent] = useState(readStoredPassageSplitPercent);
+  const [splitDragging, setSplitDragging] = useState(false);
+  const passageTextRef = useRef(null);
+  const splitContainerRef = useRef(null);
+  const splitDragRef = useRef({ active: false, lastPct: 50 });
+  const annotatePopoverRef = useRef(null);
+  const annotateAnchorDesktopRef = useRef(null);
+  const annotateAnchorMobileRef = useRef(null);
 
   useEffect(() => {
     const id = 'thinklytics-material-icons';
@@ -504,6 +630,35 @@ const QuizPage = ({
     setImageModal({ isOpen: false, imageSrc: '', imageAlt: '' });
   };
 
+  const toggleAnnotateMode = () => {
+    setAnnotateModeActive((prev) => !prev);
+  };
+
+  const closeAnnotateMode = () => {
+    setAnnotateModeActive(false);
+  };
+
+  const handleClearPassageHighlights = () => {
+    const q = quizData?.questions?.[currentQuestionIndex];
+    if (!q?.id) return;
+    const qid = String(q.id);
+    setPassageHighlightsByQId((prev) => {
+      const next = { ...prev };
+      delete next[qid];
+      return next;
+    });
+    if (passageTextRef.current) {
+      passageTextRef.current.innerHTML = getBasePassageHtml(q);
+    }
+  };
+
+  const handleSplitMouseDown = (event) => {
+    event.preventDefault();
+    splitDragRef.current.active = true;
+    splitDragRef.current.lastPct = passageSplitPercent;
+    setSplitDragging(true);
+  };
+
   // Get user display name
   const getUserDisplayName = () => {
     if (!user) return 'User';
@@ -566,6 +721,19 @@ const QuizPage = ({
     initialElapsedTimeRef.current = Number(initialQuizData?.timeSpent || 0);
   }, [initialQuizData?.id]);
 
+  const timeLimitSeconds = (() => {
+    const raw = quizData?.timeLimitSeconds ?? initialQuizData?.timeLimitSeconds ?? null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+  })();
+
+  const quizType = quizData?.quizType ?? initialQuizData?.quizType ?? null;
+  const isDrillQuiz = quizType === 'drill';
+  const quizMode = quizData?.quizMode ?? initialQuizData?.quizMode ?? 'practice';
+  const isTestingMode = quizMode === 'testing';
+  const isPracticeMode = !isTestingMode;
+  const isCountdownQuiz = timeLimitSeconds != null && timeLimitSeconds > 0;
+
   // Timer effect: exactly one active interval per QuizPage instance.
   useEffect(() => {
     if (blockIfTerminalActionActive()) {
@@ -602,7 +770,7 @@ const QuizPage = ({
     if (blockIfTerminalActionActive()) {
       return;
     }
-    if (!quizData || showResults) {
+    if (!quizData || showResults || isTestingMode) {
       timerFrozenForAnswerReviewRef.current = false;
       return;
     }
@@ -636,7 +804,42 @@ const QuizPage = ({
     terminalAction,
     quizData?.questions?.[currentQuestionIndex]?.id,
     quizData?.questions?.[currentQuestionIndex]?.hasCheckedAnswer,
+    isTestingMode,
   ]);
+
+  useEffect(() => {
+    const onMove = (event) => {
+      if (!splitDragRef.current.active || !splitContainerRef.current) return;
+      const rect = splitContainerRef.current.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const minPx = 240;
+      const minPct = Math.max(22, (minPx / rect.width) * 100);
+      const maxPct = Math.min(78, 100 - minPct);
+      let pct = ((event.clientX - rect.left) / rect.width) * 100;
+      pct = Math.min(maxPct, Math.max(minPct, pct));
+      splitDragRef.current.lastPct = pct;
+      setPassageSplitPercent(pct);
+    };
+    const onUp = () => {
+      if (!splitDragRef.current.active) return;
+      splitDragRef.current.active = false;
+      setSplitDragging(false);
+      try {
+        localStorage.setItem(
+          QUIZ_PASSAGE_SPLIT_KEY,
+          String(Math.round(splitDragRef.current.lastPct)),
+        );
+      } catch {
+        /* ignore */
+      }
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
 
   // Only save when user navigates away (component unmounts)
   useEffect(() => {
@@ -715,6 +918,26 @@ const QuizPage = ({
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
+
+  const timerDisplaySeconds = isCountdownQuiz
+    ? Math.max(0, timeLimitSeconds - elapsedTime)
+    : elapsedTime;
+  const isTimerPaused =
+    isPracticeMode &&
+    Boolean(
+      quizData &&
+      !showResults &&
+      (() => {
+        const q = quizData.questions?.[currentQuestionIndex];
+        return q?.id && (checkedQuestions.has(q.id) || q.hasCheckedAnswer === true);
+      })(),
+    );
+  const timerLabel = isTimerPaused
+    ? 'Paused'
+    : isCountdownQuiz
+      ? 'Remaining'
+      : 'Elapsed';
+  const quizHeading = quizData?.quizTitle || `Quiz ${quizData?.quizNumber ?? 'N/A'}`;
 
   // Helper function to clean answer choices that start with letter prefixes
   const cleanAnswerChoice = (choice) => {
@@ -836,8 +1059,19 @@ const QuizPage = ({
 
     // If resuming, we can proceed even if loading (we have the data)
     if (isResuming && initialQuizData) {
+      const resumeMode = initialQuizData.quizMode === 'testing' ? 'testing' : 'practice';
       // Resume existing quiz
-      setQuizData(initialQuizData);
+      setQuizData({
+        ...initialQuizData,
+        questions: initialQuizData.questions || [],
+        quizType: initialQuizData.quizType ?? null,
+        quizTitle: initialQuizData.quizTitle ?? null,
+        quizMode: resumeMode,
+        timerType: initialQuizData.timerType ?? (initialQuizData.timeLimitSeconds ? 'countdown' : 'stopwatch'),
+        durationMinutes: initialQuizData.durationMinutes ?? null,
+        startedFrom: initialQuizData.startedFrom ?? null,
+        timeLimitSeconds: initialQuizData.timeLimitSeconds ?? null,
+      });
       setUserAnswers(initialQuizData.userAnswers || {});
       setCurrentQuestionIndex(initialQuizData.currentQuestionIndex || 0);
       setFlaggedQuestions(new Set(initialQuizData.flaggedQuestions || []));
@@ -901,14 +1135,121 @@ const QuizPage = ({
   }, [userAnswers, quizData]);
 
   const currentQuestion = quizData?.questions?.[currentQuestionIndex];
+  const currentQuestionId = currentQuestion?.id ? String(currentQuestion.id) : '';
+  const basePassageHtml = getBasePassageHtml(currentQuestion);
+  const savedPassageHighlightHtml = currentQuestionId
+    ? passageHighlightsByQId[currentQuestionId]
+    : undefined;
+
+  const persistPassageHighlights = useCallback(() => {
+    const el = passageTextRef.current;
+    if (!el || !currentQuestionId) return;
+    setPassageHighlightsByQId((prev) => ({
+      ...prev,
+      [currentQuestionId]: el.innerHTML,
+    }));
+  }, [currentQuestionId]);
+
+  useEffect(() => {
+    const el = passageTextRef.current;
+    if (!el || !currentQuestionId) return;
+    el.innerHTML = savedPassageHighlightHtml || basePassageHtml;
+  }, [currentQuestionId, basePassageHtml, savedPassageHighlightHtml]);
+
+  useEffect(() => {
+    if (!annotateModeActive) return;
+    const onMouseUp = () => {
+      const root = passageTextRef.current;
+      if (!root) return;
+      const className = HIGHLIGHT_CLASS[highlightColor] || HIGHLIGHT_CLASS.yellow;
+      if (applyHighlightInRoot(root, className)) {
+        persistPassageHighlights();
+      }
+    };
+    document.addEventListener('mouseup', onMouseUp);
+    return () => document.removeEventListener('mouseup', onMouseUp);
+  }, [annotateModeActive, highlightColor, persistPassageHighlights]);
+
+  useEffect(() => {
+    if (!annotateModeActive) return;
+    const onPointerDown = (event) => {
+      const target = event.target;
+      if (annotatePopoverRef.current?.contains(target)) return;
+      if (annotateAnchorDesktopRef.current?.contains(target)) return;
+      if (annotateAnchorMobileRef.current?.contains(target)) return;
+      if (target.closest?.('.quiz-passage-text, .quiz-passage-annotate-active')) return;
+      closeAnnotateMode();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [annotateModeActive]);
+
+  const renderAnnotatePopover = () => (
+    <div ref={annotatePopoverRef} className="quiz-annotate-popover" role="toolbar" aria-label="Highlight colors">
+      {(['yellow', 'pink', 'blue']).map((color) => (
+        <button
+          key={color}
+          type="button"
+          aria-label={`${color} highlight`}
+          aria-pressed={highlightColor === color}
+          onClick={() => setHighlightColor(color)}
+          className="quiz-annotate-popover__swatch"
+          style={{
+            background:
+              color === 'yellow'
+                ? 'rgba(254, 240, 138, 0.95)'
+                : color === 'pink'
+                  ? 'rgba(252, 231, 243, 0.95)'
+                  : 'rgba(219, 234, 254, 0.95)',
+          }}
+        />
+      ))}
+      <button
+        type="button"
+        onClick={handleClearPassageHighlights}
+        className="app-btn-ghost text-[11px]"
+        style={{ padding: '2px 8px', minHeight: 24 }}
+      >
+        Clear
+      </button>
+    </div>
+  );
+
+  const renderPassageImage = (imageClassName) => {
+    if (!currentQuestion?.passageImage) return null;
+    return (
+      <img
+        src={currentQuestion.passageImage}
+        alt="Passage"
+        className={imageClassName}
+        onClick={() => handleImageClick(currentQuestion.passageImage, 'Passage')}
+      />
+    );
+  };
+
+  const renderPassageTextArea = (extraClassName = '') => {
+    if (!basePassageHtml) return null;
+    return (
+      <div
+        ref={passageTextRef}
+        className={`quiz-passage-text quiz-content-text text-base leading-relaxed transition-colors duration-300 ${annotateModeActive ? 'quiz-passage-annotate-active' : ''} ${extraClassName}`.trim()}
+        style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
+      />
+    );
+  };
 
   /** Dark “answered” nav cell only after Check (or restored completed question), not merely selected */
   const isQuestionCheckedOrLocked = (q) =>
     checkedQuestions.has(q.id) || q?.hasCheckedAnswer === true;
 
+  const isQuestionNavComplete = (q) =>
+    isTestingMode
+      ? userAnswers[q?.id] != null && userAnswers[q?.id] !== ''
+      : isQuestionCheckedOrLocked(q);
+
   const handleAnswerSelect = (answer) => {
     if (!currentQuestion) return;
-    if (checkedQuestions.has(currentQuestion.id)) return;
+    if (!isTestingMode && checkedQuestions.has(currentQuestion.id)) return;
     const verifiedWrong = wrongVerifiedOptions[currentQuestion.id] || [];
     if (verifiedWrong.includes(answer)) return;
 
@@ -931,7 +1272,7 @@ const QuizPage = ({
 
   const handleCheckSelectedChoice = (e) => {
     e?.stopPropagation?.();
-    if (!currentQuestion) return;
+    if (!currentQuestion || isTestingMode) return;
     if (checkedQuestions.has(currentQuestion.id)) return;
 
     const userAnswer = userAnswers[currentQuestion.id];
@@ -1197,17 +1538,26 @@ const QuizPage = ({
             }
           }
         }
+        const treatUnansweredAsWrong = isDrillQuiz || isTestingMode || isCountdownQuiz;
         const isCorrectSynced =
           userAnswer != null && userAnswer !== ''
             ? evaluateUserChoiceCorrect(q, userAnswer)
+            : treatUnansweredAsWrong
+            ? false
             : null;
         return {
           ...q,
           userAnswer: userAnswerLetter,
           isCorrect: isCorrectSynced,
-          hasCheckedAnswer: checkedQuestions.has(q.id) || q.hasCheckedAnswer,
-          showExplanation: showExplanation[q.id] ?? q.showExplanation ?? checkedQuestions.has(q.id),
-          answerLocked: checkedQuestions.has(q.id) || q.answerLocked,
+          hasCheckedAnswer: isTestingMode
+            ? userAnswer != null && userAnswer !== ''
+            : checkedQuestions.has(q.id) || q.hasCheckedAnswer,
+          showExplanation: isTestingMode
+            ? false
+            : showExplanation[q.id] ?? q.showExplanation ?? checkedQuestions.has(q.id),
+          answerLocked: isTestingMode
+            ? userAnswer != null && userAnswer !== ''
+            : checkedQuestions.has(q.id) || q.answerLocked,
         };
       });
 
@@ -1282,6 +1632,16 @@ const QuizPage = ({
       // to avoid flickering back to the question UI.
     }
   };
+
+  // Auto-finish when a countdown reaches zero.
+  useEffect(() => {
+    if (!isCountdownQuiz || !quizData || showResults || isFinishing || finishInFlightRef.current) {
+      return;
+    }
+    if (elapsedTime >= timeLimitSeconds) {
+      void handleFinishQuiz();
+    }
+  }, [elapsedTime, isCountdownQuiz, timeLimitSeconds, quizData?.id, showResults, isFinishing]);
 
   // NOTE: We cannot early-return here because hooks below must always run.
   // The hard overlay guard is applied at the final return.
@@ -1476,7 +1836,7 @@ const QuizPage = ({
             {/* Left side - Quiz info */}
             <div className="flex items-center sm:flex-1">
               <div>
-                <h1 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white transition-colors duration-300">Quiz {quizData?.quizNumber ?? 'N/A'}</h1>
+                <h1 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white transition-colors duration-300">{quizHeading}</h1>
                 <button className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center transition-colors duration-300">
                   Directions <span className="material-icons text-sm">arrow_drop_down</span>
                 </button>
@@ -1486,8 +1846,11 @@ const QuizPage = ({
             {/* Center - Timer (on mobile, shows at top-right, on desktop in center) */}
             <div className="absolute top-3 left-1/2 transform -translate-x-1/2 sm:relative sm:top-auto sm:left-auto sm:transform-none sm:flex-1 sm:flex sm:justify-center text-center">
               <div>
-                <div className={`text-lg sm:text-2xl font-bold text-gray-900 dark:text-white transition-opacity duration-300 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'}`}>
-                  {formatTime(elapsedTime)}
+                <div className={`text-lg sm:text-2xl font-bold text-gray-900 dark:text-white transition-opacity duration-300 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600 dark:text-red-400' : ''}`}>
+                  {formatTime(timerDisplaySeconds)}
+                </div>
+                <div className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                  {timerLabel}
                 </div>
                 <button
                   onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
@@ -1607,7 +1970,7 @@ const QuizPage = ({
               {/* Question grid — review-only sizing (.quiz-review-question-grid) */}
               <div className="quiz-review-question-grid grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-10 gap-2 sm:gap-3 mb-4 sm:mb-6 justify-items-center">
                 {quizData.questions.map((question, index) => {
-                  const isAnswered = isQuestionCheckedOrLocked(question);
+                  const isAnswered = isQuestionNavComplete(question);
                   const isCurrent = index === currentQuestionIndex;
                   const isFlagged = flaggedQuestions.has(question.id);
 
@@ -2028,6 +2391,7 @@ const QuizPage = ({
           color: var(--ink) !important;
         }
         ${QUIZ_MODAL_QUESTION_NAV_CSS}
+        ${QUIZ_PASSAGE_UI_CSS}
       `}</style>
 
       {/* Header */}
@@ -2046,7 +2410,7 @@ const QuizPage = ({
                 className="text-base sm:text-lg transition-colors duration-300"
                 style={{ fontFamily: 'var(--font-display), Georgia, serif', fontWeight: 300, color: 'var(--ink)' }}
               >
-                Quiz {quizData?.quizNumber ?? 'N/A'}
+                {quizHeading}
               </h1>
               <button
                 type="button"
@@ -2062,10 +2426,13 @@ const QuizPage = ({
           <div className="absolute top-3 left-1/2 transform -translate-x-1/2 sm:relative sm:top-auto sm:left-auto sm:transform-none sm:flex-1 sm:flex sm:justify-center text-center">
             <div>
               <div
-                className={`text-xl sm:text-3xl font-semibold tabular-nums transition-all duration-500 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'}`}
-                style={{ color: 'var(--ink)', fontFamily: 'var(--font-ui), system-ui, sans-serif' }}
+                className={`text-xl sm:text-3xl font-semibold tabular-nums transition-all duration-500 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600' : ''}`}
+                style={{ color: isCountdownQuiz && timerDisplaySeconds <= 60 ? undefined : 'var(--ink)', fontFamily: 'var(--font-ui), system-ui, sans-serif' }}
               >
-                {formatTime(elapsedTime)}
+                {formatTime(timerDisplaySeconds)}
+              </div>
+              <div className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--muted-soft)' }}>
+                {timerLabel}
               </div>
               <button
                 type="button"
@@ -2080,13 +2447,19 @@ const QuizPage = ({
           
                       {/* Right side - Tools (desktop only) */}
             <div className="hidden sm:flex items-center space-x-4 sm:flex-1 sm:justify-end">
-              <button
-                type="button"
-                className="text-sm flex items-center transition-colors duration-300"
-                style={{ color: 'var(--ink-soft)' }}
-              >
-                <span className="material-icons mr-1" style={{ fontSize: 18 }}>edit</span> Annotate
-              </button>
+              <div className="relative" ref={annotateAnchorDesktopRef}>
+                <button
+                  type="button"
+                  onClick={toggleAnnotateMode}
+                  aria-pressed={annotateModeActive}
+                  aria-expanded={annotateModeActive}
+                  className="text-sm flex items-center transition-colors duration-300"
+                  style={{ color: annotateModeActive ? 'var(--accent)' : 'var(--ink-soft)' }}
+                >
+                  <span className="material-icons mr-1" style={{ fontSize: 18 }}>edit</span> Annotate
+                </button>
+                {annotateModeActive && renderAnnotatePopover()}
+              </div>
               <div className="relative" ref={desktopMoreMenuRef}>
                 <button 
                   type="button"
@@ -2123,9 +2496,19 @@ const QuizPage = ({
 
             {/* Mobile Tools - Icons only */}
             <div className="flex sm:hidden items-center space-x-3 absolute top-3 right-3">
-              <button type="button" className="transition-colors duration-300" style={{ color: 'var(--ink-soft)' }}>
-                <span className="material-icons text-lg">edit</span>
-              </button>
+              <div className="relative" ref={annotateAnchorMobileRef}>
+                <button
+                  type="button"
+                  onClick={toggleAnnotateMode}
+                  aria-pressed={annotateModeActive}
+                  aria-expanded={annotateModeActive}
+                  className="transition-colors duration-300"
+                  style={{ color: annotateModeActive ? 'var(--accent)' : 'var(--ink-soft)' }}
+                >
+                  <span className="material-icons text-lg">edit</span>
+                </button>
+                {annotateModeActive && renderAnnotatePopover()}
+              </div>
               <div className="relative" ref={mobileMoreMenuRef}>
                 <button 
                   type="button"
@@ -2225,30 +2608,21 @@ const QuizPage = ({
           >
             <div className="flex justify-between items-center mb-3 sm:mb-4 flex-shrink-0">
               <p className="text-xs app-eyebrow m-0" style={{ color: 'var(--muted)' }}>Passage</p>
+              <button
+                type="button"
+                onClick={() => setPassageExpandOpen(true)}
+                className="transition-colors duration-300"
+                style={{ color: 'var(--muted)' }}
+                aria-label="Expand passage"
+              >
+                <span className="material-icons">fullscreen</span>
+              </button>
             </div>
-            <div className="flex-1 overflow-y-auto">
-              {/* Allow both passage image and text. Always display image first if present */}
-              {currentQuestion.passageImage && (
-                <img
-                  src={currentQuestion.passageImage}
-                  alt="Passage"
-                  className="max-h-60 sm:max-h-80 rounded shadow border mb-2 mx-auto w-full object-contain"
-                />
+            <div className={`flex-1 overflow-y-auto min-h-0 ${annotateModeActive ? 'quiz-passage-annotate-active' : ''}`}>
+              {renderPassageImage(
+                'max-h-60 sm:max-h-80 rounded shadow border mb-2 mx-auto w-full object-contain cursor-pointer hover:opacity-90 transition-opacity duration-200',
               )}
-              {currentQuestion.passageText && (
-                <div 
-                  className="quiz-content-text text-base sm:text-base font-medium sm:font-normal transition-colors duration-300 leading-relaxed"
-                  style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(currentQuestion.passageText) }}
-                />
-              )}
-              {!currentQuestion.passageText && !currentQuestion.passageImage && (
-                <div 
-                  className="quiz-content-text text-base sm:text-base font-medium sm:font-normal transition-colors duration-300 leading-relaxed"
-                  style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(currentQuestion.questionText) }}
-                />
-              )}
+              {renderPassageTextArea('text-base sm:text-base font-medium sm:font-normal')}
             </div>
           </div>
 
@@ -2277,9 +2651,11 @@ const QuizPage = ({
                   const optionLetter = String.fromCharCode(65 + index); // A, B, C, D
                   const isSelected = userAnswers[currentQuestion.id] === option;
                   const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(option);
-                  const isFullyRevealed = checkedQuestions.has(currentQuestion.id);
-                  const correctAnswerLetter = getCorrectAnswerLetter(currentQuestion);
-                  const isCorrectAnswer = optionLetter === correctAnswerLetter;
+                  const isFullyRevealed = isPracticeMode && checkedQuestions.has(currentQuestion.id);
+                  const correctAnswerLetter = isFullyRevealed
+                    ? getCorrectAnswerLetter(currentQuestion)
+                    : null;
+                  const isCorrectAnswer = isFullyRevealed && optionLetter === correctAnswerLetter;
                   const wrongList = wrongVerifiedOptions[currentQuestion.id] || [];
                   const wasVerifiedWrong = wrongList.includes(option);
 
@@ -2301,7 +2677,8 @@ const QuizPage = ({
                   }
 
                   const choiceVerifiedWrong = wasVerifiedWrong && !isFullyRevealed;
-                  const showInlineCheck = isSelected && !isFullyRevealed && !wasVerifiedWrong;
+                  const showInlineCheck =
+                    isPracticeMode && isSelected && !isFullyRevealed && !wasVerifiedWrong;
 
                   return (
                     <div key={index} className="flex items-stretch gap-2" style={{ overflow: 'visible' }}>
@@ -2358,7 +2735,7 @@ const QuizPage = ({
               </div>
               
               {/* Explanation Section */}
-              {checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
+              {isPracticeMode && checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
                 <div className="quiz-explanation-panel">
                   <div className="flex items-start gap-3">
                     <span className="material-icons mt-0.5 text-xl flex-shrink-0" aria-hidden="true">lightbulb</span>
@@ -2392,47 +2769,52 @@ const QuizPage = ({
         </div>
 
         {/* Desktop Layout */}
-        <div className="hidden md:flex flex-row overflow-hidden min-h-0 h-full">
+        <div
+          ref={splitContainerRef}
+          className="hidden md:flex flex-row overflow-hidden min-h-0 h-full w-full"
+        >
           {/* Passage Section - Left side on desktop */}
           <div
-            className="w-1/2 p-6 overflow-y-auto flex flex-col h-full border-r"
-            style={{ background: 'var(--paper)', borderColor: 'var(--line)' }}
+            className="p-6 overflow-y-auto flex flex-col h-full min-h-0 min-w-0"
+            style={{
+              background: 'var(--paper)',
+              borderRight: '1px solid var(--line)',
+              flex: `0 0 ${passageSplitPercent}%`,
+              maxWidth: '78%',
+            }}
           >
             <div className="flex justify-between items-center mb-4 flex-shrink-0">
               <p className="text-sm app-eyebrow m-0" style={{ color: 'var(--muted)' }}>Passage</p>
-              <button type="button" className="transition-colors duration-300" style={{ color: 'var(--muted)' }}>
+              <button
+                type="button"
+                onClick={() => setPassageExpandOpen(true)}
+                className="transition-colors duration-300"
+                style={{ color: 'var(--muted)' }}
+                aria-label="Expand passage"
+              >
                 <span className="material-icons">fullscreen</span>
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">
-              {/* Allow both passage image and text. Always display image first if present */}
-              {currentQuestion.passageImage && (
-                <img
-                  src={currentQuestion.passageImage}
-                  alt="Passage"
-                  className="max-h-80 rounded shadow border mb-2 mx-auto w-full object-contain cursor-pointer hover:opacity-90 transition-opacity duration-200"
-                  onClick={() => handleImageClick(currentQuestion.passageImage, 'Passage')}
-                />
+            <div className={`flex-1 overflow-y-auto min-h-0 ${annotateModeActive ? 'quiz-passage-annotate-active' : ''}`}>
+              {renderPassageImage(
+                'max-h-80 rounded shadow border mb-2 mx-auto w-full object-contain cursor-pointer hover:opacity-90 transition-opacity duration-200',
               )}
-              {currentQuestion.passageText && (
-                <div 
-                  className="quiz-content-text text-base transition-colors duration-300 leading-relaxed"
-                  style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
-                  dangerouslySetInnerHTML={{ __html: currentQuestion.passageText }}
-                />
-              )}
-              {!currentQuestion.passageText && !currentQuestion.passageImage && (
-                <div 
-                  className="quiz-content-text text-base transition-colors duration-300 leading-relaxed"
-                  style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
-                  dangerouslySetInnerHTML={{ __html: currentQuestion.questionText }}
-                />
-              )}
+              {renderPassageTextArea()}
             </div>
           </div>
 
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-valuenow={Math.round(passageSplitPercent)}
+            aria-valuemin={22}
+            aria-valuemax={78}
+            className={`quiz-split-divider h-full ${splitDragging ? 'quiz-split-divider--active' : ''}`}
+            onMouseDown={handleSplitMouseDown}
+          />
+
           {/* Question Section - Right side on desktop */}
-          <div className="w-1/2 p-6 overflow-y-auto flex flex-col h-full" style={{ background: 'var(--paper)' }}>
+          <div className="flex-1 min-w-0 p-6 overflow-y-auto flex flex-col h-full" style={{ background: 'var(--paper)' }}>
             {/* Question Info - Top section */}
             <div className="flex justify-between items-center mb-4 flex-shrink-0">
               <div className="flex items-center flex-wrap gap-y-2">
@@ -2497,9 +2879,11 @@ const QuizPage = ({
                   const optionLetter = String.fromCharCode(65 + index); // A, B, C, D
                   const isSelected = userAnswers[currentQuestion.id] === option;
                   const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(option);
-                  const isFullyRevealed = checkedQuestions.has(currentQuestion.id);
-                  const correctAnswerLetter = getCorrectAnswerLetter(currentQuestion);
-                  const isCorrectAnswer = optionLetter === correctAnswerLetter;
+                  const isFullyRevealed = isPracticeMode && checkedQuestions.has(currentQuestion.id);
+                  const correctAnswerLetter = isFullyRevealed
+                    ? getCorrectAnswerLetter(currentQuestion)
+                    : null;
+                  const isCorrectAnswer = isFullyRevealed && optionLetter === correctAnswerLetter;
                   const wrongList = wrongVerifiedOptions[currentQuestion.id] || [];
                   const wasVerifiedWrong = wrongList.includes(option);
 
@@ -2521,7 +2905,8 @@ const QuizPage = ({
                   }
 
                   const choiceVerifiedWrong = wasVerifiedWrong && !isFullyRevealed;
-                  const showInlineCheck = isSelected && !isFullyRevealed && !wasVerifiedWrong;
+                  const showInlineCheck =
+                    isPracticeMode && isSelected && !isFullyRevealed && !wasVerifiedWrong;
 
                   return (
                     <div key={index} className="flex items-stretch gap-2" style={{ overflow: 'visible' }}>
@@ -2578,7 +2963,7 @@ const QuizPage = ({
               </div>
               
               {/* Explanation Section */}
-              {checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
+              {isPracticeMode && checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
                 <div className="quiz-explanation-panel">
                   <div className="flex items-start gap-3">
                     <span className="material-icons mt-0.5 text-xl flex-shrink-0" aria-hidden="true">lightbulb</span>
@@ -2695,7 +3080,7 @@ const QuizPage = ({
                 
                 <div className="grid grid-cols-7 sm:grid-cols-8 gap-1 mb-3 justify-items-stretch">
                   {quizData.questions.map((question, index) => {
-                    const isAnswered = isQuestionCheckedOrLocked(question);
+                    const isAnswered = isQuestionNavComplete(question);
                     const isCurrent = index === currentQuestionIndex;
                     const isFlagged = flaggedQuestions.has(question.id);
                     
@@ -2780,6 +3165,65 @@ const QuizPage = ({
           actionType={pointsAnimation.action}
           onComplete={handlePointsAnimationComplete}
         />
+      )}
+
+      {/* Passage expand modal */}
+      {passageExpandOpen && currentQuestion && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <button
+            type="button"
+            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
+            aria-label="Close passage preview"
+            onClick={() => setPassageExpandOpen(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="passage-expand-title"
+            className="app-modal relative flex w-full max-w-3xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+          >
+            <div
+              className="flex flex-shrink-0 items-center justify-between gap-3 border-b px-5 py-4"
+              style={{ borderColor: 'var(--line)' }}
+            >
+              <h2
+                id="passage-expand-title"
+                className="m-0 text-base"
+                style={{ fontFamily: 'var(--font-display), Georgia, serif', fontWeight: 300, color: 'var(--ink)' }}
+              >
+                Passage
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPassageExpandOpen(false)}
+                className="app-btn-ghost flex items-center justify-center"
+                style={{ width: 40, height: 40, padding: 0, color: 'var(--ink)' }}
+                aria-label="Close"
+              >
+                <span className="material-icons" style={{ fontSize: 24 }}>close</span>
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
+              {currentQuestion.passageImage && (
+                <img
+                  src={currentQuestion.passageImage}
+                  alt="Passage"
+                  className="mb-4 w-full max-w-full rounded border object-contain"
+                  style={{ borderColor: 'var(--line)', maxHeight: 'min(70vh, 640px)' }}
+                />
+              )}
+              {(savedPassageHighlightHtml || basePassageHtml) && (
+                <div
+                  className="quiz-content-text text-base leading-relaxed"
+                  style={{ color: 'var(--ink)', fontFamily: 'var(--font-display), Georgia, serif' }}
+                  dangerouslySetInnerHTML={{
+                    __html: savedPassageHighlightHtml || basePassageHtml,
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Image Modal */}

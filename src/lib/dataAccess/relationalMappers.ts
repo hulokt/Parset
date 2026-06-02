@@ -150,6 +150,16 @@ export function mapRelationalQuizToLegacy(row: any, questions: any[] = []) {
         return acc
       }, {}),
     categories: metadata.categories ?? {},
+    quizTitle: metadata.quiz_title ?? null,
+    quizType: metadata.quiz_type ?? null,
+    quizMode: metadata.quiz_mode === 'testing' ? 'testing' : 'practice',
+    timerType: metadata.timer_type === 'countdown' ? 'countdown' : 'stopwatch',
+    durationMinutes:
+      metadata.duration_minutes != null && Number.isFinite(Number(metadata.duration_minutes))
+        ? Math.round(Number(metadata.duration_minutes))
+        : null,
+    startedFrom: metadata.started_from ?? null,
+    timeLimitSeconds: metadata.time_limit_seconds ?? null,
     aiAnalysisJson: row?.ai_analysis_json ?? null,
   }
 }

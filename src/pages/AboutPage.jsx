@@ -7,29 +7,15 @@ const AboutPage = ({ onBack }) => {
     { icon: Users, value: "1,000+", label: "Active Students" },
     { icon: BookOpen, value: "50,000+", label: "Questions Analyzed" },
     { icon: Award, value: "89%", label: "Average Improvement" },
-    { icon: TrendingUp, value: "1400+", label: "Average Score Increase" }
+    { icon: TrendingUp, value: "Built-in", label: "Progress tracking" }
   ];
 
-  const team = [
-    {
-      name: "Dr. Sarah Chen",
-      role: "Founder & CEO",
-      bio: "Former SAT instructor with 15+ years experience. PhD in Education from Stanford.",
-      image: logoImage
-    },
-    {
-      name: "Michael Rodriguez",
-      role: "CTO",
-      bio: "Tech leader with expertise in educational technology and data analytics.",
-      image: logoImage
-    },
-    {
-      name: "Dr. Emily Watson",
-      role: "Head of Content",
-      bio: "Curriculum specialist with deep knowledge of SAT test structure and strategies.",
-      image: logoImage
-    }
-  ];
+  const founder = {
+    name: "Khaled Hegazy",
+    role: "Founder & Builder",
+    bio: "Designed and built Thinklytics end to end—question logging, analytics, quizzes, drills, and review workflows for focused SAT prep.",
+    image: logoImage,
+  };
 
   const values = [
     {
@@ -145,22 +131,20 @@ const AboutPage = ({ onBack }) => {
           </div>
         </div>
 
-        {/* Team Section */}
+        {/* Founder */}
         <div className="mb-16">
-          <h3 className="text-2xl font-bold homepage-text-primary mb-8 text-center">Our Team</h3>
-          <div className="grid md:grid-cols-3 gap-8">
-            {team.map((member, index) => (
-              <div key={index} className="homepage-card rounded-xl p-6 shadow-lg text-center homepage-hover-glow">
-                <img 
-                  src={member.image} 
-                  alt={member.name}
-                  className="w-20 h-20 rounded-full mx-auto mb-4 object-cover"
-                />
-                <h4 className="text-xl font-semibold homepage-text-primary mb-2">{member.name}</h4>
-                <p className="blue-gradient-text font-medium mb-3">{member.role}</p>
-                <p className="homepage-text-secondary text-sm">{member.bio}</p>
-              </div>
-            ))}
+          <h3 className="text-2xl font-bold homepage-text-primary mb-8 text-center">Founder &amp; Builder</h3>
+          <div className="mx-auto max-w-md">
+            <div className="homepage-card rounded-xl p-6 shadow-lg text-center homepage-hover-glow">
+              <img
+                src={founder.image}
+                alt={founder.name}
+                className="w-20 h-20 rounded-full mx-auto mb-4 object-cover"
+              />
+              <h4 className="text-xl font-semibold homepage-text-primary mb-2">{founder.name}</h4>
+              <p className="blue-gradient-text font-medium mb-3">{founder.role}</p>
+              <p className="homepage-text-secondary text-sm">{founder.bio}</p>
+            </div>
           </div>
         </div>
 
@@ -170,31 +154,32 @@ const AboutPage = ({ onBack }) => {
           <div className="grid md:grid-cols-2 gap-8">
             <div>
               <p className="text-lg leading-relaxed mb-6">
-                Thinklytics began in 2020 when our founder, Dr. Sarah Chen, noticed that many of her 
-                students were struggling with traditional SAT prep methods. They needed more than just 
-                practice tests – they needed intelligent insights into their learning patterns.
+                Thinklytics is built and maintained by Khaled Hegazy. It started from a simple need:
+                make SAT practice visible—what you miss, how patterns repeat, and whether study time is
+                actually moving the needle—not just another stack of practice tests.
               </p>
               <p className="text-lg leading-relaxed">
-                What started as a simple tracking tool has grown into a comprehensive platform that 
-                has helped over 1,000 students improve their SAT scores by an average of 1400+ points.
+                What began as personal tooling for logging mistakes and reviewing weak areas grew into
+                a full workspace: question bank, quizzes, analytics, drills, and structured review in one
+                place.
               </p>
             </div>
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(255,255,255,0.45)]" style={{ background: 'var(--accent)' }} aria-hidden />
-                <span>2020 — Founded with a mission to democratize SAT prep</span>
+                <span>Question logging and mistake review</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(255,255,255,0.45)]" style={{ background: 'var(--accent)' }} aria-hidden />
-                <span>2021 — Launched first AI-powered analytics</span>
+                <span>Analytics by section, domain, and difficulty</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(255,255,255,0.45)]" style={{ background: 'var(--accent)' }} aria-hidden />
-                <span>2022 — Reached 1,000 active students</span>
+                <span>Quizzes, drills, and the question bank</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="h-2 w-2 shrink-0 rounded-full border border-[color:rgba(255,255,255,0.45)]" style={{ background: 'var(--accent)' }} aria-hidden />
-                <span>2024 — Expanded to serve 1,000+ students</span>
+                <span>Ongoing improvements to the study workflow</span>
               </div>
             </div>
           </div>

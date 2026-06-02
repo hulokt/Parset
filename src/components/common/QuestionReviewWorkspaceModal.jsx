@@ -1,0 +1,290 @@
+import React, { useEffect, useState } from 'react';
+import { sanitizeHtml } from '../../lib/sanitizeHtml';
+import VideoExplanationControl from './VideoExplanationControl';
+import NewtonsCradle from '../ui/NewtonsCradle';
+
+export function getCorrectLetter(question) {
+  const ca = question?.correctAnswer;
+  if (!ca) return null;
+  if (['A', 'B', 'C', 'D'].includes(String(ca))) return String(ca);
+  const choices = question?.answerChoices || {};
+  for (const [letter, text] of Object.entries(choices)) {
+    if (text === ca) return letter;
+  }
+  return String(ca);
+}
+
+/**
+ * Shared review workspace (Review Mistakes + Question Bank preview).
+ * Pass originalWrong={null} for bank preview with no prior miss.
+ */
+export default function QuestionReviewWorkspaceModal({
+  context,
+  detail,
+  loading,
+  onClose,
+  originalWrong: originalWrongProp,
+  title = 'Review workspace',
+  titleId = 'question-review-title',
+  metaSuffix = '',
+}) {
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [revealed, setRevealed] = useState(false);
+  const [checkedAnswer, setCheckedAnswer] = useState(null);
+
+  useEffect(() => {
+    setSelectedAnswer(null);
+    setRevealed(false);
+    setCheckedAnswer(null);
+  }, [context?.id]);
+
+  if (!context) return null;
+
+  const q = detail || {};
+  const choices = q.answerChoices || {};
+  const originalWrong =
+    originalWrongProp === null ? null : (originalWrongProp ?? context.userAnswer ?? null);
+  const correctLetter =
+    getCorrectLetter(q) ??
+    getCorrectLetter({ correctAnswer: context.correctAnswer, answerChoices: choices });
+  const videoUrl = q.explanationVideoUrl ?? context.explanationVideoUrl ?? null;
+  const showResults = revealed || checkedAnswer != null;
+
+  const handleCheck = () => {
+    if (!selectedAnswer) return;
+    setCheckedAnswer(selectedAnswer);
+    setRevealed(true);
+  };
+
+  const handleReveal = () => {
+    setRevealed(true);
+  };
+
+  const choiceStyle = (letter) => {
+    const base = {
+      padding: '11px 13px',
+      border: '1px solid var(--line)',
+      background: 'var(--paper)',
+      borderRadius: 0,
+      cursor: showResults ? 'default' : 'pointer',
+      textAlign: 'left',
+      width: '100%',
+      transition: 'border-color 140ms ease, background 140ms ease',
+    };
+    if (!showResults) {
+      if (selectedAnswer === letter) {
+        return {
+          ...base,
+          borderColor: 'var(--accent)',
+          background: 'color-mix(in srgb, var(--accent) 6%, var(--paper))',
+        };
+      }
+      return base;
+    }
+    const isCorrect = letter === correctLetter;
+    const isOriginal = originalWrong != null && letter === originalWrong;
+    const isNewPick =
+      letter === checkedAnswer && (originalWrong == null || checkedAnswer !== originalWrong);
+    if (isCorrect) {
+      return { ...base, borderColor: 'rgba(34, 197, 94, 0.45)', background: 'rgba(34, 197, 94, 0.08)' };
+    }
+    if (isOriginal) {
+      return { ...base, borderColor: 'rgba(239, 68, 68, 0.45)', background: 'rgba(239, 68, 68, 0.08)' };
+    }
+    if (isNewPick) {
+      return {
+        ...base,
+        borderColor: 'color-mix(in srgb, var(--accent) 50%, var(--line))',
+        background: 'color-mix(in srgb, var(--accent) 5%, var(--paper))',
+      };
+    }
+    return { ...base, opacity: 0.72 };
+  };
+
+  const metaLine = [context.section, context.domain, context.questionType].filter(Boolean).join(' · ');
+  const metaDisplay = metaSuffix ? `${metaLine}${metaSuffix}` : metaLine;
+
+  return (
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+      style={{ background: 'rgba(15, 15, 15, 0.48)' }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={onClose}
+    >
+      <div
+        className="app-panel w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="app-card-header app-card-header--compact flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="app-card-header__title" id={titleId}>
+              {title}
+            </span>
+            {metaDisplay && (
+              <span
+                className="block mt-1 truncate"
+                style={{ fontSize: 10.5, letterSpacing: '0.04em', color: 'var(--muted-soft)', lineHeight: 1.4 }}
+              >
+                {metaDisplay}
+              </span>
+            )}
+          </div>
+          <button type="button" className="app-btn-ghost shrink-0" style={{ height: 32, padding: '0 12px' }} onClick={onClose}>
+            Close
+          </button>
+        </div>
+
+        <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-4">
+          {loading ? (
+            <div className="flex justify-center py-10">
+              <NewtonsCradle size="md" text="Loading question…" />
+            </div>
+          ) : (
+            <>
+              {q.passageText && (
+                <div>
+                  <span className="app-label app-label--tight">Passage</span>
+                  <div
+                    className="app-body mt-1"
+                    style={{ fontSize: 13.5, lineHeight: 1.65, color: 'var(--ink-soft)' }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(q.passageText) }}
+                  />
+                </div>
+              )}
+
+              {q.passageImage && (
+                <img src={q.passageImage} alt="Passage illustration" className="max-w-full border border-[color:var(--line)]" />
+              )}
+
+              {q.questionText && (
+                <div>
+                  <span className="app-label app-label--tight">Question</span>
+                  <div
+                    className="app-body mt-1"
+                    style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--ink)' }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(q.questionText) }}
+                  />
+                </div>
+              )}
+
+              <div>
+                <span className="app-label app-label--tight">Answer choices</span>
+                <div className="mt-2 space-y-2">
+                  {['A', 'B', 'C', 'D'].map((letter) => {
+                    const text = choices[letter];
+                    if (!text) return null;
+                    return (
+                      <button
+                        key={letter}
+                        type="button"
+                        disabled={showResults}
+                        onClick={() => !showResults && setSelectedAnswer(letter)}
+                        style={choiceStyle(letter)}
+                      >
+                        <span style={{ fontWeight: 600, marginRight: 8 }}>{letter}.</span>
+                        <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(String(text)) }} />
+                        {showResults && originalWrong != null && letter === originalWrong && (
+                          <span className="app-eyebrow" style={{ marginLeft: 8, color: '#b91c1c' }}>
+                            Original miss
+                          </span>
+                        )}
+                        {showResults && letter === correctLetter && (
+                          <span className="app-eyebrow" style={{ marginLeft: 8, color: '#15803d' }}>
+                            Correct
+                          </span>
+                        )}
+                        {showResults &&
+                          checkedAnswer === letter &&
+                          (originalWrong == null || letter !== originalWrong) && (
+                            <span className="app-eyebrow" style={{ marginLeft: 8, color: 'var(--accent)' }}>
+                              {originalWrong != null ? 'Your retry' : 'Your pick'}
+                            </span>
+                          )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {!showResults && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    className="app-btn-primary"
+                    style={{ height: 36, padding: '0 16px', fontSize: 13 }}
+                    disabled={!selectedAnswer}
+                    onClick={handleCheck}
+                  >
+                    Check answer
+                  </button>
+                  <button
+                    type="button"
+                    className="app-btn-secondary"
+                    style={{ height: 36, padding: '0 16px', fontSize: 13 }}
+                    onClick={handleReveal}
+                  >
+                    Reveal answer
+                  </button>
+                </div>
+              )}
+
+              {showResults && (
+                <div
+                  className="space-y-3 pt-1"
+                  style={{ borderTop: '1px solid var(--line)', paddingTop: 16 }}
+                >
+                  <div
+                    className={`grid grid-cols-1 gap-2 text-sm ${originalWrong != null ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}
+                  >
+                    {originalWrong != null && (
+                      <div style={{ padding: '10px 12px', background: 'var(--surface-header)', border: '1px solid var(--line)' }}>
+                        <span className="app-eyebrow block mb-1">Original miss</span>
+                        <span style={{ color: 'var(--ink)' }}>{originalWrong || '—'}</span>
+                      </div>
+                    )}
+                    <div style={{ padding: '10px 12px', background: 'var(--surface-header)', border: '1px solid var(--line)' }}>
+                      <span className="app-eyebrow block mb-1">{originalWrong != null ? 'Retry pick' : 'Your pick'}</span>
+                      <span style={{ color: 'var(--ink)' }}>{checkedAnswer || selectedAnswer || '—'}</span>
+                    </div>
+                    <div style={{ padding: '10px 12px', background: 'var(--surface-header)', border: '1px solid var(--line)' }}>
+                      <span className="app-eyebrow block mb-1">Correct</span>
+                      <span style={{ color: 'var(--ink)' }}>{correctLetter || '—'}</span>
+                    </div>
+                  </div>
+
+                  {q.explanation && (
+                    <div>
+                      <span className="app-label app-label--tight">Explanation</span>
+                      <div
+                        className="app-body mt-1"
+                        style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--ink-soft)' }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(q.explanation) }}
+                      />
+                    </div>
+                  )}
+
+                  {q.explanationImage && (
+                    <img
+                      src={q.explanationImage}
+                      alt="Explanation illustration"
+                      className="max-w-full border border-[color:var(--line)]"
+                    />
+                  )}
+
+                  {videoUrl && (
+                    <div>
+                      <span className="app-label app-label--tight">Video explanation</span>
+                      <VideoExplanationControl explanationVideoUrl={videoUrl} className="mt-2" />
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

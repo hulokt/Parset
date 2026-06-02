@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { routes } from '../app/routes';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { supabase } from '../lib/supabaseClient';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
@@ -7,7 +9,6 @@ import { validatePasswordChange, MIN_PASSWORD_LENGTH } from '../lib/passwordVali
 import { AccountToggle } from '../components/account/AccountToggle';
 
 import {
-  Mail,
   Save,
   Settings,
   Bell,
@@ -16,11 +17,29 @@ import {
   Eye,
   EyeOff,
   Lock,
-  Clock,
   Database,
   FileText,
-  LayoutDashboard,
+  ChevronRight,
 } from 'lucide-react';
+
+const ACCOUNT_SLUG_TO_TAB = {
+  preferences: 'settings',
+  data: 'data',
+  notifications: 'notifications',
+};
+
+const ACCOUNT_TAB_TO_SLUG = {
+  settings: 'preferences',
+  data: 'data',
+  notifications: 'notifications',
+};
+
+const SUPPORT_LINKS = [
+  { href: routes.contact, label: 'Contact' },
+  { href: routes.help, label: 'Help' },
+  { href: routes.terms, label: 'Terms' },
+  { href: routes.privacyPolicy, label: 'Privacy' },
+];
 
 const MS_PER_DAY = 86400000;
 
@@ -72,8 +91,10 @@ function streakMetricsFromDays(sortedDayMs) {
   return { currentStreak, bestStreak: best };
 }
 
-const AccountPage = ({ onBack }) => {
-  const { user, signOut } = useAuth();
+const AccountPage = () => {
+  const { user } = useAuth();
+  const { section: sectionSlug } = useParams();
+  const activeTab = ACCOUNT_SLUG_TO_TAB[sectionSlug] ?? null;
   const { soundEnabled, toggleSound } = useSoundSettings();
   
   const [userData, setUserData] = useState({
@@ -97,9 +118,8 @@ const AccountPage = ({ onBack }) => {
     name: '',
   });
   const [settingsSuccess, setSettingsSuccess] = useState('');
-  const prevTabRef = useRef('overview');
+  const prevTabRef = useRef('settings');
   const [showPassword, setShowPassword] = useState(false);
-  const [activeTab, setActiveTab] = useState('overview');
   /** Overview metrics: `totalStudyTime` is total minutes in completed quizzes (matches Analytics). */
   const [stats, setStats] = useState({
     questionsLogged: 0,
@@ -578,14 +598,6 @@ const AccountPage = ({ onBack }) => {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await signOut();
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  };
-
   const handleNotificationToggle = (type, nextVal) => {
     setUserData((prev) => {
       const next = {
@@ -617,332 +629,180 @@ const AccountPage = ({ onBack }) => {
     );
   }
 
-  const tabs = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'settings', label: 'Settings', icon: Settings },
+  if (!activeTab) {
+    return <Navigate to={routes.accountSection('preferences')} replace />;
+  }
+
+  const accountSections = [
+    { id: 'settings', label: 'Preferences', icon: Settings },
     { id: 'data', label: 'Data', icon: Database },
-    { id: 'notifications', label: 'Notifications', icon: Bell }
+    { id: 'notifications', label: 'Notifications', icon: Bell },
   ];
 
   return (
-    <div
-      className="relative w-full min-w-0 max-md:h-auto max-md:min-h-0 max-md:overflow-visible md:flex md:h-full md:min-h-0 md:flex-col md:overflow-hidden"
-      style={{ background: 'var(--paper)' }}
-    >
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden" style={{ background: 'var(--paper)' }}>
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[min(420px,55vh)] bg-gradient-to-b from-[color-mix(in_srgb,var(--ink)_2.5%,var(--paper))] to-transparent max-md:hidden"
-        aria-hidden
-      />
-      <div className="relative z-10 mx-auto flex w-full min-w-0 max-w-[1120px] flex-col max-md:flex-none max-md:pb-10 md:h-full md:min-h-0 md:flex-1 px-[var(--shell-pad-x)] pb-3 pt-[var(--shell-pad-y)]">
-        <header className="mb-4 shrink-0 border-b border-[var(--line)] pb-4 md:mb-3 md:pb-3">
-          <p className="app-eyebrow text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">Workspace</p>
-          <h1 className="font-[family-name:var(--font-display)] text-[clamp(24px,3vw,34px)] font-light tracking-tight text-[var(--ink)] md:text-[clamp(22px,2.4vw,30px)]">
-            Account &amp; <em className="not-italic text-[var(--accent)]">preferences</em>
+        className="page-hero page-hero--account flex-shrink-0"
+        style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}
+      >
+        <div>
+          <span className="eyebrow">Workspace · Account</span>
+          <h1 className="headline-lg">
+            Your <em>account</em>.
           </h1>
-          <p className="mt-2 max-w-[60ch] text-[13px] leading-relaxed text-[var(--muted)] md:mt-1.5 md:max-w-[52ch] md:text-[12px]">
-            Your profile, study data controls, and how Thinklytics keeps in touch — organized in one place.
+          <p style={{ maxWidth: 480, margin: 0 }}>
+            Profile, preferences, data export, and notification controls.
           </p>
-        </header>
+        </div>
+      </div>
 
-        <section
-          className="mb-4 shrink-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_20px_50px_rgba(11,11,10,0.07)] md:mb-3"
-          aria-label="Profile summary"
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+        <nav
+          className="tl-account-nav shrink-0 border-b border-[var(--line)] bg-[var(--paper)] md:border-b-0 md:border-r"
+          aria-label="Account sections"
         >
-          <div className="flex flex-col gap-4 p-5 md:gap-3 md:p-4 lg:px-6">
-            <div className="flex w-full min-w-0 items-start gap-4 sm:gap-5">
-              <div
-                className="flex h-[64px] w-[64px] shrink-0 items-center justify-center rounded-2xl border border-[var(--line)] bg-[var(--surface-header)] font-[family-name:var(--font-display)] text-[26px] font-light text-[var(--accent)] md:h-[56px] md:w-[56px] md:text-[22px]"
-                aria-hidden
-              >
-                {userData.name?.charAt(0)?.toUpperCase() || 'U'}
-              </div>
-              <div className="min-w-0 flex-1 space-y-1.5 md:space-y-1">
-                <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)] md:text-[18px]">
-                  {userData.name}
-                </h2>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[var(--muted)]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
-                    <span className="truncate text-[var(--ink-soft)]">{userData.email}</span>
-                  </span>
-                  <span className="hidden text-[var(--line)] sm:inline" aria-hidden>
-                    ·
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
-                    Member since <time dateTime={user?.created_at}>{userData.joinDate}</time>
-                  </span>
-                </div>
-                <p className="text-[12.5px] leading-relaxed text-[var(--muted)] md:text-[12px]">
-                  Signed-in learner · adjust your display name and preferences in the{' '}
-                  <button
-                    type="button"
-                    className="font-medium text-[var(--accent)] underline decoration-[color-mix(in_srgb,var(--accent)_35%,transparent)] underline-offset-2 transition-colors hover:decoration-[var(--accent)]"
-                    onClick={() => setActiveTab('settings')}
-                  >
-                    Settings
-                  </button>{' '}
-                  tab.
-                </p>
-              </div>
+          <div
+            className="tl-account-profile-in-nav flex items-center gap-3 border-b border-[var(--line)]"
+            aria-label="Signed-in profile"
+          >
+            <div
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-header)] font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]"
+              aria-hidden
+            >
+              {userData.name?.charAt(0)?.toUpperCase() || 'U'}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate font-[family-name:var(--font-display)] text-[17px] font-light leading-tight text-[var(--ink)]">
+                {userData.name}
+              </p>
+              <p className="truncate text-[13px] text-[var(--muted)]">{userData.email}</p>
+              <p className="text-[12px] text-[var(--muted-soft)]">
+                Member since <time dateTime={user?.created_at}>{userData.joinDate}</time>
+              </p>
             </div>
           </div>
-        </section>
-
-        <div className="flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_16px_40px_rgba(11,11,10,0.05)] max-md:grow-0 max-md:overflow-visible md:min-h-0 md:flex-1">
-          <nav
-            className="flex shrink-0 overflow-x-auto overflow-y-hidden border-b border-[var(--line)] bg-[#fafafa] px-0.5 sm:px-2 [scrollbar-width:thin]"
-            aria-label="Account sections"
-          >
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex min-h-[48px] min-w-0 flex-1 shrink-0 basis-0 flex-col items-center justify-center gap-0.5 px-2 py-2.5 text-center text-[11px] font-medium leading-tight transition-colors sm:flex-none sm:flex-row sm:gap-2 sm:px-5 sm:py-3 sm:text-[13px] ${
-                    active
-                      ? 'text-[var(--ink)] bg-[#ffffff]'
-                      : 'text-[var(--muted)] hover:bg-[#f0f0f0] hover:text-[var(--ink)]'
-                  }`}
+          {accountSections.map((item) => {
+            const Icon = item.icon;
+            const slug = ACCOUNT_TAB_TO_SLUG[item.id];
+            return (
+              <NavLink
+                key={item.id}
+                to={routes.accountSection(slug)}
+                className={({ isActive }) =>
+                  `tl-account-nav__item${isActive ? ' is-active' : ''}`
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                <span>{item.label}</span>
+                <ChevronRight aria-hidden />
+              </NavLink>
+            );
+          })}
+          <div className="border-t border-[var(--line)] px-[var(--shell-pad-x)] py-4 md:px-5">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+              Support &amp; legal
+            </p>
+            <div className="flex flex-col">
+              {SUPPORT_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2 text-[13px] text-[var(--muted)] transition-colors hover:text-[var(--ink)]"
                 >
-                  {active ? (
-                    <span
-                      className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[var(--ink)] sm:inset-x-4"
-                      aria-hidden
-                    />
-                  ) : null}
-                  <Icon className={`h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 ${active ? 'text-[var(--ink)]' : ''}`} aria-hidden />
-                  <span className="max-w-[5.5rem] break-words sm:max-w-none sm:whitespace-nowrap">
-                    {tab.label}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        </nav>
 
-          <div className="w-full min-w-0 p-4 max-md:block max-md:overflow-visible sm:p-5 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain md:p-5 lg:p-6">
-            {activeTab === 'overview' && (
-              <div className="space-y-8">
-                <div>
-                  <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)]">
-                    Study snapshot
-                  </h2>
-                  <p className="mt-1 max-w-[56ch] text-[13px] text-[var(--muted)]">
-                    Numbers below are read directly from your Thinklytics data (question bank, completed quizzes, and
-                    graded responses).
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                  {[
-                    { label: 'Questions in bank', value: stats.questionsLogged },
-                    { label: 'Quizzes completed', value: stats.quizzesCompleted },
-                    { label: 'Average score', value: `${stats.averageScore}%` },
-                    { label: 'Time in quizzes', value: formatTime(stats.totalStudyTime) },
-                  ].map(({ label, value }) => (
-                    <div
-                      key={label}
-                      className="group relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-4 shadow-[0_10px_30px_rgba(11,11,10,0.04)] transition-shadow hover:shadow-[0_14px_36px_rgba(11,11,10,0.07)] md:rounded-xl md:p-3"
-                    >
-                      <div
-                        className="absolute inset-y-0 left-0 w-1 bg-[var(--accent)] opacity-70 transition-opacity group-hover:opacity-100"
-                        aria-hidden
-                      />
-                      <div className="pl-2.5 md:pl-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] md:text-[9px]">
-                          {label}
-                        </span>
-                        <p className="mt-2 font-[family-name:var(--font-display)] text-[26px] font-light tabular-nums tracking-tight text-[var(--ink)] sm:text-[28px] md:mt-1 md:text-[20px]">
-                          {value}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-1 items-stretch gap-6 md:min-h-0 md:flex-1 md:grid md:grid-cols-12 md:gap-3 md:overflow-hidden">
-                  <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-sm md:col-span-7 md:rounded-xl md:p-3.5">
-                    <div className="mb-3 shrink-0 border-b border-[var(--line)] pb-3 md:mb-2 md:pb-2">
-                      <h3 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)] md:text-[15px]">
-                        Performance
-                      </h3>
-                      <p className="mt-0.5 text-[12px] text-[var(--muted)] md:text-[10.5px]">
-                        Same quiz rows as Analytics.
-                      </p>
-                    </div>
-                    <div className="min-h-0 flex-1 divide-y divide-[var(--line)] overflow-hidden">
-                      {[
-                        { label: 'Accuracy (graded responses)', value: `${stats.accuracyRate}%`, tone: 'ink' },
-                        {
-                          label: 'Recent vs prior quizzes',
-                          value: `${stats.improvementRate >= 0 ? '+' : ''}${stats.improvementRate}%`,
-                          tone: stats.improvementRate >= 0 ? 'accent' : 'warn',
-                        },
-                        { label: 'Current streak', value: `${stats.currentStreak} days`, tone: 'ink' },
-                        { label: 'Best streak', value: `${stats.bestStreak} days`, tone: 'ink' },
-                      ].map(({ label, value, tone }) => (
-                        <div key={label} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 md:py-2">
-                          <span className="text-[13px] text-[var(--muted)] md:text-[11.5px]">{label}</span>
-                          <span
-                            className={`text-[13px] font-semibold tabular-nums md:text-[11.5px] ${
-                              tone === 'accent'
-                                ? 'text-[var(--accent)]'
-                                : tone === 'warn'
-                                  ? 'text-[color-mix(in_srgb,#9A3412_90%,var(--ink))]'
-                                  : 'text-[var(--ink)]'
-                            }`}
-                          >
-                            {value}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-sm md:col-span-5 md:rounded-xl md:p-3.5">
-                    <div className="mb-3 shrink-0 border-b border-[var(--line)] pb-3 md:mb-2 md:pb-2">
-                      <h3 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)] md:text-[15px]">
-                        Highlights
-                      </h3>
-                      <p className="mt-0.5 text-[12px] text-[var(--muted)] md:text-[10.5px]">From your current stats.</p>
-                    </div>
-                    <ul className="min-h-0 flex-1 space-y-0 divide-y divide-[var(--line)] overflow-hidden">
-                      {getRealAchievements().map((achievement) => (
-                        <li
-                          key={achievement.id}
-                          className={`flex gap-2.5 py-2.5 first:pt-0 md:py-2 ${!achievement.unlocked ? 'opacity-55' : ''}`}
-                        >
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[var(--accent)] md:mt-1" aria-hidden />
-                          <div className="min-w-0">
-                            <p className="text-[13px] font-medium leading-snug text-[var(--ink)] md:text-[11.5px]">
-                              {achievement.title}
-                            </p>
-                            <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--muted)] md:text-[10.5px]">
-                              {achievement.description}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            )}
-
+        <div className="tl-account-content min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="tl-account-content__frame">
             {activeTab === 'settings' && (
-              <div className="space-y-8 max-md:space-y-8 md:space-y-4 md:overflow-hidden md:pb-0">
-                <div className="flex flex-col gap-2 border-b border-[var(--line)] pb-4 max-md:pb-6 md:flex-row md:items-end md:justify-between md:pb-3">
-                  <div>
-                    <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)] md:text-[17px]">
-                      Settings
-                    </h2>
-                    <p className="mt-1 max-w-[52ch] text-[13px] text-[var(--muted)] md:text-[12px]">
-                      Display name, email, sound, and password.
-                    </p>
+              <div className="w-full max-w-[960px]">
+                {settingsDirty ? (
+                  <p className="mb-4 text-[12px] font-medium text-[var(--muted)]">You have unsaved changes.</p>
+                ) : null}
+
+                <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-10">
+                <section>
+                  <h2 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
+                    Profile
+                  </h2>
+                  <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">Display name, email, and sound.</p>
+                  <div className="mb-4">
+                    <label className="app-label" htmlFor="account-display-name">
+                      Display name
+                    </label>
+                    <input
+                      id="account-display-name"
+                      type="text"
+                      autoComplete="nickname"
+                      value={settingsDraft.name}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, name: e.target.value }))}
+                      className="app-input w-full"
+                      placeholder="Your name as shown in Thinklytics"
+                    />
                   </div>
-                  {settingsDirty ? (
-                    <span className="inline-flex items-center rounded-full border border-[color-mix(in_srgb,var(--accent)_30%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_8%,var(--paper))] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-                      Unsaved changes
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className="grid grid-cols-1 items-stretch gap-8 md:grid-cols-2 md:gap-5">
-                  <div className="flex min-h-0 flex-col">
-                    <div className="flex flex-1 flex-col rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 md:rounded-xl md:p-4">
-                      <h3 className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] md:text-[11px]">
-                        Identity
-                      </h3>
-                      <div className="mt-4 space-y-4 md:mt-3 md:space-y-3">
-                        <div>
-                          <label className="app-label" htmlFor="account-display-name">
-                            Display name
-                          </label>
-                          <input
-                            id="account-display-name"
-                            type="text"
-                            autoComplete="nickname"
-                            value={settingsDraft.name}
-                            onChange={(e) => setSettingsDraft((d) => ({ ...d, name: e.target.value }))}
-                            className="app-input w-full"
-                            placeholder="Your name as shown in Thinklytics"
-                          />
-                          <p className="mt-1 text-[11.5px] text-[var(--muted)] md:text-[11px]">
-                            Saved to your profile and sign-in metadata.
-                          </p>
-                        </div>
-
-                        <div>
-                          <label className="app-label">Email</label>
-                          <div className="flex min-h-[44px] items-center rounded-sm border border-[var(--line)] bg-[color-mix(in_srgb,var(--muted)_06%,var(--paper))] px-3.5 text-[14px] text-[var(--muted)] md:min-h-[40px] md:text-[13px]">
-                            {userData.email}
-                          </div>
-                          <p className="mt-1 text-[11.5px] text-[var(--muted)] md:text-[11px]">Read-only.</p>
-                        </div>
-
-                        <div className="rounded-xl border border-[var(--line)] bg-[var(--paper)] p-3.5 md:p-3">
-                          <div className="flex items-center justify-between gap-4">
-                            <div className="min-w-0">
-                              <p className="text-[14px] font-medium text-[var(--ink)] md:text-[13px]">Sound effects</p>
-                              <p className="mt-0.5 text-[11.5px] text-[var(--muted)] md:text-[11px]">
-                                Quiz feedback on this device.
-                              </p>
-                            </div>
-                            <AccountToggle
-                              checked={soundEnabled}
-                              onChange={(v) => {
-                                if (v !== soundEnabled) toggleSound();
-                              }}
-                              label="Toggle sound effects"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mt-5 flex flex-col gap-2 border-t border-[var(--line)] pt-5 md:mt-4 md:flex-row md:items-center md:gap-2 md:pt-4">
-                        <button
-                          type="button"
-                          className="app-btn-primary justify-center md:min-h-0 md:px-4 md:py-2 md:text-[13px]"
-                          disabled={settingsSaving || !settingsDirty}
-                          onClick={handleSaveSettings}
-                        >
-                          <Save className="h-3.5 w-3.5" aria-hidden />
-                          {settingsSaving ? 'Saving…' : 'Save changes'}
-                        </button>
-                        <button
-                          type="button"
-                          className="app-btn-secondary justify-center md:min-h-0 md:px-4 md:py-2 md:text-[13px]"
-                          disabled={settingsSaving || !settingsDirty}
-                          onClick={handleResetSettingsForm}
-                        >
-                          Reset
-                        </button>
-                      </div>
-                      {settingsError ? (
-                        <p className="mt-2 text-[13px] text-[color-mix(in_srgb,#9A3412_92%,var(--ink))]" role="alert">
-                          {settingsError}
-                        </p>
-                      ) : null}
-                      {settingsSuccess ? (
-                        <p className="mt-2 text-[13px] text-[var(--accent)]" role="status">
-                          {settingsSuccess}
-                        </p>
-                      ) : null}
+                  <div className="mb-4">
+                    <label className="app-label">Email</label>
+                    <div className="flex min-h-[42px] items-center border border-[var(--line)] bg-[var(--surface-header)] px-3.5 text-[14px] text-[var(--muted)]">
+                      {userData.email}
                     </div>
+                    <p className="mt-1 text-[12px] text-[var(--muted)]">Read-only.</p>
                   </div>
+                  <div className="tl-settings-row">
+                    <div>
+                      <p className="tl-settings-row__label">Sound effects</p>
+                      <p className="tl-settings-row__hint">Quiz feedback on this device.</p>
+                    </div>
+                    <AccountToggle
+                      checked={soundEnabled}
+                      onChange={(v) => {
+                        if (v !== soundEnabled) toggleSound();
+                      }}
+                      label="Toggle sound effects"
+                    />
+                  </div>
+                  <div className="tl-settings-actions">
+                    <button
+                      type="button"
+                      className="app-btn-primary"
+                      disabled={settingsSaving || !settingsDirty}
+                      onClick={handleSaveSettings}
+                    >
+                      <Save className="h-3.5 w-3.5" aria-hidden />
+                      {settingsSaving ? 'Saving…' : 'Save changes'}
+                    </button>
+                    <button
+                      type="button"
+                      className="app-btn-secondary"
+                      disabled={settingsSaving || !settingsDirty}
+                      onClick={handleResetSettingsForm}
+                    >
+                      Reset
+                    </button>
+                  </div>
+                  {settingsError ? (
+                    <p className="mt-2 text-[13px] text-[color-mix(in_srgb,#9A3412_92%,var(--ink))]" role="alert">
+                      {settingsError}
+                    </p>
+                  ) : null}
+                  {settingsSuccess ? (
+                    <p className="mt-2 text-[13px] text-[var(--ink)]" role="status">
+                      {settingsSuccess}
+                    </p>
+                  ) : null}
+                </section>
 
-                  <div className="flex min-h-0 flex-col">
-                    <div className="flex flex-1 flex-col rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 md:rounded-xl md:p-4">
-                      <div className="mb-5 flex items-center gap-2 border-b border-[var(--line)] pb-4">
-                        <Lock className="h-4 w-4 text-[var(--accent)]" aria-hidden />
-                        <h3 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
-                          Password
-                        </h3>
-                      </div>
-                    <form className="flex flex-1 flex-col gap-4" onSubmit={handleChangePassword}>
+                <section>
+                  <h2 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
+                    Password
+                  </h2>
+                  <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">Update your sign-in password.</p>
+                    <form className="flex flex-col gap-4" onSubmit={handleChangePassword}>
                       <div>
                         <label className="app-label">Current Password</label>
                         <div className="relative">
@@ -1000,15 +860,13 @@ const AccountPage = ({ onBack }) => {
                         />
                       </div>
 
-                      <div className="min-h-8 flex-1 max-md:min-h-[48px] md:min-h-0 md:flex-none" aria-hidden />
-
                       {passwordError && (
                         <p className="text-[12.5px] text-[color-mix(in_srgb,#9A3412_92%,var(--ink))]" role="alert">
                           {passwordError}
                         </p>
                       )}
                       {passwordSuccess && (
-                        <p className="text-[12.5px] text-[var(--accent)]" role="status">
+                        <p className="text-[12.5px] text-[var(--ink)]" role="status">
                           {passwordSuccess}
                         </p>
                       )}
@@ -1016,50 +874,39 @@ const AccountPage = ({ onBack }) => {
                       <button
                         type="submit"
                         disabled={passwordLoading}
-                        className="app-btn-primary mt-auto h-10 w-full justify-center text-[13.5px] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="app-btn-primary h-10 w-full max-w-xs justify-center text-[13.5px] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {passwordLoading ? (
                           'Updating password…'
                         ) : (
                           <>
                             <Lock className="w-3.5 h-3.5" />
-                            Update Password
+                            Update password
                           </>
                         )}
                       </button>
                     </form>
-                    </div>
-                  </div>
+                </section>
                 </div>
               </div>
             )}
 
             {activeTab === 'data' && (
-              <div className="space-y-8 md:space-y-4 md:overflow-hidden">
-                <div>
-                  <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)] md:text-[17px]">
-                    Data
-                  </h2>
-                  <p className="mt-1 max-w-[60ch] text-[13px] text-[var(--muted)] md:text-[12px]">
-                    Export or import your workspace (questions, quizzes, calendar, analytics snapshot).
-                  </p>
-                </div>
-
+              <div className="w-full max-w-[960px]">
                 {exportError ? (
-                  <p className="rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#b42318)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#b42318)_08%,var(--paper))] px-4 py-3 text-[13px] text-[var(--accent-red,#8b1a1a)]" role="alert">
+                  <p className="mb-4 text-[13px] text-[color-mix(in_srgb,#9A3412_92%,var(--ink))]" role="alert">
                     {exportError}
                   </p>
                 ) : null}
 
-                <div className="grid grid-cols-1 gap-6 md:gap-4 lg:grid-cols-2">
-                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-sm">
-                    <div className="mb-4 flex items-center gap-2">
-                      <Download className="h-4 w-4 text-[var(--accent)]" aria-hidden />
-                      <h3 className="text-[15px] font-semibold text-[var(--ink)]">Export</h3>
-                    </div>
-                    <p className="mb-4 text-[13px] leading-relaxed text-[var(--muted)]">
-                      Download a portable copy of your questions, quizzes, calendar, and analytics snapshot.
-                    </p>
+                <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-10">
+                <section>
+                  <h2 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
+                    Export
+                  </h2>
+                  <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">
+                    Download a portable copy of your questions, quizzes, calendar, and analytics snapshot.
+                  </p>
                     <div className="space-y-2">
                       <button
                         className="app-btn-secondary w-full justify-center text-[13px]"
@@ -1213,36 +1060,33 @@ const AccountPage = ({ onBack }) => {
                         {exportLoading.analytics ? 'Exporting…' : 'Export Analytics (JSON)'}
                       </button>
                     </div>
-                  </div>
+                </section>
 
-                  <div className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] p-6 shadow-sm">
-                    <div className="mb-4 flex items-center gap-2">
-                      <Upload className="h-4 w-4 text-[var(--accent)]" aria-hidden />
-                      <h3 className="text-[15px] font-semibold text-[var(--ink)]">Import</h3>
-                    </div>
-                    <p className="mb-4 text-[13px] leading-relaxed text-[var(--muted)]">
-                      Restore from CSV or JSON backups when you migrate devices or recover data.
-                    </p>
+                <section>
+                  <h2 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
+                    Import
+                  </h2>
+                  <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">
+                    Restore from CSV or JSON backups when you migrate devices or recover data.
+                  </p>
                     <div className="space-y-2">
-                      <button className="app-btn-secondary w-full justify-center text-[13px]"><Upload className="w-3.5 h-3.5" />Import Questions (CSV)</button>
-                      <button className="app-btn-secondary w-full justify-center text-[13px]"><Database className="w-3.5 h-3.5" />Import Data (JSON)</button>
+                      <button type="button" className="app-btn-secondary w-full justify-center text-[13px]"><Upload className="w-3.5 h-3.5" />Import Questions (CSV)</button>
+                      <button type="button" className="app-btn-secondary w-full justify-center text-[13px]"><Database className="w-3.5 h-3.5" />Import Data (JSON)</button>
                     </div>
-                  </div>
+                </section>
                 </div>
               </div>
             )}
 
             {activeTab === 'notifications' && (
-              <div className="space-y-8 md:space-y-4">
-                <div>
-                  <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light tracking-tight text-[var(--ink)]">
-                    Notifications
-                  </h2>
-                  <p className="mt-1 max-w-[56ch] text-[13px] text-[var(--muted)]">
-                    Choose what we may email you about. Preferences sync to your profile.
-                  </p>
-                </div>
-                <div className="divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)]">
+              <div className="w-full max-w-[640px]">
+                <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light text-[var(--ink)]">
+                  Notifications
+                </h2>
+                <p className="mt-1 mb-6 text-[13px] text-[var(--muted)]">
+                  Choose what we may email you about. Preferences sync to your profile.
+                </p>
+                <div className="tl-account-card max-w-lg">
                   {[
                     {
                       key: 'email',
@@ -1265,21 +1109,16 @@ const AccountPage = ({ onBack }) => {
                       desc: 'Gentle nudges on days you usually practice.',
                     },
                   ].map(({ key, label, desc }) => (
-                    <div
-                      key={key}
-                      className="flex flex-col gap-4 p-5 transition-colors hover:bg-[var(--paper-warm)] sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-                    >
+                    <div key={key} className="tl-settings-row" style={{ padding: '14px 16px' }}>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[14px] font-medium text-[var(--ink)]">{label}</p>
-                        <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">{desc}</p>
+                        <p className="tl-settings-row__label">{label}</p>
+                        <p className="tl-settings-row__hint">{desc}</p>
                       </div>
-                      <div className="shrink-0 self-end sm:self-center">
-                        <AccountToggle
-                          checked={Boolean(userData.notifications[key])}
-                          onChange={(v) => handleNotificationToggle(key, v)}
-                          label={label}
-                        />
-                      </div>
+                      <AccountToggle
+                        checked={Boolean(userData.notifications[key])}
+                        onChange={(v) => handleNotificationToggle(key, v)}
+                        label={label}
+                      />
                     </div>
                   ))}
                 </div>

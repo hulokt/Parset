@@ -9,6 +9,73 @@ export const QUIZ_STATUS = {
   COMPLETED: 'completed'
 };
 
+const BASE64_RASTER_IMAGE_PREFIX = /^data:image\/(png|jpeg|jpg|webp);base64,/i;
+
+function sanitizeQuestionForStorage(question) {
+  const cleaned = { ...question };
+
+  const shouldKeepImage = (value) => {
+    if (typeof value !== 'string') return false;
+    if (BASE64_RASTER_IMAGE_PREFIX.test(value)) return false;
+    if (value.includes('/object/sign/question-images/')) return false;
+    if (/^https?:\/\//i.test(value)) return true;
+    if (/^(users|catalog)\//i.test(value)) return true;
+    if (/^data:image\/svg\+xml/i.test(value)) return true;
+    return false;
+  };
+
+  const heavyKeys = [
+    'image', 'imageData', 'passageImageData',
+    'solutionImage', 'solutionImageData', 'figureImage', 'figureImageData',
+    'images', 'screenshots',
+  ];
+  for (const key of heavyKeys) {
+    if (key in cleaned) delete cleaned[key];
+  }
+
+  if ('passageImage' in cleaned && !shouldKeepImage(cleaned.passageImage)) {
+    delete cleaned.passageImage;
+  }
+  if ('explanationImage' in cleaned && !shouldKeepImage(cleaned.explanationImage)) {
+    delete cleaned.explanationImage;
+  }
+
+  if ('passageImagePath' in cleaned) {
+    const path = cleaned.passageImagePath;
+    if (
+      typeof path !== 'string' ||
+      BASE64_RASTER_IMAGE_PREFIX.test(path) ||
+      path.includes('/object/sign/question-images/') ||
+      /^https?:\/\//i.test(path)
+    ) {
+      cleaned.passageImagePath = null;
+    }
+  }
+  if ('explanationImagePath' in cleaned) {
+    const path = cleaned.explanationImagePath;
+    if (
+      typeof path !== 'string' ||
+      BASE64_RASTER_IMAGE_PREFIX.test(path) ||
+      path.includes('/object/sign/question-images/') ||
+      /^https?:\/\//i.test(path)
+    ) {
+      cleaned.explanationImagePath = null;
+    }
+  }
+
+  for (const [key, value] of Object.entries(cleaned)) {
+    if (
+      typeof value === 'string' &&
+      value.length > 50_000 &&
+      key !== 'passageImage' &&
+      key !== 'explanationImage'
+    ) {
+      delete cleaned[key];
+    }
+  }
+  return cleaned;
+}
+
 // QuizManager class to handle unified quiz operations
 export class QuizManager {
   constructor(allQuizzes, upsertAllQuizzes, refreshAllQuizzes, ensureQuizDetail = null, updateAllQuizzesRef = null) {
@@ -54,7 +121,7 @@ export class QuizManager {
   }
 
   // Create a new quiz with proper numbering
-  createNewQuiz(questions, startTime = new Date().toISOString()) {
+  createNewQuiz(questions, startTime = new Date().toISOString(), options = {}) {
     const nextQuizNumber = this.getNextQuizNumber();
     
     const newQuiz = {
@@ -64,11 +131,33 @@ export class QuizManager {
       userAnswers: {},
       currentQuestionIndex: 0,
       flaggedQuestions: [],
-      categories: {
+      categories: options.categories ?? {
         section: questions[0]?.section || 'Mixed',
         domain: questions[0]?.domain || 'Mixed',
         questionType: questions[0]?.questionType || 'Mixed'
       },
+      quizTitle: options.quizTitle ?? null,
+      quizType: options.quizType ?? null,
+      quizMode: options.quizMode === 'testing' ? 'testing' : 'practice',
+      timerType: options.timerType === 'countdown' ? 'countdown' : 'stopwatch',
+      durationMinutes:
+        options.timerType === 'countdown' && Number.isFinite(Number(options.durationMinutes))
+          ? Math.max(1, Math.round(Number(options.durationMinutes)))
+          : null,
+      startedFrom: options.startedFrom ?? null,
+      timeLimitSeconds: (() => {
+        if (Number.isFinite(Number(options.timeLimitSeconds)) && Number(options.timeLimitSeconds) > 0) {
+          return Math.round(Number(options.timeLimitSeconds));
+        }
+        if (
+          options.timerType === 'countdown' &&
+          Number.isFinite(Number(options.durationMinutes)) &&
+          Number(options.durationMinutes) > 0
+        ) {
+          return Math.round(Number(options.durationMinutes) * 60);
+        }
+        return null;
+      })(),
       startTime: startTime,
       lastUpdated: startTime,
       status: QUIZ_STATUS.IN_PROGRESS,
@@ -143,12 +232,20 @@ export class QuizManager {
     // Normalize ID comparison to avoid string/number mismatches causing duplicates
     const existingIndex = quizzes.findIndex(q => String(q.id) === String(quizData.id));
 
+    const sanitizedQuizData = {
+      ...quizData,
+      lastUpdated: new Date().toISOString(),
+      questions: Array.isArray(quizData.questions)
+        ? quizData.questions.map(sanitizeQuestionForStorage)
+        : quizData.questions,
+    };
+
     let updatedQuizzes;
     if (existingIndex >= 0) {
       updatedQuizzes = [...quizzes];
-      updatedQuizzes[existingIndex] = { ...quizData, lastUpdated: new Date().toISOString() };
+      updatedQuizzes[existingIndex] = sanitizedQuizData;
     } else {
-      updatedQuizzes = [...quizzes, { ...quizData, lastUpdated: new Date().toISOString() }];
+      updatedQuizzes = [...quizzes, sanitizedQuizData];
     }
 
     this.allQuizzes = updatedQuizzes;
@@ -156,7 +253,7 @@ export class QuizManager {
     try {
       await this.upsertAllQuizzes(updatedQuizzes);
       dbLogSuccess('QuizManager.saveQuiz', logId, { upsertOk: true })
-      return quizData;
+      return sanitizedQuizData;
     } catch (error) {
       dbLogError('QuizManager.saveQuiz', logId, error)
       throw error;
@@ -172,66 +269,6 @@ export class QuizManager {
     const correctCount = syncedQuestions.filter(q => q.isCorrect).length;
     const totalQuestions = syncedQuestions.length;
     const score = Math.round((correctCount / totalQuestions) * 100);
-
-    // Sanitize questions before storing in quiz history.
-    //
-    // Storage reduction strategy:
-    //   • External URL images (https://) are always kept — zero storage cost.
-    //   • SVG data URIs are text-based and typically tiny — kept.
-    //   • base64-encoded raster images (PNG/JPEG/GIF/WebP) are stripped.
-    //     These can be 50–500 KB per image and are often duplicated across
-    //     user_questions, catalog_questions, and
-    //     quiz history. Stripping them here removes one of those copies.
-    //     The original still exists in the question tables and can be loaded
-    //     on demand. Quiz review will show a blank where a base64 image was;
-    //     URL-based images are unaffected.
-    //   • Any other string field exceeding 50 KB is stripped to catch
-    //     unexpected blobs — threshold lowered from 200 KB to 50 KB.
-    //   • Known heavy keys are always deleted regardless of size.
-    const sanitizeQuestionForStorage = (question) => {
-      const cleaned = { ...question };
-
-      // Images we keep: external URLs and SVG data URIs only.
-      // base64 raster images are stripped to reduce storage duplication.
-      const shouldKeepImage = (value) => {
-        if (typeof value !== 'string') return false;
-        if (/^https?:\/\//i.test(value)) return true;          // External URL
-        if (/^(users|catalog)\//i.test(value)) return true;     // Supabase storage path
-        if (/^data:image\/svg\+xml/i.test(value)) return true; // SVG data URI (text, small)
-        return false; // base64 raster (PNG/JPEG/etc.) — strip
-      };
-
-      // Remove known heavy/redundant keys unconditionally
-      const heavyKeys = [
-        'image', 'imageData', 'passageImageData',
-        'solutionImage', 'solutionImageData', 'figureImage', 'figureImageData',
-        'images', 'screenshots',
-      ];
-      for (const key of heavyKeys) {
-        if (key in cleaned) delete cleaned[key];
-      }
-
-      // passage/explanation images: keep only URLs and SVGs
-      if ('passageImage' in cleaned && !shouldKeepImage(cleaned.passageImage)) {
-        delete cleaned.passageImage;
-      }
-      if ('explanationImage' in cleaned && !shouldKeepImage(cleaned.explanationImage)) {
-        delete cleaned.explanationImage;
-      }
-
-      // Generic safety net: strip any remaining large string that isn't a known image field
-      for (const [key, value] of Object.entries(cleaned)) {
-        if (
-          typeof value === 'string' &&
-          value.length > 50_000 &&
-          key !== 'passageImage' &&
-          key !== 'explanationImage'
-        ) {
-          delete cleaned[key];
-        }
-      }
-      return cleaned;
-    };
 
     const sanitizedQuestions = syncedQuestions.map(sanitizeQuestionForStorage);
 

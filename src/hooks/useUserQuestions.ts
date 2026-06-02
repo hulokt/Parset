@@ -17,6 +17,8 @@ import {
   setPreviewCacheUser,
 } from '../lib/questionDataCache'
 import { clearQuizDetailCacheOnLogout, setQuizDetailCacheUser } from '../lib/quizDetailCache'
+import { clearQuestionBankSummaryCache } from '../lib/questionBankSummaryCache'
+import { clearReviewMistakesCaches } from '../lib/reviewMistakesCache'
 import { computePreviewTextClient } from '../lib/previewText'
 
 interface UserQuestion {
@@ -106,6 +108,25 @@ function stripToPreviewRow(q: UserQuestion): UserQuestion {
 
 export const userQuestionToPreview = stripToPreviewRow
 
+type UserQuestionsSharedCache = {
+  userId: string | null
+  data: UserQuestion[] | null
+  loadedOnce: boolean
+}
+
+const userQuestionsSharedCache: UserQuestionsSharedCache = {
+  userId: null,
+  data: null,
+  loadedOnce: false,
+}
+
+/** Shared user-question previews (Question Bank, Review Mistakes, Drills). */
+export function getUserQuestionsSharedPreviews(): UserQuestion[] | null {
+  return userQuestionsSharedCache.loadedOnce && userQuestionsSharedCache.data
+    ? userQuestionsSharedCache.data
+    : null
+}
+
 const toDb = (q: UserQuestion) => ({
   id: q.id,
   user_id: q.user_id,
@@ -174,6 +195,11 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
     if (!userId) {
       clearQuestionDataCachesOnLogout()
       clearQuizDetailCacheOnLogout()
+      clearQuestionBankSummaryCache()
+      clearReviewMistakesCaches()
+      userQuestionsSharedCache.userId = null
+      userQuestionsSharedCache.data = null
+      userQuestionsSharedCache.loadedOnce = false
     }
   }, [userId, authLoading])
 
@@ -205,6 +231,9 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       if (err) throw err
 
       const questions = (rows ?? []).map((row: any) => fromPreviewDb(row))
+      userQuestionsSharedCache.userId = userId
+      userQuestionsSharedCache.data = questions
+      userQuestionsSharedCache.loadedOnce = true
       setData(questions)
       loadedForUserRef.current = userId
       dbLogSuccess('useUserQuestions.loadData', logId, { count: questions.length })

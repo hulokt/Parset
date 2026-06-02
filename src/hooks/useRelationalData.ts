@@ -1,5 +1,11 @@
 // @ts-nocheck
 import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  getQuestionBankSummaryCache,
+  setQuestionBankSummaryCache,
+  type QuestionBankSummaryRow,
+} from '../lib/questionBankSummaryCache'
+import { clearReviewMistakesCaches } from '../lib/reviewMistakesCache'
 import { logSupabasePayload, supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import {
@@ -34,12 +40,13 @@ const CALENDAR_SELECT_COLUMNS =
 // `useRelationalQuestionAnswers` keeps an in-memory cache; this revision map
 // tells it when quiz_responses were updated meaningfully (e.g. quiz completion).
 const quizResponsesRevisionByUserId = new Map<string, number>()
-function getQuizResponsesRevision(userId: string): number {
+export function getQuizResponsesRevision(userId: string): number {
   return quizResponsesRevisionByUserId.get(userId) ?? 0
 }
 function bumpQuizResponsesRevision(userId: string): number {
   const next = getQuizResponsesRevision(userId) + 1
   quizResponsesRevisionByUserId.set(userId, next)
+  clearReviewMistakesCaches()
   return next
 }
 
@@ -105,6 +112,9 @@ function quizPersistenceFingerprint(quiz: any): string {
     ck: quiz.checkedQuestions,
     se: quiz.showExplanation,
     ua: quiz.userAnswers,
+    qt: quiz.quizTitle,
+    qy: quiz.quizType,
+    tl: quiz.timeLimitSeconds,
     qb: qBits,
     ql: qs.length,
   })
@@ -126,11 +136,34 @@ const isActiveQuizStatus = (status: unknown) => {
 const isUuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 
+const BASE64_RASTER_IMAGE_PREFIX = /^data:image\/(png|jpeg|jpg|webp);base64,/i
+
+function isBase64RasterImage(value: unknown): boolean {
+  return typeof value === 'string' && BASE64_RASTER_IMAGE_PREFIX.test(value)
+}
+
+function isSignedStorageUrl(value: unknown): boolean {
+  return typeof value === 'string' && value.includes('/object/sign/question-images/')
+}
+
+function stableImagePathForSnapshot(value: unknown): string | null {
+  if (value == null || value === '') return null
+  const s = String(value)
+  if (isBase64RasterImage(s) || isSignedStorageUrl(s) || /^https?:\/\//i.test(s)) return null
+  return s
+}
+
+function shouldPersistInlineSnapshotImage(value: unknown): boolean {
+  if (typeof value !== 'string' || !value) return false
+  if (isBase64RasterImage(value) || isSignedStorageUrl(value)) return false
+  if (/^data:image\/svg\+xml/i.test(value)) return true
+  if (/^https?:\/\//i.test(value)) return true
+  return false
+}
+
 function compactQuestionSnapshot(question: any, checkedIds: string[], showExplanation: Record<string, boolean>) {
   const id = String(question?.id ?? '')
   const hasChecked = checkedIds.includes(id)
-  const looksLikeSignedStorageUrl = (v: unknown) =>
-    typeof v === 'string' && v.includes('/object/sign/question-images/')
   const slim: Record<string, any> = {
     id: question?.id ?? null,
     origin: question?.origin ?? question?.source ?? null,
@@ -138,12 +171,12 @@ function compactQuestionSnapshot(question: any, checkedIds: string[], showExplan
     domain: question?.domain ?? null,
     questionType: question?.questionType ?? question?.questiontype ?? null,
     passageText: question?.passageText ?? question?.passagetext ?? null,
-    passageImagePath: question?.passageImagePath ?? null,
+    passageImagePath: stableImagePathForSnapshot(question?.passageImagePath),
     questionText: question?.questionText ?? question?.questiontext ?? null,
     answerChoices: question?.answerChoices ?? question?.answerchoices ?? null,
     correctAnswer: question?.correctAnswer ?? question?.correctanswer ?? null,
     explanation: question?.explanation ?? null,
-    explanationImagePath: question?.explanationImagePath ?? null,
+    explanationImagePath: stableImagePathForSnapshot(question?.explanationImagePath),
     questionBankItemId: question?.questionBankItemId ?? question?.question_bank_item_id ?? null,
     explanationVideoUrl: question?.explanationVideoUrl ?? question?.explanation_video_url ?? null,
     difficulty: question?.difficulty ?? null,
@@ -154,18 +187,22 @@ function compactQuestionSnapshot(question: any, checkedIds: string[], showExplan
     showExplanation: Boolean(showExplanation?.[id]),
     answerLocked: hasChecked,
   }
-  if (!looksLikeSignedStorageUrl(question?.passageImage)) {
-    slim.passageImage = question?.passageImage ?? null
+  if (shouldPersistInlineSnapshotImage(question?.passageImage)) {
+    slim.passageImage = question.passageImage
   }
-  if (!looksLikeSignedStorageUrl(question?.explanationImage)) {
-    slim.explanationImage = question?.explanationImage ?? null
+  if (shouldPersistInlineSnapshotImage(question?.explanationImage)) {
+    slim.explanationImage = question.explanationImage
   }
   return slim
 }
 
 export function useRelationalAllQuizzes(options?: {
   enabled?: boolean
-  /** `none`: list row + metadata only (Question Bank). Skips quiz_questions, responses, catalog video, image signing. */
+  /**
+   * `none` (default): quiz list rows + metadata for active/planned quizzes only.
+   * Full `question_snapshot` hydration is always via `ensureDetail(quizId)`.
+   * @deprecated `full` — treated the same as `none`; batch snapshot load was removed.
+   */
   activeHydration?: 'full' | 'none'
 }): HookResult<any[]> {
   const { user } = useAuth()
@@ -173,7 +210,6 @@ export function useRelationalAllQuizzes(options?: {
   const enabled = options?.enabled ?? true
   const optionsRef = useRef(options)
   optionsRef.current = options
-  const lastHydrationModeRef = useRef<'full' | 'none' | null>(null)
   const [data, setData] = useState<any[] | null>(null)
   const dataRef = useRef<any[] | null>(null)
   const loadedForUserRef = useRef<string | null>(null)
@@ -286,14 +322,10 @@ export function useRelationalAllQuizzes(options?: {
   const load = useCallback(async (opts?: { force?: boolean; reason?: string }) => {
     if (!userId || loadingRef.current) return
     const force = Boolean(opts?.force)
-    const mode = optionsRef.current?.activeHydration ?? 'full'
-    const mustRefetchForHydration =
-      mode === 'full' && lastHydrationModeRef.current === 'none' && loadedForUserRef.current === userId
-    const effectiveForce = force || mustRefetchForHydration
     if (force) {
       clearAllQuizDetailCacheEntries()
     }
-    if (!effectiveForce && loadedForUserRef.current === userId && dataRef.current !== null) {
+    if (!force && loadedForUserRef.current === userId && dataRef.current !== null) {
       setLoading(false)
       return
     }
@@ -310,89 +342,38 @@ export function useRelationalAllQuizzes(options?: {
         .order('created_at', { ascending: true })
       if (qErr) throw qErr
       logSupabasePayload('quizzes', 'quizzes', 'list', 'initial-load', quizzes, { heavyFieldsIncluded: false })
-      const quizIds = (quizzes ?? []).map((q: any) => q.id).filter(Boolean)
+      const activeRows = (quizzes ?? []).filter((q: any) => isActiveQuizStatus(q.status))
+      const activeQuizIds = activeRows.map((q: any) => q.id).filter(Boolean)
       const quizMetadataById = new Map<string, any>()
-      if (quizIds.length) {
+      if (activeQuizIds.length) {
         const { data: metaRows, error: metaErr } = await supabase
           .from('quizzes')
           .select('id,metadata')
-          .in('id', quizIds)
+          .in('id', activeQuizIds)
         if (metaErr) throw metaErr
         for (const r of metaRows ?? []) {
           quizMetadataById.set(String(r.id), r.metadata)
         }
       }
 
-      if (mode === 'none') {
-        const mappedLight: any[] = []
-        for (const row of quizzes ?? []) {
-          mappedLight.push(
-            mapRelationalQuizToLegacy(
-              {
-                ...row,
-                status: statusFromDb(row.status),
-                metadata: quizMetadataById.get(String(row.id)),
-              },
-              [],
-            ),
-          )
-        }
-        setData(mappedLight)
-        loadedForUserRef.current = userId
-        lastHydrationModeRef.current = 'none'
-        return
-      }
-
-      const activeRows = (quizzes ?? []).filter((q: any) => isActiveQuizStatus(q.status))
-      const activeQuizIds = activeRows.map((q: any) => q.id)
-      const [{ data: qqRows, error: qqErr }, { data: responseRows, error: rErr }] =
-        activeQuizIds.length
-          ? await Promise.all([
-              supabase
-                .from('quiz_questions')
-                .select(QUIZ_QUESTION_SELECT_COLUMNS)
-                .in('quiz_id', activeQuizIds)
-                .order('position', { ascending: true }),
-              supabase
-                .from('quiz_responses')
-                .select(QUIZ_RESPONSE_SELECT_COLUMNS)
-                .in('quiz_id', activeQuizIds)
-                .order('answered_at', { ascending: true }),
-            ])
-          : [{ data: [], error: null }, { data: [], error: null }]
-      if (qqErr) throw qqErr
-      if (rErr) throw rErr
-      const questionsByQuiz = new Map<string, any[]>()
-      const responsesByQuiz = new Map<string, any[]>()
-      for (const qq of qqRows ?? []) {
-        const list = questionsByQuiz.get(qq.quiz_id) ?? []
-        list.push(qq)
-        questionsByQuiz.set(qq.quiz_id, list)
-      }
-      for (const rr of responseRows ?? []) {
-        const list = responsesByQuiz.get(rr.quiz_id) ?? []
-        list.push(rr)
-        responsesByQuiz.set(rr.quiz_id, list)
-      }
-      const mapped: any[] = []
+      const mappedLight: any[] = []
       for (const row of quizzes ?? []) {
-        const meta = quizMetadataById.get(String(row.id))
-        if (isActiveQuizStatus(row.status)) {
-          mapped.push(
-            await buildQuizWithDetail(
-              { ...row, metadata: meta },
-              questionsByQuiz.get(row.id) ?? [],
-              responsesByQuiz.get(row.id) ?? [],
-              'list-active',
-            ),
-          )
-          continue
-        }
-        mapped.push(mapRelationalQuizToLegacy({ ...row, status: statusFromDb(row.status), metadata: meta }, []))
+        const meta = isActiveQuizStatus(row.status)
+          ? quizMetadataById.get(String(row.id))
+          : undefined
+        mappedLight.push(
+          mapRelationalQuizToLegacy(
+            {
+              ...row,
+              status: statusFromDb(row.status),
+              metadata: meta,
+            },
+            [],
+          ),
+        )
       }
-      setData(mapped)
+      setData(mappedLight)
       loadedForUserRef.current = userId
-      lastHydrationModeRef.current = 'full'
     } catch (e: any) {
       setError(e.message)
       setData([])
@@ -411,6 +392,14 @@ export function useRelationalAllQuizzes(options?: {
       let target = (dataRef.current ?? []).find(
         (q: any) => String(q?.id) === lookup || String(q?.relationalId) === lookup,
       )
+      if (
+        !force &&
+        target &&
+        Array.isArray(target.questions) &&
+        target.questions.length > 0
+      ) {
+        return target
+      }
       let relationalId = target?.relationalId ?? null
       if (!relationalId) {
         const query = supabase.from('quizzes').select(QUIZ_SELECT_COLUMNS).eq('user_id', userId)
@@ -569,7 +558,19 @@ export function useRelationalAllQuizzes(options?: {
             checkedQuestions,
             showExplanation,
             userAnswers: quiz.userAnswers ?? {},
-            app_source: 'relational',
+            app_source: quiz.quizType === 'drill' ? 'drill' : 'relational',
+            quiz_type: quiz.quizType ?? 'practice',
+            quiz_title: quiz.quizTitle ?? null,
+            quiz_mode: quiz.quizMode === 'testing' ? 'testing' : 'practice',
+            timer_type: quiz.timerType === 'countdown' ? 'countdown' : 'stopwatch',
+            duration_minutes:
+              quiz.durationMinutes != null && Number.isFinite(Number(quiz.durationMinutes))
+                ? Math.round(Number(quiz.durationMinutes))
+                : null,
+            started_from: quiz.startedFrom ?? null,
+            time_limit_seconds: Number.isFinite(Number(quiz.timeLimitSeconds))
+              ? Math.round(Number(quiz.timeLimitSeconds))
+              : null,
           },
         }
         if (payload.status === 'completed') {
@@ -670,7 +671,6 @@ export function useRelationalAllQuizzes(options?: {
     setData([])
     bumpQuizResponsesRevision(userId)
     clearAllQuizDetailCacheEntries()
-    lastHydrationModeRef.current = null
     return true
   }, [userId])
 
@@ -683,10 +683,9 @@ export function useRelationalAllQuizzes(options?: {
     else {
       setData(null)
       loadedForUserRef.current = null
-      lastHydrationModeRef.current = null
       setLoading(false)
     }
-  }, [load, userId, enabled, options?.activeHydration])
+  }, [load, userId, enabled])
 
   return {
     data,
@@ -742,6 +741,15 @@ export function useQuestionBankAnswerSummary(options?: { enabled?: boolean }): Q
         setLoading(false)
         return
       }
+      const cached = getQuestionBankSummaryCache(userId)
+      if (!force && cached) {
+        setData(cached)
+        loadedForUserRef.current = userId
+        lastLoadedRevisionRef.current = revision
+        setLoading(false)
+        return
+      }
+
       setLoading(true)
       setError(null)
       const { data: rows, error: err } = await supabase.rpc('question_bank_completed_answer_summary')
@@ -761,6 +769,7 @@ export function useQuestionBankAnswerSummary(options?: { enabled?: boolean }): Q
             lastAnsweredAt: r.last_answered_at != null ? String(r.last_answered_at) : null,
           }
         }
+        setQuestionBankSummaryCache(userId, next as Record<string, QuestionBankSummaryRow>)
         setData(next)
         loadedForUserRef.current = userId
         lastLoadedRevisionRef.current = getQuizResponsesRevision(userId)

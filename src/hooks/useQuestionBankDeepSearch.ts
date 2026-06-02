@@ -50,10 +50,19 @@ export function useQuestionBankDeepSearch(args: {
   const enterOverrideRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current)
+      debounceTimerRef.current = null
+    }
+    const trimmed = args.searchQuery.trim()
+    // Clear immediately so URL sync / deep-search teardown cannot race a stale debounced value.
+    if (!trimmed) {
+      setDebouncedTerm('')
+      return undefined
+    }
     debounceTimerRef.current = setTimeout(() => {
       debounceTimerRef.current = null
-      setDebouncedTerm(args.searchQuery.trim())
+      setDebouncedTerm(trimmed)
     }, debounceMs)
     return () => {
       if (debounceTimerRef.current) {

@@ -513,13 +513,24 @@ select:focus {
    so the rail reads as anchored without going to a loud dark panel.
 */
 .app-shell {
+  --sidebar-w: 272px;
   display: grid;
-  grid-template-columns: 272px 1fr;
+  grid-template-columns: var(--sidebar-w) 1fr;
   min-height: 100vh;
   background: var(--cream);
   color: var(--ink);
+  transition: grid-template-columns 280ms ease;
 }
-@media (max-width: 900px) { .app-shell { grid-template-columns: 1fr; } }
+.app-shell--sidebar-collapsed {
+  --sidebar-w: 72px;
+  grid-template-columns: var(--sidebar-w) 1fr;
+}
+@media (max-width: 900px) {
+  .app-shell,
+  .app-shell--sidebar-collapsed {
+    grid-template-columns: 1fr;
+  }
+}
 
 /* The authenticated rail now mirrors the left brand panel of the
    login / sign-up pages: deep ink background, ivory typography, a soft
@@ -530,16 +541,44 @@ select:focus {
   position: sticky;
   top: 0;
   align-self: start;
-  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
   background: var(--sidebar-bg);
   color: var(--paper);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 28px 14px 20px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  overflow-y: auto;
+  overflow: hidden;
   box-shadow: 1px 0 0 rgba(0, 0, 0, 0.35);
+  transition: padding 280ms ease;
+}
+.app-sidebar__fit {
+  --s: var(--sidebar-fit-scale, 1);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  padding: calc(28px * var(--s)) calc(14px * var(--s)) calc(20px * var(--s));
+  gap: calc(18px * var(--s));
+  overflow: hidden;
+}
+.app-sidebar--collapsed .app-sidebar__fit {
+  padding-left: calc(8px * var(--s));
+  padding-right: calc(8px * var(--s));
+}
+.app-sidebar__nav-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: calc(10px * var(--s, var(--sidebar-fit-scale, 1)));
+  overflow: hidden;
+}
+.app-sidebar--collapsed .app-sidebar__nav-body {
+  gap: calc(6px * var(--s, var(--sidebar-fit-scale, 1)));
 }
 /* Soft bronze glow in the lower area, matching the auth brand panel. */
 .app-sidebar::before {
@@ -562,13 +601,29 @@ select:focus {
     width: 100%;
     max-width: 100%;
     min-height: 100dvh;
-    padding: 20px clamp(20px, 6vw, 28px) 24px;
+    height: auto;
+    max-height: none;
+    padding: 0;
     transform: translateX(-100%);
     transition: transform 220ms ease;
     box-shadow: none;
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+  }
+  .app-sidebar__fit {
+    transform: none;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    padding: 20px clamp(20px, 6vw, 28px) 24px;
+    gap: 22px;
+  }
+  .app-sidebar__nav-body {
+    flex: none;
+    overflow: visible;
+    justify-content: flex-start;
+    gap: 8px;
   }
   .app-sidebar--open { transform: translateX(0); }
 
@@ -648,11 +703,12 @@ select:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 2px 12px 16px;
-  margin-bottom: 2px;
+  gap: calc(10px * var(--s, var(--sidebar-fit-scale, 1)));
+  padding: calc(2px * var(--s, var(--sidebar-fit-scale, 1))) calc(12px * var(--s, var(--sidebar-fit-scale, 1))) calc(16px * var(--s, var(--sidebar-fit-scale, 1)));
+  margin-bottom: calc(2px * var(--s, var(--sidebar-fit-scale, 1)));
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   position: relative;
+  flex-shrink: 0;
 }
 .app-sidebar__brand::after {
   content: "";
@@ -664,7 +720,7 @@ select:focus {
   background: var(--accent);
 }
 .app-sidebar__brand .wordmark {
-  font-size: 20px;
+  font-size: calc(20px * var(--s, var(--sidebar-fit-scale, 1)));
   color: var(--paper);
 }
 .app-sidebar__brand .wordmark em {
@@ -672,20 +728,130 @@ select:focus {
 }
 .app-sidebar__brand-mark {
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: calc(10px * var(--s, var(--sidebar-fit-scale, 1)));
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--muted-soft);
 }
+.app-sidebar__brand-abbrev {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(36px * var(--s, var(--sidebar-fit-scale, 1)));
+  height: calc(36px * var(--s, var(--sidebar-fit-scale, 1)));
+  margin: 0 auto;
+  font-family: var(--font-display);
+  font-size: calc(22px * var(--s, var(--sidebar-fit-scale, 1)));
+  font-weight: 400;
+  font-style: italic;
+  color: var(--paper);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+.app-sidebar__edge-toggle {
+  display: none;
+  position: fixed;
+  z-index: 55;
+  top: clamp(56px, 12vh, 88px);
+  left: calc(var(--sidebar-w) - 11px);
+  width: 22px;
+  height: 36px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 0 6px 6px 0;
+  box-shadow: 2px 0 10px rgba(11, 11, 10, 0.08);
+  cursor: pointer;
+  transition:
+    left 280ms ease,
+    background var(--t-base),
+    color var(--t-base),
+    border-color var(--t-base),
+    box-shadow var(--t-base);
+}
+.app-sidebar__edge-toggle:hover {
+  background: var(--paper-warm);
+  border-color: var(--ink-soft);
+  box-shadow: 2px 0 14px rgba(11, 11, 10, 0.12);
+}
+.app-sidebar__edge-toggle svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+@media (min-width: 901px) {
+  .app-sidebar__edge-toggle {
+    display: flex;
+  }
+}
+.app-sidebar--collapsed .app-sidebar__brand {
+  flex-direction: column;
+  justify-content: center;
+  padding: 8px 4px 12px;
+  gap: 0;
+}
+.app-sidebar--collapsed .app-sidebar__brand::after {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.app-sidebar--collapsed .app-nav-group__label {
+  display: none;
+}
+.app-sidebar--collapsed .app-nav-link {
+  justify-content: center;
+  padding: calc(10px * var(--s, var(--sidebar-fit-scale, 1))) calc(8px * var(--s, var(--sidebar-fit-scale, 1)));
+  gap: 0;
+}
+.app-sidebar--collapsed .app-nav-link__text {
+  display: none !important;
+}
+.app-sidebar--collapsed .app-nav-link--active {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.app-sidebar--collapsed .app-sidebar__footer .app-nav-link {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: calc(10px * var(--s, var(--sidebar-fit-scale, 1))) calc(8px * var(--s, var(--sidebar-fit-scale, 1)));
+}
+.app-sidebar--collapsed .app-sidebar__footer .app-nav-link .avatar {
+  margin: 0;
+}
+.app-sidebar--collapsed .app-nav-group + .app-nav-group {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  margin-top: calc(6px * var(--s, var(--sidebar-fit-scale, 1)));
+  padding-top: calc(6px * var(--s, var(--sidebar-fit-scale, 1)));
+}
+.app-sidebar--collapsed .app-sidebar__footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  margin-top: calc(4px * var(--s, var(--sidebar-fit-scale, 1)));
+  padding-top: calc(8px * var(--s, var(--sidebar-fit-scale, 1)));
+}
 
-.app-nav-group { display: flex; flex-direction: column; gap: 2px; padding: 0 2px; }
+.app-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2px * var(--s, var(--sidebar-fit-scale, 1)));
+  padding: 0 calc(2px * var(--s, var(--sidebar-fit-scale, 1)));
+  flex-shrink: 1;
+  min-height: 0;
+}
+.app-sidebar:not(.app-sidebar--collapsed) .app-nav-group + .app-nav-group {
+  margin-top: calc(4px * var(--s, var(--sidebar-fit-scale, 1)));
+  padding-top: calc(4px * var(--s, var(--sidebar-fit-scale, 1)));
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
 .app-nav-group__label {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 10px 8px;
-  font-size: 10px;
+  gap: calc(10px * var(--s, var(--sidebar-fit-scale, 1)));
+  padding: calc(4px * var(--s, var(--sidebar-fit-scale, 1))) calc(10px * var(--s, var(--sidebar-fit-scale, 1))) calc(8px * var(--s, var(--sidebar-fit-scale, 1)));
+  font-size: calc(10px * var(--s, var(--sidebar-fit-scale, 1)));
   font-weight: 500;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -703,11 +869,12 @@ select:focus {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 9px 12px 9px 16px;
+  gap: calc(11px * var(--s, var(--sidebar-fit-scale, 1)));
+  padding: calc(9px * var(--s, var(--sidebar-fit-scale, 1))) calc(12px * var(--s, var(--sidebar-fit-scale, 1))) calc(9px * var(--s, var(--sidebar-fit-scale, 1))) calc(16px * var(--s, var(--sidebar-fit-scale, 1)));
+  flex-shrink: 0;
   color: rgba(255, 255, 255, 0.78);
   font-family: var(--font-ui);
-  font-size: 13.5px;
+  font-size: calc(13.5px * var(--s, var(--sidebar-fit-scale, 1)));
   font-weight: 500;
   letter-spacing: 0.005em;
   background: transparent;
@@ -719,9 +886,9 @@ select:focus {
   width: 100%;
 }
 .app-nav-link svg {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
+  flex: 0 0 calc(18px * var(--s, var(--sidebar-fit-scale, 1)));
+  width: calc(18px * var(--s, var(--sidebar-fit-scale, 1)));
+  height: calc(18px * var(--s, var(--sidebar-fit-scale, 1)));
   color: rgba(255, 255, 255, 0.5);
   transition: color var(--t-base);
 }
@@ -743,11 +910,12 @@ select:focus {
 .app-sidebar__footer {
   margin-top: auto;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  padding-top: 12px;
+  padding-top: calc(12px * var(--s, var(--sidebar-fit-scale, 1)));
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(2px * var(--s, var(--sidebar-fit-scale, 1)));
   position: relative;
+  flex-shrink: 0;
 }
 
 .app-sidebar__footer .app-nav-link {
@@ -2546,6 +2714,23 @@ input[type="radio"] {
 }
 .app-content .page-hero__actions { gap: 8px; }
 
+/* Mobile shell: top bar shows the page headline — hide duplicate hero copy, keep toolbars. */
+@media (max-width: 900px) {
+  .app-content .page-hero:not(.page-hero--split) {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .app-content .page-hero.page-hero--split > div:first-child {
+    display: none !important;
+  }
+  .app-content .page-hero.page-hero--split {
+    padding: 10px 0 10px !important;
+    margin: 0 0 10px !important;
+    gap: 0;
+  }
+}
+
 /* Any custom "editorial hero" blocks some pages render inline (Analytics,
    Calendar, Quiz History) should follow the same compressed cadence. */
 .app-content [style*="var(--shell-pad-y)"][style*="var(--shell-pad-x)"] {
@@ -2567,7 +2752,7 @@ input[type="radio"] {
 .app-content textarea,
 .app-content select {
   outline: none !important;
-  accent-color: var(--accent);
+  accent-color: var(--ink);
   color-scheme: light;
   caret-color: var(--ink);
 }
@@ -2580,7 +2765,7 @@ input[type="radio"] {
 .app-content .app-search input:focus {
   outline: none !important;
   border-color: var(--ink) !important;
-  box-shadow: 0 0 0 3px rgba(180, 95, 42, 0.16) !important;
+  box-shadow: none !important;
   background-color: var(--paper) !important;
 }
 /* Native <option> highlight colors — the browser paints the active row

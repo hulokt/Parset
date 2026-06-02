@@ -21,6 +21,23 @@ import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { fetchUserQuestionDetail, fetchUserQuestionDetails } from '../lib/questionDetailFetch';
 import { supabase } from '../lib/supabaseClient';
 import { routes } from './routes';
+import PageTitleSync from './PageTitleSync';
+
+/** Legal/marketing pages: honor `location.state.returnTo` when opened from in-app links. */
+function PageWithReturnBack({ Page, fallback = routes.home }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const onBack = () => {
+    const returnTo = location.state?.returnTo;
+    if (typeof returnTo === 'string' && returnTo.startsWith('/')) {
+      navigate(returnTo);
+    } else {
+      navigate(fallback);
+    }
+    setTimeout(() => window.scrollTo(0, 0), 50);
+  };
+  return <Page onBack={onBack} />;
+}
 import { CookieConsentBanner } from '../components/common/CookieConsentBanner';
 import { useIsAdmin } from '../hooks/useCatalogGlobal';
 
@@ -32,6 +49,8 @@ const SignupPage = lazy(() => import('../pages/SignupPage'));
 const AccountPage = lazy(() => import('../pages/AccountPage'));
 const Profile = lazy(() => import('../pages/Profile'));
 const QuestionSelector = lazy(() => import('../pages/QuestionSelector'));
+const ReviewMistakesPage = lazy(() => import('../pages/ReviewMistakesPage'));
+const DrillsPage = lazy(() => import('../pages/DrillsPage'));
 const QuizHistory = lazy(() => import('../pages/QuizHistory'));
 const AboutPage = lazy(() => import('../pages/AboutPage'));
 const CareersPage = lazy(() => import('../pages/CareersPage'));
@@ -130,6 +149,7 @@ function App() {
   
   return (
     <Router basename={basename}>
+      <PageTitleSync />
       <AuthProvider>
         <DarkModeProvider>
           <SoundSettingsProvider>
@@ -377,13 +397,22 @@ function AppContent() {
       location.pathname === routes.quiz ||
       location.pathname === routes.profile ||
       location.pathname === routes.account ||
+      location.pathname.startsWith(`${routes.account}/`) ||
       location.pathname === routes.admin ||
       location.pathname === routes.systemTestLab
     );
 
-  const needsQuestionBankData =
-    isAuthedArea &&
-    (location.pathname === routes.selector || location.pathname === routes.questions || location.pathname === routes.analytics);
+  const needsQuestionBankPreviewCaches =
+    Boolean(user) &&
+    (
+      location.pathname === routes.selector ||
+      location.pathname === routes.questions ||
+      location.pathname === routes.analytics ||
+      location.pathname === routes.reviewMistakes ||
+      location.pathname === routes.drills
+    );
+
+  const needsQuestionBankData = needsQuestionBankPreviewCaches;
 
   const needsQuizData =
     isAuthedArea &&
@@ -399,7 +428,12 @@ function AppContent() {
   const needsCalendarData = isAuthedArea && location.pathname === routes.calendar;
 
   const needsQuestionBankAnswerSummary =
-    isAuthedArea && location.pathname === routes.selector;
+    needsQuestionBankPreviewCaches &&
+    (
+      location.pathname === routes.selector ||
+      location.pathname === routes.reviewMistakes ||
+      location.pathname === routes.drills
+    );
 
   // Use optimized relational user_questions hook (lazy by route).
   const { 
@@ -418,16 +452,14 @@ function AppContent() {
     loading: questionBankAnswerSummaryLoading,
   } = useQuestionBankAnswerSummary({ enabled: needsQuestionBankAnswerSummary });
 
-  const quizActiveHydration = location.pathname === routes.selector ? 'none' : 'full';
-
-  // Use new QuizManager
+  // Quiz list load never batch-fetches question_snapshot; use ensureQuizDetail per quiz when needed.
   const { 
     quizManager, 
     allQuizzes,
     allQuizzesLoading,
     inProgressQuizzes,
     completedQuizzes,
-  } = useQuizManager({ enabled: needsQuizData, activeHydration: quizActiveHydration });
+  } = useQuizManager({ enabled: needsQuizData, activeHydration: 'none' });
 
   const findQuizByRouteId = (id) => {
     if (id == null || id === '') return null;
@@ -880,16 +912,20 @@ function AppContent() {
     }
   };
 
-  const handleStartQuiz = async (selectedQuestions) => {
+  const handleStartQuiz = async (selectedQuestions, options = {}) => {
     if (!quizManager || !Array.isArray(selectedQuestions) || selectedQuestions.length === 0) {
       return;
     }
-    const newQuiz = quizManager.createNewQuiz(selectedQuestions);
+    const newQuiz = quizManager.createNewQuiz(selectedQuestions, undefined, options);
     await quizManager.addQuiz(newQuiz);
     setCurrentQuiz(newQuiz.questions);
     setIsResumingQuiz(true);
     setResumingQuizData(newQuiz);
     navigateWithScroll(routes.quizById(newQuiz.id));
+  };
+
+  const handleStartDrill = async (selectedQuestions, options = {}) => {
+    await handleStartQuiz(selectedQuestions, options);
   };
 
   const handleStartQuizFromCalendar = async (event) => {
@@ -1009,9 +1045,11 @@ function AppContent() {
     const quizId = quizData?.id != null ? String(quizData.id) : null;
     if (quizId && inflight.quizId === quizId) return;
     inflight.quizId = quizId;
+    const hasInlineQuestions =
+      Array.isArray(quizData?.questions) && quizData.questions.length > 0;
     const hydrated =
-      (typeof quizManager?.ensureQuizDetail === 'function'
-        ? await quizManager.ensureQuizDetail(quizData.id, { force: true })
+      (typeof quizManager?.ensureQuizDetail === 'function' && !hasInlineQuestions
+        ? await quizManager.ensureQuizDetail(quizData.id)
         : null) || quizData;
     setCurrentQuiz(hydrated.questions || []);
     setIsResumingQuiz(true);
@@ -1074,11 +1112,60 @@ function AppContent() {
 
   const QuizRoute = () => {
     const { quizId } = useParams();
-    const routeQuiz = quizId ? findQuizByRouteId(quizId) : null;
-    const stateQuiz = quizId && String(resumingQuizData?.id) === String(quizId) ? resumingQuizData : null;
-    const activeQuiz = routeQuiz || stateQuiz || null;
+    const stateQuiz =
+      quizId && resumingQuizData && String(resumingQuizData.id) === String(quizId)
+        ? resumingQuizData
+        : null;
+    const listQuiz = quizId ? findQuizByRouteId(quizId) : null;
+    const [routeQuiz, setRouteQuiz] = useState(null);
+    const [routeQuizLoading, setRouteQuizLoading] = useState(false);
 
-    if (allQuizzesLoading) {
+    useEffect(() => {
+      let cancelled = false;
+
+      if (!quizId) {
+        setRouteQuiz(null);
+        setRouteQuizLoading(false);
+        return undefined;
+      }
+
+      if (stateQuiz?.questions?.length) {
+        setRouteQuiz(stateQuiz);
+        setRouteQuizLoading(false);
+        return undefined;
+      }
+
+      if (listQuiz?.questions?.length) {
+        setRouteQuiz(listQuiz);
+        setRouteQuizLoading(false);
+        return undefined;
+      }
+
+      if (typeof quizManager?.ensureQuizDetail !== 'function') {
+        setRouteQuiz(listQuiz || stateQuiz || null);
+        setRouteQuizLoading(false);
+        return undefined;
+      }
+
+      setRouteQuizLoading(true);
+      void quizManager
+        .ensureQuizDetail(quizId)
+        .then((detailed) => {
+          if (cancelled) return;
+          setRouteQuiz(detailed || listQuiz || stateQuiz || null);
+        })
+        .finally(() => {
+          if (!cancelled) setRouteQuizLoading(false);
+        });
+
+      return () => {
+        cancelled = true;
+      };
+    }, [quizId, stateQuiz, listQuiz, quizManager]);
+
+    const activeQuiz = routeQuiz || stateQuiz || listQuiz || null;
+
+    if ((allQuizzesLoading && !listQuiz && !stateQuiz) || routeQuizLoading) {
       return (
         <div className="flex items-center justify-center h-full min-h-0">
           <NewtonsCradle size="lg" text="Loading quiz..." />
@@ -1158,7 +1245,7 @@ function AppContent() {
               currentPage="questions" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll(routes.account)}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
@@ -1189,7 +1276,7 @@ function AppContent() {
               currentPage="selector" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll(routes.account)}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
@@ -1224,6 +1311,69 @@ function AppContent() {
           </ProtectedRoute>
         } />
 
+        <Route path={routes.reviewMistakes} element={
+          <ProtectedRoute>
+            <SidebarLayout 
+              currentPage="reviewMistakes" 
+              onPageChange={handlePageChange} 
+              onLogout={handleLogout}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
+              onHomeClick={handleLogoClick}
+            >
+              <Suspense fallback={
+                <div className="flex items-center justify-center h-full min-h-0">
+                  <NewtonsCradle size="lg" text="Loading review mistakes..." />
+                </div>
+              }>
+                <ReviewMistakesPage
+                  onStartQuiz={handleStartQuiz}
+                />
+              </Suspense>
+            </SidebarLayout>
+          </ProtectedRoute>
+        } />
+
+        <Route path={routes.drills} element={
+          <ProtectedRoute>
+            <SidebarLayout 
+              currentPage="drills" 
+              onPageChange={handlePageChange} 
+              onLogout={handleLogout}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
+              onProfileClick={() => navigateWithScroll(routes.profile)}
+              onHomeClick={handleLogoClick}
+            >
+              {(((questionsLoading && (!questionsArray || questionsArray.length === 0)) ||
+                 (catalogLoading && (!catalog || catalog.length === 0)) ||
+                 questionBankAnswerSummaryLoading)) ? (
+                <div className="flex items-center justify-center h-full min-h-0">
+                  <NewtonsCradle size="lg" text="Loading question bank..." />
+                </div>
+              ) : (
+                (() => {
+                  const wrongLog = Array.isArray(questionsArray) ? questionsArray : [];
+                  const catalogList = Array.isArray(catalog) ? catalog : [];
+                  const combined = [...wrongLog, ...catalogList];
+                  return (
+                    <Suspense fallback={
+                      <div className="flex items-center justify-center h-full min-h-0">
+                        <NewtonsCradle size="lg" text="Loading drills..." />
+                      </div>
+                    }>
+                      <DrillsPage
+                        questions={combined}
+                        questionBankAnswerSummary={questionBankAnswerSummary ?? {}}
+                        onStartDrill={handleStartDrill}
+                      />
+                    </Suspense>
+                  );
+                })()
+              )}
+            </SidebarLayout>
+          </ProtectedRoute>
+        } />
+
         <Route path={routes.quiz} element={
           <ProtectedRoute>
             <QuizIndexRedirect />
@@ -1244,7 +1394,7 @@ function AppContent() {
               currentPage="history"
               onPageChange={handlePageChange}
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll(routes.account)}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
@@ -1269,7 +1419,7 @@ function AppContent() {
               currentPage="analytics" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll(routes.account)}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
@@ -1346,7 +1496,7 @@ function AppContent() {
               currentPage="calendar" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll(routes.account)}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
@@ -1371,7 +1521,7 @@ function AppContent() {
               currentPage="profile" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll(routes.account)}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
@@ -1380,17 +1530,18 @@ function AppContent() {
           </ProtectedRoute>
         } />
 
-        <Route path={routes.account} element={
+        <Route path={routes.account} element={<Navigate to={routes.accountSection('preferences')} replace />} />
+        <Route path={routes.accountSectionPath} element={
           <ProtectedRoute>
             <SidebarLayout 
               currentPage="account" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll(routes.account)}
+              onAccountClick={() => navigateWithScroll(routes.accountSection('preferences'))}
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
-              <AccountPage onBack={() => navigateWithScroll(routes.questions)} />
+              <AccountPage />
             </SidebarLayout>
           </ProtectedRoute>
         } />
@@ -1398,10 +1549,10 @@ function AppContent() {
         {/* Footer/Legal/Company pages */}
         <Route path={routes.about} element={<AboutPage onBack={() => navigateWithScroll(routes.home)} />} />
         <Route path={routes.careers} element={<CareersPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.contact} element={<ContactPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.privacyPolicy} element={<PrivacyPolicyPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.terms} element={<TermsPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.help} element={<HelpCenterPage onBack={() => navigateWithScroll(routes.home)} />} />
+        <Route path={routes.contact} element={<PageWithReturnBack Page={ContactPage} fallback={routes.home} />} />
+        <Route path={routes.privacyPolicy} element={<PageWithReturnBack Page={PrivacyPolicyPage} fallback={routes.home} />} />
+        <Route path={routes.terms} element={<PageWithReturnBack Page={TermsPage} fallback={routes.home} />} />
+        <Route path={routes.help} element={<PageWithReturnBack Page={HelpCenterPage} fallback={routes.home} />} />
         <Route path={routes.blog} element={<BlogPage onBack={() => navigateWithScroll(routes.home)} />} />
         <Route path={routes.cookies} element={<CookiePolicyPage onBack={() => navigateWithScroll(routes.home)} />} />
         <Route path={routes.press} element={<PressPage onBack={() => navigateWithScroll(routes.home)} />} />
@@ -1422,7 +1573,7 @@ function AppContent() {
               currentPage="admin" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll(routes.account)}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
@@ -1436,7 +1587,7 @@ function AppContent() {
               currentPage="system-test-lab" 
               onPageChange={handlePageChange} 
               onLogout={handleLogout}
-              onAccountClick={() => navigateWithScroll(routes.account)}
+              onAccountClick={() => navigateWithScroll(routes.accountSection())}
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >

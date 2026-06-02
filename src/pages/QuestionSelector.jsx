@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AnimatedQuestionList from '../components/common/AnimatedQuestionList';
 import { useCalendarEvents, useQuestionAnswers } from '../hooks/useUserData';
@@ -15,7 +15,13 @@ import {
 } from '../lib/constants/satDomains';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
-import { hydrateFullQuestionsInOrderForQuiz } from '../lib/questionDetailFetch';
+import {
+  fetchCatalogQuestionDetail,
+  fetchUserQuestionDetail,
+  hydrateFullQuestionsInOrderForQuiz,
+  hydrateQuestionImagesForQuestion,
+} from '../lib/questionDetailFetch';
+import QuestionPreviewModal from '../components/common/QuestionPreviewModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useQuestionBankDeepSearch } from '../hooks/useQuestionBankDeepSearch';
 import { filterPreviewsByLocalNeedle } from '../lib/previewText';
@@ -29,6 +35,8 @@ import {
   QUESTION_BANK_QUERY_MAX_CHARS,
 } from '../lib/questionBankUrlState';
 import { DownloadPdfIcon } from '../components/icons/DownloadPdfIcon';
+import { AccountToggle } from '../components/account/AccountToggle';
+import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { formatRelativeTime } from '../lib/utils';
 
 const QB_FILTERS_PANEL_ID = 'question-bank-filters-panel';
@@ -69,6 +77,12 @@ const QuestionSelector = ({
   const [csvCopied, setCsvCopied] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
+  const [showQuizSetupModal, setShowQuizSetupModal] = useState(false);
+  const [quizSetupMode, setQuizSetupMode] = useState('practice');
+  const [quizSetupTimer, setQuizSetupTimer] = useState('stopwatch');
+  const [quizSetupMinutes, setQuizSetupMinutes] = useState(10);
+  const [quizSetupCustomMinutes, setQuizSetupCustomMinutes] = useState(20);
+  const { soundEnabled, toggleSound } = useSoundSettings();
   const { data: calendarEventsForModal, upsertOne: upsertCalendarEvent } = useCalendarEvents({
     enabled: showCalendarModal,
   });
@@ -187,45 +201,30 @@ const QuestionSelector = ({
 
   const isQuestionFlagged = React.useCallback(
     (questionId) => {
-      const allQuizzes = [...(completedQuizzes || []), ...(managerInProgressQuizzes || [])];
-      return allQuizzes.some(quiz =>
-        quiz.flaggedQuestions && Array.isArray(quiz.flaggedQuestions) && quiz.flaggedQuestions.includes(questionId)
+      const activeQuizzes = managerInProgressQuizzes || [];
+      return activeQuizzes.some(
+        (quiz) =>
+          Array.isArray(quiz.flaggedQuestions) &&
+          quiz.flaggedQuestions.includes(questionId),
       );
     },
-    [completedQuizzes, managerInProgressQuizzes],
+    [managerInProgressQuizzes],
   );
 
   const [calendarDate, setCalendarDate] = useState(new Date());
   const [showToast, setShowToast] = useState(false);
   const [toastDate, setToastDate] = useState('');
   const [toastError, setToastError] = useState(false);
-  /** Small screens: filters + search start collapsed to preserve list height */
-  const [mobileBankFiltersOpen, setMobileBankFiltersOpen] = useState(false);
-
-  const hasActiveBankFilters = useMemo(() => {
-    if (searchQuery.trim()) return true;
-    if (
-      filters.section !== 'All' ||
-      filters.domain !== 'All' ||
-      filters.questionType !== 'All' ||
-      filters.difficulty !== 'All' ||
-      filters.status !== 'All' ||
-      filters.source !== 'All'
-    ) {
-      return true;
-    }
-    if (sortBy !== 'unsolved-first') return true;
-    return false;
-  }, [
-    searchQuery,
-    filters.section,
-    filters.domain,
-    filters.questionType,
-    filters.difficulty,
-    filters.status,
-    filters.source,
-    sortBy,
-  ]);
+  /** Filters panel: collapsed on phone, expanded on desktop (top bar carries the page title on small screens). */
+  const [bankFiltersOpen, setBankFiltersOpen] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return window.matchMedia('(min-width: 901px)').matches;
+  });
+  const bankSearchInputRef = useRef(null);
+  const [bankSearchOpen, setBankSearchOpen] = useState(false);
+  const [previewTarget, setPreviewTarget] = useState(null);
+  const [previewDetail, setPreviewDetail] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   const safeCalendarEvents = Array.isArray(calendarEventsForModal) ? calendarEventsForModal : [];
 
@@ -253,6 +252,62 @@ const QuestionSelector = ({
     setIsSearchActive(searchQuery.trim().length > 0);
   }, [searchQuery]);
 
+  useEffect(() => {
+    if (searchQuery.trim()) setBankSearchOpen(true);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    if (!bankSearchOpen) return undefined;
+    const id = requestAnimationFrame(() => bankSearchInputRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [bankSearchOpen]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && bankSearchOpen && !searchQuery.trim()) {
+        setBankSearchOpen(false);
+        bankSearchInputRef.current?.blur();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [bankSearchOpen, searchQuery]);
+
+  const toggleBankSearch = useCallback(() => {
+    if (bankSearchOpen) {
+      if (!searchQuery.trim()) setBankSearchOpen(false);
+      else bankSearchInputRef.current?.focus();
+    } else {
+      setBankSearchOpen(true);
+    }
+  }, [bankSearchOpen, searchQuery]);
+
+  const clearBankSearch = useCallback(() => {
+    setSearchQuery('');
+    setIsSearchActive(false);
+    setSearchParams((prev) => applyQuestionBankParam(prev, 'q', '', { resetPage: true }), { replace: true });
+    requestAnimationFrame(() => bankSearchInputRef.current?.focus());
+  }, [setSearchParams]);
+
+  const openQuestionPreview = useCallback(async (question) => {
+    if (!question?.id) return;
+    setPreviewTarget(question);
+    setPreviewDetail(null);
+    setPreviewLoading(true);
+    try {
+      const isCatalog = String(question.origin || '').toLowerCase() === 'catalog';
+      const raw = isCatalog
+        ? await fetchCatalogQuestionDetail(question.id)
+        : await fetchUserQuestionDetail(question.id);
+      if (raw) {
+        const hydrated = await hydrateQuestionImagesForQuestion(raw);
+        setPreviewDetail(hydrated);
+      }
+    } finally {
+      setPreviewLoading(false);
+    }
+  }, []);
+
   // URL -> local state sync (single source of truth is the URL)
   useEffect(() => {
     const nextFilters = {
@@ -279,9 +334,12 @@ const QuestionSelector = ({
   // Debounced search -> URL (replace history to avoid spam). `q` is clamped in applyQuestionBankParam.
   useEffect(() => {
     const trimmed = (debouncedTerm || '').trim();
+    const inputTrimmed = searchQuery.trim();
+    // Ignore stale debounced values (e.g. user cleared via X before debounce fired).
+    if (trimmed !== inputTrimmed) return;
     if (trimmed === (urlState.q || '')) return;
     setSearchParams((prev) => applyQuestionBankParam(prev, 'q', trimmed, { resetPage: true }), { replace: true });
-  }, [debouncedTerm, setSearchParams, urlState.q]);
+  }, [debouncedTerm, searchQuery, setSearchParams, urlState.q]);
 
   const taxonomyFiltered = useMemo(() => {
     let arr = Array.isArray(questions) ? [...questions] : [];
@@ -562,21 +620,65 @@ const QuestionSelector = ({
     [filteredQuestions, questions],
   );
 
-  const handleStartQuiz = () => {
-    const orderedPreviews = selectedQuestions.map((questionId) => resolveBankPreviewRow(questionId)).filter(Boolean);
+  const buildQuizSetupOptions = (overrides = {}) => {
+    const mode = overrides.quizMode ?? quizSetupMode;
+    const timer = overrides.timerType ?? quizSetupTimer;
+    const minutesPreset = overrides.durationMinutes ?? quizSetupMinutes;
+    const customMinutes = overrides.customMinutes ?? quizSetupCustomMinutes;
+    const durationMinutes =
+      timer === 'countdown'
+        ? Math.max(
+            1,
+            Math.round(
+              Number(minutesPreset === 'custom' ? customMinutes : minutesPreset) || 10,
+            ),
+          )
+        : null;
+    return {
+      quizMode: mode === 'testing' ? 'testing' : 'practice',
+      timerType: timer === 'countdown' ? 'countdown' : 'stopwatch',
+      durationMinutes,
+      timeLimitSeconds:
+        timer === 'countdown' && durationMinutes ? durationMinutes * 60 : null,
+      startedFrom: 'question_bank',
+    };
+  };
+
+  const launchQuizWithSetup = async (setupOptions) => {
+    const orderedPreviews = selectedQuestions
+      .map((questionId) => resolveBankPreviewRow(questionId))
+      .filter(Boolean);
+    if (!orderedPreviews.length) return;
 
     setIsStartingQuiz(true);
-    Promise.resolve()
-      .then(async () => {
-        const orderedIds = orderedPreviews.map((p) => ({
-          id: p.id,
-          origin: p.origin || 'user',
-        }));
-        const full = await hydrateFullQuestionsInOrderForQuiz(orderedIds);
-        await Promise.resolve(onStartQuiz(full));
-      })
-      .catch(() => {})
-      .finally(() => setIsStartingQuiz(false));
+    try {
+      const orderedIds = orderedPreviews.map((p) => ({
+        id: p.id,
+        origin: p.origin || 'user',
+      }));
+      const full = await hydrateFullQuestionsInOrderForQuiz(orderedIds);
+      if (!full.length) return;
+      await Promise.resolve(onStartQuiz(full, setupOptions));
+      setShowQuizSetupModal(false);
+    } catch {
+      /* ignore */
+    } finally {
+      setIsStartingQuiz(false);
+    }
+  };
+
+  const handleOpenQuizSetup = () => {
+    if (selectedQuestions.length === 0) return;
+    setQuizSetupMode('practice');
+    setQuizSetupTimer('stopwatch');
+    setQuizSetupMinutes(10);
+    setShowQuizSetupModal(true);
+  };
+
+  const handleStartQuiz = handleOpenQuizSetup;
+
+  const handleConfirmQuizSetup = () => {
+    void launchQuizWithSetup(buildQuizSetupOptions());
   };
 
   const handleAddToCalendar = () => {
@@ -965,39 +1067,24 @@ const QuestionSelector = ({
         <div className="w-full px-4 sm:px-6 pt-2 pb-3 lg:h-full min-h-0 flex flex-col lg:pb-6 pb-20">
           <div className="w-full max-w-7xl mx-auto lg:h-full min-h-0 flex flex-col">
           
-          {/* Filters + search + toolbar — single compact panel; filters/search collapsible below lg */}
+          {/* Filters + search + toolbar — compact chevron toggle on all breakpoints */}
           <div className="app-filter-row app-filter-row--compact mb-2 flex-shrink-0">
-            <div className="flex lg:hidden items-stretch gap-2 mb-2">
+            <div className="qb-filters-header">
+              <div className="qb-filters-header__labels">
+                <span className="qb-filters-header__title">Filter &amp; Sort</span>
+                {isSearchActive && (
+                  <span className="qb-filters-relevance">Sorted by relevance</span>
+                )}
+              </div>
               <button
                 type="button"
-                className="app-btn-ghost flex flex-1 items-center justify-between gap-2 text-left"
-                style={{ minHeight: 38, padding: '0 12px' }}
-                onClick={() => setMobileBankFiltersOpen((v) => !v)}
-                aria-expanded={mobileBankFiltersOpen}
+                className="qb-filters-chevron"
+                onClick={() => setBankFiltersOpen((v) => !v)}
+                aria-expanded={bankFiltersOpen}
                 aria-controls={QB_FILTERS_PANEL_ID}
+                aria-label={bankFiltersOpen ? 'Collapse filters and search' : 'Expand filters and search'}
               >
-                <span className="flex items-center gap-2 min-w-0">
-                  <span className="app-eyebrow" style={{ fontSize: 10 }}>Filters &amp; search</span>
-                  {hasActiveBankFilters && (
-                    <span
-                      className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                      style={{
-                        background: 'var(--surface-header)',
-                        color: 'var(--accent)',
-                        border: '1px solid var(--line)',
-                      }}
-                    >
-                      Active
-                    </span>
-                  )}
-                </span>
-                <svg
-                  className={`shrink-0 w-4 h-4 text-[var(--muted)] transition-transform duration-200 ${mobileBankFiltersOpen ? 'rotate-180' : ''}`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
@@ -1005,29 +1092,26 @@ const QuestionSelector = ({
 
             <div
               id={QB_FILTERS_PANEL_ID}
-              className={mobileBankFiltersOpen ? 'block' : 'hidden lg:block'}
+              className={`qb-filters-collapse ${bankFiltersOpen ? 'qb-filters-collapse--open' : ''}`}
             >
-              <div className="app-filter-row__label">
-                <span>Filter &amp; Sort</span>
-                {isSearchActive && (
-                  <span style={{ color: 'var(--accent)', fontSize: 10, letterSpacing: '0.12em' }}>Sorted by relevance</span>
-                )}
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-x-2 gap-y-2">
+              <div className="qb-filters-collapse__inner">
+              <div className="qb-filters-controls">
+              <div className="qb-filters-grid">
                 {[
                   { label: 'Source', value: filters.source, key: 'source', options: ['All','Catalog','Wrong Log'] },
                   { label: 'Section', value: filters.section, key: 'section', options: sections },
                   { label: 'Domain', value: filters.domain, key: 'domain', options: domains },
-                  { label: 'Question Type', value: filters.questionType, key: 'questionType', options: questionTypes },
+                  { label: 'Type', value: filters.questionType, key: 'questionType', options: questionTypes },
                   { label: 'Difficulty', value: filters.difficulty, key: 'difficulty', options: difficulties },
                   { label: 'Status', value: filters.status, key: 'status', options: ['All','Not Attempted','Correct','Incorrect','Mixed','Flagged'] },
                 ].map(({ label, value, key, options }) => (
-                  <div key={key}>
-                    <label className="app-label app-label--tight">{label}</label>
+                  <div key={key} className="qb-filter-field">
+                    <label className="qb-filter-field__label" htmlFor={`qb-filter-${key}`}>{label}</label>
                     <select
+                      id={`qb-filter-${key}`}
                       value={value}
                       onChange={(e) => handleFilterChange(key, e.target.value)}
-                      className="app-select app-select--sm"
+                      className="app-select app-select--sm app-select--border-label"
                     >
                       {options.map(opt => {
                         const words = opt.split(' ');
@@ -1037,12 +1121,13 @@ const QuestionSelector = ({
                     </select>
                   </div>
                 ))}
-                <div>
-                  <label className="app-label app-label--tight">Sort By</label>
+                <div className="qb-filter-field">
+                  <label className="qb-filter-field__label" htmlFor="qb-filter-sort">Sort</label>
                   <select
+                    id="qb-filter-sort"
                     value={sortBy}
                     onChange={(e) => setSearchParams((prev) => applyQuestionBankParam(prev, 'sort', e.target.value, { resetPage: true }))}
-                    className="app-select app-select--sm"
+                    className="app-select app-select--sm app-select--border-label"
                     disabled={isSearchActive}
                   >
                     <option value="unsolved-first">Unsolved First</option>
@@ -1053,36 +1138,53 @@ const QuestionSelector = ({
                 </div>
               </div>
 
-              <div className="app-divider my-3" aria-hidden="true" />
-
-              <div className="app-search app-search--compact mb-2">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M21 21l-4.35-4.35M4 10a6 6 0 1112 0 6 6 0 01-12 0z" />
-                </svg>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={handleSearchChange}
-                  onKeyDown={handleSearchKeyDown}
-                  placeholder="Search by section, domain, type, keyword…"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => { setSearchQuery(''); setIsSearchActive(false); setSearchParams((prev) => applyQuestionBankParam(prev, 'q', '', { resetPage: true }), { replace: true }); }}
-                    aria-label="Clear search"
-                    style={{
-                      position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                      width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                      color: 'var(--muted)', background: 'transparent', border: 0, cursor: 'pointer',
-                    }}
-                  >
-                    <svg style={{ width: 14, height: 14 }} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                  </button>
-                )}
+              <div
+                className={`qb-expand-search ${bankSearchOpen ? 'qb-expand-search--open' : ''}`}
+                role="search"
+              >
+                <button
+                  type="button"
+                  className="qb-expand-search__trigger"
+                  onClick={toggleBankSearch}
+                  aria-expanded={bankSearchOpen}
+                  aria-controls="qb-bank-search-input"
+                  aria-label={bankSearchOpen ? 'Collapse search' : 'Open search'}
+                >
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.65} d="M21 21l-4.35-4.35M4 10a6 6 0 1112 0 6 6 0 01-12 0z" />
+                  </svg>
+                </button>
+                <div className="qb-expand-search__field">
+                  <input
+                    id="qb-bank-search-input"
+                    ref={bankSearchInputRef}
+                    type="text"
+                    value={searchQuery}
+                    onChange={handleSearchChange}
+                    onKeyDown={handleSearchKeyDown}
+                    placeholder="Search section, domain, keyword…"
+                    tabIndex={bankSearchOpen ? 0 : -1}
+                    aria-hidden={!bankSearchOpen}
+                  />
+                  {searchQuery && bankSearchOpen && (
+                    <button
+                      type="button"
+                      className="qb-expand-search__clear"
+                      onClick={clearBankSearch}
+                      aria-label="Clear search"
+                    >
+                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              </div>
+              </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5 border-t border-[color:var(--line)] lg:border-t-0 lg:pt-0.5">
+            <div className="qb-filters-toolbar flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2 sm:gap-3 flex-wrap min-w-0">
                 <span className="app-body flex items-baseline gap-1.5 shrink-0" style={{ fontSize: 12, letterSpacing: '0.02em' }}>
                   <span style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 17, lineHeight: 1 }}>
@@ -1111,7 +1213,7 @@ const QuestionSelector = ({
               </div>
               <div className="flex flex-wrap gap-1.5 justify-end">
                 <button
-                  onClick={handleStartQuiz}
+                  onClick={handleOpenQuizSetup}
                   disabled={selectedQuestions.length === 0 || isStartingQuiz}
                   className="app-btn-primary"
                   style={{ height: 34, padding: '0 14px', fontSize: 13 }}
@@ -1176,6 +1278,7 @@ const QuestionSelector = ({
                       displayScrollbar={true}
                       onCopyId={handleCopyId}
                       getListTimestampLine={getBankListTimestampLine}
+                      onPreview={openQuestionPreview}
                     />
                   </div>
                   <div className="flex items-center justify-between gap-3 px-2 py-2 flex-shrink-0 border-t border-[var(--line)]">
@@ -1207,6 +1310,171 @@ const QuestionSelector = ({
         </div>
       </div>
       </div>
+
+      {/* Quiz setup modal */}
+      {showQuizSetupModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
+            onClick={() => !isStartingQuiz && setShowQuizSetupModal(false)}
+            aria-hidden="true"
+          />
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="qs-setup-title"
+            className="app-modal relative w-full max-w-lg max-h-[90vh] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
+              <div className="min-w-0">
+                <h3 id="qs-setup-title" className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">
+                  Quiz setup
+                </h3>
+                <p className="mt-1 text-[13px] text-[var(--muted)]">
+                  {selectedQuestions.length} question{selectedQuestions.length === 1 ? '' : 's'} selected
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowQuizSetupModal(false)}
+                disabled={isStartingQuiz}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] transition-colors hover:bg-[var(--paper-warm)] hover:border-[var(--ink-soft)] disabled:opacity-50"
+                aria-label="Close quiz setup"
+              >
+                <svg
+                  className="h-6 w-6"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2.5}
+                  aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="max-h-[60vh] overflow-y-auto px-6 py-4 space-y-4">
+              <div>
+                <p className="app-eyebrow mb-1.5 text-[10px] text-[var(--muted)]">Mode</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQuizSetupMode('practice')}
+                    className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                      quizSetupMode === 'practice'
+                        ? 'border-[var(--accent)] bg-[rgba(180,95,42,0.08)]'
+                        : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink-soft)]'
+                    }`}
+                  >
+                    <span className="block text-[13px] font-semibold text-[var(--ink)]">Practice mode</span>
+                    <span className="mt-0.5 block text-[11px] text-[var(--muted)]">Check as you go</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuizSetupMode('testing')}
+                    className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                      quizSetupMode === 'testing'
+                        ? 'border-[var(--accent)] bg-[rgba(180,95,42,0.08)]'
+                        : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink-soft)]'
+                    }`}
+                  >
+                    <span className="block text-[13px] font-semibold text-[var(--ink)]">Testing mode</span>
+                    <span className="mt-0.5 block text-[11px] text-[var(--muted)]">Score after submit</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <p className="app-eyebrow mb-1.5 text-[10px] text-[var(--muted)]">Timer</p>
+                <div className="inline-flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'stopwatch', label: 'Stopwatch' },
+                    { id: 'countdown', label: 'Countdown' },
+                  ].map(({ id, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setQuizSetupTimer(id)}
+                      className={`rounded-md border px-3 py-1.5 text-[12px] font-medium transition-colors ${
+                        quizSetupTimer === id
+                          ? 'border-[var(--accent)] text-[var(--accent)] bg-[rgba(180,95,42,0.08)]'
+                          : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--ink-soft)]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {quizSetupTimer === 'countdown' && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {[5, 10, 15, 'custom'].map((m) => (
+                      <button
+                        key={String(m)}
+                        type="button"
+                        onClick={() => setQuizSetupMinutes(m)}
+                        className={`min-w-[3.25rem] rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
+                          quizSetupMinutes === m
+                            ? 'border-[var(--accent)] bg-[rgba(180,95,42,0.08)] text-[var(--accent)]'
+                            : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--ink-soft)]'
+                        }`}
+                      >
+                        {m === 'custom' ? 'Custom' : `${m} min`}
+                      </button>
+                    ))}
+                    {quizSetupMinutes === 'custom' && (
+                      <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--muted)]">
+                        <input
+                          type="number"
+                          min={1}
+                          max={180}
+                          value={quizSetupCustomMinutes}
+                          onChange={(e) => setQuizSetupCustomMinutes(Number(e.target.value) || 1)}
+                          className="w-14 rounded-md border border-[var(--line)] px-2 py-1 text-[13px] text-[var(--ink)]"
+                          aria-label="Custom countdown minutes"
+                        />
+                        <span>min</span>
+                      </label>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--line)] px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-[var(--ink)]">Sound effects</p>
+                  <p className="text-[11px] text-[var(--muted)]">Quiz feedback on this device</p>
+                </div>
+                <AccountToggle
+                  checked={soundEnabled}
+                  onChange={(v) => {
+                    if (v !== soundEnabled) toggleSound();
+                  }}
+                  label="Toggle sound effects"
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-[var(--line)] px-6 py-4">
+              <button
+                type="button"
+                onClick={handleConfirmQuizSetup}
+                disabled={isStartingQuiz}
+                className="app-btn-primary w-full justify-center"
+                style={{ height: 40, fontSize: 14 }}
+              >
+                {isStartingQuiz
+                  ? 'Starting…'
+                  : quizSetupMode === 'testing'
+                    ? 'Start Test'
+                    : 'Start Practice'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Calendar Modal */}
       {showCalendarModal && (
@@ -1543,6 +1811,18 @@ const QuestionSelector = ({
             </div>
           </div>
         </div>
+      )}
+
+      {previewTarget && (
+        <QuestionPreviewModal
+          question={previewTarget}
+          detail={previewDetail}
+          loading={previewLoading}
+          onClose={() => {
+            setPreviewTarget(null);
+            setPreviewDetail(null);
+          }}
+        />
       )}
     </div>
   );

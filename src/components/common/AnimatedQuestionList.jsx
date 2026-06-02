@@ -2,6 +2,12 @@ import { useRef, useState, useEffect } from 'react';
 import { formatRelativeTime, stripHtmlTags } from '../../lib/utils';
 import '../../styles/AnimatedList.css';
 
+/** Question Bank row chip — Medium reads as MED so the badge stays one line. */
+function questionBankDifficultyLabel(difficulty) {
+  if (difficulty === 'Medium') return 'MED';
+  return difficulty ?? '';
+}
+
 const QuestionListItem = ({ children, index, onMouseEnter, onClick }) => {
   return (
     <div
@@ -32,6 +38,8 @@ const AnimatedQuestionList = ({
   onCopyId = null,
   /** When set, replaces the default created/updated relative time (Question Bank selector only). */
   getListTimestampLine = null,
+  /** Fetch + show full question detail on demand (Question Bank preview). */
+  onPreview = null,
 }) => {
   const listRef = useRef(null);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -163,10 +171,8 @@ const AnimatedQuestionList = ({
         index={index}
         onMouseEnter={() => setSelectedIndex(index)}
         onClick={(e) => {
-          // Don't trigger if clicking on the checkbox
-          if (e.target.type === 'checkbox') {
-            return;
-          }
+          if (e.target.type === 'checkbox') return;
+          if (e.target.closest('.q-row-preview-btn')) return;
           onQuestionToggle && onQuestionToggle(question.id);
         }}
       >
@@ -242,9 +248,10 @@ const AnimatedQuestionList = ({
                 <span style={{ color: 'var(--accent)', fontSize: 11, flexShrink: 0 }}>●</span>
               )}
             </div>
-            <div className="flex items-center gap-1.5 flex-shrink-0">
+            <div className="flex items-center gap-1 flex-shrink-0">
               {onCopyId && (
                 <button
+                  type="button"
                   onClick={(e) => onCopyId(question, e)}
                   className="opacity-0 group-hover:opacity-100 transition-opacity"
                   title="Copy ID (SAT question ID if available, otherwise catalog ID)"
@@ -258,17 +265,40 @@ const AnimatedQuestionList = ({
                   </svg>
                 </button>
               )}
-              <span
-                className={`app-badge ${
-                  question.difficulty === 'Easy'
-                    ? 'app-badge-easy'
-                    : question.difficulty === 'Medium'
-                    ? 'app-badge-medium'
-                    : 'app-badge-hard'
-                }`}
-              >
-                {question.difficulty}
-              </span>
+              <div className="q-row-meta">
+                {onPreview && (
+                  <button
+                    type="button"
+                    className="tl-preview-eye q-row-preview-btn"
+                    aria-label="Preview question"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPreview(question);
+                    }}
+                  >
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={1.75}
+                        d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
+                      />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </button>
+                )}
+                <span
+                  className={`app-badge ${
+                    question.difficulty === 'Easy'
+                      ? 'app-badge-easy'
+                      : question.difficulty === 'Medium'
+                      ? 'app-badge-medium'
+                      : 'app-badge-hard'
+                  }`}
+                >
+                  {questionBankDifficultyLabel(question.difficulty)}
+                </span>
+              </div>
             </div>
           </div>
 

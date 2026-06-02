@@ -25,6 +25,11 @@ const catalogSharedCache: CatalogCacheEntry = {
   lastSyncAt: 0,
 }
 
+/** Shared catalog previews (Question Bank, Review Mistakes, Drills). */
+export function getCatalogSharedPreviews(): CatalogQuestion[] | null {
+  return catalogSharedCache.loadedOnce && catalogSharedCache.data ? catalogSharedCache.data : null
+}
+
 export interface CatalogQuestion {
   id: string
   origin?: string
@@ -303,8 +308,12 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
   }, [data])
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      return
+    }
     load()
-  }, [load, retryTick])
+  }, [load, retryTick, enabled])
 
   useEffect(() => {
     if (!enabled) return
