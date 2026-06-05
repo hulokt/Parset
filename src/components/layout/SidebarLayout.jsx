@@ -4,6 +4,12 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useIsAdmin } from "../../hooks/useCatalogGlobal";
 import { routes } from "../../app/routes";
 import { getPageTopbarTitle } from "../../lib/pageTitles";
+import { supabase } from "../../lib/supabaseClient";
+import {
+  PROFILE_AVATAR_UPDATED,
+  resolveProfileAvatarUrl,
+} from "../../lib/profileAvatarStorage";
+import ChatAvatar from "../../features/chat/ChatAvatar";
 
 /* ---------------------------------------------------------------------------
    Studenti-style app shell.
@@ -192,7 +198,7 @@ export function SidebarLayout({
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
-  const [userData, setUserData] = useState({ name: 'User', email: '' });
+  const [userData, setUserData] = useState({ name: 'User', email: '', avatarUrl: null });
   const [sidebarFitScale, setSidebarFitScale] = useState(1);
   const sidebarFitRef = useRef(null);
 
@@ -244,8 +250,45 @@ export function SidebarLayout({
         }
       }
     }
-    setUserData({ name: displayName, email: user.email || '' });
+    setUserData((prev) => ({ ...prev, name: displayName, email: user.email || '' }));
   }, [user]);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let cancelled = false;
+
+    const loadAvatar = async () => {
+      try {
+        const { data: row } = await supabase
+          .from('profiles')
+          .select('avatar_url, updated_at')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (cancelled) return;
+        const avatarUrl = row?.avatar_url
+          ? resolveProfileAvatarUrl(row.avatar_url, row.updated_at ?? null)
+          : null;
+        setUserData((prev) => ({ ...prev, avatarUrl }));
+      } catch {
+        /* ignore */
+      }
+    };
+
+    loadAvatar();
+
+    const onAvatarUpdated = (e) => {
+      if (e.detail?.userId && e.detail.userId !== user.id) return;
+      const avatarUrl =
+        e.detail?.avatarPreviewUrl ??
+        resolveProfileAvatarUrl(e.detail?.avatarPath ?? null);
+      setUserData((prev) => ({ ...prev, avatarUrl: avatarUrl || null }));
+    };
+    window.addEventListener(PROFILE_AVATAR_UPDATED, onAvatarUpdated);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(PROFILE_AVATAR_UPDATED, onAvatarUpdated);
+    };
+  }, [user?.id]);
 
   // close mobile drawer on route change
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
@@ -307,7 +350,7 @@ export function SidebarLayout({
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
           >
-            <CloseIcon className="" />
+            <CloseIcon />
           </button>
         </div>
 
@@ -374,17 +417,14 @@ export function SidebarLayout({
             style={{ alignItems: 'center' }}
             title={sidebarCollapsed ? userData.name : undefined}
           >
-            <span
-              className="avatar"
-              style={{
-                width: 30, height: 30, fontSize: 11, flex: '0 0 30px',
-                background: 'var(--accent)', color: 'var(--paper)', borderColor: 'transparent',
-                borderRadius: 999,
-                fontFamily: 'var(--font-display)', fontWeight: 400,
-              }}
-              aria-hidden="true"
-            >
-              {(userData.name?.charAt(0) || 'U').toUpperCase()}
+            <span className="app-sidebar__profile-avatar" aria-hidden="true">
+              <ChatAvatar
+                profile={{
+                  display_name: userData.name,
+                  avatar_url: userData.avatarUrl,
+                }}
+                size={30}
+              />
             </span>
             <span className="app-nav-link__text" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
               <span style={{
@@ -445,7 +485,7 @@ export function SidebarLayout({
             onClick={() => setMobileOpen((o) => !o)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           >
-            {mobileOpen ? <CloseIcon className="" /> : <MenuIcon className="" />}
+            {mobileOpen ? <CloseIcon /> : <MenuIcon />}
           </button>
         </header>
 

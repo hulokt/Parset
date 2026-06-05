@@ -49,7 +49,10 @@ export const TracingBeam = ({
     <motion.div
       ref={ref}
       className={cn("relative mx-auto h-full w-full max-w-4xl", className)}>
-      <div className="absolute top-3 -left-4 md:-left-20">
+      <div
+        className="pointer-events-none absolute top-3 left-0 z-0 md:-left-20"
+        aria-hidden="true"
+      >
         <motion.div
           transition={{
             duration: 0.2,
@@ -114,7 +117,9 @@ export const TracingBeam = ({
           </defs>
         </svg>
       </div>
-      <div ref={contentRef}>{children}</div>
+      <div ref={contentRef} className="relative z-[1] pl-10 md:pl-24">
+        {children}
+      </div>
     </motion.div>
   );
 };

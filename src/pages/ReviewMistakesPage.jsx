@@ -208,6 +208,7 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
   const [reviewDetail, setReviewDetail] = useState(null);
   const [reviewLoading, setReviewLoading] = useState(false);
   const [listPage, setListPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const mistakesList = useMemo(() => (Array.isArray(mistakes) ? mistakes : []), [mistakes]);
   const sections = useMemo(() => ['All', SAT_SECTIONS.READING_WRITING, SAT_SECTIONS.MATH], []);
@@ -396,9 +397,9 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
       </div>
 
       <div className="flex-1 min-h-0 overflow-hidden px-4 sm:px-6 pb-6">
-        <div className="max-w-7xl mx-auto h-full min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px] gap-4 lg:gap-6">
+        <div className="review-mistakes-layout max-w-7xl mx-auto h-full min-h-0 lg:grid lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
           {/* Left — mistake list */}
-          <section className="app-panel min-h-0 flex flex-col overflow-hidden" aria-label="Mistake list">
+          <section className="review-mistakes-layout__list app-panel min-h-0 flex flex-col overflow-hidden" aria-label="Mistake list">
             <div className="app-card-header app-card-header--compact flex items-center justify-between gap-3 flex-shrink-0">
               <div>
                 <span className="app-card-header__title">Queue</span>
@@ -490,11 +491,22 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
           </section>
 
           {/* Right — filters */}
-          <aside className="app-panel self-start" aria-label="Filters">
-            <div className="app-card-header app-card-header--compact flex-shrink-0">
+          <aside className="review-mistakes-layout__filters app-panel self-start lg:self-stretch" aria-label="Filters">
+            <div className="app-card-header app-card-header--compact flex-shrink-0 flex items-center justify-between gap-2">
               <span className="app-card-header__title">Filter</span>
+              <button
+                type="button"
+                className="app-btn-ghost lg:hidden"
+                style={{ height: 32, padding: '0 12px', fontSize: 12 }}
+                onClick={() => setFiltersOpen((o) => !o)}
+                aria-expanded={filtersOpen}
+              >
+                {filtersOpen ? 'Hide' : 'Show'}
+              </button>
             </div>
-            <div className="p-3 space-y-2">
+            <div
+              className={`p-3 space-y-2 review-mistakes-filters__body${filtersOpen ? '' : ' review-mistakes-filters__body--collapsed'}`}
+            >
               <div>
                 <span className="app-eyebrow">Quick filters</span>
                 <div className="flex flex-wrap gap-1 mt-1">

@@ -16,6 +16,7 @@
   "dependencies": {
     "@heroicons/react": "^2.2.0",
     "@supabase/supabase-js": "^2.86.2",
+    "ably": "^2.21.0",
     "clsx": "^2.1.1",
     "dompurify": "^3.4.2",
     "groq-sdk": "^1.1.2",

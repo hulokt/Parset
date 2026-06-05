@@ -8,16 +8,16 @@ function questionBankDifficultyLabel(difficulty) {
   return difficulty ?? '';
 }
 
+const canHoverList = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 const QuestionListItem = ({ children, index, onMouseEnter, onClick }) => {
   return (
     <div
       data-index={index}
       onMouseEnter={onMouseEnter}
       onClick={onClick}
-      onTouchEnd={(e) => {
-        e.preventDefault();
-        onClick(e);
-      }}
       className="cursor-pointer"
     >
       {children}
@@ -169,7 +169,9 @@ const AnimatedQuestionList = ({
       <QuestionListItem
         key={`${question.id}-${index}`}
         index={index}
-        onMouseEnter={() => setSelectedIndex(index)}
+        onMouseEnter={() => {
+          if (canHoverList()) setSelectedIndex(index);
+        }}
         onClick={(e) => {
           if (e.target.type === 'checkbox') return;
           if (e.target.closest('.q-row-preview-btn')) return;

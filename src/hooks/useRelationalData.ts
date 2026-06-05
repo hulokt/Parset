@@ -56,7 +56,10 @@ type HookResult<T> = {
   error: string | null
   /** Persists data; throws on failure. */
   upsertData: (newData: T, options?: { deleteMissing?: boolean }) => Promise<void>
-  deleteData: () => Promise<boolean>
+  /** Deletes one quiz row; throws on failure. Updates in-memory quiz list on success. */
+  deleteOneQuiz: (quizId: string | number) => Promise<void>
+  /** Bulk-deletes all quiz rows for the signed-in user; throws on failure. */
+  deleteData: () => Promise<void>
   refreshData: () => Promise<void>
   ensureDetail?: (quizId: string | number, opts?: { force?: boolean }) => Promise<any | null>
 }
@@ -661,18 +664,78 @@ export function useRelationalAllQuizzes(options?: {
     }
   }, [load, userId])
 
+  const deleteOneQuiz = useCallback(
+    async (quizId: string | number) => {
+      const uid = await resolveMutationUserId()
+      if (!uid) throw new Error('Not signed in')
+
+      const lookup = String(quizId ?? '').trim()
+      if (!lookup) throw new Error('Invalid quiz id')
+
+      let relationalId: string | null = null
+      if (isUuid(lookup)) {
+        relationalId = lookup
+      } else {
+        const { data: row, error: rowErr } = await supabase
+          .from('quizzes')
+          .select('id')
+          .eq('user_id', uid)
+          .eq('legacy_quiz_id', lookup)
+          .maybeSingle()
+        if (rowErr) throw rowErr
+        relationalId = row?.id ?? null
+      }
+
+      if (!relationalId) {
+        setData((prev) => {
+          const list = Array.isArray(prev) ? prev : []
+          return list.filter(
+            (q: any) =>
+              String(q?.id) !== lookup &&
+              String(q?.relationalId) !== lookup &&
+              String(q?.legacy_quiz_id) !== lookup,
+          )
+        })
+        return
+      }
+
+      const { error: delErr } = await supabase
+        .from('quizzes')
+        .delete()
+        .eq('id', relationalId)
+        .eq('user_id', uid)
+      if (delErr) {
+        setError(delErr.message)
+        throw delErr
+      }
+
+      deleteQuizDetailCached(uid, String(relationalId))
+      bumpQuizResponsesRevision(uid)
+      setData((prev) => {
+        const list = Array.isArray(prev) ? prev : []
+        return list.filter(
+          (q: any) =>
+            String(q?.relationalId) !== String(relationalId) &&
+            String(q?.id) !== lookup &&
+            String(q?.legacy_quiz_id) !== lookup,
+        )
+      })
+    },
+    [resolveMutationUserId],
+  )
+
   const deleteData = useCallback(async () => {
-    if (!userId) return false
-    const { error } = await supabase.from('quizzes').delete().eq('user_id', userId)
+    const uid = await resolveMutationUserId()
+    if (!uid) throw new Error('Not signed in')
+    const { error } = await supabase.from('quizzes').delete().eq('user_id', uid)
     if (error) {
       setError(error.message)
-      return false
+      throw error
     }
     setData([])
-    bumpQuizResponsesRevision(userId)
+    bumpQuizResponsesRevision(uid)
     clearAllQuizDetailCacheEntries()
-    return true
-  }, [userId])
+  }, [resolveMutationUserId])
 
   useEffect(() => {
     if (!enabled) {
@@ -692,6 +755,7 @@ export function useRelationalAllQuizzes(options?: {
     loading,
     error,
     upsertData,
+    deleteOneQuiz,
     deleteData,
     refreshData: () => load({ force: true, reason: 'manual-refresh' }),
     ensureDetail,

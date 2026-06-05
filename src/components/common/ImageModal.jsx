@@ -28,8 +28,8 @@ const ImageModal = ({ isOpen, imageSrc, imageAlt, onClose }) => {
   }, [isOpen]);
 
   return (
-    <div 
-      className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4"
+    <div
+      className="image-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={handleBackdropClick}
     >
       <div className="relative max-w-full max-h-full">

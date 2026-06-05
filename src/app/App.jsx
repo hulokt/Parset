@@ -9,6 +9,7 @@ import {
   CalendarPage 
 } from './LazyPages';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
+import ChatProvider from '../features/chat/ChatProvider';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { DarkModeProvider } from '../contexts/DarkModeContext';
 import { UndoProvider, useUndo } from '../contexts/UndoContext';
@@ -295,7 +296,7 @@ function ProtectedRoute({ children }) {
     return <Navigate to={routes.login} replace />;
   }
 
-  return children;
+  return <ChatProvider>{children}</ChatProvider>;
 }
 
 function ProtectedAdminRoute({ children }) {

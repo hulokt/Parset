@@ -1,6 +1,7 @@
 import { useAllQuizzes, useQuestionAnswers } from '../../hooks/useUserData';
 import React from 'react';
 import { dbLogStart, dbLogSuccess, dbLogError } from '../../lib/dbLogger';
+import { getQuizDeleteErrorMessage } from '../../lib/quizDeleteErrors';
 
 // Quiz status constants
 export const QUIZ_STATUS = {
@@ -78,12 +79,22 @@ function sanitizeQuestionForStorage(question) {
 
 // QuizManager class to handle unified quiz operations
 export class QuizManager {
-  constructor(allQuizzes, upsertAllQuizzes, refreshAllQuizzes, ensureQuizDetail = null, updateAllQuizzesRef = null) {
+  constructor(
+    allQuizzes,
+    upsertAllQuizzes,
+    refreshAllQuizzes,
+    ensureQuizDetail = null,
+    updateAllQuizzesRef = null,
+    deleteOneQuiz = null,
+    deleteAllQuizzesData = null,
+  ) {
     this.allQuizzes = Array.isArray(allQuizzes) ? allQuizzes : [];
     this.upsertAllQuizzes = upsertAllQuizzes;
     this.refreshAllQuizzes = refreshAllQuizzes;
     this.ensureQuizDetailFn = ensureQuizDetail;
     this.updateAllQuizzesRef = updateAllQuizzesRef;
+    this.deleteOneQuizFn = deleteOneQuiz;
+    this.deleteAllQuizzesDataFn = deleteAllQuizzesData;
   }
 
   // Update the internal allQuizzes reference
@@ -347,23 +358,33 @@ export class QuizManager {
 
   // Delete a quiz while keeping historical quiz numbers stable
   async deleteQuiz(quizId) {
-    const quizToDelete = this.allQuizzes.find(q => q.id === quizId);
-    
+    const quizToDelete = this.allQuizzes.find(
+      (q) => String(q?.id) === String(quizId),
+    );
+
     if (!quizToDelete) {
       return false;
     }
 
-    const remainingQuizzes = this.allQuizzes.filter(q => q.id !== quizId);
-    
-    // Update local state immediately for instant UI feedback
-    this.allQuizzes = remainingQuizzes;
-    
-    // Perform database operation in the background
-    this.upsertAllQuizzes(remainingQuizzes, { deleteMissing: true }).catch(error => {
-      console.error('Failed to save quiz deletion to database:', error);
-      // Could add retry logic here if needed
-    });
-    
+    if (typeof this.deleteOneQuizFn !== 'function') {
+      throw new Error('Quiz delete is not available');
+    }
+
+    try {
+      await this.deleteOneQuizFn(quizId);
+    } catch (error) {
+      const mapped = new Error(getQuizDeleteErrorMessage(error));
+      mapped.cause = error;
+      throw mapped;
+    }
+
+    this.allQuizzes = this.allQuizzes.filter(
+      (q) => String(q?.id) !== String(quizId),
+    );
+    if (typeof this.updateAllQuizzesRef === 'function') {
+      this.updateAllQuizzesRef(this.allQuizzes);
+    }
+
     return true;
   }
 
@@ -402,23 +423,42 @@ export class QuizManager {
     return this.allQuizzes.find(quiz => quiz.quizNumber === quizNumber);
   }
 
-  // Delete ALL quizzes and clear numbering
+  // Delete ALL quizzes in one bulk request (no per-row loop)
   async deleteAllQuizzes() {
+    if (typeof this.deleteAllQuizzesDataFn !== 'function') {
+      throw new Error('Bulk quiz delete is not available');
+    }
+
+    const logId = dbLogStart('QuizManager.deleteAllQuizzes', 'delete all quizzes', {
+      nextCount: 0,
+    });
+    try {
+      await this.deleteAllQuizzesDataFn();
+    } catch (error) {
+      dbLogError('QuizManager.deleteAllQuizzes', logId, error);
+      const mapped = new Error(getQuizDeleteErrorMessage(error));
+      mapped.cause = error;
+      throw mapped;
+    }
+
     this.allQuizzes = [];
-    const logId = dbLogStart('QuizManager.deleteAllQuizzes', 'upsert all quizzes', { nextCount: 0 })
-    await this.upsertAllQuizzes([], { deleteMissing: true });
-    dbLogSuccess('QuizManager.deleteAllQuizzes', logId, { upsertOk: true })
+    if (typeof this.updateAllQuizzesRef === 'function') {
+      this.updateAllQuizzesRef(this.allQuizzes);
+    }
+    dbLogSuccess('QuizManager.deleteAllQuizzes', logId, { deleteOk: true });
   }
 }
 
 // React hook to use QuizManager
 export const useQuizManager = (options) => {
-  const { 
-    data: allQuizzes, 
-    upsertData: upsertAllQuizzes, 
+  const {
+    data: allQuizzes,
+    upsertData: upsertAllQuizzes,
     refreshData: refreshAllQuizzes,
     ensureDetail: ensureQuizDetail,
-    loading: allQuizzesLoading 
+    deleteOneQuiz,
+    deleteData: deleteAllQuizzesData,
+    loading: allQuizzesLoading,
   } = useAllQuizzes(options);
 
   // Create a ref to hold the QuizManager instance
@@ -426,11 +466,21 @@ export const useQuizManager = (options) => {
 
   // Create or update the QuizManager instance
   if (!quizManagerRef.current) {
-    quizManagerRef.current = new QuizManager(allQuizzes, upsertAllQuizzes, refreshAllQuizzes, ensureQuizDetail);
+    quizManagerRef.current = new QuizManager(
+      allQuizzes,
+      upsertAllQuizzes,
+      refreshAllQuizzes,
+      ensureQuizDetail,
+      null,
+      deleteOneQuiz,
+      deleteAllQuizzesData,
+    );
   } else {
     // Update the QuizManager's internal reference when allQuizzes changes
     quizManagerRef.current.updateAllQuizzes(allQuizzes);
     quizManagerRef.current.ensureQuizDetailFn = ensureQuizDetail;
+    quizManagerRef.current.deleteOneQuizFn = deleteOneQuiz;
+    quizManagerRef.current.deleteAllQuizzesDataFn = deleteAllQuizzesData;
   }
 
   // Use useMemo to prevent infinite re-renders

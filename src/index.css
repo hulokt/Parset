@@ -2216,6 +2216,68 @@ a.tl-account-nav__item {
   height: 16px;
   opacity: 0.45;
 }
+.account-profile-photo-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.account-profile-photo-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  width: 100%;
+  max-width: 200px;
+}
+
+.account-profile-photo-actions .app-btn-secondary,
+.account-profile-photo-actions label.app-btn-secondary {
+  width: 100%;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.account-profile-photo-actions .hidden {
+  display: none;
+}
+
+.profile-avatar-picker-viewport {
+  position: relative;
+  margin: 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--surface-2, #e8e6e1);
+  border: 1px solid var(--line);
+  touch-action: none;
+  user-select: none;
+}
+
+.profile-avatar-picker-image {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.profile-avatar-picker-zoom {
+  accent-color: var(--accent);
+}
+
+.app-sidebar__profile-avatar {
+  flex: 0 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-sidebar__profile-avatar .chat-avatar {
+  background: var(--accent);
+  color: var(--paper);
+  border-color: transparent;
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
 .tl-account-content {
   flex: 1;
   min-height: 0;
@@ -2233,6 +2295,16 @@ a.tl-account-nav__item {
 }
 .tl-account-content__frame > * {
   margin-block: auto;
+}
+@media (max-width: 767px) {
+  .tl-account-content__frame {
+    min-height: auto;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+  .tl-account-content__frame > * {
+    margin-block: 0;
+  }
 }
 .tl-account-footer {
   flex-shrink: 0;

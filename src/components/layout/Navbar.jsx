@@ -191,16 +191,11 @@ export default function Navbar({ onGetStarted, onLogin, nonSticky = false }) {
                 onClick={() => setOpen((v) => !v)}
                 aria-label="Toggle menu"
                 aria-expanded={open}
+                className="icon-btn"
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 38,
-                  height: 38,
-                  border: "1px solid var(--line)",
-                  background: "transparent",
+                  background: "var(--paper)",
+                  borderColor: "color-mix(in srgb, var(--ink) 22%, var(--line))",
                   color: "var(--ink)",
-                  cursor: "pointer"
                 }}
               >
                 {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -209,31 +204,23 @@ export default function Navbar({ onGetStarted, onLogin, nonSticky = false }) {
           </div>
 
           {open && !isDesktop && (
-            <div>
-              <div style={{ padding: "0 12px 12px" }}>
-                <div className="card" style={{ padding: 8, background: "var(--paper)" }}>
+            <div className="hp-mobile-nav-drawer">
+              <div className="hp-mobile-nav-drawer__card">
                   {navItems.map((item) => (
                     <button
                       key={item.href}
+                      type="button"
                       onClick={() => {
                         handleNavClick(item);
                         setOpen(false);
                       }}
-                      className="app-nav-link"
-                      style={{ width: "100%" }}
+                      className="hp-mobile-nav-link"
                     >
-                      <span style={{ flex: 1 }}>{item.label}</span>
+                      {item.label}
                     </button>
                   ))}
 
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 8,
-                      marginTop: 10
-                    }}
-                  >
+                  <div className="hp-mobile-nav-drawer__actions">
                     <button
                       onClick={() => {
                         onLogin();
@@ -257,7 +244,6 @@ export default function Navbar({ onGetStarted, onLogin, nonSticky = false }) {
                       <ArrowRight className="h-4 w-4" />
                     </button>
                   </div>
-                </div>
               </div>
             </div>
           )}

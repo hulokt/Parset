@@ -1,6 +1,10 @@
 import { useRef, useState, useEffect } from 'react';
 import '../../styles/AnimatedList.css';
 
+const canHoverList = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 const ListItem = ({ children, index, onMouseEnter, onClick }) => {
   return (
     <div
@@ -148,7 +152,9 @@ const AnimatedList = ({
             <ListItem
               key={index}
               index={index}
-              onMouseEnter={() => !disabled && setHoveredIndex(index)}
+              onMouseEnter={() => {
+                if (!disabled && canHoverList()) setHoveredIndex(index);
+              }}
               onClick={() => {
                 if (disabled) return;
                 setSelectedIndex(index);

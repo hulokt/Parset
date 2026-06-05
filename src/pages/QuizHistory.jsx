@@ -19,6 +19,7 @@ import { routes } from '../app/routes';
 import { sanitizeHtml } from '../lib/sanitizeHtml';
 import { clearQuizTerminalAction } from '../lib/quizTerminalAction';
 import { patchQuizDetailCachedAi } from '../lib/quizDetailCache';
+import { getQuizDeleteErrorMessage } from '../lib/quizDeleteErrors';
 
 // Import sound files
 import quizFinishedSound from '../assets/audio/quizFinishedSound.wav';
@@ -48,12 +49,10 @@ const QuizHistory = ({
   const [currentView, setCurrentView] = useState('list');
   const [pointsAnimation, setPointsAnimation] = useState({ show: false, points: 0, action: '' });
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [expandedExplanations, setExpandedExplanations] = useState(new Set());
   const [overviewRevealed, setOverviewRevealed] = useState(false);
   const [isDeletingQuiz, setIsDeletingQuiz] = useState(false);
-  const [isDeletingAllQuizzes, setIsDeletingAllQuizzes] = useState(false);
   const [isResettingNumbers, setIsResettingNumbers] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebrationAudio, setCelebrationAudio] = useState(null);
@@ -702,99 +701,78 @@ const QuizHistory = ({
   const { addUndoAction } = useUndo();
 
   const confirmDeleteQuiz = async () => {
-    if (!showDeleteConfirm) return;
-    
+    if (!showDeleteConfirm || isDeletingQuiz) return;
+
     const quizToDelete = showDeleteConfirm;
-    
-    // Immediately hide modal and remove quiz from UI for instant feedback
-    setShowDeleteConfirm(null);
-    setIsDeletingQuiz(false);
-    
-    // Store the original state for potential undo
     const originalInProgress = localInProgressQuizzes;
     const originalCompleted = localCompletedQuizzes;
-    
-    // Immediately remove the quiz from local state for instant visual feedback
-    setLocalInProgressQuizzes(prev => prev.filter(q => q.id !== quizToDelete.id));
-    setLocalCompletedQuizzes(prev => prev.filter(q => q.id !== quizToDelete.id));
-    
-    // Play delete sound immediately
-    if (deleteAudio && soundEnabled) {
-      deleteAudio.currentTime = 0;
-      deleteAudio.play().catch(error => {
-        // Delete audio play failed
-      });
-    }
-    
-    // Immediately delete from database for persistence
+
+    setIsDeletingQuiz(true);
     try {
-      await quizManager.deleteQuiz(quizToDelete.id);
-      
-      // Only update question answers if there are actually answers to remove
+      const deleted = await quizManager.deleteQuiz(quizToDelete.id);
+      if (!deleted) {
+        alert('Quiz not found.');
+        return;
+      }
+
+      setLocalInProgressQuizzes((prev) => prev.filter((q) => q.id !== quizToDelete.id));
+      setLocalCompletedQuizzes((prev) => prev.filter((q) => q.id !== quizToDelete.id));
+      setShowDeleteConfirm(null);
+
+      if (deleteAudio && soundEnabled) {
+        deleteAudio.currentTime = 0;
+        deleteAudio.play().catch(() => {});
+      }
+
       if (questionAnswers && quizToDelete.questions && Object.keys(questionAnswers).length > 0) {
         const updatedAnswers = { ...questionAnswers };
         let hasChanges = false;
-        
-        // Only process questions that actually have answers in the database
-        quizToDelete.questions.forEach(question => {
+
+        quizToDelete.questions.forEach((question) => {
           if (updatedAnswers[question.id] && updatedAnswers[question.id].length > 0) {
             const originalLength = updatedAnswers[question.id].length;
             updatedAnswers[question.id] = updatedAnswers[question.id].filter(
-              answer => answer.quizId !== quizToDelete.id
+              (answer) => answer.quizId !== quizToDelete.id,
             );
             if (updatedAnswers[question.id].length !== originalLength) {
               hasChanges = true;
             }
-            // Remove empty arrays
             if (updatedAnswers[question.id].length === 0) {
               delete updatedAnswers[question.id];
             }
           }
         });
-        
-        // Only call upsertQuestionAnswers if there were actual changes
+
         if (hasChanges) {
-          // Fire and forget - don't wait for this operation
-          upsertQuestionAnswers(updatedAnswers).catch(error => {
-            // Failed to update question answers
-          });
+          upsertQuestionAnswers(updatedAnswers).catch(() => {});
         }
       }
+
+      addUndoAction({
+        id: `quiz-${quizToDelete.id}-${Date.now()}`,
+        type: 'quiz',
+        data: {
+          quiz: quizToDelete,
+          originalInProgress,
+          originalCompleted,
+          questionAnswers: questionAnswers,
+        },
+        onUndo: async (data) => {
+          setLocalInProgressQuizzes(data.originalInProgress);
+          setLocalCompletedQuizzes(data.originalCompleted);
+          try {
+            await quizManager.addQuiz(data.quiz);
+          } catch {
+            // restore failed
+          }
+        },
+        onConfirm: () => {},
+      });
     } catch (error) {
-    
-      // If database deletion fails, restore the UI
-      setLocalInProgressQuizzes(originalInProgress);
-      setLocalCompletedQuizzes(originalCompleted);
-      alert('Failed to delete quiz. Please try again.');
-      return;
+      alert(error?.message || getQuizDeleteErrorMessage(error));
+    } finally {
+      setIsDeletingQuiz(false);
     }
-    
-    // Add to undo stack
-    addUndoAction({
-      id: `quiz-${quizToDelete.id}-${Date.now()}`,
-      type: 'quiz',
-      data: {
-        quiz: quizToDelete,
-        originalInProgress,
-        originalCompleted,
-        questionAnswers: questionAnswers
-      },
-      onUndo: async (data) => {
-        // Restore the quiz to the UI and database
-        setLocalInProgressQuizzes(data.originalInProgress);
-        setLocalCompletedQuizzes(data.originalCompleted);
-        
-        // Re-add the quiz to the database
-        try {
-          await quizManager.addQuiz(data.quiz);
-        } catch (error) {
-         
-        }
-      },
-      onConfirm: () => {
-        // The deletion is already done, just confirm it
-      }
-    });
   };
 
   const cancelDeleteQuiz = () => {
@@ -805,40 +783,6 @@ const QuizHistory = ({
     setShowResetConfirm(true);
   };
 
-  const handleDeleteAllQuizzes = () => {
-    setShowDeleteAllConfirm(true);
-  };
-
-  const confirmDeleteAllQuizzes = async () => {
-    setIsDeletingAllQuizzes(true);
-    try {
-      if (!quizManager) return;
-
-      // Play delete sound
-      if (deleteAudio && soundEnabled) {
-        deleteAudio.currentTime = 0;
-        deleteAudio.play().catch(error => {
-          // Delete audio play failed
-        });
-      }
-
-      await quizManager.deleteAllQuizzes();
-
-      // Clear question answers mapping if desired
-      if (questionAnswers) {
-        await upsertQuestionAnswers({});
-      }
-
-      setShowDeleteAllConfirm(false);
-    } catch (err) {
-      alert('Failed to delete all quizzes. Please try again.');
-    } finally {
-      setIsDeletingAllQuizzes(false);
-    }
-  };
-
-  const cancelDeleteAllQuizzes = () => setShowDeleteAllConfirm(false);
-
   const confirmResetNumbers = async () => {
     setIsResettingNumbers(true);
     try {
@@ -847,9 +791,11 @@ const QuizHistory = ({
       // Reset the numbering system by clearing all quizzes
       await quizManager.deleteAllQuizzes();
 
+      setLocalInProgressQuizzes([]);
+      setLocalCompletedQuizzes([]);
       setShowResetConfirm(false);
     } catch (err) {
-      alert('Failed to reset quiz numbers. Please try again.');
+      alert(err?.message || getQuizDeleteErrorMessage(err));
     } finally {
       setIsResettingNumbers(false);
     }
@@ -2400,53 +2346,6 @@ const QuizHistory = ({
                 className="app-btn-primary flex flex-1 justify-center disabled:opacity-50"
               >
                 {isResettingNumbers ? 'Resetting…' : 'Reset numbers'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Delete All Confirmation Modal */}
-      {showDeleteAllConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
-            onClick={cancelDeleteAllQuizzes}
-            aria-hidden="true"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
-          >
-            <div className="border-b border-[var(--line)] px-6 py-4">
-              <p className="app-eyebrow text-[10px] text-[var(--muted)]">Danger zone</p>
-              <h3 className="mt-1 font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">Delete all quizzes</h3>
-            </div>
-            <div className="space-y-3 p-6">
-              <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
-                This permanently removes every quiz — in progress and completed.
-              </p>
-              <div className="rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_7%,var(--paper))] p-3.5">
-                <p className="text-[13px] font-medium text-[var(--accent-red,#d83b3b)]">This cannot be undone.</p>
-              </div>
-            </div>
-            <div className="flex gap-3 border-t border-[var(--line)] px-6 py-4">
-              <button
-                type="button"
-                onClick={cancelDeleteAllQuizzes}
-                disabled={isDeletingAllQuizzes}
-                className="app-btn-secondary flex flex-1 justify-center disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmDeleteAllQuizzes}
-                disabled={isDeletingAllQuizzes}
-                className="flex flex-1 justify-center border border-[var(--accent-red,#d83b3b)] bg-[var(--accent-red,#d83b3b)] px-4 py-2.5 text-[13px] font-medium text-[var(--paper)] transition-colors hover:brightness-95 disabled:opacity-50"
-              >
-                {isDeletingAllQuizzes ? 'Deleting…' : 'Delete all'}
               </button>
             </div>
           </div>

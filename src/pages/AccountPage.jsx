@@ -7,6 +7,15 @@ import { supabase } from '../lib/supabaseClient';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { validatePasswordChange, MIN_PASSWORD_LENGTH } from '../lib/passwordValidation';
 import { AccountToggle } from '../components/account/AccountToggle';
+import {
+  uploadProfileAvatar,
+  removeProfileAvatar,
+  resolveProfileAvatarUrl,
+  notifyProfileAvatarUpdated,
+  BIO_MAX,
+} from '../lib/profileAvatarStorage';
+import ChatAvatar from '../features/chat/ChatAvatar';
+import ProfileAvatarPickerModal from '../components/account/ProfileAvatarPickerModal';
 
 import {
   Save,
@@ -20,16 +29,22 @@ import {
   Database,
   FileText,
   ChevronRight,
+  MessageCircle,
 } from 'lucide-react';
+import AccountChatSettings from '../components/account/AccountChatSettings';
 
 const ACCOUNT_SLUG_TO_TAB = {
   preferences: 'settings',
+  messages: 'chat',
+  security: 'security',
   data: 'data',
   notifications: 'notifications',
 };
 
 const ACCOUNT_TAB_TO_SLUG = {
   settings: 'preferences',
+  chat: 'messages',
+  security: 'security',
   data: 'data',
   notifications: 'notifications',
 };
@@ -100,6 +115,9 @@ const AccountPage = () => {
   const [userData, setUserData] = useState({
     name: '',
     email: '',
+    bio: '',
+    avatarPath: null,
+    avatarPreviewUrl: null,
     joinDate: '',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     language: 'en',
@@ -116,7 +134,10 @@ const AccountPage = () => {
   });
   const [settingsDraft, setSettingsDraft] = useState({
     name: '',
+    bio: '',
   });
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarPickFile, setAvatarPickFile] = useState(null);
   const [settingsSuccess, setSettingsSuccess] = useState('');
   const prevTabRef = useRef('settings');
   const [showPassword, setShowPassword] = useState(false);
@@ -196,7 +217,9 @@ const AccountPage = () => {
           {
             user_id: user.id,
             display_name: nextUserData.name?.trim() || user.email?.split('@')[0] || 'User',
+            bio: (nextUserData.bio ?? '').trim().slice(0, BIO_MAX) || null,
             settings: payload,
+            updated_at: new Date().toISOString(),
           },
         ],
         { onConflict: 'user_id' },
@@ -235,19 +258,48 @@ const AccountPage = () => {
     }
   }, [user]);
 
+  const applyProfileAvatarFromRow = (row) => {
+    const avatarPath = row?.avatar_url ?? null;
+    const avatarPreviewUrl = avatarPath
+      ? resolveProfileAvatarUrl(avatarPath, row?.updated_at ?? null)
+      : null;
+    return { avatarPath, avatarPreviewUrl };
+  };
+
   useEffect(() => {
     const loadAccountSettings = async () => {
       if (!user?.id) return;
+
+      const refreshAvatarOnly = async () => {
+        try {
+          const { data: row } = await supabase
+            .from('profiles')
+            .select('avatar_url, updated_at')
+            .eq('user_id', user.id)
+            .maybeSingle();
+          if (!row) return;
+          const { avatarPath, avatarPreviewUrl } = applyProfileAvatarFromRow(row, {});
+          setUserData((prev) => ({ ...prev, avatarPath, avatarPreviewUrl }));
+        } catch {
+          /* ignore */
+        }
+      };
+
       const cached = accountSettingsCache.get(user.id);
       if (cached) {
         setUserData((prev) => ({ ...prev, ...cached.userDataPartial }));
-        setSettingsDraft((d) => ({ ...d, name: cached.settingsDraftName }));
+        setSettingsDraft((d) => ({
+          ...d,
+          name: cached.settingsDraftName,
+          bio: cached.userDataPartial?.bio ?? '',
+        }));
+        await refreshAvatarOnly();
         return;
       }
       try {
         const { data: row, error } = await supabase
           .from('profiles')
-          .select('display_name, settings')
+          .select('display_name, settings, bio, avatar_url, updated_at')
           .eq('user_id', user.id)
           .maybeSingle();
         if (error) return;
@@ -257,9 +309,13 @@ const AccountPage = () => {
           user.user_metadata?.name ||
           user.email?.split('@')[0] ||
           'User';
+        const { avatarPath, avatarPreviewUrl } = applyProfileAvatarFromRow(row, {});
         setUserData((prev) => ({
           ...prev,
           name: profileName,
+          bio: row?.bio ?? '',
+          avatarPath,
+          avatarPreviewUrl,
           timezone: data.timezone || prev.timezone,
           language: data.language || prev.language,
           notifications: {
@@ -271,10 +327,13 @@ const AccountPage = () => {
             ...(data.privacy || {}),
           },
         }));
-        setSettingsDraft((d) => ({ ...d, name: profileName }));
+        setSettingsDraft((d) => ({ ...d, name: profileName, bio: row?.bio ?? '' }));
         accountSettingsCache.set(user.id, {
           userDataPartial: {
             name: profileName,
+            bio: row?.bio ?? '',
+            avatarPath,
+            avatarPreviewUrl,
             timezone: data.timezone || undefined,
             language: data.language || undefined,
             notifications: data.notifications || undefined,
@@ -486,13 +545,16 @@ const AccountPage = () => {
     if (activeTab === 'settings' && prevTabRef.current !== 'settings') {
       setSettingsDraft({
         name: userData.name,
+        bio: userData.bio ?? '',
       });
       setSettingsSuccess('');
     }
     prevTabRef.current = activeTab;
-  }, [activeTab, userData.name]);
+  }, [activeTab, userData.name, userData.bio]);
 
-  const settingsDirty = settingsDraft.name.trim() !== (userData.name || '').trim();
+  const settingsDirty =
+    settingsDraft.name.trim() !== (userData.name || '').trim()
+    || (settingsDraft.bio ?? '').trim() !== (userData.bio ?? '').trim();
 
   const handleSaveSettings = async () => {
     if (!user?.id) return;
@@ -502,9 +564,11 @@ const AccountPage = () => {
     try {
       const displayName =
         settingsDraft.name?.trim() || user.email?.split('@')[0] || 'User';
+      const bio = (settingsDraft.bio ?? '').trim().slice(0, BIO_MAX);
       const merged = {
         ...userData,
         name: displayName,
+        bio,
       };
 
       const { error: authErr } = await supabase.auth.updateUser({
@@ -525,6 +589,7 @@ const AccountPage = () => {
       setUserData(merged);
       setSettingsDraft({
         name: displayName,
+        bio,
       });
       setSettingsSuccess('Your profile settings were saved.');
     } catch (e) {
@@ -537,9 +602,72 @@ const AccountPage = () => {
   const handleResetSettingsForm = () => {
     setSettingsDraft({
       name: userData.name,
+      bio: userData.bio ?? '',
     });
     setSettingsError('');
     setSettingsSuccess('');
+  };
+
+  const handleAvatarFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !user?.id) return;
+    setSettingsError('');
+    setAvatarPickFile(file);
+  };
+
+  const handleAvatarConfirm = async (croppedFile) => {
+    if (!user?.id) return;
+    setAvatarUploading(true);
+    setSettingsError('');
+    try {
+      const path = await uploadProfileAvatar(user.id, croppedFile);
+      const updatedAt = new Date().toISOString();
+      const preview = resolveProfileAvatarUrl(path, updatedAt);
+      setUserData((prev) => ({ ...prev, avatarPath: path, avatarPreviewUrl: preview }));
+      await supabase.from('profiles').upsert(
+        [{ user_id: user.id, avatar_url: path, updated_at: updatedAt }],
+        { onConflict: 'user_id' },
+      );
+      accountSettingsCache.delete(user.id);
+      notifyProfileAvatarUpdated({
+        userId: user.id,
+        avatarPath: path,
+        avatarPreviewUrl: preview,
+      });
+      setAvatarPickFile(null);
+      setSettingsSuccess('Profile photo updated.');
+    } catch (err) {
+      setSettingsError(err.message);
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!user?.id) return;
+    setAvatarUploading(true);
+    setSettingsError('');
+    try {
+      await removeProfileAvatar(user.id);
+      const updatedAt = new Date().toISOString();
+      setUserData((prev) => ({ ...prev, avatarPath: null, avatarPreviewUrl: null }));
+      await supabase.from('profiles').upsert(
+        [{ user_id: user.id, avatar_url: null, updated_at: updatedAt }],
+        { onConflict: 'user_id' },
+      );
+      accountSettingsCache.delete(user.id);
+      notifyProfileAvatarUpdated({
+        userId: user.id,
+        avatarPath: null,
+        avatarPreviewUrl: null,
+      });
+      setSettingsSuccess('Profile photo removed.');
+    } catch (err) {
+      setSettingsError(err.message);
+    } finally {
+      setAvatarUploading(false);
+    }
   };
 
   const handleChangePassword = async (e) => {
@@ -635,12 +763,14 @@ const AccountPage = () => {
 
   const accountSections = [
     { id: 'settings', label: 'Preferences', icon: Settings },
+    { id: 'chat', label: 'Messages', icon: MessageCircle },
+    { id: 'security', label: 'Security', icon: Lock },
     { id: 'data', label: 'Data', icon: Database },
     { id: 'notifications', label: 'Notifications', icon: Bell },
   ];
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden" style={{ background: 'var(--paper)' }}>
+    <div className="account-page relative flex h-full min-h-0 flex-col overflow-hidden" style={{ background: 'var(--paper)' }}>
       <div
         className="page-hero page-hero--account flex-shrink-0"
         style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}
@@ -651,26 +781,27 @@ const AccountPage = () => {
             Your <em>account</em>.
           </h1>
           <p style={{ maxWidth: 480, margin: 0 }}>
-            Profile, preferences, data export, and notification controls.
+            Profile, messages, security, data export, and notification controls.
           </p>
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+      <div className="account-page__main flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
         <nav
-          className="tl-account-nav shrink-0 border-b border-[var(--line)] bg-[var(--paper)] md:border-b-0 md:border-r"
+          className="account-page__nav tl-account-nav shrink-0 border-b border-[var(--line)] bg-[var(--paper)] md:border-b-0 md:border-r"
           aria-label="Account sections"
         >
           <div
             className="tl-account-profile-in-nav flex items-center gap-3 border-b border-[var(--line)]"
             aria-label="Signed-in profile"
           >
-            <div
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-header)] font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]"
-              aria-hidden
-            >
-              {userData.name?.charAt(0)?.toUpperCase() || 'U'}
-            </div>
+            <ChatAvatar
+              profile={{
+                display_name: userData.name,
+                avatar_url: userData.avatarPreviewUrl ?? userData.avatarPath,
+              }}
+              size={44}
+            />
             <div className="min-w-0">
               <p className="truncate font-[family-name:var(--font-display)] text-[17px] font-light leading-tight text-[var(--ink)]">
                 {userData.name}
@@ -718,20 +849,66 @@ const AccountPage = () => {
           </div>
         </nav>
 
-        <div className="tl-account-content min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="tl-account-content__frame">
+        <div className="account-page__content tl-account-content min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="account-page__content-inner tl-account-content__frame">
             {activeTab === 'settings' && (
               <div className="w-full max-w-[960px]">
                 {settingsDirty ? (
                   <p className="mb-4 text-[12px] font-medium text-[var(--muted)]">You have unsaved changes.</p>
                 ) : null}
 
-                <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-10">
-                <section>
+                <section className="max-w-xl">
                   <h2 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
                     Profile
                   </h2>
-                  <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">Display name, email, and sound.</p>
+                  <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">Photo, bio, display name, and sound.</p>
+                  <div className="account-profile-photo-row mb-4">
+                    <ChatAvatar
+                      profile={{
+                        display_name: userData.name,
+                        avatar_url: userData.avatarPreviewUrl ?? userData.avatarPath,
+                      }}
+                      size={72}
+                    />
+                    <div className="account-profile-photo-actions">
+                      <label className="app-btn-secondary inline-flex cursor-pointer">
+                        {avatarUploading ? 'Saving…' : 'Upload photo'}
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={avatarUploading}
+                          onChange={handleAvatarFileSelect}
+                        />
+                      </label>
+                      {userData.avatarPath && (
+                        <button
+                          type="button"
+                          className="app-btn-secondary"
+                          disabled={avatarUploading}
+                          onClick={handleRemoveAvatar}
+                        >
+                          Remove photo
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mb-4">
+                    <label className="app-label" htmlFor="account-bio">
+                      Bio
+                    </label>
+                    <textarea
+                      id="account-bio"
+                      className="app-input w-full min-h-[88px] resize-y"
+                      maxLength={BIO_MAX}
+                      value={settingsDraft.bio}
+                      onChange={(e) => setSettingsDraft((d) => ({ ...d, bio: e.target.value }))}
+                      placeholder="A short line about you"
+                    />
+                    <p className="mt-1 text-[12px] text-[var(--muted)]">
+                      {(settingsDraft.bio ?? '').length}/{BIO_MAX}
+                    </p>
+                  </div>
                   <div className="mb-4">
                     <label className="app-label" htmlFor="account-display-name">
                       Display name
@@ -796,12 +973,27 @@ const AccountPage = () => {
                     </p>
                   ) : null}
                 </section>
+              </div>
+            )}
 
-                <section>
-                  <h2 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
-                    Password
-                  </h2>
-                  <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">Update your sign-in password.</p>
+            {activeTab === 'chat' && (
+              <div className="w-full max-w-[640px]">
+                <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light text-[var(--ink)]">
+                  Messages
+                </h2>
+                <p className="mt-1 mb-6 text-[13px] text-[var(--muted)]">
+                  Privacy, notifications, and presence for Thinklytics chat.
+                </p>
+                <AccountChatSettings />
+              </div>
+            )}
+
+            {activeTab === 'security' && (
+              <div className="w-full max-w-xl">
+                <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light text-[var(--ink)]">
+                  Password
+                </h2>
+                <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">Update your sign-in password.</p>
                     <form className="flex flex-col gap-4" onSubmit={handleChangePassword}>
                       <div>
                         <label className="app-label">Current Password</label>
@@ -886,8 +1078,6 @@ const AccountPage = () => {
                         )}
                       </button>
                     </form>
-                </section>
-                </div>
               </div>
             )}
 
@@ -1127,6 +1317,16 @@ const AccountPage = () => {
           </div>
         </div>
       </div>
+
+      <ProfileAvatarPickerModal
+        open={Boolean(avatarPickFile)}
+        file={avatarPickFile}
+        busy={avatarUploading}
+        onClose={() => {
+          if (!avatarUploading) setAvatarPickFile(null);
+        }}
+        onConfirm={handleAvatarConfirm}
+      />
     </div>
   );
 };

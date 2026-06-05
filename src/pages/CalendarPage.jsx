@@ -498,16 +498,16 @@ const CalendarPage = ({
 
       {/* Main Content — flex chain fills viewport below hero inside .app-content */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-6 p-4 sm:p-6 overflow-y-auto lg:overflow-hidden">
+        <div className="calendar-page__body flex-1 min-h-0 flex flex-col lg:flex-row gap-6 p-4 sm:p-6 overflow-y-auto lg:overflow-hidden">
           
           {/* Calendar Section */}
           <motion.div 
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.1 }}
-            className="flex-1 min-h-0 flex flex-col lg:w-3/5 xl:w-2/3"
+            className="calendar-page__calendar-panel flex-1 min-h-0 flex flex-col lg:w-3/5 xl:w-2/3"
           >
-            <div className="app-panel overflow-hidden flex-1 min-h-0 flex flex-col">
+            <div className="app-panel overflow-hidden flex-1 min-h-0 flex flex-col lg:min-h-[320px]">
 
               {/* Calendar Header */}
               <div
@@ -686,7 +686,7 @@ const CalendarPage = ({
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2 }}
-            className="flex flex-col gap-6 lg:min-h-0 lg:w-2/5 xl:w-1/3 lg:max-h-full lg:overflow-hidden"
+            className="calendar-page__side-panel flex flex-col gap-6 lg:min-h-0 lg:w-2/5 xl:w-1/3 lg:max-h-full lg:overflow-hidden"
           >
             {/* Selected Date Card */}
             <div className="app-panel" style={{ padding: '18px 22px' }}>
