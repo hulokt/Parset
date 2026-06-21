@@ -333,9 +333,9 @@ export default function ReportSummaryPage({ snapshot, pageIndex, totalPages, gen
           }}
         >
           <MetricCardCompact
-            value={s.gradedAttempts}
-            label="Questions attempted"
-            hint="Graded quiz items"
+            value={s.uniqueQuestionsAttempted ?? s.gradedAttempts ?? 0}
+            label="Questions practiced"
+            hint="Each question counted once"
             minHeight={78}
           />
           <MetricCardCompact

@@ -6,10 +6,7 @@ import { QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { 
   SAT_SECTIONS, 
   getDomainOptions, 
-  getQuestionTypeOptions,
   getQuestionTypeOptionsByDomain,
-  READING_WRITING_DOMAINS,
-  MATH_DOMAINS,
   READING_WRITING_QUESTION_TYPES_BY_DOMAIN,
   MATH_QUESTION_TYPES_BY_DOMAIN
 } from '../lib/constants/satDomains';
@@ -17,7 +14,6 @@ import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import {
   fetchCatalogQuestionDetail,
-  fetchUserQuestionDetail,
   hydrateFullQuestionsInOrderForQuiz,
   hydrateQuestionImagesForQuestion,
 } from '../lib/questionDetailFetch';
@@ -35,9 +31,9 @@ import {
   QUESTION_BANK_QUERY_MAX_CHARS,
 } from '../lib/questionBankUrlState';
 import { DownloadPdfIcon } from '../components/icons/DownloadPdfIcon';
-import { AccountToggle } from '../components/account/AccountToggle';
-import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { formatRelativeTime } from '../lib/utils';
+import { prepareQuestionsForQuiz } from '../lib/quizQuestionPrep';
+import { deriveBankFilterStatus } from '../lib/questionAttemptStatus';
 
 const QB_FILTERS_PANEL_ID = 'question-bank-filters-panel';
 
@@ -53,6 +49,7 @@ const QuestionSelector = ({
   /** When true, status / answered-at use RPC summary (no full `quiz_responses` load). */
   useQuestionBankSummary = false,
   questionBankAnswerSummary = null,
+  questionBankLatestAttempts = null,
 }) => {
   const [isStartingQuiz, setIsStartingQuiz] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -61,16 +58,15 @@ const QuestionSelector = ({
 
   const [selectedQuestions, setSelectedQuestions] = useState([]);
   const [filters, setFilters] = useState({
-    section: 'All',
+    section: SAT_SECTIONS.READING_WRITING,
     domain: 'All',
     questionType: 'All',
     difficulty: 'All',
     status: 'All',
-    source: 'All' // All | Catalog | Wrong Log
   });
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchActive, setIsSearchActive] = useState(false);
-  const [sortBy, setSortBy] = useState('unsolved-first');
+  const [sortBy, setSortBy] = useState('random');
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -82,7 +78,6 @@ const QuestionSelector = ({
   const [quizSetupTimer, setQuizSetupTimer] = useState('stopwatch');
   const [quizSetupMinutes, setQuizSetupMinutes] = useState(10);
   const [quizSetupCustomMinutes, setQuizSetupCustomMinutes] = useState(20);
-  const { soundEnabled, toggleSound } = useSoundSettings();
   const { data: calendarEventsForModal, upsertOne: upsertCalendarEvent } = useCalendarEvents({
     enabled: showCalendarModal,
   });
@@ -124,38 +119,39 @@ const QuestionSelector = ({
   const getQuestionStatus = React.useCallback(
     (questionId) => {
       const key = String(questionId);
-      if (summaryByQuestionId) {
-        const s = summaryByQuestionId[key];
-        if (!s) return 'not-attempted';
-        const correctCount = Number(s.correctCount) || 0;
-        const incorrectCount = Number(s.incorrectCount) || 0;
-        if (correctCount === 0 && incorrectCount === 0) return 'not-attempted';
-        if (correctCount > 0 && incorrectCount > 0) return 'mixed';
-        if (correctCount > 0) return 'correct';
-        if (incorrectCount > 0) return 'incorrect';
-        return 'not-attempted';
+      if (summaryByQuestionId || questionBankLatestAttempts) {
+        const s = summaryByQuestionId?.[key];
+        const latest = questionBankLatestAttempts?.get(key) ?? null;
+        const counts = s
+          ? { correctCount: Number(s.correctCount) || 0, incorrectCount: Number(s.incorrectCount) || 0 }
+          : null;
+        if (!counts && !latest) return 'not-attempted';
+        return deriveBankFilterStatus(counts, latest);
       }
 
       const completedAnswers = getCompletedQuizAnswers(questionId);
+      if (completedAnswers.length === 0) return 'not-attempted';
 
-      if (completedAnswers.length === 0) {
-        return 'not-attempted';
+      let latest = null;
+      let bestTs = -1;
+      let correctCount = 0;
+      let incorrectCount = 0;
+      for (const answer of completedAnswers) {
+        if (typeof answer?.isCorrect !== 'boolean') continue;
+        if (answer.isCorrect) correctCount += 1;
+        else incorrectCount += 1;
+        const ts = new Date(answer.answeredAt || answer.date || 0).getTime();
+        if (Number.isFinite(ts) && ts >= bestTs) {
+          bestTs = ts;
+          latest = { isCorrect: answer.isCorrect };
+        }
       }
-
-      const correctCount = completedAnswers.filter((answer) => answer && answer.isCorrect === true).length;
-      const incorrectCount = completedAnswers.filter((answer) => answer && answer.isCorrect === false).length;
-
-      if (correctCount > 0 && incorrectCount > 0) {
-        return 'mixed';
-      } else if (correctCount > 0) {
-        return 'correct';
-      } else if (incorrectCount > 0) {
-        return 'incorrect';
-      } else {
-        return 'not-attempted';
-      }
+      return deriveBankFilterStatus(
+        { correctCount, incorrectCount },
+        latest ? { questionId: key, isCorrect: latest.isCorrect, answeredAt: '' } : null,
+      );
     },
-    [getCompletedQuizAnswers, summaryByQuestionId],
+    [getCompletedQuizAnswers, summaryByQuestionId, questionBankLatestAttempts],
   );
 
   /** Latest `answeredAt` among completed-quiz attempts (ms); 0 if none. */
@@ -180,7 +176,7 @@ const QuestionSelector = ({
     [getCompletedQuizAnswers, summaryByQuestionId],
   );
 
-  /** Question Bank list only: catalog hides created-at; shows last completed answer time when present. Wrong log shows "Created …" or "Answered …". */
+  /** Question Bank list: show last completed answer time when present. */
   const getBankListTimestampLine = React.useCallback(
     (question) => {
       if (!question?.id) return null;
@@ -189,12 +185,7 @@ const QuestionSelector = ({
         const rel = formatRelativeTime(new Date(answeredMs).toISOString());
         return rel ? `Answered ${rel}` : null;
       }
-      const isCatalog = String(question.origin || '').toLowerCase() === 'catalog';
-      if (isCatalog) return null;
-      const created = question.createdAt || question.lastUpdated;
-      if (!created) return null;
-      const rel = formatRelativeTime(created);
-      return rel ? `Created ${rel}` : null;
+      return null;
     },
     [getLatestCompletedAnsweredAtMs],
   );
@@ -230,13 +221,13 @@ const QuestionSelector = ({
 
   const deepFilterSnapshot = useMemo(
     () => ({
-      sourceUi: filters.source,
+      sourceUi: 'Official',
       section: filters.section,
       domain: filters.domain,
       questionType: filters.questionType,
       difficulty: filters.difficulty,
     }),
-    [filters.source, filters.section, filters.domain, filters.questionType, filters.difficulty],
+    [filters.section, filters.domain, filters.questionType, filters.difficulty],
   );
 
   const { debouncedTerm, deepRows, deepLoading, fireEnter } = useQuestionBankDeepSearch({
@@ -295,10 +286,7 @@ const QuestionSelector = ({
     setPreviewDetail(null);
     setPreviewLoading(true);
     try {
-      const isCatalog = String(question.origin || '').toLowerCase() === 'catalog';
-      const raw = isCatalog
-        ? await fetchCatalogQuestionDetail(question.id)
-        : await fetchUserQuestionDetail(question.id);
+      const raw = await fetchCatalogQuestionDetail(question.id);
       if (raw) {
         const hydrated = await hydrateQuestionImagesForQuestion(raw);
         setPreviewDetail(hydrated);
@@ -316,20 +304,30 @@ const QuestionSelector = ({
       questionType: urlState.questionType,
       difficulty: urlState.difficulty,
       status: urlState.status,
-      source: urlState.source,
     };
     const sameFilters =
       filters.section === nextFilters.section &&
       filters.domain === nextFilters.domain &&
       filters.questionType === nextFilters.questionType &&
       filters.difficulty === nextFilters.difficulty &&
-      filters.status === nextFilters.status &&
-      filters.source === nextFilters.source;
+      filters.status === nextFilters.status;
     if (!sameFilters) setFilters(nextFilters);
     if (sortBy !== urlState.sort) setSortBy(urlState.sort);
     if (searchQuery !== urlState.q) setSearchQuery(urlState.q);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlState.section, urlState.domain, urlState.questionType, urlState.difficulty, urlState.status, urlState.source, urlState.sort, urlState.q]);
+  }, [urlState.section, urlState.domain, urlState.questionType, urlState.difficulty, urlState.status, urlState.sort, urlState.q]);
+
+  // Drop selections from other sections when switching Reading & Writing ↔ Math.
+  useEffect(() => {
+    setSelectedQuestions((prev) => {
+      if (prev.length === 0) return prev;
+      const next = prev.filter((id) => {
+        const q = questions.find((item) => item.id === id);
+        return q && q.section === filters.section;
+      });
+      return next.length === prev.length ? prev : next;
+    });
+  }, [filters.section, questions]);
 
   // Debounced search -> URL (replace history to avoid spam). `q` is clamped in applyQuestionBankParam.
   useEffect(() => {
@@ -343,18 +341,12 @@ const QuestionSelector = ({
 
   const taxonomyFiltered = useMemo(() => {
     let arr = Array.isArray(questions) ? [...questions] : [];
-    if (filters.source !== 'All') {
-      arr = arr.filter((q) => {
-        const origin = q.origin || 'user';
-        return filters.source === 'Catalog' ? origin === 'catalog' : origin !== 'catalog';
-      });
-    }
-    if (filters.section !== 'All') arr = arr.filter((q) => q.section === filters.section);
+    arr = arr.filter((q) => q.section === filters.section);
     if (filters.domain !== 'All') arr = arr.filter((q) => q.domain === filters.domain);
     if (filters.questionType !== 'All') arr = arr.filter((q) => q.questionType === filters.questionType);
     if (filters.difficulty !== 'All') arr = arr.filter((q) => q.difficulty === filters.difficulty);
     return arr;
-  }, [questions, filters.source, filters.section, filters.domain, filters.questionType, filters.difficulty]);
+  }, [questions, filters.section, filters.domain, filters.questionType, filters.difficulty]);
 
   const localSearchPool = useMemo(() => {
     const q = searchQuery.trim();
@@ -377,6 +369,15 @@ const QuestionSelector = ({
       const sortedQuestions = [...questionsToSort];
 
       switch (sortBy) {
+        case 'random': {
+          const copy = [...sortedQuestions];
+          for (let i = copy.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+          }
+          return copy;
+        }
+
         case 'unsolved-first': {
           const result = sortedQuestions.sort((a, b) => {
             const statusA = getQuestionStatus(a.id);
@@ -412,22 +413,6 @@ const QuestionSelector = ({
           return result;
         }
 
-        case 'newest-first': {
-          return sortedQuestions.sort((a, b) => {
-            const dateA = new Date(a.createdAt || a.id || 0);
-            const dateB = new Date(b.createdAt || b.id || 0);
-            return dateB - dateA;
-          });
-        }
-
-        case 'oldest-first': {
-          return sortedQuestions.sort((a, b) => {
-            const dateA = new Date(a.createdAt || a.id || 0);
-            const dateB = new Date(b.createdAt || b.id || 0);
-            return dateA - dateB;
-          });
-        }
-
         case 'answered-at-latest': {
           return sortedQuestions.sort((a, b) => {
             const tb = getLatestCompletedAnsweredAtMs(b.id);
@@ -452,16 +437,7 @@ const QuestionSelector = ({
 
     filtered = filtered.filter((q) => !q.hidden);
 
-    if (filters.source !== 'All') {
-      filtered = filtered.filter((q) => {
-        const origin = q.origin || 'user';
-        return filters.source === 'Catalog' ? origin === 'catalog' : origin !== 'catalog';
-      });
-    }
-
-    if (filters.section !== 'All') {
-      filtered = filtered.filter((q) => q.section === filters.section);
-    }
+    filtered = filtered.filter((q) => q.section === filters.section);
 
     if (filters.domain !== 'All') {
       filtered = filtered.filter((q) => q.domain === filters.domain);
@@ -480,6 +456,8 @@ const QuestionSelector = ({
         const status = getQuestionStatus(q.id);
 
         switch (filters.status) {
+          case 'Attempted':
+            return status !== 'not-attempted';
           case 'Correct':
             return status === 'correct';
           case 'Incorrect':
@@ -500,7 +478,6 @@ const QuestionSelector = ({
     return sorted;
   }, [
     effectivePool,
-    filters.source,
     filters.section,
     filters.domain,
     filters.questionType,
@@ -542,7 +519,7 @@ const QuestionSelector = ({
       const notification = document.createElement('div');
       notification.textContent = useSat
         ? 'SAT question ID copied to clipboard!'
-        : 'Catalog ID copied to clipboard!';
+        : 'Question ID copied to clipboard!';
       notification.style.cssText = `
         position: fixed;
         top: 20px;
@@ -654,11 +631,15 @@ const QuestionSelector = ({
     try {
       const orderedIds = orderedPreviews.map((p) => ({
         id: p.id,
-        origin: p.origin || 'user',
+        origin: 'catalog',
       }));
       const full = await hydrateFullQuestionsInOrderForQuiz(orderedIds);
       if (!full.length) return;
-      await Promise.resolve(onStartQuiz(full, setupOptions));
+      const prepared = prepareQuestionsForQuiz(full, {
+        shuffleOrder: sortBy === 'random',
+        shuffleChoices: true,
+      });
+      await Promise.resolve(onStartQuiz(prepared, setupOptions));
       setShowQuizSetupModal(false);
     } catch {
       /* ignore */
@@ -704,7 +685,7 @@ const QuestionSelector = ({
       }
 
       const selectedQuestionData = await hydrateFullQuestionsInOrderForQuiz(
-        orderedPreviews.map((p) => ({ id: p.id, origin: p.origin || 'user' })),
+        orderedPreviews.map((p) => ({ id: p.id, origin: 'catalog' })),
       );
 
       if (selectedQuestionData.length === 0) {
@@ -759,9 +740,16 @@ const QuestionSelector = ({
         type: 'quiz', 
         title: `Quiz #${plannedQuiz.quizNumber}`, 
         quizId: plannedQuiz.id,
+        quizNumber: plannedQuiz.quizNumber,
         status: 'planned',
+        totalQuestions: selectedQuestionData.length,
         questions: selectedQuestionData,
-        metadata: plannedQuiz
+        metadata: {
+          quizNumber: plannedQuiz.quizNumber,
+          totalQuestions: selectedQuestionData.length,
+          plannedDate: plannedQuiz.plannedDate,
+          question_ids: selectedQuestionData.map((q) => String(q.id)),
+        },
       };
       
       if (typeof upsertCalendarEvent !== 'function') {
@@ -792,54 +780,16 @@ const QuestionSelector = ({
   };
 
   // Get unique values for filter options
-  const sections = ['All', ...Object.values(SAT_SECTIONS)];
+  const sections = Object.values(SAT_SECTIONS);
   
-  // Get domains based on selected section
-  const getAvailableDomains = () => {
-    if (filters.section === 'All') {
-      // Show all domains from both sections
-      return ['All', ...Object.values(READING_WRITING_DOMAINS), ...Object.values(MATH_DOMAINS)];
-    } else {
-      return ['All', ...getDomainOptions(filters.section)];
-    }
-  };
+  const getAvailableDomains = () => ['All', ...getDomainOptions(filters.section)];
   
   const domains = getAvailableDomains();
   
-  // Get question types based on selected section and domain
-  const getAvailableQuestionTypes = () => {
-    // 1) No specific section or domain selected → return every type (31 total), but ensure uniqueness
-    if (filters.section === 'All' && filters.domain === 'All') {
-      const allTypes = new Set([
-        ...getQuestionTypeOptions(SAT_SECTIONS.READING_WRITING),
-        ...getQuestionTypeOptions(SAT_SECTIONS.MATH)
-      ]);
-      return ['All', ...Array.from(allTypes)];
-    }
-
-    // 2) "All" section but a concrete domain chosen → figure out the parent section of that domain and return its types
-    if (filters.section === 'All' && filters.domain !== 'All') {
-      // Determine section based on domain and show question types for that domain
-      const isReadingWritingDomain = Object.values(READING_WRITING_DOMAINS).includes(filters.domain);
-      const isMathDomain = Object.values(MATH_DOMAINS).includes(filters.domain);
-      
-      if (isReadingWritingDomain) {
-        return ['All', ...getQuestionTypeOptionsByDomain(SAT_SECTIONS.READING_WRITING, filters.domain)];
-      } else if (isMathDomain) {
-        return ['All', ...getQuestionTypeOptionsByDomain(SAT_SECTIONS.MATH, filters.domain)];
-      } else {
-        return ['All'];
-      }
-    }
-
-    // 3) A section was explicitly selected → respect current domain filter
-    if (filters.section !== 'All') {
-      // Show question types for the selected section and domain
-      return ['All', ...getQuestionTypeOptionsByDomain(filters.section, filters.domain)];
-    }
-
-    return ['All'];
-  };
+  const getAvailableQuestionTypes = () => [
+    'All',
+    ...getQuestionTypeOptionsByDomain(filters.section, filters.domain),
+  ];
   
   const questionTypes = getAvailableQuestionTypes();
   const difficulties = ['All', 'Easy', 'Medium', 'Hard'];
@@ -860,7 +810,7 @@ const QuestionSelector = ({
     try {
       exportableQuestions = (
         await hydrateFullQuestionsInOrderForQuiz(
-          orderedPreviews.map((p) => ({ id: p.id, origin: p.origin || 'user' })),
+          orderedPreviews.map((p) => ({ id: p.id, origin: 'catalog' })),
         )
       ).filter((q) => !q.hidden);
     } catch {
@@ -997,7 +947,7 @@ const QuestionSelector = ({
     try {
       exportableQuestions = (
         await hydrateFullQuestionsInOrderForQuiz(
-          orderedPreviews.map((p) => ({ id: p.id, origin: p.origin || 'user' })),
+          orderedPreviews.map((p) => ({ id: p.id, origin: 'catalog' })),
         )
       ).filter((q) => !q.hidden);
     } catch {
@@ -1098,12 +1048,11 @@ const QuestionSelector = ({
               <div className="qb-filters-controls">
               <div className="qb-filters-grid">
                 {[
-                  { label: 'Source', value: filters.source, key: 'source', options: ['All','Catalog','Wrong Log'] },
                   { label: 'Section', value: filters.section, key: 'section', options: sections },
                   { label: 'Domain', value: filters.domain, key: 'domain', options: domains },
                   { label: 'Type', value: filters.questionType, key: 'questionType', options: questionTypes },
                   { label: 'Difficulty', value: filters.difficulty, key: 'difficulty', options: difficulties },
-                  { label: 'Status', value: filters.status, key: 'status', options: ['All','Not Attempted','Correct','Incorrect','Mixed','Flagged'] },
+                  { label: 'Status', value: filters.status, key: 'status', options: ['All','Attempted','Not Attempted','Correct','Incorrect','Mixed','Flagged'] },
                 ].map(({ label, value, key, options }) => (
                   <div key={key} className="qb-filter-field">
                     <label className="qb-filter-field__label" htmlFor={`qb-filter-${key}`}>{label}</label>
@@ -1130,9 +1079,8 @@ const QuestionSelector = ({
                     className="app-select app-select--sm app-select--border-label"
                     disabled={isSearchActive}
                   >
+                    <option value="random">Random</option>
                     <option value="unsolved-first">Unsolved First</option>
-                    <option value="newest-first">Newest First</option>
-                    <option value="oldest-first">Oldest First</option>
                     <option value="answered-at-latest">Answered at</option>
                   </select>
                 </div>
@@ -1442,19 +1390,6 @@ const QuestionSelector = ({
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--line)] px-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-[var(--ink)]">Sound effects</p>
-                  <p className="text-[11px] text-[var(--muted)]">Quiz feedback on this device</p>
-                </div>
-                <AccountToggle
-                  checked={soundEnabled}
-                  onChange={(v) => {
-                    if (v !== soundEnabled) toggleSound();
-                  }}
-                  label="Toggle sound effects"
-                />
-              </div>
             </div>
 
             <div className="border-t border-[var(--line)] px-6 py-4">

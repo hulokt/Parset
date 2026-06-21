@@ -1,6 +1,8 @@
 import { useAllQuizzes, useQuestionAnswers } from '../../hooks/useUserData';
 import React from 'react';
 import { dbLogStart, dbLogSuccess, dbLogError } from '../../lib/dbLogger';
+import { fetchNextQuizNumber } from '../../lib/quizNumbering';
+import { buildQuizSummaryFromRuntimeState } from '../../lib/quizSummary';
 import { getQuizDeleteErrorMessage } from '../../lib/quizDeleteErrors';
 
 // Quiz status constants
@@ -131,13 +133,11 @@ export class QuizManager {
     return Math.max(...nums) + 1;
   }
 
-  // Create a new quiz with proper numbering
+  // Create a new quiz with proper numbering (quizNumber assigned in addQuiz via server RPC).
   createNewQuiz(questions, startTime = new Date().toISOString(), options = {}) {
-    const nextQuizNumber = this.getNextQuizNumber();
-    
     const newQuiz = {
       id: Date.now() + Math.floor(Math.random() * 1000000),
-      quizNumber: nextQuizNumber,
+      quizNumber: Number.isFinite(Number(options.quizNumber)) ? Number(options.quizNumber) : null,
       questions: questions.map(q => ({ ...q, userAnswer: null, isCorrect: null, flagged: false })),
       userAnswers: {},
       currentQuestionIndex: 0,
@@ -180,13 +180,12 @@ export class QuizManager {
     return newQuiz;
   }
 
-  // Create a planned quiz (scheduled for future)
-  createPlannedQuiz(questions, plannedDate) {
-    const nextQuizNumber = this.getNextQuizNumber();
-
+  // Create a planned quiz (scheduled for future; quizNumber assigned in addQuiz).
+  createPlannedQuiz(questions, plannedDate, options = {}) {
     const newQuiz = {
       id: Date.now() + Math.floor(Math.random() * 1000000),
-      quizNumber: nextQuizNumber,
+      quizNumber: Number.isFinite(Number(options.quizNumber)) ? Number(options.quizNumber) : null,
+      totalQuestions: questions.length,
       questions: questions.map(q => ({ ...q, userAnswer: null, isCorrect: null, flagged: false })),
       userAnswers: {},
       currentQuestionIndex: 0,
@@ -208,14 +207,25 @@ export class QuizManager {
 
   // Add a new quiz to the array
   async addQuiz(newQuiz) {
-    const updatedQuizzes = [...this.allQuizzes, newQuiz];
+    let quiz = newQuiz;
+    if (!Array.isArray(quiz?.questions) || quiz.questions.length === 0) {
+      throw new Error('Cannot save a quiz without questions');
+    }
+    if (!Number.isFinite(Number(quiz.quizNumber))) {
+      quiz = {
+        ...quiz,
+        quizNumber: await fetchNextQuizNumber(undefined, () => this.getNextQuizNumber()),
+      };
+    }
+    const updatedQuizzes = [...this.allQuizzes, quiz];
     this.allQuizzes = updatedQuizzes;
     const logId = dbLogStart('QuizManager.addQuiz', 'upsert all quizzes', { nextCount: updatedQuizzes.length })
     try {
       await this.upsertAllQuizzes(updatedQuizzes);
       dbLogSuccess('QuizManager.addQuiz', logId, { upsertOk: true })
-      return newQuiz;
+      return quiz;
     } catch (e) {
+      this.allQuizzes = this.allQuizzes.filter((q) => String(q.id) !== String(quiz.id));
       dbLogError('QuizManager.addQuiz', logId, e)
       throw e
     }
@@ -223,32 +233,45 @@ export class QuizManager {
 
   // Update an existing quiz
   async updateQuiz(quizId, updates) {
+    const merged = this.allQuizzes.find((quiz) => String(quiz.id) === String(quizId));
+    const next = merged ? { ...merged, ...updates, lastUpdated: new Date().toISOString() } : updates;
+    const questionCount = Array.isArray(next?.questions) ? next.questions.length : 0;
+    const totalQuestions = Number(next?.totalQuestions) || questionCount;
+    if (
+      (next?.status === QUIZ_STATUS.IN_PROGRESS || next?.status === QUIZ_STATUS.PLANNED) &&
+      totalQuestions === 0
+    ) {
+      throw new Error('Cannot update quiz without questions');
+    }
+
     const updatedQuizzes = this.allQuizzes.map(quiz => 
-      quiz.id === quizId ? { ...quiz, ...updates, lastUpdated: new Date().toISOString() } : quiz
+      String(quiz.id) === String(quizId) ? next : quiz
     );
     
-    // Update local state immediately for instant UI feedback
     this.allQuizzes = updatedQuizzes;
     const logId = dbLogStart('QuizManager.updateQuiz', 'upsert all quizzes', { id: quizId })
-    this.upsertAllQuizzes(updatedQuizzes)
-      .then(() => dbLogSuccess('QuizManager.updateQuiz', logId, { upsertOk: true }))
-      .catch(error => dbLogError('QuizManager.updateQuiz', logId, error))
+    try {
+      await this.upsertAllQuizzes(updatedQuizzes);
+      dbLogSuccess('QuizManager.updateQuiz', logId, { upsertOk: true });
+      return next;
+    } catch (error) {
+      dbLogError('QuizManager.updateQuiz', logId, error);
+      throw error;
+    }
   }
 
   // Save quiz progress (for auto-save during quiz)
   async saveQuiz(quizData) {
-    // Use the current quizzes array (don't refresh to avoid race conditions)
     const quizzes = Array.isArray(this.allQuizzes) ? this.allQuizzes : [];
-
-    // Normalize ID comparison to avoid string/number mismatches causing duplicates
-    const existingIndex = quizzes.findIndex(q => String(q.id) === String(quizData.id));
+    const summarized = buildQuizSummaryFromRuntimeState(quizData);
+    const existingIndex = quizzes.findIndex(q => String(q.id) === String(summarized.id));
 
     const sanitizedQuizData = {
-      ...quizData,
-      lastUpdated: new Date().toISOString(),
-      questions: Array.isArray(quizData.questions)
-        ? quizData.questions.map(sanitizeQuestionForStorage)
-        : quizData.questions,
+      ...summarized,
+      status: summarized.status ?? QUIZ_STATUS.IN_PROGRESS,
+      questions: Array.isArray(summarized.questions)
+        ? summarized.questions.map(sanitizeQuestionForStorage)
+        : summarized.questions,
     };
 
     let updatedQuizzes;
@@ -260,7 +283,7 @@ export class QuizManager {
     }
 
     this.allQuizzes = updatedQuizzes;
-    const logId = dbLogStart('QuizManager.saveQuiz', 'upsert all quizzes', { id: quizData.id })
+    const logId = dbLogStart('QuizManager.saveQuiz', 'upsert all quizzes', { id: summarized.id })
     try {
       await this.upsertAllQuizzes(updatedQuizzes);
       dbLogSuccess('QuizManager.saveQuiz', logId, { upsertOk: true })
@@ -277,25 +300,26 @@ export class QuizManager {
       throw new Error('Invalid quiz data or questions provided to finishQuiz');
     }
 
-    const correctCount = syncedQuestions.filter(q => q.isCorrect).length;
-    const totalQuestions = syncedQuestions.length;
-    const score = Math.round((correctCount / totalQuestions) * 100);
+    const summarized = buildQuizSummaryFromRuntimeState(
+      {
+        ...quizData,
+        questions: syncedQuestions,
+        userAnswers,
+        flaggedQuestions: Array.from(flaggedQuestions || []),
+        timeSpent: elapsedTime || quizData.timeSpent || 0,
+        status: QUIZ_STATUS.COMPLETED,
+        endTime: new Date().toISOString(),
+        date: new Date().toISOString(),
+      },
+      { elapsedSeconds: elapsedTime || quizData.timeSpent || 0 },
+    );
 
-    const sanitizedQuestions = syncedQuestions.map(sanitizeQuestionForStorage);
+    const sanitizedQuestions = summarized.questions.map(sanitizeQuestionForStorage);
 
     const completedQuiz = {
-      ...quizData,
+      ...summarized,
       questions: sanitizedQuestions,
-      userAnswers,
       flaggedQuestions: Array.from(flaggedQuestions || []),
-      endTime: new Date().toISOString(),
-      timeSpent: elapsedTime || quizData.timeSpent || 0,
-      score,
-      totalQuestions,
-      correctAnswers: correctCount,
-      status: QUIZ_STATUS.COMPLETED,
-      date: new Date().toISOString(),
-      lastUpdated: new Date().toISOString()
     };
 
     // Check if the quiz exists in the array (normalize ID comparison)
@@ -311,7 +335,7 @@ export class QuizManager {
       updatedQuizzes = [...this.allQuizzes, completedQuiz];
     }
 
-    const logId = dbLogStart('QuizManager.finishQuiz', 'upsert all quizzes', { id: quizData.id, score })
+    const logId = dbLogStart('QuizManager.finishQuiz', 'upsert all quizzes', { id: quizData.id, score: completedQuiz.score })
     await this.upsertAllQuizzes(updatedQuizzes);
     dbLogSuccess('QuizManager.finishQuiz', logId, { upsertOk: true })
     this.allQuizzes = updatedQuizzes;

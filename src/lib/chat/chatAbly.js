@@ -13,10 +13,8 @@ let lastTokenFetchAt = 0;
 let cachedTokenRequest = null;
 const TOKEN_REUSE_MS = 55 * 60 * 1000;
 
-const DEV = typeof import.meta !== 'undefined' && import.meta.env?.DEV;
-
-function devPresenceLog(...args) {
-  if (DEV) console.debug('[chat-presence]', ...args);
+function devPresenceLog(..._args) {
+  /* no-op */
 }
 
 export function resetAblyClient() {

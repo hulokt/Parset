@@ -1,96 +1,43 @@
 // @ts-nocheck
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import { getCatalogSharedPreviews } from './useCatalogGlobal'
-import { getUserQuestionsSharedPreviews } from './useUserQuestions'
-import { getQuestionBankSummaryCache } from '../lib/questionBankSummaryCache'
+import { getCatalogPreview } from '../lib/localCatalog'
+import { getUserQuestionsSharedPreviews, subscribeUserQuestionsRevision } from './useUserQuestions'
 import {
-  clearReviewMistakesCaches,
-  getReviewMistakesListCache,
-  getWrongResponsesCache,
-  setReviewMistakesListCache,
-  setWrongResponsesCache,
+  getQuestionBankSummaryCache,
+  setQuestionBankSummaryCache,
+} from '../lib/questionBankSummaryCache'
+import {
+  loadOfficialPracticeData,
+  getOfficialPracticeLatestCache,
+} from '../lib/officialPracticeLatestCache'
+import {
+  deriveOfficialPracticeStatus,
+  isUnresolvedOfficialMiss,
+  type OfficialPracticeStatus,
+} from '../lib/questionAttemptStatus'
+import {
+  clearAllReviewMistakesCaches,
+  getCatalogMissesCache,
+  getLoggedMistakesCache,
+  getLoggedMistakesCountCache,
+  loadLoggedMistakesCountDeduped,
+  setCatalogMissesCache,
+  setLoggedMistakesCache,
+  setLoggedMistakesCountCache,
   type ReviewMistakeRow,
 } from '../lib/reviewMistakesCache'
 import { getQuizResponsesRevision } from './useRelationalData'
 
 export type { ReviewMistakeRow }
 
-const WRONG_RESPONSE_COLUMNS =
-  'question_id, question_source, user_answer, correct_answer, is_correct, answered_at, quiz_id'
-
 const USER_PREVIEW_COLUMNS =
-  'id, origin, section, domain, questiontype, difficulty, preview_text, hidden'
+  'id, origin, section, domain, questiontype, difficulty, preview_text, hidden, createdat, lastupdated'
 
-const CATALOG_PREVIEW_COLUMNS =
-  'id, section, domain, questiontype, difficulty, preview_text, explanation_video_url'
-
-function mapUserPreview(row: Record<string, unknown>): ReviewMistakeRow | null {
-  const id = row?.id != null ? String(row.id) : ''
-  if (!id) return null
-  return {
-    id,
-    origin: 'user',
-    section: String(row.section ?? ''),
-    domain: String(row.domain ?? ''),
-    questionType: String(row.questiontype ?? row.questionType ?? ''),
-    difficulty: String(row.difficulty ?? 'Medium'),
-    previewText: String(row.preview_text ?? row.previewText ?? ''),
-    lastWrongAt: '',
-    userAnswer: null,
-    correctAnswer: null,
-    status: 'Wrong',
-    explanationVideoUrl: null,
-    hidden: Boolean(row.hidden),
-  }
-}
-
-function mapCatalogPreview(row: Record<string, unknown>): ReviewMistakeRow | null {
-  const id = row?.id != null ? String(row.id) : ''
-  if (!id) return null
-  const video = row.explanation_video_url ?? row.explanationVideoUrl
-  return {
-    id,
-    origin: 'catalog',
-    section: String(row.section ?? ''),
-    domain: String(row.domain ?? ''),
-    questionType: String(row.questiontype ?? row.questionType ?? ''),
-    difficulty: String(row.difficulty ?? 'Medium'),
-    previewText: String(row.preview_text ?? row.previewText ?? ''),
-    lastWrongAt: '',
-    userAnswer: null,
-    correctAnswer: null,
-    status: 'Wrong',
-    explanationVideoUrl: video != null && String(video).trim() ? String(video).trim() : null,
-    hidden: false,
-  }
-}
-
-function mapUserFromShared(q: {
-  id: string
-  section?: string
-  domain?: string
-  questionType?: string
-  difficulty?: string
-  previewText?: string
-  hidden?: boolean
-}): ReviewMistakeRow {
-  return {
-    id: String(q.id),
-    origin: 'user',
-    section: String(q.section ?? ''),
-    domain: String(q.domain ?? ''),
-    questionType: String(q.questionType ?? ''),
-    difficulty: String(q.difficulty ?? 'Medium'),
-    previewText: String(q.previewText ?? ''),
-    lastWrongAt: '',
-    userAnswer: null,
-    correctAnswer: null,
-    status: 'Wrong',
-    explanationVideoUrl: null,
-    hidden: Boolean(q.hidden),
-  }
+function isVisibleLoggedRow(hidden: unknown): boolean {
+  return hidden !== true
 }
 
 function mapCatalogFromShared(q: {
@@ -120,190 +67,326 @@ function mapCatalogFromShared(q: {
   }
 }
 
+function mapLoggedMistakeFromPreview(row: {
+  id: string
+  section?: string
+  domain?: string
+  questionType?: string
+  difficulty?: string
+  previewText?: string
+  createdAt?: string
+  lastUpdated?: string
+  hidden?: boolean
+}): ReviewMistakeRow {
+  const created = row.createdAt || row.lastUpdated || ''
+  return {
+    id: String(row.id),
+    origin: 'user',
+    section: String(row.section ?? ''),
+    domain: String(row.domain ?? ''),
+    questionType: String(row.questionType ?? ''),
+    difficulty: String(row.difficulty ?? 'Medium'),
+    previewText: String(row.previewText ?? ''),
+    lastWrongAt: created ? String(created) : '',
+    userAnswer: null,
+    correctAnswer: null,
+    status: 'Logged',
+    explanationVideoUrl: null,
+    hidden: Boolean(row.hidden),
+    mistakeKind: 'logged',
+  }
+}
+
 type HookResult = {
   data: ReviewMistakeRow[] | null
+  catalogMisses: ReviewMistakeRow[] | null
+  loggedMistakes: ReviewMistakeRow[] | null
+  loggedCount: number | null
   loading: boolean
   error: string | null
   refreshData: () => Promise<void>
 }
 
-export function useReviewMistakes(options?: { enabled?: boolean }): HookResult {
+function fetchLoggedMistakesCountFromDb(userId: string): Promise<number> {
+  return supabase
+    .from('user_questions')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .or('hidden.is.null,hidden.eq.false')
+    .then(({ count, error }) => (error ? 0 : count ?? 0))
+}
+
+function mapLoggedFromShared(): ReviewMistakeRow[] {
+  const userShared = getUserQuestionsSharedPreviews()
+  if (!userShared?.length) return []
+  return userShared
+    .filter((q) => isVisibleLoggedRow(q.hidden))
+    .map((q) =>
+      mapLoggedMistakeFromPreview({
+        id: String(q.id),
+        section: q.section,
+        domain: q.domain,
+        questionType: q.questionType,
+        difficulty: q.difficulty,
+        previewText: q.previewText,
+        createdAt: q.createdAt,
+        lastUpdated: q.lastUpdated,
+        hidden: q.hidden,
+      }),
+    )
+    .sort((a, b) => new Date(b.lastWrongAt || 0).getTime() - new Date(a.lastWrongAt || 0).getTime())
+}
+
+async function fetchLoggedMistakesFromDb(userId: string): Promise<ReviewMistakeRow[]> {
+  const { data: userRows, error } = await supabase
+    .from('user_questions')
+    .select(USER_PREVIEW_COLUMNS)
+    .eq('user_id', userId)
+    .order('lastupdated', { ascending: false })
+  if (error) throw error
+  return (userRows ?? [])
+    .filter((row) => isVisibleLoggedRow(row.hidden))
+    .map((row) =>
+      mapLoggedMistakeFromPreview({
+        id: String(row.id),
+        section: row.section,
+        domain: row.domain,
+        questionType: row.questiontype,
+        difficulty: row.difficulty,
+        previewText: row.preview_text,
+        createdAt: row.createdat,
+        lastUpdated: row.lastupdated,
+        hidden: row.hidden,
+      }),
+    )
+    .sort((a, b) => new Date(b.lastWrongAt || 0).getTime() - new Date(a.lastWrongAt || 0).getTime())
+}
+
+async function resolveLoggedMistakes(userId: string): Promise<ReviewMistakeRow[]> {
+  const cached = getLoggedMistakesCache(userId)
+  if (cached) return cached
+  const fromShared = mapLoggedFromShared()
+  if (fromShared.length) {
+    setLoggedMistakesCache(userId, fromShared)
+    return fromShared
+  }
+  const fromDb = await fetchLoggedMistakesFromDb(userId)
+  setLoggedMistakesCache(userId, fromDb)
+  return fromDb
+}
+
+function statusForReviewRow(
+  counts: { correctCount: number; incorrectCount: number } | undefined,
+  latest: { isCorrect: boolean } | undefined,
+): OfficialPracticeStatus {
+  return deriveOfficialPracticeStatus(counts, latest as any)
+}
+
+async function buildCatalogMisses(userId: string): Promise<ReviewMistakeRow[]> {
+  let summaryById = getQuestionBankSummaryCache(userId)
+  let latestMap = getOfficialPracticeLatestCache(userId)
+  if (!summaryById || !latestMap) {
+    const practice = await loadOfficialPracticeData(userId)
+    summaryById = practice.summary
+    latestMap = practice.latestAttempts
+    setQuestionBankSummaryCache(userId, summaryById)
+  }
+
+  const unresolvedIds: string[] = []
+  for (const [qid, latest] of latestMap.entries()) {
+    const counts = summaryById[qid]
+    if (isUnresolvedOfficialMiss(counts, latest)) {
+      unresolvedIds.push(qid)
+    }
+  }
+
+  const previewById = new Map<string, ReviewMistakeRow>()
+  const catalogShared = getCatalogSharedPreviews()
+  if (catalogShared?.length) {
+    const catalogById = new Map(catalogShared.map((q) => [String(q.id), q]))
+    for (const id of unresolvedIds) {
+      const row = catalogById.get(id)
+      if (row) previewById.set(id, mapCatalogFromShared(row))
+    }
+  }
+
+  const missingCatalogIds = unresolvedIds.filter((id) => !previewById.has(id))
+  for (const id of missingCatalogIds) {
+    const preview = getCatalogPreview(id)
+    if (preview) {
+      previewById.set(id, mapCatalogFromShared(preview as any))
+    }
+  }
+
+  const catalogMerged: ReviewMistakeRow[] = []
+  for (const qid of unresolvedIds) {
+    const previewBase = previewById.get(qid)
+    const latest = latestMap.get(qid)
+    if (!previewBase || !latest) continue
+
+    const counts = summaryById[qid]
+    const status = statusForReviewRow(counts, latest) as ReviewMistakeRow['status']
+
+    catalogMerged.push({
+      ...previewBase,
+      lastWrongAt: latest.answeredAt,
+      userAnswer: latest.userAnswer ?? null,
+      correctAnswer: latest.correctAnswer ?? null,
+      mistakeKind: 'catalog_miss',
+      status: status === 'Mixed' ? 'Mixed' : 'Wrong',
+    })
+  }
+
+  catalogMerged.sort(
+    (a, b) => new Date(b.lastWrongAt).getTime() - new Date(a.lastWrongAt).getTime(),
+  )
+  return catalogMerged
+}
+
+export function useReviewMistakes(options?: {
+  enabled?: boolean
+  loadLoggedMistakes?: boolean
+}): HookResult {
   const { user } = useAuth()
   const userId = user?.id
   const enabled = options?.enabled ?? true
+  const loadLoggedMistakes = options?.loadLoggedMistakes ?? false
   const [data, setData] = useState<ReviewMistakeRow[] | null>(null)
+  const [catalogMisses, setCatalogMisses] = useState<ReviewMistakeRow[] | null>(null)
+  const [loggedMistakes, setLoggedMistakes] = useState<ReviewMistakeRow[] | null>(null)
+  const [loggedCount, setLoggedCount] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const loadInFlightRef = useRef(false)
+  const catalogLoadInFlightRef = useRef(false)
+  const loggedLoadInFlightRef = useRef(false)
+  const loggedMistakesRef = useRef<ReviewMistakeRow[] | null>(null)
+  const catalogMissesRef = useRef<ReviewMistakeRow[] | null>(null)
 
-  const load = useCallback(
+  useEffect(() => {
+    loggedMistakesRef.current = loggedMistakes
+  }, [loggedMistakes])
+
+  useEffect(() => {
+    catalogMissesRef.current = catalogMisses
+  }, [catalogMisses])
+
+  const mergeData = useCallback((logged: ReviewMistakeRow[] | null, catalog: ReviewMistakeRow[] | null) => {
+    setData([...(logged ?? []), ...(catalog ?? [])])
+  }, [])
+
+  const applyCatalog = useCallback(
+    (catalog: ReviewMistakeRow[]) => {
+      setCatalogMisses(catalog)
+      mergeData(loggedMistakesRef.current, catalog)
+    },
+    [mergeData],
+  )
+
+  const applyLogged = useCallback(
+    (logged: ReviewMistakeRow[], catalog: ReviewMistakeRow[] | null) => {
+      setLoggedMistakes(logged)
+      loggedMistakesRef.current = logged
+      setLoggedCount(logged.length)
+      setLoggedMistakesCountCache(userId!, logged.length)
+      mergeData(logged, catalog)
+    },
+    [mergeData, userId],
+  )
+
+  useLayoutEffect(() => {
+    if (!enabled || !userId) return
+    const countCached = getLoggedMistakesCountCache(userId)
+    if (countCached != null) setLoggedCount(countCached)
+    const loggedCached = getLoggedMistakesCache(userId)
+    if (loggedCached) {
+      setLoggedMistakes(loggedCached)
+      loggedMistakesRef.current = loggedCached
+      setLoggedCount(loggedCached.length)
+    }
+    const catalogCached = getCatalogMissesCache(userId)
+    if (catalogCached) {
+      setCatalogMisses(catalogCached)
+      mergeData(loggedCached ?? loggedMistakesRef.current, catalogCached)
+      setLoading(false)
+    }
+  }, [enabled, userId, mergeData])
+
+  const ensureLoggedCount = useCallback(async () => {
+    if (!userId) return
+    const shared = getUserQuestionsSharedPreviews()
+    if (shared) {
+      const visible = shared.filter((q) => isVisibleLoggedRow(q.hidden)).length
+      setLoggedCount(visible)
+      setLoggedMistakesCountCache(userId, visible)
+      return
+    }
+    const count = await loadLoggedMistakesCountDeduped(userId, () =>
+      fetchLoggedMistakesCountFromDb(userId),
+    )
+    setLoggedCount(count)
+  }, [userId])
+
+  const loadCatalog = useCallback(
     async (opts?: { force?: boolean }) => {
-      if (!userId || loadInFlightRef.current) return
+      if (!userId || catalogLoadInFlightRef.current) return
       const force = Boolean(opts?.force)
-      const revision = getQuizResponsesRevision(userId)
-
-      if (force) {
-        clearReviewMistakesCaches()
-      } else {
-        const listCached = getReviewMistakesListCache(userId)
-        if (listCached) {
-          setData(listCached)
+      if (force) clearAllReviewMistakesCaches()
+      if (!force) {
+        const catalogCached = getCatalogMissesCache(userId)
+        if (catalogCached) {
+          applyCatalog(catalogCached)
           setLoading(false)
-          setError(null)
           return
         }
       }
-
-      loadInFlightRef.current = true
-      setLoading(true)
+      catalogLoadInFlightRef.current = true
       setError(null)
-
       try {
-        let latestByQuestion = !force ? getWrongResponsesCache(userId) : null
-
-        if (!latestByQuestion) {
-          const { data: wrongRows, error: wrongErr } = await supabase
-            .from('quiz_responses')
-            .select(WRONG_RESPONSE_COLUMNS)
-            .eq('user_id', userId)
-            .eq('is_correct', false)
-            .not('quiz_id', 'is', null)
-            .order('answered_at', { ascending: false })
-
-          if (wrongErr) {
-            setError(wrongErr.message)
-            setData([])
-            setReviewMistakesListCache(userId, [])
-            setLoading(false)
-            return
-          }
-
-          latestByQuestion = new Map()
-          for (const row of wrongRows ?? []) {
-            const qid = row?.question_id != null ? String(row.question_id) : ''
-            if (!qid || latestByQuestion.has(qid)) continue
-            latestByQuestion.set(qid, {
-              questionSource: String(row.question_source ?? ''),
-              userAnswer: row.user_answer != null ? String(row.user_answer) : null,
-              correctAnswer: row.correct_answer != null ? String(row.correct_answer) : null,
-              answeredAt:
-                row.answered_at != null ? String(row.answered_at) : new Date().toISOString(),
-            })
-          }
-          setWrongResponsesCache(userId, latestByQuestion)
-        }
-
-        const questionIds = [...latestByQuestion.keys()]
-        if (questionIds.length === 0) {
-          setData([])
-          setReviewMistakesListCache(userId, [])
-          setLoading(false)
-          return
-        }
-
-        const catalogIds: string[] = []
-        const userIds: string[] = []
-        for (const [qid, meta] of latestByQuestion.entries()) {
-          const src = meta.questionSource.toLowerCase()
-          if (src === 'catalog') catalogIds.push(qid)
-          else userIds.push(qid)
-        }
-
-        const previewById = new Map<string, ReviewMistakeRow>()
-        const catalogShared = getCatalogSharedPreviews()
-        const userShared = getUserQuestionsSharedPreviews()
-
-        if (catalogShared?.length) {
-          const catalogById = new Map(catalogShared.map((q) => [String(q.id), q]))
-          for (const id of catalogIds) {
-            const row = catalogById.get(id)
-            if (row) previewById.set(id, mapCatalogFromShared(row))
-          }
-        }
-        if (userShared?.length) {
-          const userById = new Map(userShared.map((q) => [String(q.id), q]))
-          for (const id of userIds) {
-            const row = userById.get(id)
-            if (row) previewById.set(id, mapUserFromShared(row))
-          }
-        }
-
-        const missingCatalogIds = catalogIds.filter((id) => !previewById.has(id))
-        const missingUserIds = userIds.filter((id) => !previewById.has(id))
-
-        const chunkSize = 120
-        for (let i = 0; i < missingUserIds.length; i += chunkSize) {
-          const chunk = missingUserIds.slice(i, i + chunkSize)
-          const { data: rows } = await supabase
-            .from('user_questions')
-            .select(USER_PREVIEW_COLUMNS)
-            .in('id', chunk)
-          for (const row of rows ?? []) {
-            const mapped = mapUserPreview(row as Record<string, unknown>)
-            if (mapped) previewById.set(mapped.id, mapped)
-          }
-        }
-
-        for (let i = 0; i < missingCatalogIds.length; i += chunkSize) {
-          const chunk = missingCatalogIds.slice(i, i + chunkSize)
-          const { data: rows } = await supabase
-            .from('catalog_questions')
-            .select(CATALOG_PREVIEW_COLUMNS)
-            .in('id', chunk)
-          for (const row of rows ?? []) {
-            const mapped = mapCatalogPreview(row as Record<string, unknown>)
-            if (mapped) previewById.set(mapped.id, mapped)
-          }
-        }
-
-        let summaryById = getQuestionBankSummaryCache(userId)
-        if (!summaryById) {
-          const { data: summaryRows } = await supabase.rpc('question_bank_completed_answer_summary')
-          summaryById = {}
-          for (const r of summaryRows ?? []) {
-            const qid = r?.question_id != null ? String(r.question_id) : ''
-            if (!qid) continue
-            summaryById[qid] = {
-              correctCount: Number(r.correct_count) || 0,
-              incorrectCount: Number(r.incorrect_count) || 0,
-            }
-          }
-        }
-
-        const merged: ReviewMistakeRow[] = []
-        for (const [qid, attempt] of latestByQuestion.entries()) {
-          const previewBase = previewById.get(qid)
-          if (!previewBase) continue
-
-          const preview: ReviewMistakeRow = {
-            ...previewBase,
-            lastWrongAt: attempt.answeredAt,
-            userAnswer: attempt.userAnswer,
-            correctAnswer: attempt.correctAnswer,
-          }
-
-          const summary = summaryById[qid]
-          preview.status =
-            summary && summary.correctCount > 0 && summary.incorrectCount > 0
-              ? 'Needs Review'
-              : 'Wrong'
-
-          if (!preview.hidden) merged.push(preview)
-        }
-
-        merged.sort((a, b) => new Date(b.lastWrongAt).getTime() - new Date(a.lastWrongAt).getTime())
-
-        setData(merged)
-        setReviewMistakesListCache(userId, merged)
+        const catalogRows = await buildCatalogMisses(userId)
+        setCatalogMissesCache(userId, catalogRows)
+        applyCatalog(catalogRows)
       } catch (e: any) {
         setError(e?.message ?? 'Failed to load mistakes')
-        setData([])
+        applyCatalog([])
       } finally {
-        loadInFlightRef.current = false
+        catalogLoadInFlightRef.current = false
         setLoading(false)
       }
     },
-    [userId],
+    [userId, applyCatalog],
+  )
+
+  const loadLoggedDetails = useCallback(
+    async (opts?: { force?: boolean }) => {
+      if (!userId || loggedLoadInFlightRef.current) return
+      const force = Boolean(opts?.force)
+      const catalogSnapshot = getCatalogMissesCache(userId) ?? catalogMissesRef.current ?? []
+      if (!force) {
+        const loggedCached = getLoggedMistakesCache(userId)
+        if (loggedCached) {
+          applyLogged(loggedCached, catalogSnapshot)
+          return
+        }
+        const fromShared = mapLoggedFromShared()
+        if (fromShared.length) {
+          setLoggedMistakesCache(userId, fromShared)
+          applyLogged(fromShared, catalogSnapshot)
+          return
+        }
+      }
+      loggedLoadInFlightRef.current = true
+      setError(null)
+      try {
+        const loggedRows = await resolveLoggedMistakes(userId)
+        setLoggedMistakesCache(userId, loggedRows)
+        applyLogged(loggedRows, catalogSnapshot)
+      } catch (e: any) {
+        setError(e?.message ?? 'Failed to load logged mistakes')
+      } finally {
+        loggedLoadInFlightRef.current = false
+      }
+    },
+    [userId, applyLogged],
   )
 
   useEffect(() => {
@@ -313,27 +396,50 @@ export function useReviewMistakes(options?: { enabled?: boolean }): HookResult {
     }
     if (!userId) {
       setData(null)
+      setCatalogMisses(null)
+      setLoggedMistakes(null)
+      setLoggedCount(null)
       setLoading(false)
       return
     }
+    void getQuizResponsesRevision(userId)
+    setLoading(true)
+    void (async () => {
+      await Promise.all([loadCatalog({ force: false }), ensureLoggedCount()])
+    })()
+  }, [enabled, userId, loadCatalog, ensureLoggedCount])
 
-    const cached = getReviewMistakesListCache(userId)
-    if (cached) {
-      setData(cached)
-      setLoading(false)
-      setError(null)
-      return
-    }
+  useEffect(() => {
+    if (!enabled || !userId || !loadLoggedMistakes) return
+    void loadLoggedDetails({ force: false })
+  }, [enabled, userId, loadLoggedMistakes, loadLoggedDetails])
 
-    void load({ force: false })
-  }, [enabled, userId, load])
+  useEffect(() => {
+    if (!enabled || !userId) return
+    return subscribeUserQuestionsRevision((uid) => {
+      if (uid !== userId) return
+      const fromShared = mapLoggedFromShared()
+      setLoggedMistakesCache(userId, fromShared)
+      const catalogSnapshot = getCatalogMissesCache(userId) ?? catalogMissesRef.current ?? []
+      applyLogged(fromShared, catalogSnapshot)
+    })
+  }, [enabled, userId, applyLogged])
 
   return {
     data,
+    catalogMisses,
+    loggedMistakes,
+    loggedCount,
     loading,
     error,
     refreshData: async () => {
-      await load({ force: true })
+      clearAllReviewMistakesCaches()
+      setLoading(true)
+      await loadCatalog({ force: true })
+      await ensureLoggedCount()
+      if (loadLoggedMistakes) {
+        await loadLoggedDetails({ force: true })
+      }
     },
   }
 }

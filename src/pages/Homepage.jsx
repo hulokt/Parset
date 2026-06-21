@@ -2411,7 +2411,7 @@ const FIVE_STEPS = [
     badge: "Step 01",
     title: "Browse the Question Bank",
     copy:
-      "Start inside the Question Bank and narrow the full SAT catalog with precise filters for section, domain, question type, and difficulty. Rapid search lets you locate questions, passages, or explanations without scrolling through pages of content. Refine your selection as your goal changes, switching from a broad scan to a targeted set of skills in seconds."
+      "Start inside the Question Bank and narrow the full official SAT question set with precise filters for section, domain, question type, and difficulty. Rapid search lets you locate questions, passages, or explanations without scrolling through pages of content. Refine your selection as your goal changes, switching from a broad scan to a targeted set of skills in seconds."
   },
   {
     badge: "Step 02",

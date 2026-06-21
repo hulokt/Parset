@@ -4,11 +4,10 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useIsAdmin } from "../../hooks/useCatalogGlobal";
 import { routes } from "../../app/routes";
 import { getPageTopbarTitle } from "../../lib/pageTitles";
-import { supabase } from "../../lib/supabaseClient";
 import {
   PROFILE_AVATAR_UPDATED,
-  resolveProfileAvatarUrl,
 } from "../../lib/profileAvatarStorage";
+import { getProviderAvatarUrl } from "../../lib/syncProviderProfile";
 import ChatAvatar from "../../features/chat/ChatAvatar";
 
 /* ---------------------------------------------------------------------------
@@ -192,7 +191,7 @@ export function SidebarLayout({
   onLogout,
   onHomeClick,
 }) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
   const location = useLocation();
@@ -255,39 +254,25 @@ export function SidebarLayout({
 
   useEffect(() => {
     if (!user?.id) return undefined;
-    let cancelled = false;
+    const avatarUrl = profile?.avatarPreviewUrl || getProviderAvatarUrl(user) || null;
+    const displayName =
+      (profile?.display_name && profile.display_name.trim()) || userData.name || 'User';
+    setUserData((prev) => ({
+      ...prev,
+      name: displayName,
+      avatarUrl,
+    }));
+  }, [user?.id, profile?.avatarPreviewUrl, profile?.display_name, profile?.updated_at]);
 
-    const loadAvatar = async () => {
-      try {
-        const { data: row } = await supabase
-          .from('profiles')
-          .select('avatar_url, updated_at')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (cancelled) return;
-        const avatarUrl = row?.avatar_url
-          ? resolveProfileAvatarUrl(row.avatar_url, row.updated_at ?? null)
-          : null;
-        setUserData((prev) => ({ ...prev, avatarUrl }));
-      } catch {
-        /* ignore */
-      }
-    };
-
-    loadAvatar();
-
+  useEffect(() => {
+    if (!user?.id) return undefined;
     const onAvatarUpdated = (e) => {
       if (e.detail?.userId && e.detail.userId !== user.id) return;
-      const avatarUrl =
-        e.detail?.avatarPreviewUrl ??
-        resolveProfileAvatarUrl(e.detail?.avatarPath ?? null);
+      const avatarUrl = e.detail?.avatarPreviewUrl ?? null;
       setUserData((prev) => ({ ...prev, avatarUrl: avatarUrl || null }));
     };
     window.addEventListener(PROFILE_AVATAR_UPDATED, onAvatarUpdated);
-    return () => {
-      cancelled = true;
-      window.removeEventListener(PROFILE_AVATAR_UPDATED, onAvatarUpdated);
-    };
+    return () => window.removeEventListener(PROFILE_AVATAR_UPDATED, onAvatarUpdated);
   }, [user?.id]);
 
   // close mobile drawer on route change
@@ -421,7 +406,7 @@ export function SidebarLayout({
               <ChatAvatar
                 profile={{
                   display_name: userData.name,
-                  avatar_url: userData.avatarUrl,
+                  avatar_url: profile?.avatar_url || userData.avatarUrl,
                 }}
                 size={30}
               />

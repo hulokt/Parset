@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { formatRelativeTime, stripHtmlTags } from '../../lib/utils';
+import { getSatQuestionId } from '../../lib/satQuestionId';
 import '../../styles/AnimatedList.css';
 
 /** Question Bank row chip — Medium reads as MED so the badge stays one line. */
@@ -40,6 +41,8 @@ const AnimatedQuestionList = ({
   getListTimestampLine = null,
   /** Fetch + show full question detail on demand (Question Bank preview). */
   onPreview = null,
+  /** When false, hides Catalog / Wrong Log source badge (catalog-only Question Bank). */
+  showSourceBadge = false,
 }) => {
   const listRef = useRef(null);
   const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -321,8 +324,8 @@ const AnimatedQuestionList = ({
               {(() => {
                 const preview = (question.previewText && String(question.previewText).trim()) || '';
                 if (preview) {
-                  const words = preview.trim().split(/\s+/).slice(0, 12);
-                  return `${words.join(' ')}${preview.split(/\s+/).length > 12 ? '…' : ''}`;
+                  const words = preview.trim().split(/\s+/).slice(0, 18);
+                  return `${words.join(' ')}${preview.split(/\s+/).length > 18 ? '…' : ''}`;
                 }
                 const passagePlain = stripHtmlTags(question.passageText || '');
                 const qPlain = stripHtmlTags(question.questionText || '');
@@ -342,27 +345,40 @@ const AnimatedQuestionList = ({
             {/* Metadata row */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap">
+                {getSatQuestionId(question) && (
+                  <span
+                    style={{ fontSize: 10, color: 'var(--muted)', fontFamily: 'ui-monospace, monospace', letterSpacing: '0.02em' }}
+                    title="SAT question ID"
+                  >
+                    SAT ID: {getSatQuestionId(question)}
+                  </span>
+                )}
+                {getSatQuestionId(question) && question.questionType ? (
+                  <span style={{ color: 'var(--muted-soft)' }}>·</span>
+                ) : null}
                 <span style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: '0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {question.questionType}
                 </span>
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    padding: '1px 7px',
-                    fontSize: 9.5,
-                    fontWeight: 600,
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
-                    color: question.origin === 'catalog' ? 'var(--accent)' : 'var(--muted)',
-                    background: 'var(--surface-header)',
-                    border: '1px solid',
-                    borderColor: 'var(--line)',
-                    flexShrink: 0,
-                  }}
-                >
-                  {question.origin === 'catalog' ? 'Catalog' : 'Wrong Log'}
-                </span>
+                {showSourceBadge && (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '1px 7px',
+                      fontSize: 9.5,
+                      fontWeight: 600,
+                      letterSpacing: '0.12em',
+                      textTransform: 'uppercase',
+                      color: question.origin === 'catalog' ? 'var(--accent)' : 'var(--muted)',
+                      background: 'var(--surface-header)',
+                      border: '1px solid',
+                      borderColor: 'var(--line)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {question.origin === 'catalog' ? 'Catalog' : 'Wrong Log'}
+                  </span>
+                )}
                 {status && (
                   <>
                     <span style={{ color: 'var(--muted-soft)' }}>·</span>

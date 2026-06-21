@@ -13,13 +13,10 @@ import { buildAnalyticsPdfFilename, exportAnalyticsPdfFromDom } from '../lib/exp
 import { useAuth } from '../contexts/AuthContext';
 import { buildAnalyticsAIInput, hashAnalyticsAiInput } from '../features/analytics/analyticsReportAIInput';
 import { fetchAnalyticsReportAnalysis } from '../lib/analyticsReportAnalysisApi';
-
 /*
   Analytics (2026) — aggregation lives in `features/analytics/analyticsSnapshot.js`
   (graded attempts from completed quizzes only; library counts are labeled separately).
 */
-
-const DEBUG_ANALYTICS = false;
 
 /** Set to true to call the edge function and show the AI block on the PDF cover. */
 const REPORT_AI_ANALYSIS_ENABLED = true;
@@ -119,9 +116,6 @@ const AnalyticsPage = ({
         setPdfPhase('ai');
         const token = session?.access_token;
         if (!token) {
-          if (import.meta.env.DEV) {
-            console.warn('[Analytics PDF] No session; skipping AI analysis for this export.');
-          }
           analysisFailed = true;
         } else {
           try {
@@ -137,10 +131,7 @@ const AnalyticsPage = ({
               generatedAt: res.generatedAt,
               model: res.model ?? '',
             };
-          } catch (e) {
-            if (import.meta.env.DEV) {
-              console.error('[Analytics PDF] AI analysis failed', e);
-            }
+          } catch {
             analysisFailed = true;
           }
         }
@@ -164,21 +155,10 @@ const AnalyticsPage = ({
       }
       if (!host) throw new Error('Report host not ready');
       const name = buildAnalyticsPdfFilename(snapshot.range?.label);
-      if (import.meta.env.DEV) {
-        console.log('[Analytics PDF] Dashboard summary (pre-export)', {
-          gradedAttempts: snapshot.summary?.gradedAttempts,
-          quizSessions: snapshot.summary?.totalQuizzes,
-          completedQuizzes: snapshot.summary?.completedQuizzes,
-          averageScore: snapshot.summary?.averageScore,
-          studyMinutes: snapshot.summary?.totalStudyTimeMinutes,
-          range: snapshot.range?.label,
-        });
-      }
       await exportAnalyticsPdfFromDom(host, name, { snapshot });
       setPdfPhase('downloaded');
       window.setTimeout(() => setPdfPhase('idle'), 2200);
-    } catch (e) {
-      console.error(e);
+    } catch {
       alert('Could not generate the PDF. Please try again.');
       setPdfPhase('idle');
     } finally {
@@ -187,42 +167,6 @@ const AnalyticsPage = ({
       setPdfAiForExport(null);
     }
   }, [snapshot, reportUser, session?.access_token]);
-
-  // Optional audit when DEBUG_ANALYTICS is true (dev only).
-  useEffect(() => {
-    if (!DEBUG_ANALYTICS || !import.meta.env.DEV) return;
-    if (isInitialLoading || allQuizzesLoading) return;
-
-    const timer = window.setTimeout(() => {
-      const now = Date.now();
-      const sevenAgo = now - 7 * 24 * 60 * 60 * 1000;
-      const completedFiltered =
-        timeRange === 'last7'
-          ? allCompletedQuizzesArray.filter((q) => {
-              const quizDate = new Date(q.date || q.lastUpdated || q.endTime || 0).getTime();
-              return quizDate >= sevenAgo && quizDate > 0;
-            })
-          : allCompletedQuizzesArray;
-
-      void completedFiltered;
-      const hiddenBankCount = questionsArray.filter((q) => q.hidden).length;
-      void hiddenBankCount;
-    }, 400);
-
-    return () => window.clearTimeout(timer);
-  }, [
-    isInitialLoading,
-    allQuizzesLoading,
-    timeRange,
-    allCompletedQuizzesArray,
-    allInProgressQuizzesArray,
-    allQuizzes,
-    questionAnswersObj,
-    questionsArray,
-    snapshot.sectionStats,
-    snapshot.summary?.averageScore,
-  ]);
-
 
   /* Editorial chart palette — single-accent ink/bronze system so the
      charts stop reading as generic SaaS rainbows and start feeling like
@@ -1008,7 +952,7 @@ const AnalyticsPage = ({
         }}
       >
           <div className="min-w-0 flex-1">
-            <span className="eyebrow">Progress · Analytics</span>
+            <span className="eyebrow">Progress · Official practice analytics</span>
             <h1 className="headline-lg">
               Where the line is <em>bending</em>.
             </h1>
@@ -1017,6 +961,10 @@ const AnalyticsPage = ({
               {timeRange !== 'all' && (
                 <span style={{ marginLeft: 8, color: 'var(--accent)' }}>({snapshot.range?.label})</span>
               )}
+            </p>
+            <p className="app-text-muted" style={{ marginTop: 8, fontSize: 13, lineHeight: 1.45, maxWidth: 520 }}>
+              Official practice only. Logged mistake reviews are kept separate. Quiz History shows all
+              quizzes; Analytics counts official Question Bank practice only.
             </p>
           </div>
           <div className="flex w-full shrink-0 flex-wrap items-center justify-start gap-3 sm:w-auto sm:justify-end">
@@ -1104,21 +1052,26 @@ const AnalyticsPage = ({
           {/* Summary metrics — wired to .stat-value / .stat-label in index.css */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6 sm:mb-8">
             <div className="app-stat-card min-w-0">
-              <div className="stat-value">
-                <CountUp from={0} to={analytics.gradedAttempts} duration={0.8} />
+              <div className="stat-value" style={{ display: 'flex', alignItems: 'baseline', gap: 3, flexWrap: 'wrap' }}>
+                <CountUp from={0} to={analytics.uniqueQuestionsAttempted ?? analytics.gradedAttempts ?? 0} duration={0.8} />
+                {(analytics.libraryQuestionCount ?? 0) > 0 && (
+                  <span style={{ fontSize: '0.42em', color: 'var(--muted)', fontWeight: 400 }}>
+                    / {analytics.libraryQuestionCount}
+                  </span>
+                )}
               </div>
-              <div className="stat-label">Questions attempted</div>
-              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                Graded items in completed quizzes
+              <div className="stat-label">Questions practiced</div>
+              <p className="app-text-muted" style={{ marginTop: 6, fontSize: 11, lineHeight: 1.4 }}>
+                Unique official questions, latest result
               </p>
             </div>
             <div className="app-stat-card min-w-0">
               <div className="stat-value">
                 <CountUp from={0} to={analytics.totalQuizzes} duration={0.8} delay={0.1} />
               </div>
-              <div className="stat-label">Quiz sessions</div>
+              <div className="stat-label">Practice sessions</div>
               <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                Started or completed
+                Quiz sessions started or completed
               </p>
             </div>
             <div className="app-stat-card min-w-0">
@@ -1127,7 +1080,7 @@ const AnalyticsPage = ({
               </div>
               <div className="stat-label">Completed</div>
               <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                Finished attempts
+                Finished practice quizzes
               </p>
             </div>
             <div className="app-stat-card min-w-0">
@@ -1137,7 +1090,7 @@ const AnalyticsPage = ({
               </div>
               <div className="stat-label">Average score</div>
               <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                Across completed quizzes
+                Across completed official practice
               </p>
             </div>
             <div className="app-stat-card min-w-0">
@@ -1155,7 +1108,7 @@ const AnalyticsPage = ({
               </div>
               <div className="stat-label">Hidden · library</div>
               <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                Drafts &amp; snoozed (not performance)
+                Drafts &amp; snoozed, not performance
               </p>
             </div>
           </div>
@@ -1169,15 +1122,8 @@ const AnalyticsPage = ({
                   <h3 className="app-chart-card__title">Performance by section</h3>
                 </div>
                 <InfoTooltip
-                  content={
-                    <div>
-                      <div className="font-semibold mb-2">Section performance</div>
-                      <ul className="space-y-1 text-xs">
-                        <li>• <strong>Calculation:</strong> (Correct ÷ Attempted in completed quizzes) × 100</li>
-                        <li>• Bars are coloured by accuracy tier so sections compare fairly.</li>
-                      </ul>
-                    </div>
-                  }
+                  title="Section performance"
+                  text="Shows your accuracy across official practice questions by SAT section."
                 />
               </div>
               <div className="app-chart-card__body" style={{ minHeight: 240 }}>
@@ -1221,15 +1167,8 @@ const AnalyticsPage = ({
                   <h3 className="app-chart-card__title">Quiz progress</h3>
                 </div>
                 <InfoTooltip
-                  content={
-                    <div>
-                      <div className="font-semibold mb-2">Score trend</div>
-                      <ul className="space-y-1 text-xs">
-                        <li>• Last 10 completed quizzes by completion time, oldest to newest on the axis.</li>
-                        <li>• Y-axis is <code className="text-xs">quiz.score</code> percentage.</li>
-                      </ul>
-                    </div>
-                  }
+                  title="Quiz progress"
+                  text="Shows your recent completed quiz scores in order."
                 />
               </div>
               <div className="app-chart-card__body" style={{ minHeight: 240 }}>
@@ -1260,6 +1199,10 @@ const AnalyticsPage = ({
                   <div className="app-chart-card__sub">Math · domains</div>
                   <h3 className="app-chart-card__title">Domain performance</h3>
                 </div>
+                <InfoTooltip
+                  title="Domain performance"
+                  text="Shows which skill areas you practiced and how many you answered correctly."
+                />
               </div>
               <div className="app-chart-card__body">
                 <div className="h-56 sm:h-60 relative">
@@ -1294,6 +1237,10 @@ const AnalyticsPage = ({
                   <div className="app-chart-card__sub">Reading &amp; Writing · domains</div>
                   <h3 className="app-chart-card__title">Domain performance</h3>
                 </div>
+                <InfoTooltip
+                  title="Domain performance"
+                  text="Shows which skill areas you practiced and how many you answered correctly."
+                />
               </div>
               <div className="app-chart-card__body">
                 <div className="h-56 sm:h-60 relative">
@@ -1329,15 +1276,11 @@ const AnalyticsPage = ({
               <div className="app-chart-card__header">
                 <div className="min-w-0">
                   <div className="app-chart-card__sub">Math · top types</div>
-                  <h3 className="app-chart-card__title">Attempted question types</h3>
+                  <h3 className="app-chart-card__title">Question type performance</h3>
                 </div>
                 <InfoTooltip
-                  content={
-                    <div>
-                      <div className="font-semibold mb-2">Math question types</div>
-                      <p className="text-xs">Correct and attempted counts from completed quizzes only.</p>
-                    </div>
-                  }
+                  title="Question type performance"
+                  text="Shows the SAT question types you have practiced most."
                 />
               </div>
               <div className="app-chart-card__body">
@@ -1438,15 +1381,11 @@ const AnalyticsPage = ({
               <div className="app-chart-card__header">
                 <div className="min-w-0">
                   <div className="app-chart-card__sub">Reading &amp; Writing · top types</div>
-                  <h3 className="app-chart-card__title">Attempted question types</h3>
+                  <h3 className="app-chart-card__title">Question type performance</h3>
                 </div>
                 <InfoTooltip
-                  content={
-                    <div>
-                      <div className="font-semibold mb-2">R&amp;W question types</div>
-                      <p className="text-xs">Correct and attempted counts from completed quizzes only.</p>
-                    </div>
-                  }
+                  title="Question type performance"
+                  text="Shows the SAT question types you have practiced most."
                 />
               </div>
               <div className="app-chart-card__body">
@@ -1555,12 +1494,8 @@ const AnalyticsPage = ({
                   <h3 className="app-chart-card__title">Difficulty distribution</h3>
                 </div>
                 <InfoTooltip
-                  content={
-                    <div>
-                      <div className="font-semibold mb-2">Difficulty bands</div>
-                      <p className="text-xs">Share of graded attempts in each difficulty label (completed quizzes).</p>
-                    </div>
-                  }
+                  title="Difficulty distribution"
+                  text="Shows how your completed practice is split by difficulty."
                 />
               </div>
               <div className="app-chart-card__body">
@@ -1607,12 +1542,8 @@ const AnalyticsPage = ({
                   <h3 className="app-chart-card__title">Section performance</h3>
                 </div>
                 <InfoTooltip
-                  content={
-                    <div>
-                      <div className="font-semibold mb-2">Accuracy by section</div>
-                      <p className="text-xs">Bar colour follows the same tiers as the chart above.</p>
-                    </div>
-                  }
+                  title="Section performance"
+                  text="Shows your accuracy across official practice questions by SAT section."
                 />
               </div>
               <div className="app-chart-card__body">
@@ -1788,12 +1719,8 @@ const AnalyticsPage = ({
                   <h3 className="app-chart-card__title">Recent quizzes</h3>
                 </div>
                 <InfoTooltip
-                  content={
-                    <div>
-                      <div className="font-semibold mb-2">Score tiles</div>
-                      <p className="text-xs">Colours match the accuracy tiers used elsewhere on this page.</p>
-                    </div>
-                  }
+                  title="Recent quizzes"
+                  text="Shows your latest completed quiz scores."
                 />
               </div>
               <div className="app-chart-card__body space-y-4 flex-1 flex flex-col" style={{ paddingBottom: 18 }}>
@@ -1953,15 +1880,8 @@ const AnalyticsPage = ({
                   <h3 className="app-chart-card__title">Key metrics</h3>
                 </div>
                 <InfoTooltip
-                  content={
-                    <div>
-                      <div className="font-semibold mb-2">How to read this</div>
-                      <ul className="space-y-1 text-xs">
-                        <li>Score trend compares your last three completed quizzes to earlier runs.</li>
-                        <li>Overall accuracy is correct ÷ attempted across graded items in completed quizzes.</li>
-                      </ul>
-                    </div>
-                  }
+                  title="Key metrics"
+                  text="Summarizes trend, study time, accuracy and practiced skill areas."
                 />
               </div>
               <div className="app-chart-card__body flex-1 flex flex-col justify-center">

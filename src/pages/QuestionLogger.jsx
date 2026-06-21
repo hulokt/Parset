@@ -14,7 +14,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useDarkMode } from '../contexts/DarkModeContext';
 import { awardPoints, POINTS_CONFIG } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
-import { formatRelativeTime } from '../lib/utils';
+import { formatRelativeTime, stripHtmlTags } from '../lib/utils';
 import { exportQuestionsAsPDF } from '../lib/export/pdfExport';
 import ImageModal from '../components/common/ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
@@ -89,6 +89,9 @@ function readStoredCatalogDifficulty() {
   }
   return DIFFICULTY_LEVELS.MEDIUM;
 }
+
+const isPassageContentEmpty = (passageText, passageImage) =>
+  !stripHtmlTags(passageText || '').trim() && !passageImage;
 
 function readStoredCatalogBluebook() {
   try {
@@ -505,7 +508,7 @@ const QuestionLogger = ({
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     
     // Helper to detect if this is intended as a hidden question
     const isIntendedHiddenQuestion = () => {
@@ -515,16 +518,15 @@ const QuestionLogger = ({
       }
       
       // Check if all other fields are empty
-      const passageTextEmpty = !formData.passageText || formData.passageText.trim() === '';
-      const passageImageEmpty = !formData.passageImage;
+      const passageTextEmpty = isPassageContentEmpty(formData.passageText, formData.passageImage);
       const questionTextEmpty = !formData.questionText || formData.questionText.trim() === '';
       const explanationEmpty = !formData.explanation || formData.explanation.trim() === '';
       
       // Check if all answer choices are empty
       const answerChoicesEmpty = !formData.answerChoices || 
-        Object.values(formData.answerChoices).every(choice => !choice || choice.trim() === '');
+        Object.values(formData.answerChoices).every(choice => !choice || String(choice).trim() === '');
       
-      return passageTextEmpty && passageImageEmpty && questionTextEmpty && 
+      return passageTextEmpty && questionTextEmpty && 
              explanationEmpty && answerChoicesEmpty;
     };
 
@@ -557,27 +559,36 @@ const QuestionLogger = ({
     
     // If not a hidden question, validate additional required fields
     if (!isHidden) {
-      if (!formData.passageText.trim() && !formData.passageImage) {
-        errors.passageText = true;
-      }
+      const passageEmpty = isPassageContentEmpty(formData.passageText, formData.passageImage);
+      const questionEmpty = !String(formData.questionText || '').trim();
 
-      // For Math section, question text is optional
-      if (formData.section !== SAT_SECTIONS.MATH && !formData.questionText.trim()) {
-        errors.questionText = true;
+      if (formData.section === SAT_SECTIONS.MATH) {
+        // Math: need passage/image or question text (not both)
+        if (passageEmpty && questionEmpty) {
+          errors.passageText = true;
+          errors.questionText = true;
+        }
+      } else {
+        if (passageEmpty) {
+          errors.passageText = true;
+        }
+        if (questionEmpty) {
+          errors.questionText = true;
+        }
       }
 
       // For Math section, auto-fill empty answer choices with A, B, C, D
       if (formData.section === SAT_SECTIONS.MATH) {
         const choices = ['A', 'B', 'C', 'D'];
         choices.forEach((choice, index) => {
-          if (!formData.answerChoices[choice] || formData.answerChoices[choice].trim() === '') {
+          if (!formData.answerChoices[choice] || String(formData.answerChoices[choice]).trim() === '') {
             formData.answerChoices[choice] = choice;
           }
         });
       } else {
         // For non-Math sections, check if any answer choice is empty
         const emptyChoices = Object.entries(formData.answerChoices)
-          .filter(([key, value]) => !value.trim())
+          .filter(([key, value]) => !String(value ?? '').trim())
           .map(([key]) => key);
         
         if (emptyChoices.length > 0) {
@@ -588,11 +599,9 @@ const QuestionLogger = ({
       }
     }
 
-    // If there are validation errors, set them and throw error
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
-      // Show validation error without toast
-      throw new Error('Validation failed');
+      return;
     }
 
     // Clear validation errors if validation passes
@@ -606,7 +615,6 @@ const QuestionLogger = ({
       if (addEditAudio && soundEnabled) {
         addEditAudio.currentTime = 0;
         addEditAudio.play().catch(error => {
-          console.log('Add/edit audio play failed:', error);
         });
       }
       
@@ -626,7 +634,6 @@ const QuestionLogger = ({
       if (addEditAudio && soundEnabled) {
         addEditAudio.currentTime = 0;
         addEditAudio.play().catch(error => {
-          console.log('Add/edit audio play failed:', error);
         });
       }
       
@@ -722,13 +729,11 @@ const QuestionLogger = ({
     if (deleteAudio && soundEnabled) {
       deleteAudio.currentTime = 0;
       deleteAudio.play().catch(error => {
-        console.log('Delete audio play failed:', error);
       });
     }
     
     // Show animation and award points in the background
     awardPointsAndAnimate('DELETE_QUESTION').catch(error => {
-      console.error('Error awarding points:', error);
     });
   };
 
@@ -923,7 +928,6 @@ const QuestionLogger = ({
         document.body.removeChild(notification);
       }, 2000);
     }).catch(err => {
-      console.error('Failed to copy ID:', err);
     });
   };
 
@@ -1009,7 +1013,6 @@ const QuestionLogger = ({
       if (deleteAudio && soundEnabled) {
         deleteAudio.currentTime = 0;
         deleteAudio.play().catch(error => {
-          console.log('Delete audio play failed:', error);
         });
       }
 
@@ -1040,15 +1043,12 @@ const QuestionLogger = ({
         for (let i = 0; i < deleteCount; i++) {
           try {
             awardPoints(user.id, 'DELETE_QUESTION').catch(err => {
-              console.error('Failed to deduct points during bulk delete:', err);
             });
           } catch (err) {
-            console.error('Failed to deduct points during bulk delete:', err);
           }
         }
       }
     } catch (error) {
-      console.error('Error during bulk delete:', error);
       alert('Error deleting questions. Please try again.');
     }
   };
@@ -1103,8 +1103,6 @@ const QuestionLogger = ({
 
     // Normalize question type
     const normalizeQuestionType = (input) => {
-      console.log('🔍 normalizeQuestionType called with:', JSON.stringify(input));
-      
       // Re-usable cleaner for stray control characters
       const scrub = (str = '') =>
         str.replace(/[\u0000-\u001F\u007F-\u009F]/g, '') // remove all C0 / C1 control chars
@@ -1223,53 +1221,41 @@ const QuestionLogger = ({
       // Prepare lower-cased, cleaned version once
       const clean = scrub(input).toLowerCase().replace(/[^a-z\s-]/g, '').trim();
       
-      console.log('🔍 Cleaned input:', JSON.stringify(clean));
-      console.log('🔍 Available keys:', Object.keys(typeMap).filter(k => k.includes('inference')));
-      
       // First try exact match
       if (typeMap[clean]) {
-        console.log('🔍 Exact match found:', typeMap[clean]);
         return typeMap[clean];
       }
       
       // Try plural stripping (e.g. "inferences" → "inference")
       if (clean.endsWith('s')) {
         const singular = clean.slice(0, -1);
-        console.log('🔍 Trying singular:', JSON.stringify(singular));
         if (typeMap[singular]) {
-          console.log('🔍 Plural match found:', typeMap[singular]);
           return typeMap[singular];
         }
       }
       
       // Try keyword matching for complex phrases
       if (clean.includes('command of evidence')) {
-        console.log('🔍 Keyword match: Command of Evidence');
         return 'Command of Evidence';
       }
       
       if (clean.includes('text structure') && clean.includes('purpose')) {
-        console.log('🔍 Keyword match: Text Structure and Purpose');
         return 'Text Structure and Purpose';
       }
       
       if (clean.includes('cross-text')) {
-        console.log('🔍 Keyword match: Cross-Text Connections');
         return 'Cross-Text Connections';
       }
       
       if (clean.includes('central ideas')) {
-        console.log('🔍 Keyword match: Central Ideas and Details');
         return 'Central Ideas and Details';
       }
       
       if (clean.includes('words in context')) {
-        console.log('🔍 Keyword match: Words in Context');
         return 'Words in Context';
       }
       
       if (clean.includes('inference')) {
-        console.log('🔍 Keyword match: Inference');
         return 'Inference';
       }
       
@@ -1277,12 +1263,10 @@ const QuestionLogger = ({
       const candidates = [...new Set(Object.values(typeMap))];
       const fuzzy = fuzzyChoose(clean, candidates, 0.3); // slightly more forgiving threshold
       if (fuzzy) {
-        console.log('🔍 Fuzzy match (generic):', fuzzy);
         return fuzzy;
       }
       
       // Fallback
-      console.log('🔍 No match found, using fallback: Words in Context');
       return 'Words in Context';
     };
 
@@ -1319,22 +1303,10 @@ const QuestionLogger = ({
       const rawDomain = rawValues[1];
       const rawQuestionType = rawValues[2];
       
-      console.log('🔍 CSV parsing - raw values:', {
-        section: JSON.stringify(rawSection),
-        domain: JSON.stringify(rawDomain), 
-        questionType: JSON.stringify(rawQuestionType)
-      });
-      
       const normalizedSection = normalizeSection(rawSection);
       const normalizedDomain = normalizeDomain(rawDomain, normalizedSection);
       const normalizedQuestionType = normalizeQuestionType(rawQuestionType);
       
-      console.log('🔍 CSV parsing - normalized values:', {
-        section: normalizedSection,
-        domain: normalizedDomain,
-        questionType: normalizedQuestionType
-      });
-
       // If only 3 fields provided, create hidden question
       if (rawValues.length === 3) {
         return {
@@ -1631,17 +1603,16 @@ const QuestionLogger = ({
         }
         
         // Check if all other fields are empty
-        const passageTextEmpty = !formData.passageText || formData.passageText.trim() === '';
-        const passageImageEmpty = !formData.passageImage;
+        const passageTextEmpty = isPassageContentEmpty(formData.passageText, formData.passageImage);
         const questionTextEmpty = !formData.questionText || formData.questionText.trim() === '';
         const explanationEmpty = !formData.explanation || formData.explanation.trim() === '';
         
         // Check if all answer choices are empty
         const allAnswerChoicesEmpty = Object.values(formData.answerChoices).every(choice => 
-          !choice || choice.trim() === ''
+          !choice || String(choice).trim() === ''
         );
         
-        return passageTextEmpty && passageImageEmpty && questionTextEmpty && explanationEmpty && allAnswerChoicesEmpty;
+        return passageTextEmpty && questionTextEmpty && explanationEmpty && allAnswerChoicesEmpty;
       };
 
       // Check if this is a hidden question
@@ -1659,42 +1630,41 @@ const QuestionLogger = ({
       }
       
       // Validate questionType only for Reading & Writing questions
-      console.log('Validation check:', {
-        section: formData.section,
-        expectedSection: SAT_SECTIONS.READING_WRITING,
-        questionType: formData.questionType,
-        isReadingWriting: formData.section === SAT_SECTIONS.READING_WRITING,
-        hasQuestionType: formData.questionType && String(formData.questionType).trim() !== ''
-      });
-      
       if (formData.section === SAT_SECTIONS.READING_WRITING && (!formData.questionType || String(formData.questionType).trim() === '')) {
         errors.questionType = true;
-        console.log('Setting questionType error - missing question type for Reading & Writing');
       }
       
       // If not a hidden question, validate additional required fields
       if (!isHidden) {
-        if (!formData.passageText.trim() && !formData.passageImage) {
-          errors.passageText = true;
-        }
+        const passageEmpty = isPassageContentEmpty(formData.passageText, formData.passageImage);
+        const questionEmpty = !String(formData.questionText || '').trim();
 
-        // For Math section, question text is optional
-        if (formData.section !== SAT_SECTIONS.MATH && !formData.questionText.trim()) {
-          errors.questionText = true;
+        if (formData.section === SAT_SECTIONS.MATH) {
+          if (passageEmpty && questionEmpty) {
+            errors.passageText = true;
+            errors.questionText = true;
+          }
+        } else {
+          if (passageEmpty) {
+            errors.passageText = true;
+          }
+          if (questionEmpty) {
+            errors.questionText = true;
+          }
         }
 
         // For Math section, auto-fill empty answer choices with A, B, C, D
         if (formData.section === SAT_SECTIONS.MATH) {
           const choices = ['A', 'B', 'C', 'D'];
           choices.forEach((choice, index) => {
-            if (!formData.answerChoices[choice] || formData.answerChoices[choice].trim() === '') {
+            if (!formData.answerChoices[choice] || String(formData.answerChoices[choice]).trim() === '') {
               formData.answerChoices[choice] = choice;
             }
           });
         } else {
           // For non-Math sections, check if any answer choice is empty
           const emptyChoices = Object.entries(formData.answerChoices)
-            .filter(([key, value]) => !value.trim())
+            .filter(([key, value]) => !String(value ?? '').trim())
             .map(([key]) => key);
           
           if (emptyChoices.length > 0) {
@@ -1707,9 +1677,7 @@ const QuestionLogger = ({
 
       // If there are validation errors, set them and return
       if (Object.keys(errors).length > 0) {
-        console.log('Validation errors found:', errors);
         setValidationErrors(errors);
-        console.warn('Validation failed: Please fill in all required fields');
         return;
       }
 
@@ -1736,9 +1704,6 @@ const QuestionLogger = ({
         setImportProgress(prev => ({ ...prev, completed: prev.completed + 1 }));
       } else {
         // Import complete - this is the last question
-        console.log('Import complete - processing last question');
-        console.log('Current formData:', formData);
-        
         // 1) Validate: Check if current form data (last question) has required question type
         if (formData.section === SAT_SECTIONS.READING_WRITING && (!formData.questionType || String(formData.questionType).trim() === '')) {
           alert('Please set a Question Type for this Reading & Writing question before finishing.');
@@ -1763,9 +1728,6 @@ const QuestionLogger = ({
         // Get the current imported questions and add the final one
         setImportedQuestions(prev => {
           const finalQuestions = [...prev, { ...formData }];
-          console.log('Final questions to add:', finalQuestions.length);
-          console.log('Questions:', finalQuestions);
-          
           // Add all questions to the database
           onAddQuestion(finalQuestions);
           
@@ -1792,7 +1754,6 @@ const QuestionLogger = ({
         });
       }
     } catch (error) {
-      console.error('Error during import:', error);
     }
   };
 
@@ -1843,7 +1804,6 @@ const QuestionLogger = ({
     // If there are validation errors, set them and return
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
-      console.warn('Validation failed: Please fill in all required fields');
       return;
     }
     
@@ -1869,9 +1829,6 @@ const QuestionLogger = ({
       setImportProgress(prev => ({ ...prev, completed: prev.completed + 1 }));
           } else {
         // Import complete - this is the last question
-        console.log('Skip - Import complete - processing last question');
-        console.log('Current formData:', formData);
-        
         // 1) Validate: Check if current form data (last question) has required question type
         if (formData.section === SAT_SECTIONS.READING_WRITING && (!formData.questionType || String(formData.questionType).trim() === '')) {
           alert('Please set a Question Type for this Reading & Writing question before finishing.');
@@ -1893,9 +1850,6 @@ const QuestionLogger = ({
         // Get the current imported questions and add the final one
         setImportedQuestions(prev => {
           const finalQuestions = [...prev, { ...formData }];
-          console.log('Skip - Final questions to add:', finalQuestions.length);
-          console.log('Skip - Questions:', finalQuestions);
-        
         // Add all questions to the database
         onAddQuestion(finalQuestions);
         
@@ -2128,7 +2082,6 @@ const QuestionLogger = ({
       onBulkDeleteQuestions(dropIds);
       alert(`Successfully removed ${dropIds.length} duplicate question${dropIds.length > 1 ? 's' : ''}.`);
     } catch (err) {
-      console.error('Duplicate cleanup failed', err);
       alert('Failed to remove duplicates. Please try again.');
     }
   };
@@ -2152,7 +2105,6 @@ const QuestionLogger = ({
       }
       alert(`Successfully deleted all ${questionsArray.length} questions.`);
     } catch (err) {
-      console.error('Delete all questions failed', err);
       alert('Failed to delete all questions. Please try again.');
     }
   };
@@ -2322,7 +2274,6 @@ const QuestionLogger = ({
           setShowExportModal(false);
         }, 1500);
       } catch (err) {
-        console.error('Failed to copy CSV to clipboard:', err);
         alert('Failed to copy CSV to clipboard. Please try again.');
       }
       

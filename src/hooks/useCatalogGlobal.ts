@@ -6,6 +6,13 @@ import { clearSearchPreviewCache } from '../lib/questionSearchRpc'
 import { deleteQuestionDetailCached, setPreviewCacheUser } from '../lib/questionDataCache'
 import { invalidateDetailAfterCatalogWrite } from '../lib/questionDetailFetch'
 import { computePreviewTextClient } from '../lib/previewText'
+import { getAllCatalogPreviews, warmCatalogPreviewCache } from '../lib/localCatalog'
+import {
+  readCatalogPreviewCache,
+  writeCatalogPreviewCache,
+  clearCatalogPreviewCache,
+  type ServerCatalogMeta,
+} from '../lib/catalogPreviewPersistentCache'
 
 export const CATALOG_PREVIEW_COLUMNS =
   'id, section, domain, questiontype, difficulty, question_bank_item_id, is_bluebook, createdat, lastupdated, preview_text'
@@ -75,6 +82,8 @@ type UseGlobalCatalogOptions = {
   catalogMode?: CatalogMode
   /** @deprecated Ignored — use catalogMode preview instead. */
   lightweight?: boolean
+  /** When false (default), official catalog previews load from bundled local artifacts. */
+  useSupabaseCatalog?: boolean
   enableRealtime?: boolean
   enabled?: boolean
 }
@@ -92,6 +101,44 @@ const catalogRealtimeBus: RealtimeBus = {
   refCount: 0,
   subscribers: new Set(),
   closeTimer: null,
+}
+
+function previewFromLocalRow(p: {
+  id: string
+  section?: string
+  domain?: string
+  questionType?: string
+  difficulty?: string
+  questionBankItemId?: string | null
+  isBluebook?: boolean
+  previewText?: string
+}): CatalogQuestion {
+  return {
+    id: String(p.id),
+    origin: 'catalog',
+    section: p.section,
+    domain: p.domain,
+    questionType: p.questionType,
+    difficulty: p.difficulty,
+    questionBankItemId: p.questionBankItemId ?? null,
+    isBluebook: Boolean(p.isBluebook),
+    hidden: false,
+    previewText: p.previewText ?? '',
+    isPreviewOnly: true,
+  }
+}
+
+function loadLocalCatalogPreviews(): CatalogQuestion[] {
+  warmCatalogPreviewCache()
+  return getAllCatalogPreviews().map((p) => previewFromLocalRow(p))
+}
+
+/** Seed shared cache synchronously for hooks that read before mount completes. */
+if (!catalogSharedCache.loadedOnce) {
+  const localRows = loadLocalCatalogPreviews()
+  catalogSharedCache.data = localRows
+  catalogSharedCache.loadedOnce = true
+  catalogSharedCache.lastSyncAt = Date.now()
 }
 
 function previewFromDbRow(r: any): CatalogQuestion {
@@ -115,6 +162,21 @@ function previewFromDbRow(r: any): CatalogQuestion {
 function previewFromRealtimePayload(record: Record<string, unknown> | null | undefined): CatalogQuestion | null {
   if (!record) return null
   return previewFromDbRow(record)
+}
+
+async function fetchServerCatalogMeta(): Promise<ServerCatalogMeta | null> {
+  const { data, error } = await supabase
+    .from('catalog_meta')
+    .select('version, updated_at, question_count, content_hash')
+    .eq('id', 1)
+    .maybeSingle()
+  if (error || !data) return null
+  return {
+    version: Number(data.version) || 0,
+    updated_at: data.updated_at ?? null,
+    question_count: Number(data.question_count) || 0,
+    content_hash: data.content_hash ?? null,
+  }
 }
 
 function mergePreview(patch: Partial<CatalogQuestion>, existing?: CatalogQuestion): CatalogQuestion {
@@ -185,6 +247,7 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
   const emptyHydrationRetryRef = useRef(false)
   const realtimeDisabledRef = useRef(false)
   const enableRealtime = options?.enableRealtime ?? true
+  const useSupabaseCatalog = options?.useSupabaseCatalog ?? false
   const enabled = options?.enabled ?? true
 
   const commitToSharedCache = useCallback((next: CatalogQuestion[] | null, reason = 'commit') => {
@@ -193,6 +256,32 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
     catalogSharedCache.inFlight = null
     catalogSharedCache.lastSyncAt = Date.now()
     void reason
+  }, [])
+
+  const persistCatalogRows = useCallback(async (rows: CatalogQuestion[] | null, meta?: ServerCatalogMeta | null) => {
+    if (!rows) return
+    const serverMeta = meta ?? (await fetchServerCatalogMeta())
+    if (serverMeta) {
+      await writeCatalogPreviewCache(
+        {
+          version: serverMeta.version,
+          lastSyncedAt: Date.now(),
+          questionCount: serverMeta.question_count,
+          contentHash: serverMeta.content_hash,
+        },
+        rows,
+      )
+      return
+    }
+    await writeCatalogPreviewCache(
+      {
+        version: Date.now(),
+        lastSyncedAt: Date.now(),
+        questionCount: rows.length,
+        contentHash: null,
+      },
+      rows,
+    )
   }, [])
 
   const toDb = (q: Partial<CatalogQuestion>) => ({
@@ -221,11 +310,37 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
         return
       }
 
+      if (!useSupabaseCatalog) {
+        const mapped = loadLocalCatalogPreviews()
+        catalogSharedCache.data = mapped
+        catalogSharedCache.loadedOnce = true
+        catalogSharedCache.inFlight = null
+        catalogSharedCache.lastSyncAt = Date.now()
+        setData(mapped)
+        loadedOnceRef.current = true
+        dataRef.current = mapped
+        setLoading(false)
+        setError(null)
+        return
+      }
+
       const shared = catalogSharedCache
       if (!force && shared.loadedOnce && shared.data !== null) {
         loadedOnceRef.current = true
         dataRef.current = shared.data
         setData(shared.data)
+        setLoading(false)
+        return
+      }
+      if (!force && shared.inFlight) {
+        try {
+          const mapped = await shared.inFlight
+          setData(mapped)
+          loadedOnceRef.current = true
+          dataRef.current = mapped
+        } catch {
+          /* primary load will surface error */
+        }
         setLoading(false)
         return
       }
@@ -241,14 +356,44 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
       setLoading(true)
       setError(null)
 
+      const persisted = !force ? await readCatalogPreviewCache() : null
+      if (persisted?.rows?.length && !shared.loadedOnce) {
+        shared.data = persisted.rows
+        shared.loadedOnce = true
+        shared.lastSyncAt = persisted.meta.lastSyncedAt
+        setData(persisted.rows)
+        loadedOnceRef.current = true
+        dataRef.current = persisted.rows
+        setLoading(false)
+      }
+
       if (!shared.inFlight) {
         shared.inFlight = (async () => {
+          const serverMeta = await fetchServerCatalogMeta()
+          const local = await readCatalogPreviewCache()
+          const versionMatches =
+            serverMeta &&
+            local?.meta &&
+            local.meta.version === serverMeta.version &&
+            (serverMeta.content_hash == null || local.meta.contentHash === serverMeta.content_hash)
+
+          if (!force && versionMatches && local?.rows?.length) {
+            return local.rows
+          }
+
+          if (!force && !serverMeta && local?.rows?.length) {
+            return local.rows
+          }
+
           const { data: rows, error: err } = await supabase
             .from('catalog_questions')
             .select(CATALOG_PREVIEW_COLUMNS)
             .order('createdat', { ascending: false })
           if (err) throw err
-          return (rows || []).map((row: any) => previewFromDbRow(row))
+          const mapped = (rows || []).map((row: any) => previewFromDbRow(row))
+          const metaAfter = serverMeta ?? (await fetchServerCatalogMeta())
+          await persistCatalogRows(mapped, metaAfter)
+          return mapped
         })()
       }
 
@@ -274,7 +419,7 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
       }
       setLoading(false)
     },
-    [authLoading, user?.id, enabled],
+    [authLoading, enabled, persistCatalogRows, useSupabaseCatalog, user?.id],
   )
 
   useEffect(() => {
@@ -287,21 +432,13 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
       catalogSharedCache.loadedOnce = false
       catalogSharedCache.inFlight = null
       catalogSharedCache.lastSyncAt = 0
+      void clearCatalogPreviewCache()
       clearSearchPreviewCache()
       loadedOnceRef.current = false
       setData(null)
       dataRef.current = null
     }
   }, [user?.id])
-
-  useEffect(() => {
-    if (!enabled) return
-    const shared = catalogSharedCache
-    if (!shared.loadedOnce || !shared.data) return
-    const ageMs = Date.now() - Number(shared.lastSyncAt || 0)
-    if (ageMs < 60_000) return
-    void load({ force: true, reason: 'stale-preview-refresh' })
-  }, [enabled, load])
 
   useEffect(() => {
     dataRef.current = data
@@ -317,6 +454,7 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
 
   useEffect(() => {
     if (!enabled) return
+    if (!useSupabaseCatalog) return
     if (!enableRealtime || realtimeDisabledRef.current) return
 
     const bus = catalogRealtimeBus
@@ -405,7 +543,7 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
         }, 1500)
       }
     }
-  }, [enabled, enableRealtime])
+  }, [enabled, enableRealtime, useSupabaseCatalog])
 
   const ensureId = (q: Partial<CatalogQuestion>, index = 0): string =>
     q.id || `catalog-${Date.now()}-${Math.floor(Math.random() * 1000000)}-${index}`
@@ -469,12 +607,13 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
         )
         dataRef.current = next
         commitToSharedCache(next, 'addQuestions')
+        void persistCatalogRows(next)
         return next
       })
       clearSearchPreviewCache()
       return true
     },
-    [commitToSharedCache],
+    [commitToSharedCache, persistCatalogRows],
   )
 
   const updateQuestion = useCallback<UseGlobalCatalogResult['updateQuestion']>(
@@ -540,12 +679,13 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
         }
         dataRef.current = current
         commitToSharedCache(current, 'updateQuestion')
+        void persistCatalogRows(current)
         return current
       })
       clearSearchPreviewCache()
       return true
     },
-    [removeIfUnused, commitToSharedCache],
+    [removeIfUnused, commitToSharedCache, persistCatalogRows],
   )
 
   const deleteQuestion = useCallback<UseGlobalCatalogResult['deleteQuestion']>(
@@ -571,12 +711,13 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
         const next = Array.isArray(prev) ? prev.filter((q) => q.id !== id) : prev
         dataRef.current = next
         commitToSharedCache(next, 'deleteQuestion')
+        void persistCatalogRows(next)
         return next
       })
       clearSearchPreviewCache()
       return true
     },
-    [removeIfUnused, commitToSharedCache],
+    [removeIfUnused, commitToSharedCache, persistCatalogRows],
   )
 
   const bulkDeleteQuestions = useCallback<UseGlobalCatalogResult['bulkDeleteQuestions']>(
@@ -597,12 +738,13 @@ export function useGlobalCatalogQuestions(options?: UseGlobalCatalogOptions): Us
         const next = Array.isArray(prev) ? prev.filter((q) => !idSet.has(q.id)) : prev
         dataRef.current = next
         commitToSharedCache(next, 'bulkDeleteQuestions')
+        void persistCatalogRows(next)
         return next
       })
       clearSearchPreviewCache()
       return true
     },
-    [commitToSharedCache],
+    [commitToSharedCache, persistCatalogRows],
   )
 
   return {

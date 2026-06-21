@@ -1,36 +1,43 @@
 import React, { useState } from 'react';
 
-const InfoTooltip = ({ content, className = '' }) => {
+/**
+ * Compact section info icon — neutral popover (no yellow / dark theme).
+ * Pass `title` + `text` for the standard short format, or `content` for custom JSX.
+ */
+const InfoTooltip = ({ title, text, content, className = '' }) => {
   const [isVisible, setIsVisible] = useState(false);
 
+  const body =
+    content ??
+    (title || text ? (
+      <>
+        {title ? <div className="info-tooltip__title">{title}</div> : null}
+        {text ? <p className="info-tooltip__text">{text}</p> : null}
+      </>
+    ) : null);
+
   return (
-    <div className={`relative inline-block ${className}`}>
+    <div className={`info-tooltip-wrap ${className}`.trim()}>
       <button
+        type="button"
+        className="info-tooltip__trigger"
+        aria-label={title ? `About ${title}` : 'More information'}
         onMouseEnter={() => setIsVisible(true)}
         onMouseLeave={() => setIsVisible(false)}
-        className="w-4 h-4 rounded-full bg-gray-300 text-gray-600 hover:bg-gray-400 hover:text-white transition-colors flex items-center justify-center text-xs font-bold"
+        onFocus={() => setIsVisible(true)}
+        onBlur={() => setIsVisible(false)}
       >
-        i
+        <span aria-hidden="true">i</span>
       </button>
-      
-      {isVisible && (
-        <div className="absolute z-50 w-60 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl -top-2 left-6 transform">
-          <div className="relative">
-            {/* Arrow pointing to the icon */}
-            <div className="absolute -left-2 top-2 w-0 h-0 border-t-4 border-t-transparent border-b-4 border-b-transparent border-r-4 border-r-gray-900"></div>
-            
-            <div className="space-y-2">
-              {typeof content === 'string' ? (
-                <p>{content}</p>
-              ) : (
-                content
-              )}
-            </div>
-          </div>
+
+      {isVisible && body ? (
+        <div className="info-tooltip__popover" role="tooltip">
+          <div className="info-tooltip__arrow" aria-hidden="true" />
+          {body}
         </div>
-      )}
+      ) : null}
     </div>
   );
 };
 
-export default InfoTooltip; 
+export default InfoTooltip;

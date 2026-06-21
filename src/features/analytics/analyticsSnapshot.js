@@ -4,6 +4,14 @@ import {
   READING_WRITING_DOMAINS,
   getQuestionTypeOptions,
 } from '../../lib/constants/satDomains';
+import {
+  buildCatalogOnlyQuizIdSetFromAnswers,
+  buildQuizIdsWithCatalogResponses,
+  filterQuestionAnswersByCatalogSource,
+  isCatalogAnalyticsSource,
+  isCatalogQuestionPreview,
+} from '../../lib/questionSourceUtils';
+import { buildCatalogPreviewLookup } from '../../lib/canonicalQuestion';
 
 /** Formats completed-quiz study time (stored as minutes) for display. */
 export function formatStudyTimeDisplay(totalMinutes) {
@@ -158,6 +166,122 @@ export function aggregateGradedPerformanceFromCompletedQuizzes(
         if (bank.hidden) continue;
         ingestRow({ ...bank }, a.isCorrect);
       }
+    }
+  }
+
+  return { sectionStats, domainStats, questionTypeStats, difficultyStats };
+}
+
+function answerTimestamp(a) {
+  const raw = a?.answeredAt ?? a?.answered_at ?? a?.date ?? 0;
+  const ts = new Date(raw).getTime();
+  return Number.isFinite(ts) && ts > 0 ? ts : 0;
+}
+
+/**
+ * One graded catalog answer per question — the most recent attempt wins.
+ */
+export function collapseToLatestGradedAnswerPerQuestion(questionAnswersObj) {
+  const out = {};
+  for (const [qid, answers] of Object.entries(questionAnswersObj || {})) {
+    if (!Array.isArray(answers)) continue;
+    let best = null;
+    let bestTs = -1;
+    for (const a of answers) {
+      if (typeof a?.isCorrect !== 'boolean') continue;
+      if (!isCatalogAnalyticsSource(a?.questionSource, a?.snapshotOrigin)) continue;
+      const ts = answerTimestamp(a);
+      if (!best || ts >= bestTs) {
+        best = a;
+        bestTs = ts;
+      }
+    }
+    if (best) out[qid] = [best];
+  }
+  return out;
+}
+
+/**
+ * Aggregates graded performance from catalog-sourced responses only.
+ * Expects at most one graded answer per question (use collapseToLatestGradedAnswerPerQuestion).
+ */
+export function aggregateGradedPerformanceFromCatalogAnswers(
+  questionAnswersByQuestionId = {},
+  questionBankById = new Map(),
+) {
+  const bankMap =
+    questionBankById instanceof Map
+      ? questionBankById
+      : new Map(
+          Array.isArray(questionBankById)
+            ? questionBankById.map((q) => [String(q.id), q])
+            : [],
+        );
+
+  const sectionStats = {};
+  const domainStats = {};
+  const questionTypeStats = {};
+  const difficultyStats = {
+    Easy: { total: 0, correct: 0 },
+    Medium: { total: 0, correct: 0 },
+    Hard: { total: 0, correct: 0 },
+  };
+
+  const ingestRow = (meta, isCorrect) => {
+    const section = meta.section || 'Unknown';
+    const domain = meta.domain || 'Unknown';
+    const qType = meta.questionType || meta.questiontype || 'Unknown';
+    const diffRaw = meta.difficulty || 'Medium';
+    const difficulty = difficultyStats[diffRaw] ? diffRaw : 'Medium';
+
+    if (!sectionStats[section]) {
+      sectionStats[section] = { total: 0, correct: 0, attempted: 0 };
+    }
+    sectionStats[section].total += 1;
+    sectionStats[section].attempted += 1;
+    if (isCorrect) sectionStats[section].correct += 1;
+
+    if (!domainStats[domain]) {
+      domainStats[domain] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
+    }
+    domainStats[domain].total += 1;
+    domainStats[domain].attempted += 1;
+    if (isCorrect) domainStats[domain].correct += 1;
+    else domainStats[domain].wrong += 1;
+
+    if (!questionTypeStats[qType]) {
+      questionTypeStats[qType] = {
+        total: 0,
+        attempted: 0,
+        correct: 0,
+        wrong: 0,
+        bySection: {},
+      };
+    }
+    const qt = questionTypeStats[qType];
+    qt.total += 1;
+    qt.attempted += 1;
+    if (isCorrect) qt.correct += 1;
+    else qt.wrong += 1;
+    if (!qt.bySection[section]) {
+      qt.bySection[section] = { attempted: 0, correct: 0 };
+    }
+    qt.bySection[section].attempted += 1;
+    if (isCorrect) qt.bySection[section].correct += 1;
+
+    difficultyStats[difficulty].total += 1;
+    if (isCorrect) difficultyStats[difficulty].correct += 1;
+  };
+
+  const qa = questionAnswersByQuestionId || {};
+  for (const [qid, answers] of Object.entries(qa)) {
+    const list = Array.isArray(answers) ? answers : [];
+    const bank = bankMap.get(String(qid));
+    if (!bank || bank.hidden) continue;
+    for (const a of list) {
+      if (typeof a?.isCorrect !== 'boolean') continue;
+      if (!isCatalogAnalyticsSource(a?.questionSource, a?.snapshotOrigin)) continue;
+      ingestRow({ ...bank }, a.isCorrect);
     }
   }
 
@@ -337,9 +461,11 @@ function computeWeeklyBreakdown(
     if (!weekQuizzes.length) return null;
 
     const weekQuizIdSet = new Set(weekQuizzes.map((q) => String(q.id)));
-    const qa = filterQuestionAnswersForQuizzes(questionAnswersObj, weekQuizIdSet);
+    const qa = collapseToLatestGradedAnswerPerQuestion(
+      filterQuestionAnswersForQuizzes(questionAnswersObj, weekQuizIdSet),
+    );
     const { sectionStats, domainStats, questionTypeStats, difficultyStats } =
-      aggregateGradedPerformanceFromCompletedQuizzes(weekQuizzes, qa, questionBankByIdMap);
+      aggregateGradedPerformanceFromCatalogAnswers(qa, questionBankByIdMap);
 
     const gradedAttempts = Object.values(sectionStats).reduce(
       (sum, s) => sum + (s.attempted || 0),
@@ -413,11 +539,21 @@ export function buildAnalyticsSnapshot({
 }) {
   const questionsArray = filterQuestionsLikeAnalyticsPage(
     Array.isArray(questionsProp) ? questionsProp : [],
-  );
-  const questionAnswersObj =
+  ).filter(isCatalogQuestionPreview);
+  const questionAnswersRaw =
     questionAnswersProp && typeof questionAnswersProp === 'object' ? questionAnswersProp : {};
   const allCompleted = Array.isArray(completedQuizzesProp) ? completedQuizzesProp : [];
   const allInProgress = Array.isArray(inProgressQuizzesProp) ? inProgressQuizzesProp : [];
+
+  const questionAnswersObj = filterQuestionAnswersByCatalogSource(questionAnswersRaw);
+  const quizIdsWithCatalogResponses = buildQuizIdsWithCatalogResponses(questionAnswersObj);
+  const catalogOnlyQuizIds = buildCatalogOnlyQuizIdSetFromAnswers(questionAnswersObj);
+  const catalogCompleted = allCompleted.filter((q) =>
+    quizIdsWithCatalogResponses.has(String(q.id)),
+  );
+  const catalogInProgress = allInProgress.filter((q) =>
+    quizIdsWithCatalogResponses.has(String(q.id)),
+  );
 
   const customAgoTs =
     timeRange === 'all' ? null : now - 7 * 24 * 60 * 60 * 1000;
@@ -431,27 +567,27 @@ export function buildAnalyticsSnapshot({
         });
 
   const { completedQuizzesArray, inProgressQuizzesArray, rangeCutoffTs } = filterQuizzesByRange(
-    allCompleted,
-    allInProgress,
+    catalogCompleted,
+    catalogInProgress,
     timeRange,
     now,
   );
 
-  const allQuizById = new Map(
-    [...completedQuizzesArray, ...inProgressQuizzesArray].map((q) => [String(q.id), q]),
+  const completedQuizById = new Map(
+    completedQuizzesArray.map((q) => [String(q.id), q]),
   );
 
   const questionAnswersObjFiltered = {};
   Object.entries(questionAnswersObj).forEach(([qId, answers]) => {
     if (!Array.isArray(answers)) return;
     questionAnswersObjFiltered[qId] = answers.filter((ans) => {
-      const parentQuiz = allQuizById.get(String(ans.quizId));
+      const parentQuiz = completedQuizById.get(String(ans.quizId));
       if (!parentQuiz) return false;
       if (timeRange === 'all') return true;
       const quizDate = new Date(
-        parentQuiz.date ||
+        parentQuiz.endTime ||
+          parentQuiz.date ||
           parentQuiz.lastUpdated ||
-          parentQuiz.endTime ||
           parentQuiz.startTime ||
           0,
       ).getTime();
@@ -459,39 +595,49 @@ export function buildAnalyticsSnapshot({
     });
   });
 
-  const totalQuizzes = completedQuizzesArray.length + inProgressQuizzesArray.length;
-  const libraryQuestionCount = questionsInRange.length;
-
-  const averageScore =
-    completedQuizzesArray.length > 0
-      ? Math.round(
-          completedQuizzesArray.reduce((sum, quiz) => sum + (quiz.score || 0), 0) /
-            completedQuizzesArray.length,
-        )
-      : 0;
-
-  const totalStudyTime = Math.round(
-    completedQuizzesArray.reduce((sum, quiz) => sum + (quiz.timeSpent || 0), 0) / 60,
+  const questionAnswersLatest = collapseToLatestGradedAnswerPerQuestion(
+    questionAnswersObjFiltered,
   );
 
-  const questionBankByIdMap = new Map(questionsInRange.map((q) => [String(q.id), q]));
+  const totalQuizzes = completedQuizzesArray.length + inProgressQuizzesArray.length;
+  /**
+   * Total visible questions in the catalog (always all-time; not range-filtered).
+   * This is the denominator for "95 / 125" style displays.
+   */
+  const libraryQuestionCount = questionsArray.length;
+
+  const catalogOnlyCompleted = completedQuizzesArray.filter((q) =>
+    catalogOnlyQuizIds.has(String(q.id)),
+  );
+  const totalStudyTime = Math.round(
+    catalogOnlyCompleted.reduce((sum, quiz) => sum + (quiz.timeSpent || 0), 0) / 60,
+  );
+
+  // Use the full library map (not range-filtered) for question metadata lookups.
+  const questionBankByIdMap = buildCatalogPreviewLookup(questionsArray);
   const { sectionStats, domainStats, questionTypeStats, difficultyStats } =
-    aggregateGradedPerformanceFromCompletedQuizzes(
-      completedQuizzesArray,
-      questionAnswersObjFiltered,
+    aggregateGradedPerformanceFromCatalogAnswers(
+      questionAnswersLatest,
       questionBankByIdMap,
     );
 
-  const gradedAttempts = Object.values(sectionStats).reduce(
-    (sum, s) => sum + (s.attempted || 0),
-    0,
-  );
+  const uniqueQuestionsAttempted = Object.keys(questionAnswersLatest).filter((qid) =>
+    questionBankByIdMap.has(qid),
+  ).length;
+  const gradedAttempts = uniqueQuestionsAttempted;
   const gradedCorrect = Object.values(sectionStats).reduce(
     (sum, s) => sum + (s.correct || 0),
     0,
   );
   const overallAccuracyPct =
     gradedAttempts > 0 ? Math.round((gradedCorrect / gradedAttempts) * 100) : 0;
+  const averageScore =
+    catalogOnlyCompleted.length > 0
+      ? Math.round(
+          catalogOnlyCompleted.reduce((sum, quiz) => sum + (quiz.score || 0), 0) /
+            catalogOnlyCompleted.length,
+        )
+      : overallAccuracyPct;
 
   const recentQuizzes = completedQuizzesArray
     .slice()
@@ -706,7 +852,7 @@ export function buildAnalyticsSnapshot({
   const weeklyBreakdown = [...computeWeeklyBreakdown(
     completedQuizzesArray,
     questionBankByIdMap,
-    questionAnswersObj,
+    questionAnswersObjFiltered,
   )].reverse();
 
   return {
@@ -719,6 +865,7 @@ export function buildAnalyticsSnapshot({
     },
     summary: {
       gradedAttempts,
+      uniqueQuestionsAttempted,
       totalQuizzes,
       completedQuizzes: completedQuizzesArray.length,
       inProgressQuizzes: inProgressQuizzesArray.length,
@@ -770,6 +917,8 @@ export function snapshotToLegacyAnalytics(snapshot) {
     completedQuizzes: s.completedQuizzes,
     inProgressQuizzes: s.inProgressQuizzes,
     gradedAttempts: s.gradedAttempts,
+    uniqueQuestionsAttempted: s.uniqueQuestionsAttempted ?? s.gradedAttempts ?? 0,
+    totalCatalogAttempts: s.totalCatalogAttempts ?? 0,
     libraryQuestionCount: s.libraryQuestionCount,
     hiddenLibraryCount: s.hiddenLibraryCount,
     overallAccuracyPct: s.overallAccuracyPct,

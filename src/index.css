@@ -1154,6 +1154,76 @@ button * {
   padding: 16px 22px;
   border-bottom: 1px solid var(--line);
 }
+
+/* Analytics / section info tooltips — neutral, compact */
+.info-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-self: center;
+}
+.info-tooltip__trigger {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-header);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-ui);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: help;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+.info-tooltip__trigger:hover,
+.info-tooltip__trigger:focus-visible {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: var(--paper);
+  outline: none;
+}
+.info-tooltip__popover {
+  position: absolute;
+  z-index: 50;
+  top: 50%;
+  left: calc(100% + 8px);
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: 220px;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 16px rgba(11, 11, 10, 0.08);
+  pointer-events: none;
+}
+.info-tooltip__arrow {
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  width: 8px;
+  height: 8px;
+  background: var(--paper);
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.info-tooltip__title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.info-tooltip__text {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted);
+}
 .app-chart-card__title {
   font-family: var(--font-display);
   font-weight: 300;
@@ -1373,6 +1443,10 @@ button * {
     align-items: flex-end;
     gap: 10px;
   }
+  .qb-filters-controls .qb-expand-search {
+    margin-top: 7px;
+    align-self: flex-end;
+  }
 }
 
 /* Label sits on the select top border — saves a full label row per field */
@@ -1390,7 +1464,7 @@ button * {
 }
 @media (min-width: 1280px) {
   .qb-filters-grid {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 .qb-filter-field {
@@ -1577,6 +1651,132 @@ button * {
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
+}
+
+/* Review Mistakes — tab header + toolbar */
+.review-mistakes-header {
+  padding: 10px 14px 12px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.review-mistakes-header__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.review-mistakes-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-header);
+  color: var(--muted-soft);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+.review-mistakes-tab__count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  min-width: 1.25rem;
+  text-align: center;
+}
+.review-mistakes-tab--active {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: color-mix(in srgb, var(--accent) 6%, var(--paper));
+  color: var(--ink);
+}
+.review-mistakes-tab--active .review-mistakes-tab__count {
+  color: var(--accent);
+}
+.review-mistakes-header__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.review-mistakes-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.review-mistakes-header__helper {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted-soft);
+  max-width: 42rem;
+}
+
+/* Quiz timer — compact row: clock + icon controls */
+.quiz-main-header {
+  padding: 10px 14px !important;
+}
+.quiz-main-header__title h1 {
+  font-size: 14px !important;
+  line-height: 1.25;
+}
+.quiz-timer-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.quiz-timer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.quiz-timer-value {
+  font-size: 15px !important;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.quiz-timer-label {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+.quiz-timer-controls {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+.quiz-timer-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-soft);
+  cursor: pointer;
+}
+.quiz-timer-icon-btn:hover {
+  color: var(--ink);
+}
+.quiz-timer-icon-btn .material-icons {
+  font-size: 18px;
+}
+.quiz-timer-toggle {
+  min-height: 26px !important;
+  padding: 2px 8px !important;
+  font-size: 11px !important;
 }
 
 .app-search--compact input {
@@ -2426,6 +2626,9 @@ a.tl-account-nav__item {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+.tl-drills-domain-grid {
+  min-height: 0;
+}
 .tl-drills-footer-bar {
   flex-shrink: 0;
   display: flex;
@@ -2691,4 +2894,61 @@ a.tl-account-nav__item {
 .tl-preview-eye svg {
   width: 15px;
   height: 15px;
+}
+
+/* Official SAT catalog HTML — MathML + inline SVG graphs */
+.qh-html-content math,
+.quiz-content-text math,
+.catalog-question-html math {
+  font-family: 'Cambria Math', 'STIX Two Math', serif;
+  font-size: 1.05em;
+}
+.qh-html-content svg,
+.quiz-content-text svg,
+.catalog-question-html svg {
+  max-width: 100%;
+  height: auto;
+  display: inline-block;
+  vertical-align: middle;
+}
+.qh-html-content img,
+.quiz-content-text img {
+  max-width: 100%;
+  height: auto;
+}
+/* Math MCQ stem figures: compact by default, tap/click to expand */
+.quiz-math-mcq-prompt figure.image,
+.quiz-math-mcq-prompt img,
+.quiz-math-mcq-prompt svg {
+  max-height: min(150px, 26vh);
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0.5rem auto;
+  cursor: zoom-in;
+  object-fit: contain;
+}
+.quiz-math-mcq-prompt figure.image {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0.25rem;
+  background: var(--paper);
+}
+.quiz-math-mcq-prompt figure.image:hover {
+  opacity: 0.92;
+}
+.quiz-math-mcq-prompt figure.image,
+.quiz-math-mcq-prompt figure,
+.quiz-math-mcq-prompt svg[role="img"] {
+  pointer-events: auto;
+}
+.quiz-stem-figure-modal figure,
+.quiz-stem-figure-modal svg {
+  max-height: none !important;
+  max-width: min(100%, 960px);
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  display: block;
 }

@@ -525,7 +525,7 @@ export default function ChatProvider({ children }) {
   };
 
   useEffect(() => {
-    if (!user?.id || !session) {
+    if (!user?.id || !session || !open) {
       resetAblyClient();
       ablyRef.current = null;
       return undefined;
@@ -614,7 +614,7 @@ export default function ChatProvider({ children }) {
       cancelled = true;
       unsubNotifications();
     };
-  }, [user?.id, session]);
+  }, [user?.id, session, open]);
 
   useEffect(() => {
     if (!user?.id || !session || hideChat) return;

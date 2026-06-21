@@ -4,7 +4,7 @@ import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 
 const AdminPage = () => {
   const { data: catalog, loading, addQuestions, updateQuestion, deleteQuestion, bulkDeleteQuestions } =
-    useGlobalCatalogQuestions();
+    useGlobalCatalogQuestions({ useSupabaseCatalog: true, enableRealtime: true });
 
   const [searchTerm, setSearchTerm] = useState('');
   const recentlyAddedRef = useRef(new Set());

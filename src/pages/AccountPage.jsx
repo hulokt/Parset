@@ -16,6 +16,7 @@ import {
 } from '../lib/profileAvatarStorage';
 import ChatAvatar from '../features/chat/ChatAvatar';
 import ProfileAvatarPickerModal from '../components/account/ProfileAvatarPickerModal';
+import { getProviderAvatarUrl } from '../lib/syncProviderProfile';
 
 import {
   Save,
@@ -32,6 +33,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import AccountChatSettings from '../components/account/AccountChatSettings';
+import { loadUserStatsForRank } from '../lib/userStatsLoader';
 
 const ACCOUNT_SLUG_TO_TAB = {
   preferences: 'settings',
@@ -56,58 +58,8 @@ const SUPPORT_LINKS = [
   { href: routes.privacyPolicy, label: 'Privacy' },
 ];
 
-const MS_PER_DAY = 86400000;
-
-// Session-scoped caches to prevent refetch loops when switching pages.
-const accountSettingsCache = new Map(); // userId -> { userDataPartial, settingsDraftName }
-const accountOverviewStatsCache = new Map(); // userId -> stats
-
-function startOfLocalDayMs(isoOrDate) {
-  const d = new Date(isoOrDate);
-  if (Number.isNaN(d.getTime())) return null;
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
-
-function uniqueSortedStudyDays(completedRows) {
-  const s = new Set();
-  for (const q of completedRows) {
-    const ms = startOfLocalDayMs(q.completed_at || q.created_at);
-    if (ms != null) s.add(ms);
-  }
-  return Array.from(s).sort((a, b) => a - b);
-}
-
-/** @param {number[]} sortedDayMs */
-function streakMetricsFromDays(sortedDayMs) {
-  if (!sortedDayMs.length) return { currentStreak: 0, bestStreak: 0 };
-  let run = 1;
-  let best = 1;
-  for (let i = 1; i < sortedDayMs.length; i++) {
-    const diff = (sortedDayMs[i] - sortedDayMs[i - 1]) / MS_PER_DAY;
-    if (diff === 1) run += 1;
-    else {
-      best = Math.max(best, run);
-      run = 1;
-    }
-  }
-  best = Math.max(best, run);
-
-  const todayStart = startOfLocalDayMs(new Date());
-  const yestStart = todayStart - MS_PER_DAY;
-  const last = sortedDayMs[sortedDayMs.length - 1];
-  let currentStreak = 0;
-  if (last === todayStart || last === yestStart) {
-    currentStreak = 1;
-    for (let i = sortedDayMs.length - 2; i >= 0; i--) {
-      if ((sortedDayMs[i + 1] - sortedDayMs[i]) / MS_PER_DAY === 1) currentStreak += 1;
-      else break;
-    }
-  }
-  return { currentStreak, bestStreak: best };
-}
-
 const AccountPage = () => {
-  const { user } = useAuth();
+  const { user, profile, refreshProfile, updateProfileCache } = useAuth();
   const { section: sectionSlug } = useParams();
   const activeTab = ACCOUNT_SLUG_TO_TAB[sectionSlug] ?? null;
   const { soundEnabled, toggleSound } = useSoundSettings();
@@ -141,19 +93,6 @@ const AccountPage = () => {
   const [settingsSuccess, setSettingsSuccess] = useState('');
   const prevTabRef = useRef('settings');
   const [showPassword, setShowPassword] = useState(false);
-  /** Overview metrics: `totalStudyTime` is total minutes in completed quizzes (matches Analytics). */
-  const [stats, setStats] = useState({
-    questionsLogged: 0,
-    quizzesCompleted: 0,
-    averageScore: 0,
-    totalStudyTime: 0,
-    currentStreak: 0,
-    bestStreak: 0,
-    accuracyRate: 0,
-    improvementRate: 0,
-    hasPerfectScore: false,
-  });
-
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -228,6 +167,12 @@ const AccountPage = () => {
         setSettingsError(error.message || 'Failed to save account settings.');
         return false;
       }
+      updateProfileCache({
+        display_name: nextUserData.name?.trim() || user.email?.split('@')[0] || 'User',
+        bio: (nextUserData.bio ?? '').trim().slice(0, BIO_MAX) || null,
+        settings: payload,
+        updated_at: new Date().toISOString(),
+      });
       return true;
     } catch (e) {
       setSettingsError('Failed to save account settings.');
@@ -258,8 +203,8 @@ const AccountPage = () => {
     }
   }, [user]);
 
-  const applyProfileAvatarFromRow = (row) => {
-    const avatarPath = row?.avatar_url ?? null;
+  const applyProfileAvatarFromRow = (row, authUser = user) => {
+    const avatarPath = row?.avatar_url ?? getProviderAvatarUrl(authUser) ?? null;
     const avatarPreviewUrl = avatarPath
       ? resolveProfileAvatarUrl(avatarPath, row?.updated_at ?? null)
       : null;
@@ -267,279 +212,36 @@ const AccountPage = () => {
   };
 
   useEffect(() => {
-    const loadAccountSettings = async () => {
-      if (!user?.id) return;
-
-      const refreshAvatarOnly = async () => {
-        try {
-          const { data: row } = await supabase
-            .from('profiles')
-            .select('avatar_url, updated_at')
-            .eq('user_id', user.id)
-            .maybeSingle();
-          if (!row) return;
-          const { avatarPath, avatarPreviewUrl } = applyProfileAvatarFromRow(row, {});
-          setUserData((prev) => ({ ...prev, avatarPath, avatarPreviewUrl }));
-        } catch {
-          /* ignore */
-        }
-      };
-
-      const cached = accountSettingsCache.get(user.id);
-      if (cached) {
-        setUserData((prev) => ({ ...prev, ...cached.userDataPartial }));
-        setSettingsDraft((d) => ({
-          ...d,
-          name: cached.settingsDraftName,
-          bio: cached.userDataPartial?.bio ?? '',
-        }));
-        await refreshAvatarOnly();
-        return;
-      }
-      try {
-        const { data: row, error } = await supabase
-          .from('profiles')
-          .select('display_name, settings, bio, avatar_url, updated_at')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (error) return;
-        const data = row?.settings && typeof row.settings === 'object' ? row.settings : {};
-        const profileName =
-          (typeof row?.display_name === 'string' && row.display_name.trim()) ||
-          user.user_metadata?.name ||
-          user.email?.split('@')[0] ||
-          'User';
-        const { avatarPath, avatarPreviewUrl } = applyProfileAvatarFromRow(row, {});
-        setUserData((prev) => ({
-          ...prev,
-          name: profileName,
-          bio: row?.bio ?? '',
-          avatarPath,
-          avatarPreviewUrl,
-          timezone: data.timezone || prev.timezone,
-          language: data.language || prev.language,
-          notifications: {
-            ...prev.notifications,
-            ...(data.notifications || {}),
-          },
-          privacy: {
-            ...(prev.privacy || { dataAnalytics: true, publicProfile: false }),
-            ...(data.privacy || {}),
-          },
-        }));
-        setSettingsDraft((d) => ({ ...d, name: profileName, bio: row?.bio ?? '' }));
-        accountSettingsCache.set(user.id, {
-          userDataPartial: {
-            name: profileName,
-            bio: row?.bio ?? '',
-            avatarPath,
-            avatarPreviewUrl,
-            timezone: data.timezone || undefined,
-            language: data.language || undefined,
-            notifications: data.notifications || undefined,
-            privacy: data.privacy || undefined,
-          },
-          settingsDraftName: profileName,
-        });
-      } catch {
-        // ignore load errors for account settings
-      }
-    };
-    loadAccountSettings();
-  }, [user?.id, user?.email, user?.user_metadata?.name]);
-
-  // Overview stats from Supabase (same sources as Analytics: seconds → minutes for time).
-  useEffect(() => {
-    if (!user?.id) return;
-    let cancelled = false;
-    const uid = user.id;
-
-    (async () => {
-      const cached = accountOverviewStatsCache.get(uid);
-      if (cached) {
-        setStats(cached);
-        return;
-      }
-      const [
-        uqCountRes,
-        quizzesRes,
-        gradedTotalRes,
-        gradedCorrectRes,
-      ] = await Promise.all([
-        supabase.from('user_questions').select('id', { count: 'exact', head: true }).eq('user_id', uid),
-        supabase
-          .from('quizzes')
-          .select('score,time_spent_seconds,status,completed_at,created_at')
-          .eq('user_id', uid)
-          .eq('status', 'completed'),
-        supabase
-          .from('quiz_responses')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', uid)
-          .not('is_correct', 'is', null),
-        supabase
-          .from('quiz_responses')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', uid)
-          .eq('is_correct', true)
-          .not('is_correct', 'is', null),
-      ]);
-
-      if (cancelled) return;
-
-      const completed = quizzesRes.data || [];
-      const n = completed.length;
-      const avgScore =
-        n > 0
-          ? Math.round(
-              completed.reduce((sum, q) => sum + (Number(q.score) || 0), 0) / n
-            )
-          : 0;
-      const totalStudyMinutes = Math.round(
-        completed.reduce((sum, q) => sum + (Number(q.time_spent_seconds) || 0), 0) / 60
-      );
-
-      const totalGraded = gradedTotalRes.count ?? 0;
-      const correctGraded = gradedCorrectRes.count ?? 0;
-      const accuracyRate =
-        totalGraded > 0 ? Math.round((correctGraded / totalGraded) * 100) : 0;
-
-      const byDate = [...completed].sort(
-        (a, b) =>
-          new Date(a.completed_at || a.created_at).getTime() -
-          new Date(b.completed_at || b.created_at).getTime()
-      );
-      const scores = byDate.map((q) => Number(q.score) || 0);
-      const last5 = scores.slice(-5);
-      const prev5 = scores.slice(-10, -5);
-      const recentAvg = last5.length ? last5.reduce((a, b) => a + b, 0) / last5.length : 0;
-      const olderAvg = prev5.length ? prev5.reduce((a, b) => a + b, 0) / prev5.length : 0;
-      const improvementRate =
-        olderAvg > 0 ? Math.round(((recentAvg - olderAvg) / olderAvg) * 100) : 0;
-
-      const dayMs = uniqueSortedStudyDays(completed);
-      const { currentStreak, bestStreak } = streakMetricsFromDays(dayMs);
-
-      const hasPerfectScore = completed.some((q) => Number(q.score) === 100);
-
-      const nextStats = {
-        questionsLogged: uqCountRes.count ?? 0,
-        quizzesCompleted: n,
-        averageScore: avgScore,
-        totalStudyTime: totalStudyMinutes,
-        currentStreak,
-        bestStreak,
-        accuracyRate,
-        improvementRate,
-        hasPerfectScore,
-      };
-      setStats(nextStats);
-      accountOverviewStatsCache.set(uid, nextStats);
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
-
-  const getRealAchievements = () => {
-    const achievements = [];
-
-    if (stats.hasPerfectScore) {
-      achievements.push({
-        id: 'perfect-score',
-        title: 'Perfect score',
-        description: 'You have completed at least one quiz at 100%.',
-        unlocked: true,
-      });
-    }
-
-    if (stats.currentStreak >= 7) {
-      achievements.push({
-        id: 'week-streak',
-        title: 'Week streak',
-        description: `${stats.currentStreak} consecutive days with a completed quiz.`,
-        unlocked: true,
-      });
-    }
-
-    if (stats.bestStreak >= 30) {
-      achievements.push({
-        id: 'month-streak',
-        title: 'Deep streak',
-        description: `Best run: ${stats.bestStreak} days in a row.`,
-        unlocked: true,
-      });
-    }
-
-    if (stats.questionsLogged >= 100) {
-      achievements.push({
-        id: 'question-master',
-        title: 'Question bank depth',
-        description: `${stats.questionsLogged}+ questions saved in your bank.`,
-        unlocked: true,
-      });
-    } else if (stats.questionsLogged >= 50) {
-      achievements.push({
-        id: 'question-apprentice',
-        title: 'Growing bank',
-        description: `${stats.questionsLogged} questions in your bank.`,
-        unlocked: true,
-      });
-    }
-
-    if (stats.quizzesCompleted >= 50) {
-      achievements.push({
-        id: 'quiz-master',
-        title: 'Quiz regular',
-        description: `${stats.quizzesCompleted} completed quizzes.`,
-        unlocked: true,
-      });
-    } else if (stats.quizzesCompleted >= 10) {
-      achievements.push({
-        id: 'quiz-enthusiast',
-        title: 'Quiz momentum',
-        description: `${stats.quizzesCompleted} completed quizzes.`,
-        unlocked: true,
-      });
-    }
-
-    if (stats.accuracyRate >= 90) {
-      achievements.push({
-        id: 'accuracy-master',
-        title: 'High accuracy',
-        description: `${stats.accuracyRate}% correct on graded quiz responses.`,
-        unlocked: true,
-      });
-    } else if (stats.accuracyRate >= 80) {
-      achievements.push({
-        id: 'accuracy-expert',
-        title: 'Solid accuracy',
-        description: `${stats.accuracyRate}% correct on graded quiz responses.`,
-        unlocked: true,
-      });
-    }
-
-    if (stats.improvementRate > 0) {
-      achievements.push({
-        id: 'improvement',
-        title: 'Recent lift',
-        description: `Recent quiz scores are about ${stats.improvementRate}% higher than the prior stretch.`,
-        unlocked: true,
-      });
-    }
-
-    if (achievements.length === 0) {
-      achievements.push({
-        id: 'first-quiz',
-        title: 'First steps',
-        description: 'Complete a quiz to start filling this list.',
-        unlocked: false,
-      });
-    }
-
-    return achievements.slice(0, 4);
-  };
+    if (!user?.id || !profile) return;
+    const data = profile.settings && typeof profile.settings === 'object' ? profile.settings : {};
+    const profileName =
+      (typeof profile.display_name === 'string' && profile.display_name.trim()) ||
+      user.user_metadata?.name ||
+      user.email?.split('@')[0] ||
+      'User';
+    const { avatarPath, avatarPreviewUrl } = applyProfileAvatarFromRow(
+      { avatar_url: profile.avatar_url, updated_at: profile.updated_at },
+      user,
+    );
+    setUserData((prev) => ({
+      ...prev,
+      name: profileName,
+      bio: profile.bio ?? '',
+      avatarPath,
+      avatarPreviewUrl,
+      timezone: data.timezone || prev.timezone,
+      language: data.language || prev.language,
+      notifications: {
+        ...prev.notifications,
+        ...(data.notifications || {}),
+      },
+      privacy: {
+        ...(prev.privacy || { dataAnalytics: true, publicProfile: false }),
+        ...(data.privacy || {}),
+      },
+    }));
+    setSettingsDraft((d) => ({ ...d, name: profileName, bio: profile.bio ?? '' }));
+  }, [user?.id, profile]);
 
   useEffect(() => {
     if (activeTab === 'settings' && prevTabRef.current !== 'settings') {
@@ -629,12 +331,13 @@ const AccountPage = () => {
         [{ user_id: user.id, avatar_url: path, updated_at: updatedAt }],
         { onConflict: 'user_id' },
       );
-      accountSettingsCache.delete(user.id);
+      updateProfileCache({ avatar_url: path, updated_at: updatedAt });
       notifyProfileAvatarUpdated({
         userId: user.id,
         avatarPath: path,
         avatarPreviewUrl: preview,
       });
+      void refreshProfile();
       setAvatarPickFile(null);
       setSettingsSuccess('Profile photo updated.');
     } catch (err) {
@@ -656,12 +359,13 @@ const AccountPage = () => {
         [{ user_id: user.id, avatar_url: null, updated_at: updatedAt }],
         { onConflict: 'user_id' },
       );
-      accountSettingsCache.delete(user.id);
+      updateProfileCache({ avatar_url: null, updated_at: updatedAt });
       notifyProfileAvatarUpdated({
         userId: user.id,
         avatarPath: null,
         avatarPreviewUrl: null,
       });
+      void refreshProfile();
       setSettingsSuccess('Profile photo removed.');
     } catch (err) {
       setSettingsError(err.message);
@@ -738,12 +442,6 @@ const AccountPage = () => {
       void persistAccountSettings(next);
       return next;
     });
-  };
-
-  const formatTime = (minutes) => {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
   };
 
   if (!user) {
@@ -1107,11 +805,15 @@ const AccountPage = () => {
                           setExportLoading(prev => ({ ...prev, all: true }));
                           try {
                             const userId = user.id;
-                            const { data: profileData } = await supabase
-                              .from('profiles')
-                              .select('user_id,display_name,avatar_url,settings,created_at,updated_at')
-                              .eq('user_id', userId)
-                              .maybeSingle();
+                            const profileData = profile
+                              ? {
+                                  user_id: profile.user_id,
+                                  display_name: profile.display_name,
+                                  avatar_url: profile.avatar_url,
+                                  settings: profile.settings,
+                                  updated_at: profile.updated_at,
+                                }
+                              : null;
                             const questionsData = await fetchAllRowsPaged(
                               'user_questions',
                               'id,user_id,origin,section,domain,questiontype,passagetext,questiontext,answerchoices,correctanswer,explanation,difficulty,hidden,createdat,lastupdated,passage_image_path,explanation_image_path',
@@ -1228,13 +930,15 @@ const AccountPage = () => {
                       <button
                         className="app-btn-secondary w-full justify-center text-[13px]"
                         disabled={exportLoading.analytics}
-                        onClick={() => {
+                        onClick={async () => {
                           setExportError('');
                           setExportLoading(prev => ({ ...prev, analytics: true }));
                           try {
-                            const analytics = {
-                              statsOverview: stats,
-                            };
+                            const rankStats = await loadUserStatsForRank(user.id, {
+                              userName: userData.name,
+                              email: user.email,
+                            });
+                            const analytics = { statsOverview: rankStats ?? {} };
                             const filename = `thinklytics_analytics_${new Date()
                               .toISOString()
                               .slice(0, 10)}.json`;

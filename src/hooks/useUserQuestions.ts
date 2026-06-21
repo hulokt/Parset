@@ -20,6 +20,10 @@ import { clearQuizDetailCacheOnLogout, setQuizDetailCacheUser } from '../lib/qui
 import { clearQuestionBankSummaryCache } from '../lib/questionBankSummaryCache'
 import { clearReviewMistakesCaches } from '../lib/reviewMistakesCache'
 import { computePreviewTextClient } from '../lib/previewText'
+import {
+  bumpUserQuestionsRevision,
+  clearUserQuestionsRevision,
+} from '../lib/userQuestionsRevision'
 
 interface UserQuestion {
   id: string
@@ -120,12 +124,21 @@ const userQuestionsSharedCache: UserQuestionsSharedCache = {
   loadedOnce: false,
 }
 
-/** Shared user-question previews (Question Bank, Review Mistakes, Drills). */
+/** Shared user-question previews (Review Mistakes logged tab, Mistake Log). */
 export function getUserQuestionsSharedPreviews(): UserQuestion[] | null {
   return userQuestionsSharedCache.loadedOnce && userQuestionsSharedCache.data
     ? userQuestionsSharedCache.data
     : null
 }
+
+function commitUserQuestionsSharedCache(userId: string, questions: UserQuestion[]): void {
+  userQuestionsSharedCache.userId = userId
+  userQuestionsSharedCache.data = questions
+  userQuestionsSharedCache.loadedOnce = true
+  bumpUserQuestionsRevision(userId)
+}
+
+export { getUserQuestionsRevision, subscribeUserQuestionsRevision } from '../lib/userQuestionsRevision'
 
 const toDb = (q: UserQuestion) => ({
   id: q.id,
@@ -200,6 +213,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       userQuestionsSharedCache.userId = null
       userQuestionsSharedCache.data = null
       userQuestionsSharedCache.loadedOnce = false
+      clearUserQuestionsRevision()
     }
   }, [userId, authLoading])
 
@@ -235,6 +249,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       userQuestionsSharedCache.data = questions
       userQuestionsSharedCache.loadedOnce = true
       setData(questions)
+      dataRef.current = questions
       loadedForUserRef.current = userId
       dbLogSuccess('useUserQuestions.loadData', logId, { count: questions.length })
     } catch (err: any) {
@@ -277,12 +292,19 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       }
 
       const logId = dbLogStart('useUserQuestions.addQuestion', 'user_questions: insert', { userId })
-      setData(prev => (prev ? [stripToPreviewRow(newQ), ...prev] : [stripToPreviewRow(newQ)]))
+      const previewRow = stripToPreviewRow(newQ)
+      let nextList: UserQuestion[] = []
+      setData(prev => {
+        nextList = prev ? [previewRow, ...prev] : [previewRow]
+        dataRef.current = nextList
+        return nextList
+      })
       putQuestionDetailCached('user', questionId, { ...newQ })
 
       try {
         const { error: err } = await supabase.from('user_questions').insert([toDb(newQ)])
         if (err) throw err
+        commitUserQuestionsSharedCache(userId, nextList)
         dbLogSuccess('useUserQuestions.addQuestion', logId)
         return true
       } catch (err: any) {
@@ -334,14 +356,19 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         userId,
         count: newQs.length,
       })
-      setData(prev =>
-        prev ? [...newQs.map(stripToPreviewRow), ...prev] : newQs.map(stripToPreviewRow),
-      )
+      const previewRows = newQs.map(stripToPreviewRow)
+      let nextList: UserQuestion[] = []
+      setData(prev => {
+        nextList = prev ? [...previewRows, ...prev] : previewRows
+        dataRef.current = nextList
+        return nextList
+      })
       newQs.forEach(q => putQuestionDetailCached('user', q.id, q))
 
       try {
         const { error: err } = await supabase.from('user_questions').insert(newQs.map(toDb))
         if (err) throw err
+        commitUserQuestionsSharedCache(userId, nextList)
         dbLogSuccess('useUserQuestions.bulkAddQuestions', logId, { inserted: newQs.length })
         return true
       } catch (err: any) {
@@ -365,15 +392,18 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
 
       const logId = dbLogStart('useUserQuestions.updateQuestion', 'user_questions: update', { id, userId })
 
-      setData(prev =>
-        prev
+      let nextList: UserQuestion[] = []
+      setData(prev => {
+        nextList = prev
           ? prev.map(q => {
               if (q.id !== id) return q
               const merged = { ...q, ...patch } as UserQuestion
               return stripToPreviewRow(merged)
             })
-          : [],
-      )
+          : []
+        dataRef.current = nextList
+        return nextList
+      })
 
       try {
         const { data: existingRow } = await supabase
@@ -435,6 +465,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         }
 
         deleteQuestionDetailCached('user', id)
+        commitUserQuestionsSharedCache(userId, nextList)
         dbLogSuccess('useUserQuestions.updateQuestion', logId)
         return true
       } catch (err: any) {
@@ -452,7 +483,12 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
       if (!userId) return false
 
       const logId = dbLogStart('useUserQuestions.deleteQuestion', 'user_questions: delete', { id, userId })
-      setData(prev => (prev ? prev.filter(q => q.id !== id) : []))
+      let nextList: UserQuestion[] = []
+      setData(prev => {
+        nextList = prev ? prev.filter(q => q.id !== id) : []
+        dataRef.current = nextList
+        return nextList
+      })
       deleteQuestionDetailCached('user', id)
 
       try {
@@ -466,6 +502,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         if (err) throw err
         await removeIfUnused(existingRow?.passage_image_path)
         await removeIfUnused(existingRow?.explanation_image_path)
+        commitUserQuestionsSharedCache(userId, nextList)
         dbLogSuccess('useUserQuestions.deleteQuestion', logId)
         return true
       } catch (err: any) {
@@ -486,7 +523,12 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         count: ids.length,
         userId,
       })
-      setData(prev => (prev ? prev.filter(q => !ids.includes(q.id)) : []))
+      let nextList: UserQuestion[] = []
+      setData(prev => {
+        nextList = prev ? prev.filter(q => !ids.includes(q.id)) : []
+        dataRef.current = nextList
+        return nextList
+      })
       ids.forEach(id => deleteQuestionDetailCached('user', id))
 
       try {
@@ -496,6 +538,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
           .in('id', ids)
           .eq('user_id', userId)
         if (err) throw err
+        commitUserQuestionsSharedCache(userId, nextList)
         dbLogSuccess('useUserQuestions.bulkDeleteQuestions', logId, { deleted: ids.length })
         return true
       } catch (err: any) {
@@ -519,6 +562,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
     try {
       const { error: err } = await supabase.from('user_questions').delete().eq('user_id', userId)
       if (err) throw err
+      commitUserQuestionsSharedCache(userId, [])
       dbLogSuccess('useUserQuestions.deleteAllQuestions', logId)
       return true
     } catch (err: any) {

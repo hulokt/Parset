@@ -55,8 +55,16 @@ const ModernQuizCard = React.forwardRef(function ModernQuizCard(
     if (typeof event.totalQuestions === 'number' && event.totalQuestions > 0) return event.totalQuestions;
     const meta = event.metadata && typeof event.metadata === 'object' ? event.metadata : null;
     if (typeof meta?.totalQuestions === 'number' && meta.totalQuestions > 0) return meta.totalQuestions;
+    if (typeof meta?.total_questions === 'number' && meta.total_questions > 0) return meta.total_questions;
     return 0;
   })();
+
+  const questionLabel =
+    qCount > 0
+      ? `${qCount} questions`
+      : event.status === 'planned' || event.status === 'in-progress'
+        ? 'Missing questions'
+        : '0 questions';
 
   return (
     <motion.div
@@ -81,7 +89,7 @@ const ModernQuizCard = React.forwardRef(function ModernQuizCard(
             </h4>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className={config.pillClass}>{config.label}</span>
-              <span className="text-xs text-slate-500 dark:text-slate-400">{qCount} questions</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">{questionLabel}</span>
               {event.status === 'completed' && event.score !== undefined && (
                 <span className="modern-quiz-card__score">{formatScore(event.score)}%</span>
               )}

@@ -46,6 +46,94 @@ function snapStr(s: Record<string, unknown>, ...keys: string[]): string {
   return "";
 }
 
+type ClientResolvedQuestion = {
+  question_id: string;
+  position: number;
+  section?: string;
+  domain?: string;
+  skill?: string;
+  difficulty?: string;
+  type?: string;
+  stimulus?: string | null;
+  stem?: string;
+  answerOptions?: Array<{ id: string; label?: string; content: string }>;
+  correctAnswer?: string[];
+  rationale?: string;
+};
+
+function snapshotHasStem(snap: Record<string, unknown>): boolean {
+  const qt = snapStr(snap, "questionText", "questiontext", "stem");
+  const pt = snapStr(snap, "passageText", "passagetext", "stimulus");
+  return Boolean(qt || pt);
+}
+
+function clientChoicesToRecord(
+  opts: ClientResolvedQuestion["answerOptions"],
+): Record<string, string> | null {
+  if (!Array.isArray(opts) || opts.length === 0) return null;
+  const out: Record<string, string> = {};
+  for (const o of opts) {
+    if (!o?.id) continue;
+    const content = String(o.content ?? "").trim();
+    if (content) out[String(o.id)] = content;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function mergeClientResolvedIntoSnap(
+  snap: Record<string, unknown>,
+  client: ClientResolvedQuestion,
+): Record<string, unknown> {
+  const choices = clientChoicesToRecord(client.answerOptions);
+  const correct = Array.isArray(client.correctAnswer) && client.correctAnswer.length
+    ? client.correctAnswer[0]
+    : null;
+  return {
+    ...snap,
+    section: snap.section ?? client.section ?? null,
+    domain: snap.domain ?? client.domain ?? null,
+    questionType: snap.questionType ?? snap.questiontype ?? client.skill ?? null,
+    difficulty: snap.difficulty ?? client.difficulty ?? null,
+    passageText: snap.passageText ?? snap.passagetext ?? snap.stimulus ?? client.stimulus ?? null,
+    questionText: snap.questionText ?? snap.questiontext ?? client.stem ?? null,
+    answerChoices: snap.answerChoices ?? snap.answerchoices ?? choices,
+    explanation: snap.explanation ?? client.rationale ?? null,
+    correctAnswer: snap.correctAnswer ?? snap.correctanswer ?? correct,
+  };
+}
+
+function parseClientResolvedQuestions(raw: unknown): ClientResolvedQuestion[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ClientResolvedQuestion[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const questionId = row.question_id != null ? String(row.question_id) : "";
+    const position = Number(row.position);
+    const stem = row.stem != null ? String(row.stem).trim() : "";
+    if (!questionId || !Number.isFinite(position) || position < 1 || !stem) continue;
+    out.push({
+      question_id: questionId,
+      position: Math.round(position),
+      section: row.section != null ? String(row.section) : undefined,
+      domain: row.domain != null ? String(row.domain) : undefined,
+      skill: row.skill != null ? String(row.skill) : undefined,
+      difficulty: row.difficulty != null ? String(row.difficulty) : undefined,
+      type: row.type != null ? String(row.type) : undefined,
+      stimulus: row.stimulus != null ? String(row.stimulus) : null,
+      stem,
+      answerOptions: Array.isArray(row.answerOptions)
+        ? (row.answerOptions as ClientResolvedQuestion["answerOptions"])
+        : undefined,
+      correctAnswer: Array.isArray(row.correctAnswer)
+        ? (row.correctAnswer as string[]).map(String)
+        : undefined,
+      rationale: row.rationale != null ? String(row.rationale) : undefined,
+    });
+  }
+  return out;
+}
+
 function clipAnswerChoices(raw: unknown): Record<string, string> | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     if (Array.isArray(raw)) {
@@ -374,7 +462,7 @@ Deno.serve(async (req: Request) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  console.log("quiz-ai-analysis deployed version", "v2-compact-payload-2026-05-03");
+  console.log("quiz-ai-analysis deployed version", "v2-client-resolved-2026-06-20");
 
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
@@ -436,9 +524,9 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Defensive body size limit (should only include legacy_quiz_id).
+    // Body may include compact client-resolved catalog excerpts for slim snapshot rows.
     const rawBody = await req.text().catch(() => "");
-    if (rawBody.length > 10_000) {
+    if (rawBody.length > 512_000) {
       return new Response(
         JSON.stringify({ error: "Request too large", stage: "request_body" }),
         { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -446,6 +534,8 @@ Deno.serve(async (req: Request) => {
     }
     const body = rawBody ? JSON.parse(rawBody) : {};
     const legacyQuizId = body?.legacy_quiz_id != null ? String(body.legacy_quiz_id) : "";
+    const forceRegenerate = Boolean(body?.force);
+    const clientResolved = parseClientResolvedQuestions(body?.resolved_questions);
     if (!legacyQuizId) {
       return new Response(
         JSON.stringify({ error: "legacy_quiz_id required", stage: "request_body" }),
@@ -456,32 +546,6 @@ Deno.serve(async (req: Request) => {
       return new Response(
         JSON.stringify({ error: "legacy_quiz_id invalid", stage: "request_body" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
-    // Per-user hourly limit (simple abuse control).
-    const hourAgoIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { count: recentCount } = await supabase
-      .from("quizzes")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .not("ai_analysis_json", "is", null)
-      .gte("updated_at", hourAgoIso);
-    if (Number(recentCount ?? 0) >= 8) {
-      return new Response(
-        JSON.stringify({
-          error: "Too many requests",
-          stage: "rate_limit",
-          retry_after_seconds: 3600,
-        }),
-        {
-          status: 429,
-          headers: {
-            ...corsHeaders,
-            "Content-Type": "application/json",
-            "Retry-After": "3600",
-          },
-        },
       );
     }
 
@@ -509,31 +573,53 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Lightweight abuse control: if analysis was just generated, ask the client to wait.
-    if (quizRow.ai_analysis_json && quizRow.updated_at) {
-      const updatedMs = Date.parse(String(quizRow.updated_at));
-      if (!Number.isNaN(updatedMs) && Date.now() - updatedMs < 2 * 60 * 1000) {
-        return new Response(
-          JSON.stringify({
-            error: "Too many requests",
-            stage: "rate_limit",
-            retry_after_seconds: 120,
-          }),
-          {
-            status: 429,
-            headers: {
-              ...corsHeaders,
-              "Content-Type": "application/json",
-              "Retry-After": "120",
-            },
+    const existingAnalysis = quizRow.ai_analysis_json;
+    const hasExistingAnalysis =
+      existingAnalysis != null &&
+      (typeof existingAnalysis !== "string" || existingAnalysis.trim().length > 0) &&
+      (typeof existingAnalysis !== "object" ||
+        Object.keys(existingAnalysis as Record<string, unknown>).length > 0);
+
+    if (!forceRegenerate && hasExistingAnalysis) {
+      return new Response(
+        JSON.stringify({
+          ai_analysis_json: existingAnalysis,
+          cached: true,
+          structured: true,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    // Per-user hourly limit — only when generating new analysis.
+    const hourAgoIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count: recentCount } = await supabase
+      .from("quizzes")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .not("ai_analysis_json", "is", null)
+      .gte("updated_at", hourAgoIso);
+    if (Number(recentCount ?? 0) >= 8) {
+      return new Response(
+        JSON.stringify({
+          error: "Too many requests",
+          stage: "rate_limit",
+          retry_after_seconds: 3600,
+        }),
+        {
+          status: 429,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+            "Retry-After": "3600",
           },
-        );
-      }
+        },
+      );
     }
 
     const { data: qqRows, error: qqErr } = await supabase
       .from("quiz_questions")
-      .select("id, position, question_id, question_snapshot")
+      .select("id, position, question_id, question_source, question_snapshot")
       .eq("quiz_id", quizRow.id)
       .order("position", { ascending: true });
 
@@ -566,23 +652,55 @@ Deno.serve(async (req: Request) => {
       ? (meta.flaggedQuestions as unknown[]).map(String)
       : [];
 
+    const clientByQuestionId = new Map<string, ClientResolvedQuestion>();
+    const clientByPosition = new Map<number, ClientResolvedQuestion>();
+    for (const row of clientResolved) {
+      clientByQuestionId.set(row.question_id, row);
+      clientByPosition.set(row.position, row);
+    }
+
+    const missingResolvedIds: string[] = [];
+
     const questionRows: QuestionRow[] = (qqRows ?? []).map((qq) => {
       const snap =
         qq.question_snapshot && typeof qq.question_snapshot === "object"
           ? (qq.question_snapshot as Record<string, unknown>)
           : {};
+      const dbQuestionId = String(qq.question_id);
+      const dbPosition = (qq.position ?? 0) + 1;
+
+      let mergedSnap = snap;
+      if (!snapshotHasStem(snap)) {
+        const client =
+          clientByQuestionId.get(dbQuestionId) ??
+          (clientByPosition.get(dbPosition)?.question_id === dbQuestionId
+            ? clientByPosition.get(dbPosition)
+            : undefined);
+        if (client) {
+          mergedSnap = mergeClientResolvedIntoSnap(snap, client);
+        }
+      }
+
+      const src = String(qq.question_source ?? snap.origin ?? "").toLowerCase();
+      if (!snapshotHasStem(mergedSnap) && src === "catalog") {
+        missingResolvedIds.push(dbQuestionId);
+      }
+
       const r =
-        (respByQqId.get(String(qq.id)) ?? respByQid.get(String(qq.question_id))) as
+        (respByQqId.get(String(qq.id)) ?? respByQid.get(dbQuestionId)) as
           | Record<string, unknown>
           | undefined;
 
-      const section = snapStr(snap, "section", "Section") || null;
-      const domain = snapStr(snap, "domain", "Domain") || null;
-      const qType = snapStr(snap, "questionType", "questiontype", "question_type") || null;
-      const difficulty = snapStr(snap, "difficulty", "Difficulty") || null;
-      const explRaw = snapStr(snap, "explanation", "Explanation");
+      const section = snapStr(mergedSnap, "section", "Section") || null;
+      const domain = snapStr(mergedSnap, "domain", "Domain") || null;
+      const qType = snapStr(mergedSnap, "questionType", "questiontype", "question_type", "skill") ||
+        null;
+      const difficulty = snapStr(mergedSnap, "difficulty", "Difficulty") || null;
+      const explRaw = snapStr(mergedSnap, "explanation", "Explanation", "rationale");
       const stemExcerpt = clip(
-        stripHtmlish(String(snap.questionText ?? snap.questiontext ?? "")),
+        stripHtmlish(String(
+          mergedSnap.questionText ?? mergedSnap.questiontext ?? mergedSnap.stem ?? "",
+        )),
         STEM_STORE_CLIP,
       );
       const explanationExcerpt = explRaw
@@ -590,24 +708,36 @@ Deno.serve(async (req: Request) => {
         : null;
 
       return {
-        position: (qq.position ?? 0) + 1,
-        question_id: String(qq.question_id),
+        position: dbPosition,
+        question_id: dbQuestionId,
         section,
         domain,
         question_type: qType,
         difficulty,
         stem_excerpt: stemExcerpt,
         explanation_excerpt: explanationExcerpt,
-        answer_choices: clipAnswerChoices(snap.answerChoices ?? snap.answerchoices),
-        user_answer: r?.user_answer ?? snap.userAnswer ?? null,
-        correct_answer: r?.correct_answer ?? snap.correctAnswer ?? null,
+        answer_choices: clipAnswerChoices(mergedSnap.answerChoices ?? mergedSnap.answerchoices),
+        user_answer: r?.user_answer ?? null,
+        correct_answer: r?.correct_answer ?? mergedSnap.correctAnswer ?? mergedSnap.correctanswer ??
+          null,
         is_correct: typeof r?.is_correct === "boolean" ? r.is_correct : null,
         time_spent_seconds: typeof r?.time_spent_seconds === "number"
           ? r.time_spent_seconds
           : null,
-        was_flagged: flagged.includes(String(qq.question_id)),
+        was_flagged: flagged.includes(dbQuestionId),
       };
     });
+
+    if (missingResolvedIds.length > 0) {
+      return new Response(
+        JSON.stringify({
+          error: "Missing resolved question content for slim catalog rows",
+          stage: "question_resolution",
+          missing_question_ids: [...new Set(missingResolvedIds)],
+        }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     const totalQ = quizRow.total_questions ?? questionRows.length;
     if (!totalQ) {

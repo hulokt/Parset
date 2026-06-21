@@ -44,14 +44,6 @@ export function setQuizTerminalAction({ quizId, action }) {
     // Sticky terminal state is a UI fallback; storage failures are non-fatal.
   }
 
-  if (import.meta.env.DEV) {
-    console.log('[Terminal Set]', {
-      action: payload.action,
-      quizId: payload.quizId,
-      token: payload.token,
-    });
-  }
-
   return payload;
 }
 
@@ -104,14 +96,6 @@ export function clearQuizTerminalAction({ quizId, action, token, page = 'unknown
       if (!stored || matchesTerminalAction(stored, expected)) {
         sessionStorage.removeItem(storageKey);
         cleared = true;
-      } else if (import.meta.env.DEV) {
-        console.log('[Terminal Clear Blocked]', {
-          reason: 'stored action did not match clear request',
-          page,
-          action,
-          quizId,
-          token,
-        });
       }
     }
     sessionStorage.removeItem('satlog:quizTerminalAction');
@@ -120,14 +104,6 @@ export function clearQuizTerminalAction({ quizId, action, token, page = 'unknown
     // Ignore storage failures; sticky actions are a UI fallback only.
   }
 
-  if (import.meta.env.DEV && cleared) {
-    console.log('[Terminal Destination Clear]', {
-      page,
-      action,
-      quizId,
-      token,
-    });
-  }
 
   return cleared;
 }

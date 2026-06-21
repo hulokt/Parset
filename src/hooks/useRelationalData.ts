@@ -1,14 +1,26 @@
 // @ts-nocheck
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  clearQuestionBankSummaryCache,
   getQuestionBankSummaryCache,
   setQuestionBankSummaryCache,
   type QuestionBankSummaryRow,
 } from '../lib/questionBankSummaryCache'
+import {
+  clearOfficialPracticeLatestCache,
+  loadOfficialPracticeData,
+  mergeOfficialPracticeRows,
+} from '../lib/officialPracticeLatestCache'
+import {
+  ANALYTICS_RESPONSE_SELECT_COLUMNS,
+  isLegacyOrphanResponse,
+} from '../lib/quizResponseFilters'
+import type { LatestAttempt } from '../lib/questionAttemptStatus'
 import { clearReviewMistakesCaches } from '../lib/reviewMistakesCache'
 import { logSupabasePayload, supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
 import {
+  hasStoredAiAnalysis,
   mapRelationalQuizToLegacy,
   restoreQuestionReviewState,
   validIsoOrNull,
@@ -20,6 +32,24 @@ import {
   getQuizDetailCached,
   putQuizDetailCached,
 } from '../lib/quizDetailCache'
+import { computeQuestionSourceProfile, questionSourceFromQuestion } from '../lib/questionSourceUtils'
+import {
+  clearQuizListCache,
+  fetchQuizListDeduped,
+  getCachedQuizListRows,
+  type QuizListScope,
+} from '../lib/quizListCache'
+import {
+  buildQuizSummaryFromRuntimeState,
+  mergeUserAnswersOntoQuestions,
+} from '../lib/quizSummary'
+import { upsertQuizSummaryIntoCaches } from '../lib/quizCacheSync'
+import {
+  CATALOG_VERSION,
+  canonicalCatalogIdForWrite,
+  getCatalogQuestions,
+} from '../lib/localCatalog'
+import { normalizeToAppQuestion } from '../lib/canonicalQuestion'
 const QUIZ_SELECT_COLUMNS =
   'id,user_id,legacy_quiz_id,quiz_number,status,planned_for,started_at,completed_at,last_saved_at,score,total_questions,correct_count,time_spent_seconds,metadata,created_at,updated_at,ai_analysis_json'
 // Default list payload: keep only fields needed to render quiz rows.
@@ -27,12 +57,15 @@ const QUIZ_SELECT_COLUMNS =
 // fetched only for quiz details via `ensureDetail`.
 const QUIZ_LIST_SELECT_COLUMNS =
   'id,user_id,legacy_quiz_id,quiz_number,status,planned_for,started_at,completed_at,last_saved_at,score,total_questions,correct_count,time_spent_seconds,created_at,updated_at'
+/** History list includes metadata so in-progress answered counts work without a dedicated column. */
+const QUIZ_HISTORY_LIST_SELECT_COLUMNS = `${QUIZ_LIST_SELECT_COLUMNS},metadata`
+/** Active/resume list includes metadata in one query — no separate metadata fetch. */
+const QUIZ_ACTIVE_LIST_SELECT_COLUMNS = `${QUIZ_LIST_SELECT_COLUMNS},metadata`
 const QUIZ_QUESTION_SELECT_COLUMNS =
-  'id,quiz_id,user_id,question_id,question_source,position,question_snapshot,created_at'
+  'id,quiz_id,user_id,question_id,question_source,position,question_snapshot,catalog_version,created_at'
 const QUIZ_RESPONSE_SELECT_COLUMNS =
   'id,user_id,quiz_id,quiz_question_id,question_id,question_source,user_answer,correct_answer,is_correct,answered_at,time_spent_seconds,metadata'
-const ANSWER_SELECT_COLUMNS =
-  'id,quiz_id,quiz_question_id,question_id,user_answer,correct_answer,is_correct,answered_at,quizzes(legacy_quiz_id)'
+const QUIZ_LEGACY_ID_SELECT_COLUMNS = 'id,legacy_quiz_id'
 const CALENDAR_SELECT_COLUMNS =
   'id,user_id,legacy_event_id,title,event_type,start_at,end_at,linked_quiz_id,metadata,created_at,updated_at,quizzes(legacy_quiz_id)'
 
@@ -43,11 +76,42 @@ const quizResponsesRevisionByUserId = new Map<string, number>()
 export function getQuizResponsesRevision(userId: string): number {
   return quizResponsesRevisionByUserId.get(userId) ?? 0
 }
-function bumpQuizResponsesRevision(userId: string): number {
+function bumpQuizResponsesRevision(
+  userId: string,
+  opts?: { clearOfficialPractice?: boolean },
+): number {
   const next = getQuizResponsesRevision(userId) + 1
   quizResponsesRevisionByUserId.set(userId, next)
   clearReviewMistakesCaches()
+  if (opts?.clearOfficialPractice !== false) {
+    clearQuestionBankSummaryCache()
+    clearOfficialPracticeLatestCache()
+  }
   return next
+}
+
+async function fetchLegacyQuizIdMap(userId: string): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  const cached = getCachedQuizListRows(userId, 'all')
+  if (cached?.length) {
+    for (const row of cached) {
+      if (row?.id && row?.legacy_quiz_id) {
+        map.set(String(row.id), String(row.legacy_quiz_id))
+      }
+    }
+    if (map.size) return map
+  }
+  const { data, error } = await supabase
+    .from('quizzes')
+    .select(QUIZ_LEGACY_ID_SELECT_COLUMNS)
+    .eq('user_id', userId)
+  if (error) return map
+  for (const row of data ?? []) {
+    if (row?.id && row?.legacy_quiz_id) {
+      map.set(String(row.id), String(row.legacy_quiz_id))
+    }
+  }
+  return map
 }
 
 type HookResult<T> = {
@@ -81,6 +145,44 @@ const statusFromDb = (status: string | undefined) =>
 
 const isoOrNull = validIsoOrNull
 
+/** Cached result: does `public.quizzes.answered_count` exist? Probed once per session. */
+let answeredCountColumnAvailable: boolean | null = null
+let answeredCountColumnProbe: Promise<boolean> | null = null
+
+async function quizAnsweredCountColumnSupported(): Promise<boolean> {
+  if (answeredCountColumnAvailable !== null) {
+    return answeredCountColumnAvailable
+  }
+  if (!answeredCountColumnProbe) {
+    answeredCountColumnProbe = supabase
+      .from('quizzes')
+      .select('answered_count')
+      .limit(1)
+      .then(({ error }) => {
+        if (!error) {
+          answeredCountColumnAvailable = true
+          return true
+        }
+        const msg = String(error.message ?? '')
+        if (
+          msg.includes('answered_count') ||
+          /column.*does not exist/i.test(msg) ||
+          msg.includes('PGRST204')
+        ) {
+          answeredCountColumnAvailable = false
+          return false
+        }
+        answeredCountColumnAvailable = false
+        return false
+      })
+      .catch(() => {
+        answeredCountColumnAvailable = false
+        return false
+      })
+  }
+  return answeredCountColumnProbe
+}
+
 /** Compact fingerprint for change detection — avoids JSON.stringify of full question snapshots (passages, etc.). */
 function quizPersistenceFingerprint(quiz: any): string {
   const qs = Array.isArray(quiz.questions) ? quiz.questions : []
@@ -106,6 +208,7 @@ function quizPersistenceFingerprint(quiz: any): string {
     lu: quiz.lastUpdated,
     sc: quiz.score,
     tq: quiz.totalQuestions,
+    ac: quiz.answeredCount,
     ca: quiz.correctAnswers,
     ts: quiz.timeSpent,
     ix: quiz.currentQuestionIndex,
@@ -124,11 +227,7 @@ function quizPersistenceFingerprint(quiz: any): string {
 }
 
 function questionSource(q: any): 'user' | 'catalog' | 'snapshot' | 'unknown' {
-  const v = String(q?.origin ?? q?.source ?? '').toLowerCase()
-  if (v === 'catalog') return 'catalog'
-  if (v === 'user') return 'user'
-  if (v) return 'snapshot'
-  return 'unknown'
+  return questionSourceFromQuestion(q)
 }
 
 const isActiveQuizStatus = (status: unknown) => {
@@ -138,6 +237,45 @@ const isActiveQuizStatus = (status: unknown) => {
 
 const isUuid = (value: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+
+async function mergeQuizAiAnalysisFromDb(userId: string, relationalId: string, quiz: any) {
+  if (!quiz || !relationalId || hasStoredAiAnalysis(quiz?.aiAnalysisJson)) {
+    return quiz
+  }
+  const completedLike =
+    quiz?.status === 'completed' || (quiz?.score != null && quiz?.endTime != null)
+  if (!completedLike) return quiz
+
+  const { data: aiRow } = await supabase
+    .from('quizzes')
+    .select('ai_analysis_json')
+    .eq('id', relationalId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (!hasStoredAiAnalysis(aiRow?.ai_analysis_json)) return quiz
+  return { ...quiz, aiAnalysisJson: aiRow.ai_analysis_json }
+}
+
+function patchQuizInListState(userId: string, merged: any, setData: (value: any) => void) {
+  const rid = merged?.relationalId != null ? String(merged.relationalId) : null
+  if (rid) putQuizDetailCached(userId, rid, merged)
+  setData((prev) => {
+    const list = Array.isArray(prev) ? [...prev] : []
+    const idx = list.findIndex(
+      (q: any) =>
+        String(q?.id) === String(merged.id) ||
+        String(q?.relationalId) === String(merged.relationalId),
+    )
+    if (idx >= 0) {
+      const existing = list[idx]
+      if (existing?.aiAnalysisJson === merged.aiAnalysisJson) return prev
+      list[idx] = merged
+    } else {
+      list.push(merged)
+    }
+    return list
+  })
+}
 
 const BASE64_RASTER_IMAGE_PREFIX = /^data:image\/(png|jpeg|jpg|webp);base64,/i
 
@@ -164,9 +302,38 @@ function shouldPersistInlineSnapshotImage(value: unknown): boolean {
   return false
 }
 
+function snapshotHasQuestionContent(snapshot: Record<string, unknown> | null | undefined): boolean {
+  if (!snapshot || typeof snapshot !== 'object') return false
+  const qt = snapshot.questionText ?? snapshot.questiontext
+  const pt = snapshot.passageText ?? snapshot.passagetext
+  return Boolean(
+    (typeof qt === 'string' && qt.trim()) || (typeof pt === 'string' && pt.trim()),
+  )
+}
+
 function compactQuestionSnapshot(question: any, checkedIds: string[], showExplanation: Record<string, boolean>) {
   const id = String(question?.id ?? '')
   const hasChecked = checkedIds.includes(id)
+  const origin = String(question?.origin ?? question?.source ?? '').toLowerCase()
+
+  if (origin === 'catalog') {
+    return {
+      id: canonicalCatalogIdForWrite(id),
+      origin: 'catalog',
+      catalogVersion: CATALOG_VERSION,
+      section: question?.section ?? null,
+      domain: question?.domain ?? null,
+      questionType: question?.questionType ?? question?.questiontype ?? null,
+      difficulty: question?.difficulty ?? null,
+      questionBankItemId: question?.questionBankItemId ?? question?.question_bank_item_id ?? null,
+      userAnswer: question?.userAnswer ?? null,
+      isCorrect: typeof question?.isCorrect === 'boolean' ? question.isCorrect : null,
+      hasCheckedAnswer: hasChecked,
+      showExplanation: Boolean(showExplanation?.[id]),
+      answerLocked: hasChecked,
+    }
+  }
+
   const slim: Record<string, any> = {
     id: question?.id ?? null,
     origin: question?.origin ?? question?.source ?? null,
@@ -207,15 +374,19 @@ export function useRelationalAllQuizzes(options?: {
    * @deprecated `full` — treated the same as `none`; batch snapshot load was removed.
    */
   activeHydration?: 'full' | 'none'
+  /** `active` loads only in-progress/planned quizzes (Question Bank). `all` loads full history. */
+  listScope?: 'active' | 'all'
 }): HookResult<any[]> {
   const { user } = useAuth()
   const userId = user?.id
   const enabled = options?.enabled ?? true
+  const listScope = options?.listScope ?? 'all'
   const optionsRef = useRef(options)
   optionsRef.current = options
   const [data, setData] = useState<any[] | null>(null)
   const dataRef = useRef<any[] | null>(null)
   const loadedForUserRef = useRef<string | null>(null)
+  const loadedListScopeRef = useRef<'active' | 'all' | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const loadingRef = useRef(false)
@@ -224,8 +395,6 @@ export function useRelationalAllQuizzes(options?: {
   const resolveMutationUserId = useCallback(async () => {
     if (userId) return userId
     if (mutationUserIdRef.current) return mutationUserIdRef.current
-    // Fallback for rare timing cases where AuthContext hasn't populated yet,
-    // but the Supabase client still has a valid session in storage.
     const { data, error } = await supabase.auth.getUser()
     const uid = data?.user?.id ?? null
     if (!uid || error) {
@@ -255,58 +424,63 @@ export function useRelationalAllQuizzes(options?: {
       const checkedIds: Set<string> = new Set((metadata.checkedQuestions ?? []).map((id: any) => String(id)))
       const showExplanation = metadata.showExplanation ?? {}
 
-      const quizQuestionIds = [
-        ...new Set(
-          (quizQuestions ?? [])
-            .map((qq) => String(qq?.question_id ?? '').trim())
-            .filter(Boolean),
-        ),
-      ]
-      const catalogVideoById = new Map<string, string | null>()
-      if (quizQuestionIds.length) {
-        const { data: catRows } = await supabase
-          .from('catalog_questions')
-          .select('id, explanation_video_url')
-          .in('id', quizQuestionIds)
-        for (const row of catRows ?? []) {
-          const v = row?.explanation_video_url
-          const trimmed = v != null && String(v).trim() ? String(v).trim() : null
-          catalogVideoById.set(String(row.id), trimmed)
+      const catalogIdsNeedingLocal: string[] = []
+      for (const qq of quizQuestions ?? []) {
+        const snap =
+          qq.question_snapshot && typeof qq.question_snapshot === 'object'
+            ? qq.question_snapshot
+            : null
+        const src = String(qq.question_source ?? '').toLowerCase()
+        if (
+          (src === 'catalog' || src === 'snapshot' || src === 'unknown' || !src) &&
+          !snapshotHasQuestionContent(snap)
+        ) {
+          catalogIdsNeedingLocal.push(String(qq.question_id))
         }
       }
+      const localCatalogMap = catalogIdsNeedingLocal.length
+        ? await getCatalogQuestions(catalogIdsNeedingLocal)
+        : new Map()
 
       const questions: any[] = []
       for (const qq of quizQuestions ?? []) {
         const r =
           responsesByQuestion.get(`${qq.quiz_id}:${qq.id}`) ??
           responsesByQuestion.get(`${qq.quiz_id}:${qq.question_id}`)
-        const snap = qq.question_snapshot && typeof qq.question_snapshot === 'object'
-          ? qq.question_snapshot
-          : {}
+        const snap =
+          qq.question_snapshot && typeof qq.question_snapshot === 'object'
+            ? qq.question_snapshot
+            : {}
+        let base: Record<string, unknown> = { ...snap, id: qq.question_id }
+        if (!snapshotHasQuestionContent(snap)) {
+          const local = localCatalogMap.get(String(qq.question_id))
+          if (local) base = { ...local, id: qq.question_id }
+        }
         const restored = restoreQuestionReviewState({
-          ...snap,
+          ...base,
           id: qq.question_id,
-          correctAnswer: r?.correct_answer ?? snap.correctAnswer ?? snap.correctanswer ?? null,
+          correctAnswer: r?.correct_answer ?? base.correctAnswer ?? base.correctanswer ?? null,
         }, r, checkedIds, showExplanation)
 
+        const appQuestion =
+          normalizeToAppQuestion(restored as Record<string, unknown>, {
+            preserveId: String(qq.question_id),
+          }) ?? restored
+
         const snapVideo =
-          restored.explanationVideoUrl ?? restored.explanation_video_url ?? null
-        const snapVideoTrimmed =
-          snapVideo != null && String(snapVideo).trim() ? String(snapVideo).trim() : null
-        const catalogVideo =
-          catalogVideoById.get(String(qq.question_id ?? '').trim()) ?? null
+          appQuestion.explanationVideoUrl ?? restored.explanation_video_url ?? null
         const explanationVideoUrl =
-          (catalogVideo && catalogVideo.length ? catalogVideo : null) ?? snapVideoTrimmed ?? null
+          snapVideo != null && String(snapVideo).trim() ? String(snapVideo).trim() : null
 
         questions.push({
-          ...restored,
+          ...appQuestion,
           explanationVideoUrl,
-          passageImage: restored?.passageImagePath
-            ? await getQuestionImageSignedUrl(restored.passageImagePath)
-            : (restored?.passageImage ?? null),
-          explanationImage: restored?.explanationImagePath
-            ? await getQuestionImageSignedUrl(restored.explanationImagePath)
-            : (restored?.explanationImage ?? null),
+          passageImage: appQuestion?.passageImagePath
+            ? await getQuestionImageSignedUrl(String(appQuestion.passageImagePath))
+            : (appQuestion?.passageImage ?? null),
+          explanationImage: appQuestion?.explanationImagePath
+            ? await getQuestionImageSignedUrl(String(appQuestion.explanationImagePath))
+            : (appQuestion?.explanationImage ?? null),
         })
       }
       logSupabasePayload(
@@ -322,69 +496,92 @@ export function useRelationalAllQuizzes(options?: {
     [],
   )
 
+  const mapListRows = useCallback((quizzes: any[]) => {
+    const mappedLight: any[] = []
+    for (const row of quizzes ?? []) {
+      const rowMeta = row?.metadata && typeof row.metadata === 'object' ? row.metadata : undefined
+      const meta = isActiveQuizStatus(row.status) && rowMeta ? rowMeta : undefined
+      mappedLight.push(
+        mapRelationalQuizToLegacy(
+          {
+            ...row,
+            status: statusFromDb(row.status),
+            metadata: meta,
+          },
+          [],
+        ),
+      )
+    }
+    return mappedLight
+  }, [])
+
   const load = useCallback(async (opts?: { force?: boolean; reason?: string }) => {
     if (!userId || loadingRef.current) return
     const force = Boolean(opts?.force)
+    const listScope = (optionsRef.current?.listScope ?? 'all') as QuizListScope
     if (force) {
       clearAllQuizDetailCacheEntries()
+      clearQuizListCache(userId)
     }
-    if (!force && loadedForUserRef.current === userId && dataRef.current !== null) {
-      setLoading(false)
-      return
+    if (!force) {
+      const sessionCached = getCachedQuizListRows(userId, listScope)
+      if (sessionCached) {
+        const mappedLight = mapListRows(sessionCached)
+        setData(mappedLight)
+        dataRef.current = mappedLight
+        loadedForUserRef.current = userId
+        loadedListScopeRef.current = listScope
+        setLoading(false)
+        return
+      }
+      if (
+        loadedForUserRef.current === userId &&
+        loadedListScopeRef.current === listScope &&
+        dataRef.current !== null
+      ) {
+        setLoading(false)
+        return
+      }
     }
     loadingRef.current = true
     setLoading(true)
     setError(null)
-    // (debug logs removed)
     try {
-      const { data: quizzes, error: qErr } = await supabase
-        .from('quizzes')
-        .select(QUIZ_LIST_SELECT_COLUMNS)
-        .eq('user_id', userId)
-        .order('quiz_number', { ascending: true, nullsFirst: false })
-        .order('created_at', { ascending: true })
-      if (qErr) throw qErr
-      logSupabasePayload('quizzes', 'quizzes', 'list', 'initial-load', quizzes, { heavyFieldsIncluded: false })
-      const activeRows = (quizzes ?? []).filter((q: any) => isActiveQuizStatus(q.status))
-      const activeQuizIds = activeRows.map((q: any) => q.id).filter(Boolean)
-      const quizMetadataById = new Map<string, any>()
-      if (activeQuizIds.length) {
-        const { data: metaRows, error: metaErr } = await supabase
+      const quizzes = await fetchQuizListDeduped(userId, listScope, async () => {
+        let quizQuery = supabase
           .from('quizzes')
-          .select('id,metadata')
-          .in('id', activeQuizIds)
-        if (metaErr) throw metaErr
-        for (const r of metaRows ?? []) {
-          quizMetadataById.set(String(r.id), r.metadata)
+          .select(
+            listScope === 'active'
+              ? QUIZ_ACTIVE_LIST_SELECT_COLUMNS
+              : QUIZ_HISTORY_LIST_SELECT_COLUMNS,
+          )
+          .eq('user_id', userId)
+        if (listScope === 'active') {
+          quizQuery = quizQuery.in('status', ['in_progress', 'planned'])
         }
-      }
+        const { data, error: qErr } = await quizQuery
+          .order('quiz_number', { ascending: true, nullsFirst: false })
+          .order('created_at', { ascending: true })
+        if (qErr) throw qErr
+        logSupabasePayload('quizzes', 'quizzes', 'list', 'initial-load', data, { heavyFieldsIncluded: false })
+        return data ?? []
+      })
 
-      const mappedLight: any[] = []
-      for (const row of quizzes ?? []) {
-        const meta = isActiveQuizStatus(row.status)
-          ? quizMetadataById.get(String(row.id))
-          : undefined
-        mappedLight.push(
-          mapRelationalQuizToLegacy(
-            {
-              ...row,
-              status: statusFromDb(row.status),
-              metadata: meta,
-            },
-            [],
-          ),
-        )
-      }
+      const mappedLight = mapListRows(quizzes)
       setData(mappedLight)
+      dataRef.current = mappedLight
       loadedForUserRef.current = userId
+      loadedListScopeRef.current = listScope
     } catch (e: any) {
       setError(e.message)
       setData([])
+      dataRef.current = []
+      clearQuizListCache(userId)
     } finally {
       loadingRef.current = false
       setLoading(false)
     }
-  }, [buildQuizWithDetail, userId])
+  }, [mapListRows, userId])
 
   const ensureDetail = useCallback(
     async (quizId: string | number, opts?: { force?: boolean }) => {
@@ -401,6 +598,28 @@ export function useRelationalAllQuizzes(options?: {
         Array.isArray(target.questions) &&
         target.questions.length > 0
       ) {
+        let rid =
+          target.relationalId != null
+            ? String(target.relationalId)
+            : isUuid(lookup)
+              ? lookup
+              : null
+        if (!rid && target.id != null) {
+          const { data: idRow } = await supabase
+            .from('quizzes')
+            .select('id')
+            .eq('user_id', userId)
+            .eq('legacy_quiz_id', String(target.id))
+            .maybeSingle()
+          rid = idRow?.id != null ? String(idRow.id) : null
+        }
+        if (rid) {
+          const merged = await mergeQuizAiAnalysisFromDb(userId, rid, target)
+          if (merged !== target) {
+            patchQuizInListState(userId, merged, setData)
+          }
+          return merged
+        }
         return target
       }
       let relationalId = target?.relationalId ?? null
@@ -418,42 +637,17 @@ export function useRelationalAllQuizzes(options?: {
       if (!force) {
         const cached = getQuizDetailCached(userId, rid) as any
         if (cached) {
-          const completedLike =
-            cached?.status === 'completed' ||
-            (cached?.score != null && cached?.endTime != null)
-          const aiMissing =
-            cached?.aiAnalysisJson == null ||
-            (typeof cached?.aiAnalysisJson === 'string' && !String(cached.aiAnalysisJson).trim())
-
-          // Stale cache: completed quiz in memory without AI, but DB may already have `ai_analysis_json`
-          // (e.g. cache saved before analysis existed). Merge a cheap column read so History does not
-          // re-fire the edge function on every View.
-          if (completedLike && aiMissing) {
-            const { data: aiRow } = await supabase
-              .from('quizzes')
-              .select('ai_analysis_json')
-              .eq('id', rid)
-              .eq('user_id', userId)
-              .maybeSingle()
-            if (aiRow?.ai_analysis_json != null) {
-              const merged = { ...cached, aiAnalysisJson: aiRow.ai_analysis_json }
-              putQuizDetailCached(userId, rid, merged)
-              setData((prev) => {
-                const list = Array.isArray(prev) ? [...prev] : []
-                const idx = list.findIndex(
-                  (q: any) =>
-                    String(q?.id) === String(merged.id) ||
-                    String(q?.relationalId) === String(merged.relationalId),
-                )
-                if (idx >= 0) list[idx] = merged
-                else list.push(merged)
-                return list
-              })
-              return merged
+          let mergedCached = cached
+          const ridForAi = String(relationalId)
+          if (!hasStoredAiAnalysis(cached?.aiAnalysisJson)) {
+            mergedCached = await mergeQuizAiAnalysisFromDb(userId, ridForAi, cached)
+            if (mergedCached !== cached) {
+              patchQuizInListState(userId, mergedCached, setData)
+              return mergedCached
             }
           }
 
-          const detailed = cached
+          const detailed = mergedCached
           setData((prev) => {
             const list = Array.isArray(prev) ? [...prev] : []
             const idx = list.findIndex(
@@ -461,8 +655,17 @@ export function useRelationalAllQuizzes(options?: {
                 String(q?.id) === String(detailed.id) ||
                 String(q?.relationalId) === String(detailed.relationalId),
             )
-            if (idx >= 0) list[idx] = detailed
-            else list.push(detailed)
+            if (idx >= 0) {
+              const existing = list[idx]
+              const existingLen = Array.isArray(existing?.questions) ? existing.questions.length : 0
+              const detailedLen = Array.isArray(detailed?.questions) ? detailed.questions.length : 0
+              if (existing === detailed || (existingLen > 0 && existingLen === detailedLen)) {
+                return prev
+              }
+              list[idx] = detailed
+            } else {
+              list.push(detailed)
+            }
             return list
           })
           return detailed
@@ -493,8 +696,17 @@ export function useRelationalAllQuizzes(options?: {
             String(q?.id) === String(detailed.id) ||
             String(q?.relationalId) === String(detailed.relationalId),
         )
-        if (idx >= 0) list[idx] = detailed
-        else list.push(detailed)
+        if (idx >= 0) {
+          const existing = list[idx]
+          const existingLen = Array.isArray(existing?.questions) ? existing.questions.length : 0
+          const detailedLen = Array.isArray(detailed?.questions) ? detailed.questions.length : 0
+          if (existing === detailed || (existingLen > 0 && existingLen === detailedLen)) {
+            return prev
+          }
+          list[idx] = detailed
+        } else {
+          list.push(detailed)
+        }
         return list
       })
       return detailed
@@ -526,54 +738,85 @@ export function useRelationalAllQuizzes(options?: {
       // only when quiz history is meaningfully changed (quiz completion or deletion),
       // avoiding constant refetches during in-quiz autosaves.
       let shouldInvalidateQuestionAnswers = false
+      const completionResponseRows: Array<Record<string, unknown>> = []
+      const includeAnsweredCountColumn = await quizAnsweredCountColumnSupported()
 
       for (const quiz of changedQuizzes) {
-        const legacyId = String(quiz.id)
-        const checkedQuestions = Array.isArray(quiz.checkedQuestions)
-          ? quiz.checkedQuestions
-          : (quiz.questions ?? []).filter((q: any) => q?.hasCheckedAnswer).map((q: any) => q.id)
-        const showExplanation = quiz.showExplanation ??
-          (quiz.questions ?? []).reduce((acc: Record<string, boolean>, q: any) => {
+        const summarized = buildQuizSummaryFromRuntimeState(quiz)
+        const legacyId =
+          summarized.id != null && typeof summarized.id !== 'object'
+            ? String(summarized.id)
+            : ''
+        if (!legacyId) {
+          throw new Error('Quiz id is required for persistence')
+        }
+        const checkedQuestionIds = (Array.isArray(summarized.checkedQuestions)
+          ? summarized.checkedQuestions
+          : (summarized.questions ?? []).filter((q: any) => q?.hasCheckedAnswer).map((q: any) => q.id)
+        ).map((id: unknown) => (id != null && typeof id !== 'object' ? String(id) : '')).filter(Boolean)
+        const showExplanation = summarized.showExplanation ??
+          (summarized.questions ?? []).reduce((acc: Record<string, boolean>, q: any) => {
             if (q?.showExplanation) acc[q.id] = true
             return acc
           }, {})
+        const questions = mergeUserAnswersOntoQuestions(
+          Array.isArray(summarized.questions) ? summarized.questions : [],
+          summarized.userAnswers ?? {},
+        )
+        const totalQuestions =
+          typeof summarized.totalQuestions === 'number' && summarized.totalQuestions > 0
+            ? summarized.totalQuestions
+            : questions.length
+        const answeredCount =
+          typeof summarized.answeredCount === 'number'
+            ? summarized.answeredCount
+            : 0
+
+        if (
+          (summarized.status === 'planned' || summarized.status === 'in_progress') &&
+          totalQuestions === 0
+        ) {
+          throw new Error(`Quiz ${legacyId} cannot be saved without questions`)
+        }
+
         const payload = {
           user_id: uid,
           legacy_quiz_id: legacyId,
-          quiz_number: Number.isFinite(Number(quiz.quizNumber)) ? Number(quiz.quizNumber) : null,
-          status: statusToDb(quiz.status),
-          planned_for: isoOrNull(quiz.plannedDate),
-          started_at: isoOrNull(quiz.startTime),
-          completed_at: isoOrNull(quiz.endTime),
-          last_saved_at: isoOrNull(quiz.lastUpdated) ?? new Date().toISOString(),
-          score: Number.isFinite(Number(quiz.score)) ? Number(quiz.score) : null,
-          total_questions: Array.isArray(quiz.questions) ? quiz.questions.length : null,
-          correct_count: Array.isArray(quiz.questions)
-            ? quiz.questions.filter((q: any) => q?.isCorrect === true).length
-            : null,
-          time_spent_seconds: Number.isFinite(Number(quiz.timeSpent)) ? Math.round(Number(quiz.timeSpent)) : null,
+          quiz_number: Number.isFinite(Number(summarized.quizNumber)) ? Number(summarized.quizNumber) : null,
+          status: statusToDb(summarized.status),
+          planned_for: isoOrNull(summarized.plannedDate),
+          started_at: isoOrNull(summarized.startTime),
+          completed_at: isoOrNull(summarized.endTime),
+          last_saved_at: isoOrNull(summarized.lastUpdated) ?? new Date().toISOString(),
+          score: Number.isFinite(Number(summarized.score)) ? Number(summarized.score) : null,
+          total_questions: totalQuestions > 0 ? totalQuestions : null,
+          correct_count: questions.filter((q: any) => q?.isCorrect === true).length || null,
+          time_spent_seconds: Number.isFinite(Number(summarized.timeSpent)) ? Math.round(Number(summarized.timeSpent)) : null,
           metadata: {
-            categories: quiz.categories ?? null,
-            currentQuestionIndex: quiz.currentQuestionIndex ?? 0,
-            flaggedQuestions: quiz.flaggedQuestions ?? [],
-            eliminatedOptions: quiz.eliminatedOptions ?? {},
-            eliminationMode: Boolean(quiz.eliminationMode),
-            checkedQuestions,
+            categories: summarized.categories ?? null,
+            currentQuestionIndex: summarized.currentQuestionIndex ?? 0,
+            flaggedQuestions: summarized.flaggedQuestions ?? [],
+            eliminatedOptions: summarized.eliminatedOptions ?? {},
+            eliminationMode: Boolean(summarized.eliminationMode),
+            checkedQuestions: checkedQuestionIds,
             showExplanation,
-            userAnswers: quiz.userAnswers ?? {},
-            app_source: quiz.quizType === 'drill' ? 'drill' : 'relational',
-            quiz_type: quiz.quizType ?? 'practice',
-            quiz_title: quiz.quizTitle ?? null,
-            quiz_mode: quiz.quizMode === 'testing' ? 'testing' : 'practice',
-            timer_type: quiz.timerType === 'countdown' ? 'countdown' : 'stopwatch',
+            userAnswers: summarized.userAnswers ?? {},
+            answered_count: answeredCount,
+            app_source: summarized.quizType === 'drill' ? 'drill' : 'relational',
+            quiz_type: summarized.quizType ?? 'practice',
+            quiz_title: summarized.quizTitle ?? null,
+            quiz_mode: summarized.quizMode === 'testing' ? 'testing' : 'practice',
+            timer_type: summarized.timerType === 'countdown' ? 'countdown' : 'stopwatch',
             duration_minutes:
-              quiz.durationMinutes != null && Number.isFinite(Number(quiz.durationMinutes))
-                ? Math.round(Number(quiz.durationMinutes))
+              summarized.durationMinutes != null && Number.isFinite(Number(summarized.durationMinutes))
+                ? Math.round(Number(summarized.durationMinutes))
                 : null,
-            started_from: quiz.startedFrom ?? null,
-            time_limit_seconds: Number.isFinite(Number(quiz.timeLimitSeconds))
-              ? Math.round(Number(quiz.timeLimitSeconds))
+            started_from: summarized.startedFrom ?? null,
+            time_limit_seconds: Number.isFinite(Number(summarized.timeLimitSeconds))
+              ? Math.round(Number(summarized.timeLimitSeconds))
               : null,
+            question_source_profile: computeQuestionSourceProfile(questions),
+            question_ids: questions.map((q: any) => String(q?.id ?? '')).filter(Boolean),
           },
         }
         if (payload.status === 'completed') {
@@ -585,32 +828,46 @@ export function useRelationalAllQuizzes(options?: {
           .eq('user_id', uid)
           .eq('legacy_quiz_id', legacyId)
           .maybeSingle()
+        const writePayload = includeAnsweredCountColumn
+          ? { ...payload, answered_count: answeredCount }
+          : payload
         const { data: saved, error: saveErr } = existing?.id
-          ? await supabase.from('quizzes').update(payload).eq('id', existing.id).select('id').single()
-          : await supabase.from('quizzes').insert(payload).select('id').single()
+          ? await supabase.from('quizzes').update(writePayload).eq('id', existing.id).select('id').maybeSingle()
+          : await supabase.from('quizzes').insert(writePayload).select('id').maybeSingle()
         if (saveErr) throw saveErr
         const quizId = saved!.id
-        await supabase.from('quiz_questions').delete().eq('quiz_id', quizId)
-        const questions = Array.isArray(quiz.questions) ? quiz.questions : []
-        if (questions.length) {
+        if (questions.length > 0) {
+          await supabase.from('quiz_questions').delete().eq('quiz_id', quizId)
           const { data: insertedQuestions, error: qqErr } = await supabase
             .from('quiz_questions')
             .insert(
-              questions.map((q: any, position: number) => ({
-                quiz_id: quizId,
-                user_id: uid,
-                question_id: String(q?.id ?? `${legacyId}-${position}`),
-                question_source: questionSource(q),
-                position,
-                question_snapshot: compactQuestionSnapshot(q, checkedQuestions.map(String), showExplanation),
-              }))
+              questions.map((q: any, position: number) => {
+                const src = questionSource(q)
+                const qid =
+                  src === 'catalog'
+                    ? canonicalCatalogIdForWrite(String(q?.id ?? `${legacyId}-${position}`))
+                    : String(q?.id ?? `${legacyId}-${position}`)
+                return {
+                  quiz_id: quizId,
+                  user_id: uid,
+                  question_id: qid,
+                  question_source: src,
+                  position,
+                  catalog_version: src === 'catalog' ? CATALOG_VERSION : null,
+                  question_snapshot: compactQuestionSnapshot(q, checkedQuestionIds, showExplanation),
+                }
+              }),
             )
             .select('id,position,question_id')
           if (qqErr) throw qqErr
           await supabase.from('quiz_responses').delete().eq('quiz_id', quizId)
+          const responseTimestamp =
+            isoOrNull(summarized.endTime) ??
+            isoOrNull(summarized.lastUpdated) ??
+            new Date().toISOString()
           const responses = (insertedQuestions ?? []).flatMap((qq: any) => {
             const q = questions[qq.position]
-            const answer = q?.userAnswer ?? quiz.userAnswers?.[q?.id]
+            const answer = q?.userAnswer ?? summarized.userAnswers?.[q?.id]
             if (answer == null && typeof q?.isCorrect !== 'boolean') return []
             return [{
               user_id: uid,
@@ -621,16 +878,23 @@ export function useRelationalAllQuizzes(options?: {
               user_answer: answer == null ? null : String(answer),
               correct_answer: q?.correctAnswer ?? null,
               is_correct: typeof q?.isCorrect === 'boolean' ? q.isCorrect : null,
-              answered_at: isoOrNull(quiz.endTime) ?? isoOrNull(quiz.lastUpdated) ?? new Date().toISOString(),
-              metadata: { app_source: 'relational' },
+              answered_at: responseTimestamp,
+              metadata: { app_source: 'relational', draft: payload.status !== 'completed' },
             }]
           })
           if (responses.length) {
             const { error: rErr } = await supabase.from('quiz_responses').insert(responses)
             if (rErr) throw rErr
+            if (payload.status === 'completed') {
+              completionResponseRows.push(...responses)
+            }
           }
         }
         deleteQuizDetailCached(uid, String(quizId))
+        upsertQuizSummaryIntoCaches(uid, {
+          ...summarized,
+          relationalId: quizId,
+        })
       }
       if (options?.deleteMissing === true) {
         const { data: existingRows } = await supabase
@@ -650,7 +914,14 @@ export function useRelationalAllQuizzes(options?: {
         }
       }
       if (shouldInvalidateQuestionAnswers) {
-        bumpQuizResponsesRevision(uid)
+        const nextRev = bumpQuizResponsesRevision(uid, { clearOfficialPractice: false })
+        if (completionResponseRows.length) {
+          mergeOfficialPracticeRows(uid, completionResponseRows, nextRev)
+        } else {
+          clearQuestionBankSummaryCache()
+          clearOfficialPracticeLatestCache()
+        }
+        clearQuizListCache(uid)
       }
       // Do not call load() here: a full refetch of every quiz, quiz_question, and quiz_response
       // scaled with account size and caused 15–20s saves. Local state is already set via setData(nextQuizzes).
@@ -711,6 +982,7 @@ export function useRelationalAllQuizzes(options?: {
 
       deleteQuizDetailCached(uid, String(relationalId))
       bumpQuizResponsesRevision(uid)
+      clearQuizListCache(uid)
       setData((prev) => {
         const list = Array.isArray(prev) ? prev : []
         return list.filter(
@@ -733,8 +1005,10 @@ export function useRelationalAllQuizzes(options?: {
       throw error
     }
     setData([])
+    dataRef.current = []
     bumpQuizResponsesRevision(uid)
     clearAllQuizDetailCacheEntries()
+    clearQuizListCache(uid)
   }, [resolveMutationUserId])
 
   useEffect(() => {
@@ -748,7 +1022,7 @@ export function useRelationalAllQuizzes(options?: {
       loadedForUserRef.current = null
       setLoading(false)
     }
-  }, [load, userId, enabled])
+  }, [load, userId, enabled, listScope])
 
   return {
     data,
@@ -770,6 +1044,7 @@ export type QuestionBankAnswerSummaryRow = {
 
 type QuestionBankSummaryHookResult = {
   data: Record<string, QuestionBankAnswerSummaryRow> | null
+  latestAttempts: Map<string, LatestAttempt> | null
   loading: boolean
   error: string | null
   refreshData: () => Promise<void>
@@ -781,7 +1056,9 @@ export function useQuestionBankAnswerSummary(options?: { enabled?: boolean }): Q
   const userId = user?.id
   const enabled = options?.enabled ?? true
   const [data, setData] = useState<Record<string, QuestionBankAnswerSummaryRow> | null>(null)
+  const [latestAttempts, setLatestAttempts] = useState<Map<string, LatestAttempt> | null>(null)
   const dataRef = useRef<Record<string, QuestionBankAnswerSummaryRow> | null>(null)
+  const latestRef = useRef<Map<string, LatestAttempt> | null>(null)
   const loadedForUserRef = useRef<string | null>(null)
   const lastLoadedRevisionRef = useRef<number | null>(null)
   const [loading, setLoading] = useState(true)
@@ -802,6 +1079,15 @@ export function useQuestionBankAnswerSummary(options?: { enabled?: boolean }): Q
         dataRef.current !== null &&
         lastLoadedRevisionRef.current === revision
       ) {
+        if (!latestRef.current) {
+          try {
+            const practice = await loadOfficialPracticeData(userId)
+            latestRef.current = practice.latestAttempts
+            setLatestAttempts(practice.latestAttempts)
+          } catch {
+            /* non-fatal */
+          }
+        }
         setLoading(false)
         return
       }
@@ -810,33 +1096,32 @@ export function useQuestionBankAnswerSummary(options?: { enabled?: boolean }): Q
         setData(cached)
         loadedForUserRef.current = userId
         lastLoadedRevisionRef.current = revision
+        try {
+          const practice = await loadOfficialPracticeData(userId)
+          latestRef.current = practice.latestAttempts
+          setLatestAttempts(practice.latestAttempts)
+        } catch {
+          /* non-fatal */
+        }
         setLoading(false)
         return
       }
 
       setLoading(true)
       setError(null)
-      const { data: rows, error: err } = await supabase.rpc('question_bank_completed_answer_summary')
-      if (err) {
-        setError(err.message)
-        setData({})
-        loadedForUserRef.current = userId
-        lastLoadedRevisionRef.current = revision
-      } else {
-        const next: Record<string, QuestionBankAnswerSummaryRow> = {}
-        for (const r of rows ?? []) {
-          const qid = r?.question_id != null ? String(r.question_id) : ''
-          if (!qid) continue
-          next[qid] = {
-            correctCount: Number(r.correct_count) || 0,
-            incorrectCount: Number(r.incorrect_count) || 0,
-            lastAnsweredAt: r.last_answered_at != null ? String(r.last_answered_at) : null,
-          }
-        }
+      try {
+        const practice = await loadOfficialPracticeData(userId, { force })
+        const next = practice.summary as Record<string, QuestionBankAnswerSummaryRow>
         setQuestionBankSummaryCache(userId, next as Record<string, QuestionBankSummaryRow>)
         setData(next)
+        latestRef.current = practice.latestAttempts
+        setLatestAttempts(practice.latestAttempts)
         loadedForUserRef.current = userId
         lastLoadedRevisionRef.current = getQuizResponsesRevision(userId)
+      } catch (e: any) {
+        setError(e?.message ?? 'Failed to load practice summary')
+        setData({})
+        setLatestAttempts(new Map())
       }
       setLoading(false)
     },
@@ -850,6 +1135,7 @@ export function useQuestionBankAnswerSummary(options?: { enabled?: boolean }): Q
     }
     if (!userId) {
       setData(null)
+      setLatestAttempts(null)
       loadedForUserRef.current = null
       lastLoadedRevisionRef.current = null
       setLoading(false)
@@ -862,6 +1148,7 @@ export function useQuestionBankAnswerSummary(options?: { enabled?: boolean }): Q
 
   return {
     data,
+    latestAttempts,
     loading,
     error,
     refreshData: async () => {
@@ -901,31 +1188,39 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
   const load = useCallback(async (opts?: { force?: boolean; reason?: string }) => {
     if (!userId) return
     const force = Boolean(opts?.force)
-    if (!force && loadedForUserRef.current === userId && dataRef.current !== null) {
+    const revision = getQuizResponsesRevision(userId)
+    if (
+      !force &&
+      loadedForUserRef.current === userId &&
+      dataRef.current !== null &&
+      lastLoadedRevisionRef.current === revision
+    ) {
       setLoading(false)
       return
     }
     setLoading(true)
-    // (debug logs removed)
-    const { data: rows, error: err } = await supabase
-      .from('quiz_responses')
-      .select(ANSWER_SELECT_COLUMNS)
-      .eq('user_id', userId)
-      .order('answered_at', { ascending: true })
-    if (err) {
-      setError(err.message)
-      setData({})
-    } else {
+    setError(null)
+    try {
+      const legacyQuizIdByRelationalId = await fetchLegacyQuizIdMap(userId)
+      const { data: rows, error: err } = await supabase
+        .from('quiz_responses')
+        .select(ANALYTICS_RESPONSE_SELECT_COLUMNS)
+        .eq('user_id', userId)
+        .eq('question_source', 'catalog')
+        .not('quiz_id', 'is', null)
+        .order('answered_at', { ascending: true })
+      if (err) throw err
+
       const grouped: Record<string, any[]> = {}
       for (const r of rows ?? []) {
-        const linked =
-          Array.isArray((r as any).quizzes) ? (r as any).quizzes?.[0] : (r as any).quizzes
-        const legacyQuizId = linked?.legacy_quiz_id ?? null
-        if (!r.quiz_id || !legacyQuizId) continue
+        if (isLegacyOrphanResponse(r as Record<string, unknown>)) continue
+        const legacyQuizId = legacyQuizIdByRelationalId.get(String(r.quiz_id)) ?? null
+        if (!legacyQuizId) continue
         const arr = grouped[r.question_id] ?? []
         arr.push({
-          quizId: legacyQuizId ?? r.quiz_id,
+          quizId: legacyQuizId,
           relationalQuizId: r.quiz_id,
+          questionSource: r.question_source ?? 'catalog',
           userAnswer: r.user_answer,
           answer: r.user_answer,
           correctAnswer: r.correct_answer,
@@ -938,10 +1233,14 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
       setData(grouped)
       loadedForUserRef.current = userId
       lastLoadedRevisionRef.current = getQuizResponsesRevision(userId)
+    } catch (e: any) {
+      setError(e?.message ?? 'Failed to load analytics responses')
+      setData({})
     }
     setLoading(false)
   }, [userId])
 
+  /** @deprecated Legacy question_answers_hook sync — relational quiz writes own `quiz_responses`. */
   const upsertData = useCallback(async (answers: Record<string, any[]>) => {
     const uid = await resolveMutationUserId()
     dataRef.current = answers
@@ -1086,8 +1385,11 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
         startAt: r.start_at,
         endAt: r.end_at,
         quizId: r.quizzes?.legacy_quiz_id ?? r.metadata?.legacy_quiz_id ?? null,
+        quizNumber: r.metadata?.quiz_number ?? null,
         status: r.metadata?.status ?? null,
+        totalQuestions: r.metadata?.total_questions ?? null,
         content: r.metadata?.content ?? '',
+        metadata: r.metadata ?? null,
         lastUpdated: r.updated_at,
       })))
       loadedForUserRef.current = userId
@@ -1127,6 +1429,13 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
             type: event.type ?? null,
             status: event.status ?? null,
             legacy_quiz_id: event.quizId ?? null,
+            quiz_number: event.quizNumber ?? event.metadata?.quizNumber ?? null,
+            total_questions:
+              typeof event.totalQuestions === 'number'
+                ? event.totalQuestions
+                : Array.isArray(event.questions)
+                  ? event.questions.length
+                  : event.metadata?.totalQuestions ?? event.metadata?.total_questions ?? null,
             content: typeof event.content === 'string' ? event.content : null,
             content_length: typeof event.content === 'string' ? event.content.length : null,
           },
@@ -1214,6 +1523,13 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
         type: event.type ?? null,
         status: event.status ?? null,
         legacy_quiz_id: event.quizId ?? null,
+        quiz_number: event.quizNumber ?? event.metadata?.quizNumber ?? null,
+        total_questions:
+          typeof event.totalQuestions === 'number'
+            ? event.totalQuestions
+            : Array.isArray(event.questions)
+              ? event.questions.length
+              : event.metadata?.totalQuestions ?? event.metadata?.total_questions ?? null,
         content: typeof event.content === 'string' ? event.content : null,
         content_length: typeof event.content === 'string' ? event.content.length : null,
       },

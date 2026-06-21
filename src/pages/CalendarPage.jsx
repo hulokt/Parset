@@ -278,7 +278,9 @@ const CalendarPage = ({
       const fromMeta =
         typeof event.metadata?.totalQuestions === 'number' && event.metadata.totalQuestions > 0
           ? event.metadata.totalQuestions
-          : null;
+          : typeof event.metadata?.total_questions === 'number' && event.metadata.total_questions > 0
+            ? event.metadata.total_questions
+            : null;
       const resolvedTotal =
         (typeof quiz.totalQuestions === 'number' && quiz.totalQuestions > 0 ? quiz.totalQuestions : null) ??
         (fromEvent > 0 ? fromEvent : null) ??

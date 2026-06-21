@@ -10,21 +10,25 @@ import {
 
   applyDrillFilters,
 
+  buildDrillDomainOptions,
+
   buildDrillQuizTitle,
 
-  drillCategoriesFromQuestions,
+  defaultDrillDomainsForSection,
 
-  drillDomainOptions,
+  drillCategoriesFromQuestions,
 
   drillSectionChoices,
 
   drillSectionDisplayLabel,
 
-  drillDomainDisplayLabel,
+  formatDrillDomainsLabel,
 
   filterUnattemptedQuestions,
 
   pickRandomQuestions,
+
+  SAT_SECTIONS,
 
 } from '../lib/drillUtils';
 
@@ -40,7 +44,7 @@ const DEFAULTS = {
 
   section: DRILL_MIXED,
 
-  domain: DRILL_RANDOM,
+  selectedDomains: [],
 
   difficulty: DRILL_RANDOM,
 
@@ -120,7 +124,7 @@ const DrillsPage = ({
 
   const [section, setSection] = useState(DEFAULTS.section);
 
-  const [domain, setDomain] = useState(DEFAULTS.domain);
+  const [selectedDomains, setSelectedDomains] = useState(DEFAULTS.selectedDomains);
 
   const [difficulty, setDifficulty] = useState(DEFAULTS.difficulty);
 
@@ -138,9 +142,10 @@ const DrillsPage = ({
 
 
 
-  const domainOptions = useMemo(() => drillDomainOptions(section), [section]);
-
-
+  const domainOptionGroups = useMemo(
+    () => buildDrillDomainOptions(questions, section),
+    [questions, section],
+  );
 
   const unattemptedPool = useMemo(
 
@@ -154,9 +159,9 @@ const DrillsPage = ({
 
   const matchingPool = useMemo(
 
-    () => applyDrillFilters(unattemptedPool, { section, domain, difficulty }),
+    () => applyDrillFilters(unattemptedPool, { section, domains: selectedDomains, difficulty }),
 
-    [unattemptedPool, section, domain, difficulty],
+    [unattemptedPool, section, selectedDomains, difficulty],
 
   );
 
@@ -172,7 +177,7 @@ const DrillsPage = ({
 
     setSection(DEFAULTS.section);
 
-    setDomain(DEFAULTS.domain);
+    setSelectedDomains(DEFAULTS.selectedDomains);
 
     setDifficulty(DEFAULTS.difficulty);
 
@@ -198,7 +203,7 @@ const DrillsPage = ({
 
       section: sec,
 
-      domain: dom,
+      domains: dom,
 
       difficulty: diff,
 
@@ -214,7 +219,7 @@ const DrillsPage = ({
 
       section: sec,
 
-      domain: dom,
+      domains: dom,
 
       difficulty: diff,
 
@@ -224,7 +229,7 @@ const DrillsPage = ({
 
     if (pool.length === 0) {
 
-      setStatusMessage('No unattempted questions match. Try All with random focus.');
+      setStatusMessage('No unattempted questions match. Try broadening your focus areas.');
 
       return;
 
@@ -284,6 +289,8 @@ const DrillsPage = ({
 
         quizType: 'drill',
 
+        startedFrom: 'drills',
+
         timeLimitSeconds: mins * 60,
 
         categories: drillCategoriesFromQuestions(picked),
@@ -308,7 +315,7 @@ const DrillsPage = ({
 
       section,
 
-      domain,
+      domains: selectedDomains,
 
       difficulty,
 
@@ -323,17 +330,14 @@ const DrillsPage = ({
 
 
   const goNext = () => {
-
-    if (step === 4) {
-
-      const minutes = lengthPreset === 'custom' ? customMinutes : drillMinutes;
-
-      setDrillMinutes(minutes);
-
+    if (step === 1) {
+      setSelectedDomains(defaultDrillDomainsForSection(questions, section));
     }
-
+    if (step === 4) {
+      const minutes = lengthPreset === 'custom' ? customMinutes : drillMinutes;
+      setDrillMinutes(minutes);
+    }
     setStep((s) => Math.min(5, s + 1));
-
   };
 
 
@@ -348,7 +352,18 @@ const DrillsPage = ({
 
   const sectionLabel = drillSectionDisplayLabel(section);
 
-  const domainLabel = drillDomainDisplayLabel(domain, section);
+  const domainLabel = formatDrillDomainsLabel(selectedDomains, section);
+
+  const toggleDomain = (domainName) => {
+    setSelectedDomains((prev) =>
+      prev.includes(domainName) ? prev.filter((d) => d !== domainName) : [...prev, domainName],
+    );
+  };
+
+  const mathEmpty =
+    section === SAT_SECTIONS.MATH &&
+    domainOptionGroups.every((g) => g.options.every((o) => o.disabled));
+  const step2Blocked = step === 2 && (mathEmpty || selectedDomains.length === 0);
 
 
 
@@ -370,8 +385,8 @@ const DrillsPage = ({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-6 pt-2 sm:px-6">
-        <div className="tl-drills-workspace mx-auto w-full min-w-0">
-          <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="tl-drills-workspace mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col">
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-3">
             <p className="app-eyebrow mb-0">
               Step {step} of 5 · {STEPS[step - 1]}
             </p>
@@ -380,7 +395,7 @@ const DrillsPage = ({
             </button>
           </div>
 
-          <div className="tl-drills-progress mb-4" aria-hidden>
+          <div className="tl-drills-progress mb-4 shrink-0" aria-hidden>
             {STEPS.map((label, i) => (
               <div
                 key={label}
@@ -420,13 +435,7 @@ const DrillsPage = ({
 
                             hint={hint}
 
-                            onClick={() => {
-
-                              setSection(id);
-
-                              setDomain(DRILL_RANDOM);
-
-                            }}
+                            onClick={() => setSection(id)}
 
                           />
 
@@ -443,43 +452,77 @@ const DrillsPage = ({
                   {step === 2 && (
                     <div>
                       <p className="app-body mb-1" style={{ fontSize: 14, color: 'var(--ink-soft)' }}>
-                        Choose a focus area
+                        Choose focus areas
                       </p>
                       <p className="app-body mb-3" style={{ fontSize: 13, color: 'var(--muted)' }}>
-                        {section === DRILL_MIXED
-                          ? 'All sections — domains are chosen at random.'
-                          : 'Pick a domain or use random focus for this section.'}
+                        Uncheck any area to narrow your drill. All areas are selected by default.
                       </p>
-                      <div className="grid gap-2 max-h-[min(420px,50vh)] overflow-y-auto pr-1">
-
-                        {domainOptions.map((opt) => (
-
-                          <ChoiceCard
-
-                            key={opt}
-
-                            selected={domain === opt}
-
-                            title={opt === DRILL_RANDOM ? drillDomainDisplayLabel(opt, section) : opt}
-
-                            hint={
-                              opt === DRILL_RANDOM
-                                ? section === DRILL_MIXED
-                                  ? 'All domains in your bank'
-                                  : 'Any domain in this section'
-                                : undefined
-                            }
-
-                            onClick={() => setDomain(opt)}
-
-                          />
-
-                        ))}
-
-                      </div>
-
+                      {mathEmpty ? (
+                        <p className="app-body" style={{ fontSize: 14, color: 'var(--muted)' }}>
+                          No Math questions are available yet.
+                        </p>
+                      ) : (
+                        <div
+                          className={`tl-drills-domain-grid grid gap-4${section === DRILL_MIXED ? ' md:grid-cols-2 md:items-start' : ''}`}
+                        >
+                          {domainOptionGroups.map((group) => (
+                            <div key={group.section}>
+                              {section === DRILL_MIXED ? (
+                                <p
+                                  className="app-eyebrow mb-2"
+                                  style={{ fontSize: 11, color: 'var(--muted)' }}
+                                >
+                                  {drillSectionDisplayLabel(group.section)}
+                                </p>
+                              ) : null}
+                              <div className="grid gap-2">
+                                {group.options.map(({ name: domainName, availableCount, disabled }) => {
+                                  const checked = selectedDomains.includes(domainName);
+                                  return (
+                                    <label
+                                      key={domainName}
+                                      className={`tl-choice-card tl-choice-card--checkbox${checked ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}`}
+                                      style={{
+                                        cursor: disabled ? 'not-allowed' : 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'flex-start',
+                                        gap: 10,
+                                        opacity: disabled ? 0.55 : 1,
+                                      }}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        disabled={disabled}
+                                        onChange={() => !disabled && toggleDomain(domainName)}
+                                        style={{ marginTop: 3 }}
+                                      />
+                                      <span className="tl-choice-card__title">
+                                        {domainName}
+                                        {disabled ? (
+                                          <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 6 }}>
+                                            (0 available)
+                                          </span>
+                                        ) : availableCount > 0 ? (
+                                          <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 6 }}>
+                                            ({availableCount} available)
+                                          </span>
+                                        ) : null}
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                          {selectedDomains.length === 0 ? (
+                            <p className="app-body" style={{ fontSize: 13, color: 'var(--accent)' }}>
+                              Choose at least one focus area to continue.
+                            </p>
+                          ) : null}
+                        </div>
+                      )}
                     </div>
-
                   )}
 
 
@@ -606,7 +649,7 @@ const DrillsPage = ({
                       <dl className="mt-4 text-sm" style={{ color: 'var(--ink)' }}>
                         {[
                           ['Section', sectionLabel],
-                          ['Domain', domainLabel],
+                          ['Focus areas', domainLabel],
                           ['Difficulty', difficulty === DRILL_RANDOM ? 'Random' : difficulty],
 
                           ['Length', `${lengthPreset === 'custom' ? customMinutes : drillMinutes} min`],
@@ -677,7 +720,13 @@ const DrillsPage = ({
                 {isStarting ? 'Starting…' : 'Start'}
               </button>
             ) : (
-              <button type="button" className="app-btn-primary" style={{ height: 40, padding: '0 22px' }} onClick={goNext}>
+              <button
+                type="button"
+                className="app-btn-primary"
+                style={{ height: 40, padding: '0 22px' }}
+                disabled={step2Blocked}
+                onClick={goNext}
+              >
                 Next
               </button>
             )}

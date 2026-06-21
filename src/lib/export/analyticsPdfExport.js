@@ -36,26 +36,7 @@ export async function exportAnalyticsPdfFromDom(rootEl, fileName, meta = {}) {
   const pages = rootEl.querySelectorAll('.analytics-pdf-page');
   if (!pages.length) throw new Error('No report pages to export');
 
-  if (import.meta.env.DEV && meta.snapshot) {
-    const s = meta.snapshot;
-    console.log('[Analytics PDF] Page summary (dashboard)', {
-      gradedAttempts: s.summary?.gradedAttempts,
-      quizSessions: s.summary?.totalQuizzes,
-      completedQuizzes: s.summary?.completedQuizzes,
-      averageScore: s.summary?.averageScore,
-      studyMinutes: s.summary?.totalStudyTimeMinutes,
-      range: s.range?.label,
-    });
-    console.log('[Analytics PDF] PDF export summary (same snapshot)', {
-      gradedAttempts: s.summary?.gradedAttempts,
-      quizSessions: s.summary?.totalQuizzes,
-      completedQuizzes: s.summary?.completedQuizzes,
-      averageScore: s.summary?.averageScore,
-      studyMinutes: s.summary?.totalStudyTimeMinutes,
-      totalStudySeconds: s.totalStudySeconds,
-      range: s.range?.label,
-    });
-  }
+  void meta;
 
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
 

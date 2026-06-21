@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { sanitizeHtml } from '../../lib/sanitizeHtml';
+import { sanitizeQuestionHtml } from '../../lib/sanitizeQuestionHtml';
 import VideoExplanationControl from './VideoExplanationControl';
 import NewtonsCradle from '../ui/NewtonsCradle';
+import { getSatQuestionId } from '../../lib/satQuestionId';
 
 export function getCorrectLetter(question) {
   const ca = question?.correctAnswer;
@@ -42,6 +43,7 @@ export default function QuestionReviewWorkspaceModal({
 
   const q = detail || {};
   const choices = q.answerChoices || {};
+  const isSpr = String(q.itemType ?? '').toLowerCase() === 'spr' || Object.keys(choices).length === 0;
   const originalWrong =
     originalWrongProp === null ? null : (originalWrongProp ?? context.userAnswer ?? null);
   const correctLetter =
@@ -101,7 +103,11 @@ export default function QuestionReviewWorkspaceModal({
     return { ...base, opacity: 0.72 };
   };
 
-  const metaLine = [context.section, context.domain, context.questionType].filter(Boolean).join(' · ');
+  const satId = getSatQuestionId(q) ?? getSatQuestionId(context);
+  const metaParts = [context.section, context.domain].filter(Boolean);
+  if (satId) metaParts.push(`SAT ID: ${satId}`);
+  if (context.questionType) metaParts.push(context.questionType);
+  const metaLine = metaParts.join(' · ');
   const metaDisplay = metaSuffix ? `${metaLine}${metaSuffix}` : metaLine;
 
   return (
@@ -149,7 +155,7 @@ export default function QuestionReviewWorkspaceModal({
                   <div
                     className="app-body mt-1"
                     style={{ fontSize: 13.5, lineHeight: 1.65, color: 'var(--ink-soft)' }}
-                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(q.passageText) }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(q.passageText) }}
                   />
                 </div>
               )}
@@ -164,11 +170,12 @@ export default function QuestionReviewWorkspaceModal({
                   <div
                     className="app-body mt-1"
                     style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--ink)' }}
-                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(q.questionText) }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(q.questionText) }}
                   />
                 </div>
               )}
 
+              {!isSpr ? (
               <div>
                 <span className="app-label app-label--tight">Answer choices</span>
                 <div className="mt-2 space-y-2">
@@ -184,7 +191,7 @@ export default function QuestionReviewWorkspaceModal({
                         style={choiceStyle(letter)}
                       >
                         <span style={{ fontWeight: 600, marginRight: 8 }}>{letter}.</span>
-                        <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(String(text)) }} />
+                        <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(String(text)) }} />
                         {showResults && originalWrong != null && letter === originalWrong && (
                           <span className="app-eyebrow" style={{ marginLeft: 8, color: '#b91c1c' }}>
                             Original miss
@@ -207,8 +214,16 @@ export default function QuestionReviewWorkspaceModal({
                   })}
                 </div>
               </div>
+              ) : (
+                <div>
+                  <span className="app-label app-label--tight">Student-produced response</span>
+                  <p className="app-body mt-1" style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>
+                    Enter your answer in the quiz view. Correct answer: {correctLetter || q.correctAnswer || '—'}
+                  </p>
+                </div>
+              )}
 
-              {!showResults && (
+              {!showResults && !isSpr && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
@@ -260,7 +275,7 @@ export default function QuestionReviewWorkspaceModal({
                       <div
                         className="app-body mt-1"
                         style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--ink-soft)' }}
-                        dangerouslySetInnerHTML={{ __html: sanitizeHtml(q.explanation) }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(q.explanation) }}
                       />
                     </div>
                   )}

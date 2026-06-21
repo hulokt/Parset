@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { QUIZ_STATUS } from '../features/quiz/QuizManager';
+import { buildQuizSummaryFromRuntimeState } from '../lib/quizSummary';
 import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import ImageModal from '../components/common/ImageModal';
@@ -10,7 +11,24 @@ import { toYoutubeWatchUrl } from '../lib/youtubeUrl';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { routes } from '../app/routes';
-import { sanitizeHtml } from '../lib/sanitizeHtml';
+import { sanitizeQuestionHtml } from '../lib/sanitizeQuestionHtml';
+import { normalizeToAppQuestion } from '../lib/canonicalQuestion';
+import {
+  getPassageHtmlForQuestion,
+  getPromptHtmlForQuestion,
+  shouldShowPassagePanel,
+  shouldShowSprDirectionsPanel,
+  isMathSection,
+} from '../lib/mathQuestionContent';
+import { evaluateSprCorrect, isSprQuestion } from '../lib/sprAnswerGrading';
+import SprMathInput from '../components/quiz/SprMathInput';
+import SprDirectionsPanel from '../components/quiz/SprDirectionsPanel';
+import {
+  MathCalculatorModal,
+  MathReferenceModal,
+  MathToolHeaderButtons,
+} from '../components/quiz/MathQuizTools';
+import { getSatQuestionId } from '../lib/satQuestionId';
 import {
   clearQuizTerminalAction,
   readQuizTerminalAction,
@@ -351,19 +369,37 @@ function applyHighlightInRoot(root, className) {
   return true;
 }
 
-function getPassageTextRaw(question) {
-  if (!question) return '';
-  const passage = String(question.passageText ?? question.passagetext ?? '').trim();
-  if (passage) return passage;
-  const hasImage = Boolean(question.passageImage || question.passageImagePath);
-  const stem = String(question.questionText ?? question.questiontext ?? '').trim();
-  if (!hasImage && stem) return stem;
-  return '';
+function getBasePassageHtml(question) {
+  const raw = getPassageHtmlForQuestion(question);
+  return raw ? sanitizeQuestionHtml(raw) : '';
 }
 
-function getBasePassageHtml(question) {
-  const raw = getPassageTextRaw(question);
-  return raw ? sanitizeHtml(raw) : '';
+function getQuestionPromptHtml(question) {
+  const raw = getPromptHtmlForQuestion(question);
+  return raw ? sanitizeQuestionHtml(raw) : '';
+}
+
+function resolveQuizDisplayNumber(quizData, initialQuizData, quizManager) {
+  const candidates = [
+    quizData?.quizNumber,
+    initialQuizData?.quizNumber,
+    quizData?.quiz_number,
+    initialQuizData?.quiz_number,
+    quizData?.metadata?.quizNumber,
+    quizData?.metadata?.quiz_number,
+    initialQuizData?.metadata?.quizNumber,
+    initialQuizData?.metadata?.quiz_number,
+  ];
+  const id = quizData?.id ?? initialQuizData?.id;
+  if (id && quizManager?.allQuizzes) {
+    const found = quizManager.allQuizzes.find((q) => String(q.id) === String(id));
+    if (found?.quizNumber != null) candidates.unshift(found.quizNumber);
+  }
+  for (const n of candidates) {
+    const num = Number(n);
+    if (Number.isFinite(num) && num >= 1) return Math.round(num);
+  }
+  return null;
 }
 
 const QuizPage = ({
@@ -386,11 +422,11 @@ const QuizPage = ({
   const [flaggedQuestions, setFlaggedQuestions] = useState(new Set());
   const [showQuestionNavigation, setShowQuestionNavigation] = useState(false);
   const [isStopwatchHidden, setIsStopwatchHidden] = useState(false);
+  const [isTimerManuallyPaused, setIsTimerManuallyPaused] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showReviewPage, setShowReviewPage] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [isSavingAndExiting, setIsSavingAndExiting] = useState(false);
-  const [quizInitialized, setQuizInitialized] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [pointsAnimation, setPointsAnimation] = useState({ show: false, points: 0, action: '' });
   const [eliminationMode, setEliminationMode] = useState(false);
@@ -405,14 +441,19 @@ const QuizPage = ({
   const [wrongVerifiedOptions, setWrongVerifiedOptions] = useState({});
   const [showExplanation, setShowExplanation] = useState({});
   const [imageModal, setImageModal] = useState({ isOpen: false, imageSrc: '', imageAlt: '' });
+  const [stemFigureModal, setStemFigureModal] = useState({ open: false, html: '' });
   const [passageExpandOpen, setPassageExpandOpen] = useState(false);
   const [annotateModeActive, setAnnotateModeActive] = useState(false);
   const [highlightColor, setHighlightColor] = useState('yellow');
   const [passageHighlightsByQId, setPassageHighlightsByQId] = useState({});
   const [passageSplitPercent, setPassageSplitPercent] = useState(readStoredPassageSplitPercent);
   const [splitDragging, setSplitDragging] = useState(false);
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [referenceOpen, setReferenceOpen] = useState(false);
   const passageTextRefMobile = useRef(null);
   const passageTextRefDesktop = useRef(null);
+  const questionPromptRefMobile = useRef(null);
+  const questionPromptRefDesktop = useRef(null);
 
   const syncPassageHtml = useCallback((html) => {
     if (passageTextRefMobile.current) passageTextRefMobile.current.innerHTML = html;
@@ -464,6 +505,7 @@ const QuizPage = ({
   const activeStartedAtRef = useRef(null);
   /** When true, elapsed time is frozen while the student reviews a checked question (explanation / video). */
   const timerFrozenForAnswerReviewRef = useRef(false);
+  const timerManuallyPausedRef = useRef(false);
   const terminalActionPayloadRef = useRef(null);
 
   // Audio refs for sound effects
@@ -765,7 +807,12 @@ const QuizPage = ({
       return;
     }
 
-    if (!activeStartedAtRef.current && !timerFrozenForAnswerReviewRef.current) {
+    if (timerManuallyPausedRef.current || timerFrozenForAnswerReviewRef.current) {
+      clearQuizTimerInterval();
+      return;
+    }
+
+    if (!activeStartedAtRef.current) {
       activeStartedAtRef.current = Date.now();
     }
 
@@ -781,7 +828,7 @@ const QuizPage = ({
     return () => {
       clearQuizTimerInterval();
     };
-  }, [quizData?.id, showResults, terminalAction]);
+  }, [quizData?.id, showResults, terminalAction, isTimerManuallyPaused]);
 
   // Pause elapsed time while viewing a question after "Check answer" (reviewing explanation / video).
   // Resume when moving to a question that is not checked yet (actively solving).
@@ -946,17 +993,48 @@ const QuizPage = ({
     Boolean(
       quizData &&
       !showResults &&
-      (() => {
-        const q = quizData.questions?.[currentQuestionIndex];
-        return q?.id && (checkedQuestions.has(q.id) || q.hasCheckedAnswer === true);
-      })(),
+      (isTimerManuallyPaused ||
+        (() => {
+          const q = quizData.questions?.[currentQuestionIndex];
+          return q?.id && (checkedQuestions.has(q.id) || q.hasCheckedAnswer === true);
+        })()),
     );
+
+  const toggleManualTimerPause = () => {
+    if (timerManuallyPausedRef.current) {
+      timerManuallyPausedRef.current = false;
+      setIsTimerManuallyPaused(false);
+      if (!showResults && quizData && !timerFrozenForAnswerReviewRef.current) {
+        activeStartedAtRef.current = Date.now();
+      }
+      return;
+    }
+    const finalElapsedSeconds = getCurrentElapsedSeconds();
+    timerManuallyPausedRef.current = true;
+    setIsTimerManuallyPaused(true);
+    activeStartedAtRef.current = null;
+    baseElapsedSecondsRef.current = finalElapsedSeconds;
+    setElapsedTime(finalElapsedSeconds);
+    elapsedTimeRef.current = finalElapsedSeconds;
+  };
   const timerLabel = isTimerPaused
     ? 'Paused'
     : isCountdownQuiz
       ? 'Remaining'
       : 'Elapsed';
-  const quizHeading = quizData?.quizTitle || `Quiz ${quizData?.quizNumber ?? 'N/A'}`;
+  const resolvedQuizNumber = resolveQuizDisplayNumber(quizData, initialQuizData, quizManager);
+  const quizNumberPending =
+    Boolean(quizData?.id || initialQuizData?.id) &&
+    resolvedQuizNumber == null &&
+    Boolean(allQuizzesLoading);
+  const quizHeading =
+    quizData?.quizTitle && !/^quiz$/i.test(String(quizData.quizTitle).trim())
+      ? quizData.quizTitle
+      : resolvedQuizNumber != null
+        ? `Quiz #${resolvedQuizNumber}`
+        : quizNumberPending
+          ? 'Quiz …'
+          : 'Quiz';
 
   // Helper function to clean answer choices that start with letter prefixes
   const cleanAnswerChoice = (choice) => {
@@ -967,40 +1045,10 @@ const QuizPage = ({
     return cleaned;
   };
 
-  // Helper function to normalize question format
+  // Normalize to canonical app question shape (never split Math stems into fake RW passages).
   const normalizeQuestion = (question) => {
-    // Handle older question objects that only have questionText (no separate passage)
-    if (!question.passageText && question.questionText) {
-      // For older question objects, treat questionText as passage if it's long
-      if (question.questionText.length > 200) {
-        return {
-          ...question,
-          passageText: question.questionText,
-          questionText: 'Which choice completes the text with the most logical and precise word or phrase?',
-          options: (question.options || Object.values(question.answerChoices || {})).map(cleanAnswerChoice),
-          correctAnswer: question.answerChoices ? question.answerChoices[question.correctAnswer] : question.correctAnswer
-        };
-      }
-    }
-    
-    // Convert answerChoices format to options format if needed
-    if (question.answerChoices && !question.options) {
-      return {
-        ...question,
-        options: Object.values(question.answerChoices).map(cleanAnswerChoice),
-        correctAnswer: question.answerChoices[question.correctAnswer] || question.correctAnswer
-      };
-    }
-    
-    // Clean existing options if they exist
-    if (question.options) {
-      return {
-        ...question,
-        options: question.options.map(cleanAnswerChoice)
-      };
-    }
-    
-    return question;
+    const normalized = normalizeToAppQuestion(question);
+    return normalized ?? question;
   };
 
   // Helper function to get correct answer letter
@@ -1024,6 +1072,9 @@ const QuizPage = ({
 
   const evaluateUserChoiceCorrect = (question, userAnswer) => {
     if (userAnswer === undefined || userAnswer === null || userAnswer === '') return false;
+    if (isSprQuestion(question)) {
+      return evaluateSprCorrect(question, userAnswer);
+    }
     const correctAnswerLetter = getCorrectAnswerLetter(question);
     if (userAnswer === question.correctAnswer) return true;
     if (['A', 'B', 'C', 'D'].includes(userAnswer) && userAnswer === correctAnswerLetter) return true;
@@ -1042,47 +1093,65 @@ const QuizPage = ({
 
 
 
-  // Reset quizInitialized when starting a new quiz session
-  useEffect(() => {
-    if (blockIfTerminalActionActive()) {
-      return;
-    }
-    // Reset initialization state when questions change or resuming state changes
-    setQuizInitialized(false);
-    setHasUnsavedChanges(false); // Reset unsaved changes state
-    
-    // Reset all quiz state when starting fresh (not resuming)
-    if (!isResuming) {
-      setCheckedQuestions(new Set());
-      setWrongGuessCounts({});
-      setWrongVerifiedOptions({});
-      setFlaggedQuestions(new Set());
-      setEliminationMode(false);
-      setEliminatedOptions({});
-      setShowExplanation({});
-      setUserAnswers({});
-      setCurrentQuestionIndex(0);
-    }
-  }, [questions, isResuming, initialQuizData]);
+  const questionIdsJoined =
+    Array.isArray(questions) && questions.length > 0
+      ? questions.map((q) => q?.id).join(',')
+      : '';
 
-  // Initialize quiz data
+  const quizSessionKey = useMemo(() => {
+    if (initialQuizData?.id != null) {
+      const resumeQuestionCount = Array.isArray(initialQuizData.questions)
+        ? initialQuizData.questions.length
+        : 0;
+      return `resume:${initialQuizData.id}:${resumeQuestionCount}`;
+    }
+    if (!questionIdsJoined) return 'empty';
+    return `new:${questionIdsJoined}`;
+  }, [initialQuizData?.id, initialQuizData?.questions?.length, questionIdsJoined]);
+
+  const initializedSessionRef = useRef(null);
+
+  // Reset and initialize quiz state for the active session (single effect avoids init/reset loops)
   useEffect(() => {
     if (blockIfTerminalActionActive()) {
       return;
     }
 
-    // Only run if not initialized
-    if (quizInitialized) {
+    if (initializedSessionRef.current === quizSessionKey) {
       return;
     }
 
-    // If resuming, we can proceed even if loading (we have the data)
+    const sessionChanged = initializedSessionRef.current != null;
+    if (sessionChanged) {
+      setHasUnsavedChanges(false);
+      if (!isResuming) {
+        setCheckedQuestions(new Set());
+        setWrongGuessCounts({});
+        setWrongVerifiedOptions({});
+        setFlaggedQuestions(new Set());
+        setEliminationMode(false);
+        setEliminatedOptions({});
+        setShowExplanation({});
+        setUserAnswers({});
+        setCurrentQuestionIndex(0);
+        setIsTimerManuallyPaused(false);
+        timerManuallyPausedRef.current = false;
+      }
+    }
+
     if (isResuming && initialQuizData) {
+      const resumeQuestionCount = Array.isArray(initialQuizData.questions)
+        ? initialQuizData.questions.length
+        : 0;
+      if (resumeQuestionCount === 0) {
+        return;
+      }
+
       const resumeMode = initialQuizData.quizMode === 'testing' ? 'testing' : 'practice';
-      // Resume existing quiz
-      setQuizData({
+      const nextQuizData = {
         ...initialQuizData,
-        questions: initialQuizData.questions || [],
+        quizNumber: resolveQuizDisplayNumber(initialQuizData, initialQuizData, quizManager) ?? initialQuizData.quizNumber,
+        questions: (initialQuizData.questions || []).map(normalizeQuestion),
         quizType: initialQuizData.quizType ?? null,
         quizTitle: initialQuizData.quizTitle ?? null,
         quizMode: resumeMode,
@@ -1090,6 +1159,16 @@ const QuizPage = ({
         durationMinutes: initialQuizData.durationMinutes ?? null,
         startedFrom: initialQuizData.startedFrom ?? null,
         timeLimitSeconds: initialQuizData.timeLimitSeconds ?? null,
+      };
+      setQuizData((prev) => {
+        if (
+          prev &&
+          String(prev.id) === String(nextQuizData.id) &&
+          (Array.isArray(prev.questions) ? prev.questions.length : 0) === resumeQuestionCount
+        ) {
+          return prev;
+        }
+        return nextQuizData;
       });
       setUserAnswers(initialQuizData.userAnswers || {});
       setCurrentQuestionIndex(initialQuizData.currentQuestionIndex || 0);
@@ -1098,12 +1177,15 @@ const QuizPage = ({
       setEliminatedOptions(initialQuizData.eliminatedOptions || {});
       setCheckedQuestions(new Set(initialQuizData.checkedQuestions || []));
       setShowExplanation(initialQuizData.showExplanation || {});
-      setQuizInitialized(true);
+      initializedSessionRef.current = quizSessionKey;
       return;
     }
 
-    // For new quizzes, wait for loading to complete and quizManager to be available
     if (allQuizzesLoading || !quizManager) {
+      return;
+    }
+
+    if (quizId && initialQuizData?.id && String(initialQuizData.id) === String(quizId)) {
       return;
     }
 
@@ -1112,30 +1194,35 @@ const QuizPage = ({
       return;
     }
 
-    // Additional safety check: don't initialize if we're finishing or showing results
     if (isFinishing || showResults) {
       return;
     }
 
-    // Start new quiz - normalize all questions
     const normalizedQuestions = questions.map(normalizeQuestion);
-
-    // Use QuizManager to create new quiz with proper numbering
     const newQuizData = quizManager.createNewQuiz(normalizedQuestions);
-    
-    setQuizData(newQuizData);
-    setQuizInitialized(true); // Mark as initialized
+    setQuizData((prev) => (prev?.id === newQuizData.id ? prev : newQuizData));
+    initializedSessionRef.current = quizSessionKey;
   }, [
-    questions,
+    quizSessionKey,
     isResuming,
-    initialQuizData,
-    quizInitialized,
+    quizId,
+    initialQuizData?.quizNumber,
+    initialQuizData?.id,
+    initialQuizData?.questions?.length,
+    questionIdsJoined,
     isFinishing,
     showResults,
     onBack,
     allQuizzesLoading,
-    quizManager // Add quizManager to dependencies
+    quizManager,
   ]);
+
+  useEffect(() => {
+    const n = resolveQuizDisplayNumber(quizData, initialQuizData, quizManager);
+    if (n == null || !quizData?.id) return;
+    if (Number(quizData.quizNumber) === n) return;
+    setQuizData((prev) => (prev ? { ...prev, quizNumber: n } : prev));
+  }, [initialQuizData?.quizNumber, initialQuizData?.id, quizData?.id, quizData?.quizNumber]);
 
   // Track unsaved changes - only when user makes changes from the current state
   useEffect(() => {
@@ -1263,9 +1350,130 @@ const QuizPage = ({
     );
   };
 
-  const showPassagePanel = Boolean(
-    basePassageHtml || currentQuestion?.passageImage || currentQuestion?.passageImagePath,
-  );
+  const showPassagePanel = shouldShowPassagePanel(currentQuestion);
+  const showSprDirectionsPanel = shouldShowSprDirectionsPanel(currentQuestion);
+  const showLeftPanel = showPassagePanel || showSprDirectionsPanel;
+  const currentIsSpr = isSprQuestion(currentQuestion);
+  const currentIsMath = isMathSection(currentQuestion?.section);
+  const mathCenteredLayout = currentIsMath && !showLeftPanel;
+  const mathSprSplitLayout = currentIsMath && showSprDirectionsPanel;
+  const questionColumnClass = mathCenteredLayout
+    ? 'w-full max-w-[720px] px-6 py-6'
+    : mathSprSplitLayout
+      ? 'w-full max-w-[680px] px-8 py-6'
+      : 'w-full p-6';
+  const showMathTools =
+    currentIsMath || isMathSection(quizData?.categories?.section ?? initialQuizData?.categories?.section);
+  const quizToolSessionKey = String(quizData?.id ?? initialQuizData?.id ?? quizId ?? 'session');
+  const questionPromptHtml = getQuestionPromptHtml(currentQuestion);
+  const mathMcqCompactPrompt = currentIsMath && !currentIsSpr;
+  const mathStemFigureExpand = currentIsMath;
+
+  const openStemFigureFromTarget = useCallback((target, root) => {
+    if (!target || !root || !root.contains(target)) return false;
+    const figure =
+      target.closest('figure.image') ||
+      target.closest('figure') ||
+      (target.closest('svg') ? target.closest('svg') : null);
+    if (figure && root.contains(figure)) {
+      setStemFigureModal({ open: true, html: figure.outerHTML });
+      return true;
+    }
+    const img = target.closest('img');
+    if (img && root.contains(img)) {
+      const src = img.getAttribute('src') || img.src;
+      if (src) {
+        handleImageClick(src, 'Question figure');
+        return true;
+      }
+    }
+    return false;
+  }, []);
+
+  useEffect(() => {
+    if (!mathStemFigureExpand) return undefined;
+    const onPromptClick = (e) => {
+      if (openStemFigureFromTarget(e.target, e.currentTarget)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const roots = [questionPromptRefMobile.current, questionPromptRefDesktop.current].filter(Boolean);
+    for (const root of roots) {
+      root.addEventListener('click', onPromptClick, true);
+    }
+    return () => {
+      for (const root of roots) {
+        root.removeEventListener('click', onPromptClick, true);
+      }
+    };
+  }, [mathStemFigureExpand, questionPromptHtml, currentQuestionIndex, openStemFigureFromTarget]);
+
+  useEffect(() => {
+    if (!quizToolSessionKey) return;
+    try {
+      setCalculatorOpen(sessionStorage.getItem(`satlog:calc-open:${quizToolSessionKey}`) === '1');
+      setReferenceOpen(sessionStorage.getItem(`satlog:ref-open:${quizToolSessionKey}`) === '1');
+    } catch {
+      /* ignore */
+    }
+  }, [quizToolSessionKey]);
+
+  const toggleCalculatorOpen = useCallback(() => {
+    setCalculatorOpen((prev) => {
+      const next = !prev;
+      try {
+        sessionStorage.setItem(`satlog:calc-open:${quizToolSessionKey}`, next ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, [quizToolSessionKey]);
+
+  const toggleReferenceOpen = useCallback(() => {
+    setReferenceOpen((prev) => {
+      const next = !prev;
+      try {
+        sessionStorage.setItem(`satlog:ref-open:${quizToolSessionKey}`, next ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, [quizToolSessionKey]);
+
+  const currentSprFeedback = useMemo(() => {
+    if (!currentIsSpr || !currentQuestion?.id) return { status: null, message: '' };
+    const qid = currentQuestion.id;
+    const answer = userAnswers[qid];
+    if (checkedQuestions.has(qid)) {
+      const correct = evaluateUserChoiceCorrect(currentQuestion, answer);
+      if (correct) return { status: 'correct', message: 'Correct!' };
+      const accepted = String(currentQuestion.correctAnswer ?? '').trim();
+      return {
+        status: 'revealed',
+        message: accepted ? `Correct answer: ${accepted}` : 'See explanation below.',
+      };
+    }
+    const wrongs = wrongGuessCounts[qid] || 0;
+    if (wrongs > 0) {
+      const remaining = MAX_WRONG_CHECKS_BEFORE_REVEAL - wrongs;
+      if (remaining > 0) {
+        return {
+          status: 'incorrect',
+          message: `Incorrect. ${remaining} more ${remaining === 1 ? 'try' : 'tries'} before the answer is revealed.`,
+        };
+      }
+    }
+    return { status: null, message: '' };
+  }, [
+    currentIsSpr,
+    currentQuestion,
+    userAnswers,
+    checkedQuestions,
+    wrongGuessCounts,
+  ]);
 
   /** Dark “answered” nav cell only after Check (or restored completed question), not merely selected */
   const isQuestionCheckedOrLocked = (q) =>
@@ -1282,7 +1490,9 @@ const QuizPage = ({
     const verifiedWrong = wrongVerifiedOptions[currentQuestion.id] || [];
     if (verifiedWrong.includes(answer)) return;
 
-    playSound(selectAudioRef);
+    if (!isSprQuestion(currentQuestion)) {
+      playSound(selectAudioRef);
+    }
 
     setUserAnswers(prev => ({
       ...prev,
@@ -1305,7 +1515,7 @@ const QuizPage = ({
     if (checkedQuestions.has(currentQuestion.id)) return;
 
     const userAnswer = userAnswers[currentQuestion.id];
-    if (!userAnswer) return;
+    if (userAnswer === undefined || userAnswer === null || String(userAnswer).trim() === '') return;
 
     const qid = currentQuestion.id;
     const verifiedWrongBefore = wrongVerifiedOptions[qid] || [];
@@ -1437,7 +1647,7 @@ const QuizPage = ({
           className="text-sm sm:text-base m-0"
           style={{ fontFamily: 'var(--font-display), Georgia, serif', fontWeight: 300, color: 'var(--ink)' }}
         >
-          Quiz {quizData?.quizNumber ?? 'N/A'}
+          Quiz {resolvedQuizNumber != null ? resolvedQuizNumber : '…'}
         </h2>
         <button
           type="button"
@@ -1538,18 +1748,21 @@ const QuizPage = ({
     try {
       if (quizData && quizManager) {
         try {
-          const saveData = {
-            ...quizData,
-            userAnswers,
-            currentQuestionIndex,
-            flaggedQuestions: Array.from(flaggedQuestions),
-            eliminatedOptions,
-            eliminationMode,
-            checkedQuestions: Array.from(checkedQuestions),
-            showExplanation,
-            timeSpent: finalElapsedSeconds,
-            lastUpdated: new Date().toISOString()
-          };
+          const saveData = buildQuizSummaryFromRuntimeState(
+            {
+              ...quizData,
+              status: QUIZ_STATUS.IN_PROGRESS,
+              userAnswers,
+              currentQuestionIndex,
+              flaggedQuestions: Array.from(flaggedQuestions),
+              eliminatedOptions,
+              eliminationMode,
+              checkedQuestions: Array.from(checkedQuestions),
+              showExplanation,
+              timeSpent: finalElapsedSeconds,
+            },
+            { elapsedSeconds: finalElapsedSeconds },
+          );
           quizDataRef.current = saveData;
           await quizManager.saveQuiz(saveData);
         } catch (error) {
@@ -1574,14 +1787,6 @@ const QuizPage = ({
       }
 
       setShowMoreMenu(false);
-      if (import.meta.env.DEV && terminalPayload) {
-        console.log('[Terminal Navigate]', {
-          destination: 'QuizHistory',
-          action: terminalPayload.action,
-          quizId: terminalPayload.quizId,
-          token: terminalPayload.token,
-        });
-      }
       navigate(routes.history, {
         state: {
           clearTerminalAction: terminalPayload
@@ -1694,14 +1899,6 @@ const QuizPage = ({
 
       const celebrationId = `quiz-${completedQuiz.id}-${Date.now()}`;
 
-      if (import.meta.env.DEV && terminalPayload) {
-        console.log('[Terminal Navigate]', {
-          destination: 'QuizHistoryResults',
-          action: terminalPayload.action,
-          quizId: terminalPayload.quizId,
-          token: terminalPayload.token,
-        });
-      }
       navigate(routes.historyById(completedQuiz.id), {
         state: {
           showCelebration: true,
@@ -1956,20 +2153,37 @@ const QuizPage = ({
             </div>
             
             {/* Center - Timer (on mobile, shows at top-right, on desktop in center) */}
-            <div className="absolute top-3 left-1/2 transform -translate-x-1/2 sm:relative sm:top-auto sm:left-auto sm:transform-none sm:flex-1 sm:flex sm:justify-center text-center">
-              <div>
-                <div className={`text-lg sm:text-2xl font-bold text-gray-900 dark:text-white transition-opacity duration-300 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600 dark:text-red-400' : ''}`}>
-                  {formatTime(timerDisplaySeconds)}
-                </div>
-                <div className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            <div className="absolute top-3 left-1/2 transform -translate-x-1/2 sm:relative sm:top-auto sm:left-auto sm:transform-none sm:flex-1 sm:flex sm:justify-center text-center quiz-main-header__timer">
+              <div className="quiz-timer-block">
+                <span className="quiz-timer-label text-gray-500 dark:text-gray-400">
                   {timerLabel}
+                </span>
+                <div className="quiz-timer-row">
+                  <div className={`quiz-timer-value font-bold text-gray-900 dark:text-white transition-opacity duration-300 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600 dark:text-red-400' : ''}`}>
+                    {formatTime(timerDisplaySeconds)}
+                  </div>
+                  <div className="quiz-timer-controls">
+                    {isPracticeMode && !isCountdownQuiz && (
+                      <button
+                        type="button"
+                        onClick={toggleManualTimerPause}
+                        className="quiz-timer-icon-btn text-gray-600 dark:text-gray-300"
+                        aria-label={isTimerManuallyPaused ? 'Resume timer' : 'Pause timer'}
+                      >
+                        <span className="material-icons" aria-hidden="true">
+                          {isTimerManuallyPaused ? 'play_arrow' : 'pause'}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
+                      className="quiz-timer-toggle text-xs bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors duration-300"
+                    >
+                      {isStopwatchHidden ? 'Show' : 'Hide'}
+                    </button>
+                  </div>
                 </div>
-                <button
-                  onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
-                  className="text-xs bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors duration-300"
-                >
-                  {isStopwatchHidden ? 'Show' : 'Hide'}
-                </button>
               </div>
             </div>
             
@@ -2497,7 +2711,7 @@ const QuizPage = ({
 
       {/* Header */}
       <header
-        className="quiz-main-header flex-shrink-0 relative p-4 sm:p-5"
+        className="quiz-main-header flex-shrink-0 relative"
         style={{
           background: 'var(--paper)',
           borderBottom: '1px solid var(--line)',
@@ -2525,29 +2739,52 @@ const QuizPage = ({
           
           {/* Timer */}
           <div className="quiz-main-header__timer sm:relative sm:top-auto sm:left-auto sm:transform-none sm:flex-1 sm:flex sm:justify-center sm:text-center">
-            <div className="quiz-timer-block flex flex-col sm:items-center min-w-0">
+            <div className="quiz-timer-block min-w-0">
               <span className="quiz-timer-label" style={{ color: 'var(--muted-soft)' }}>
                 {timerLabel}
               </span>
-              <div
-                className={`quiz-timer-value text-xl sm:text-3xl font-semibold tabular-nums transition-all duration-500 ${isStopwatchHidden ? 'opacity-0 sm:opacity-100' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600' : ''}`}
-                style={{ color: isCountdownQuiz && timerDisplaySeconds <= 60 ? undefined : 'var(--ink)', fontFamily: 'var(--font-ui), system-ui, sans-serif' }}
-              >
-                {formatTime(timerDisplaySeconds)}
+              <div className="quiz-timer-row">
+                <div
+                  className={`quiz-timer-value tabular-nums transition-all duration-500 ${isStopwatchHidden ? 'opacity-0 sm:opacity-100' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600' : ''}`}
+                  style={{ color: isCountdownQuiz && timerDisplaySeconds <= 60 ? undefined : 'var(--ink)', fontFamily: 'var(--font-ui), system-ui, sans-serif' }}
+                >
+                  {formatTime(timerDisplaySeconds)}
+                </div>
+                <div className="quiz-timer-controls">
+                  {isPracticeMode && !isCountdownQuiz && (
+                    <button
+                      type="button"
+                      onClick={toggleManualTimerPause}
+                      className="quiz-timer-icon-btn"
+                      aria-label={isTimerManuallyPaused ? 'Resume timer' : 'Pause timer'}
+                    >
+                      <span className="material-icons" aria-hidden="true">
+                        {isTimerManuallyPaused ? 'play_arrow' : 'pause'}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
+                    className="quiz-timer-toggle app-btn-ghost text-xs flex-shrink-0"
+                  >
+                    {isStopwatchHidden ? 'Show' : 'Hide'}
+                  </button>
+                </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
-              className="quiz-timer-toggle app-btn-ghost text-xs flex-shrink-0"
-              style={{ padding: '4px 10px', minHeight: 28, minWidth: 40 }}
-            >
-              {isStopwatchHidden ? 'Show' : 'Hide'}
-            </button>
           </div>
           
                       {/* Right side - Tools (desktop only) */}
             <div className="hidden sm:flex items-center space-x-4 sm:flex-1 sm:justify-end">
+              {showMathTools ? (
+                <MathToolHeaderButtons
+                  onCalculator={toggleCalculatorOpen}
+                  onReference={toggleReferenceOpen}
+                  calculatorOpen={calculatorOpen}
+                  referenceOpen={referenceOpen}
+                />
+              ) : null}
               <div className="relative" ref={annotateAnchorDesktopRef}>
                 <button
                   type="button"
@@ -2597,6 +2834,30 @@ const QuizPage = ({
 
             {/* Mobile Tools - Icons only */}
             <div className="quiz-main-header__tools flex sm:hidden items-center space-x-3">
+              {showMathTools ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={toggleCalculatorOpen}
+                    className="transition-colors duration-300"
+                    style={{ color: calculatorOpen ? 'var(--accent)' : 'var(--ink-soft)', minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                    aria-pressed={calculatorOpen}
+                    aria-label="Calculator"
+                  >
+                    <span className="material-icons text-lg">calculate</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleReferenceOpen}
+                    className="transition-colors duration-300"
+                    style={{ color: referenceOpen ? 'var(--accent)' : 'var(--ink-soft)', minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                    aria-pressed={referenceOpen}
+                    aria-label="Reference"
+                  >
+                    <span className="material-icons text-lg">menu_book</span>
+                  </button>
+                </>
+              ) : null}
               <div className="relative" ref={annotateAnchorMobileRef}>
                 <button
                   type="button"
@@ -2668,7 +2929,7 @@ const QuizPage = ({
                 >
                   {currentQuestionIndex + 1}
                 </span>
-                <button 
+                <button
                   type="button"
                   onClick={handleFlagQuestion}
                   className="text-xs sm:text-sm flex items-center transition-colors duration-300"
@@ -2679,6 +2940,7 @@ const QuizPage = ({
                   </span>
                   <span>Mark for Review</span>
                 </button>
+                {!currentIsSpr ? (
                 <button 
                   type="button"
                   onClick={toggleEliminationMode}
@@ -2698,11 +2960,20 @@ const QuizPage = ({
                     <line x1="2" y1="24" x2="36" y2="2" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </button>
+                ) : null}
               </div>
             </div>
           </div>
 
           <div className="quiz-mobile-scroll flex-1 min-h-0 overflow-y-auto">
+          {showSprDirectionsPanel ? (
+          <div
+            className="quiz-mobile-spr-directions p-4 sm:p-6 flex flex-col border-b"
+            style={{ background: 'var(--paper)', borderColor: 'var(--line)' }}
+          >
+            <SprDirectionsPanel compact />
+          </div>
+          ) : null}
           {/* Passage Section */}
           {showPassagePanel ? (
           <div
@@ -2731,24 +3002,87 @@ const QuizPage = ({
           ) : null}
 
           {/* Question and Choices Section */}
-          <div className="p-4 sm:p-6 flex flex-col" style={{ background: 'var(--paper)' }}>
+          <div
+            className={`p-4 sm:p-6 flex flex-col w-full ${currentIsMath && !showSprDirectionsPanel ? 'mx-auto max-w-[720px]' : ''}`}
+            style={{ background: 'var(--paper)' }}
+          >
             {/* Question Text */}
             <div className="flex-shrink-0 mb-3 sm:mb-4">
               <div 
-                className="quiz-content-text text-sm sm:text-base transition-colors duration-300"
+                ref={questionPromptRefMobile}
+                role={mathStemFigureExpand ? 'button' : undefined}
+                tabIndex={mathStemFigureExpand ? 0 : undefined}
+                onKeyDown={mathStemFigureExpand ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    const figure =
+                      e.currentTarget.querySelector('figure.image') ||
+                      e.currentTarget.querySelector('figure') ||
+                      e.currentTarget.querySelector('svg');
+                    if (figure) {
+                      e.preventDefault();
+                      setStemFigureModal({ open: true, html: figure.outerHTML });
+                    }
+                  }
+                } : undefined}
+                className={`quiz-content-text text-sm sm:text-base transition-colors duration-300${mathMcqCompactPrompt ? ' quiz-math-mcq-prompt' : ''}`}
                 style={{ color: 'var(--ink)' }}
                 dangerouslySetInnerHTML={{
-                  __html: sanitizeHtml(
-                    currentQuestion.passageText
-                      ? currentQuestion.questionText
-                      : 'Which choice completes the text with the most logical and precise word or phrase?',
-                  ),
+                  __html: questionPromptHtml,
                 }}
               />
+              {getSatQuestionId(currentQuestion) ? (
+                <p
+                  className="text-[10px] font-mono m-0 mt-2"
+                  style={{ color: 'var(--muted)', letterSpacing: '0.02em' }}
+                  title="SAT question ID"
+                >
+                  SAT ID: {getSatQuestionId(currentQuestion)}
+                </p>
+              ) : null}
             </div>
             
-            {/* Answer Options */}
+            {/* Answer Options / SPR input */}
             <div className="flex-1">
+              {currentIsSpr ? (
+                <div className="mt-2 space-y-3">
+                  <SprMathInput
+                    id={`spr-answer-${currentQuestion.id}`}
+                    value={userAnswers[currentQuestion.id] ?? ''}
+                    onChange={(val) => handleAnswerSelect(val)}
+                    disabled={!isTestingMode && checkedQuestions.has(currentQuestion.id)}
+                    placeholder="Enter your answer"
+                    feedback={currentSprFeedback.status}
+                  />
+                  {currentSprFeedback.message ? (
+                    <p
+                      className="text-sm m-0"
+                      style={{
+                        color:
+                          currentSprFeedback.status === 'correct'
+                            ? '#3F5A2A'
+                            : currentSprFeedback.status === 'incorrect'
+                              ? '#8C2E1E'
+                              : 'var(--muted)',
+                      }}
+                      role="status"
+                    >
+                      {currentSprFeedback.message}
+                    </p>
+                  ) : null}
+                  {isPracticeMode &&
+                    !checkedQuestions.has(currentQuestion.id) &&
+                    userAnswers[currentQuestion.id] != null &&
+                    userAnswers[currentQuestion.id] !== '' && (
+                      <button
+                        type="button"
+                        onClick={handleCheckSelectedChoice}
+                        className="app-btn-primary text-sm px-4 py-2"
+                      >
+                        Check answer
+                      </button>
+                    )}
+                </div>
+              ) : (
               <div className="space-y-2 sm:space-y-3 mt-2" style={{ overflow: 'visible' }}>
                 {(currentQuestion.options || Object.values(currentQuestion.answerChoices || {})).map((option, index) => {
                   const cleanedOption = cleanAnswerChoice(option);
@@ -2803,7 +3137,11 @@ const QuizPage = ({
                         }}
                       >
                         <span className="option-letter" style={{ width: '1.5rem', height: '1.5rem', marginRight: '0.5rem', flexShrink: 0 }}>{optionLetter}</span>
-                        <span className="quiz-content-text text-sm sm:text-base" style={{ flex: 1, minWidth: 0 }}>{cleanedOption}</span>
+                        <span
+                          className="quiz-content-text text-sm sm:text-base"
+                          style={{ flex: 1, minWidth: 0 }}
+                          dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(cleanedOption) }}
+                        />
                       </div>
                       {showInlineCheck && (
                         <button
@@ -2837,6 +3175,7 @@ const QuizPage = ({
                   );
                 })}
               </div>
+              )}
               
               {/* Explanation Section */}
               {isPracticeMode && checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
@@ -2856,7 +3195,7 @@ const QuizPage = ({
                       {currentQuestion.explanation && (
                         <div 
                           className="quiz-content-text text-sm leading-relaxed"
-                          dangerouslySetInnerHTML={{ __html: currentQuestion.explanation }}
+                          dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(currentQuestion.explanation) }}
                         />
                       )}
                       {toYoutubeWatchUrl(currentQuestion.explanationVideoUrl) && (
@@ -2878,18 +3217,27 @@ const QuizPage = ({
           ref={splitContainerRef}
           className="hidden md:flex flex-row overflow-hidden min-h-0 h-full w-full"
         >
-          {/* Passage Section - Left side on desktop */}
+          {showLeftPanel ? (
+          <>
+          {/* Left panel — passage or SPR directions */}
           <div
             className="p-6 overflow-y-auto flex flex-col h-full min-h-0 min-w-0"
             style={{
               background: 'var(--paper)',
               borderRight: '1px solid var(--line)',
-              flex: `0 0 ${passageSplitPercent}%`,
-              maxWidth: '78%',
+              flex: showSprDirectionsPanel ? '0 0 44%' : `0 0 ${passageSplitPercent}%`,
+              maxWidth: showSprDirectionsPanel ? '48%' : '78%',
             }}
           >
             <div className="flex justify-between items-center mb-4 flex-shrink-0">
-              <p className="text-sm app-eyebrow m-0" style={{ color: 'var(--muted)' }}>Passage</p>
+              {!showSprDirectionsPanel ? (
+              <p className="text-sm app-eyebrow m-0" style={{ color: 'var(--muted)' }}>
+                Passage
+              </p>
+              ) : (
+              <span className="sr-only">Student-produced response directions</span>
+              )}
+              {!showSprDirectionsPanel ? (
               <button
                 type="button"
                 onClick={() => setPassageExpandOpen(true)}
@@ -2899,15 +3247,23 @@ const QuizPage = ({
               >
                 <span className="material-icons">fullscreen</span>
               </button>
+              ) : null}
             </div>
-            <div className={`flex-1 overflow-y-auto min-h-0 ${annotateModeActive ? 'quiz-passage-annotate-active' : ''}`}>
+            <div className={`flex-1 overflow-y-auto min-h-0 ${annotateModeActive && !showSprDirectionsPanel ? 'quiz-passage-annotate-active' : ''}`}>
+              {showSprDirectionsPanel ? (
+                <SprDirectionsPanel />
+              ) : (
+                <>
               {renderPassageImage(
                 'max-h-80 rounded shadow border mb-2 mx-auto w-full object-contain cursor-pointer hover:opacity-90 transition-opacity duration-200',
               )}
               {renderPassageTextArea('', passageTextRefDesktop)}
+                </>
+              )}
             </div>
           </div>
 
+          {!showSprDirectionsPanel ? (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -2917,9 +3273,23 @@ const QuizPage = ({
             className={`quiz-split-divider h-full ${splitDragging ? 'quiz-split-divider--active' : ''}`}
             onMouseDown={handleSplitMouseDown}
           />
+          ) : (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            className="quiz-split-divider h-full"
+            style={{ width: 1, flexShrink: 0 }}
+          />
+          )}
+          </>
+          ) : null}
 
-          {/* Question Section - Right side on desktop */}
-          <div className="flex-1 min-w-0 p-6 overflow-y-auto flex flex-col h-full" style={{ background: 'var(--paper)' }}>
+          {/* Question Section */}
+          <div
+            className={`flex-1 min-w-0 overflow-y-auto flex flex-col h-full ${mathCenteredLayout ? 'items-center' : ''}`}
+            style={{ background: 'var(--paper)' }}
+          >
+          <div className={`w-full flex flex-col flex-1 min-h-0 ${questionColumnClass}`}>
             {/* Question Info - Top section */}
             <div className="flex justify-between items-center mb-4 flex-shrink-0">
               <div className="flex items-center flex-wrap gap-y-2">
@@ -2934,7 +3304,7 @@ const QuizPage = ({
                 >
                   {currentQuestionIndex + 1}
                 </span>
-                <button 
+                <button
                   type="button"
                   onClick={handleFlagQuestion}
                   className="text-sm flex items-center transition-colors duration-300"
@@ -2945,6 +3315,7 @@ const QuizPage = ({
                   </span>
                   <span>Mark for Review</span>
                 </button>
+                {!currentIsSpr ? (
                 <button 
                   type="button"
                   onClick={toggleEliminationMode}
@@ -2964,20 +3335,87 @@ const QuizPage = ({
                     <line x1="2" y1="24" x2="36" y2="2" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
                   </svg>
                 </button>
+                ) : null}
               </div>
             </div>
             
             {/* Question Text */}
             <div className="flex-shrink-0 mb-4">
               <div 
-                className="quiz-content-text text-base transition-colors duration-300"
+                ref={questionPromptRefDesktop}
+                role={mathStemFigureExpand ? 'button' : undefined}
+                tabIndex={mathStemFigureExpand ? 0 : undefined}
+                onKeyDown={mathStemFigureExpand ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    const figure =
+                      e.currentTarget.querySelector('figure.image') ||
+                      e.currentTarget.querySelector('figure') ||
+                      e.currentTarget.querySelector('svg');
+                    if (figure) {
+                      e.preventDefault();
+                      setStemFigureModal({ open: true, html: figure.outerHTML });
+                    }
+                  }
+                } : undefined}
+                className={`quiz-content-text text-base transition-colors duration-300${mathMcqCompactPrompt ? ' quiz-math-mcq-prompt' : ''}`}
                 style={{ color: 'var(--ink)' }}
-                dangerouslySetInnerHTML={{ __html: currentQuestion.passageText ? currentQuestion.questionText : 'Which choice completes the text with the most logical and precise word or phrase?' }}
+                dangerouslySetInnerHTML={{
+                  __html: questionPromptHtml,
+                }}
               />
+              {getSatQuestionId(currentQuestion) ? (
+                <p
+                  className="text-[10px] font-mono m-0 mt-2"
+                  style={{ color: 'var(--muted)', letterSpacing: '0.02em' }}
+                  title="SAT question ID"
+                >
+                  SAT ID: {getSatQuestionId(currentQuestion)}
+                </p>
+              ) : null}
             </div>
             
-            {/* Answer Options */}
+            {/* Answer Options / SPR input */}
             <div className="flex-1 overflow-y-auto">
+              {currentIsSpr ? (
+                <div className="mt-2 space-y-3">
+                  <SprMathInput
+                    id={`spr-answer-desktop-${currentQuestion.id}`}
+                    value={userAnswers[currentQuestion.id] ?? ''}
+                    onChange={(val) => handleAnswerSelect(val)}
+                    disabled={!isTestingMode && checkedQuestions.has(currentQuestion.id)}
+                    placeholder="Enter your answer"
+                    feedback={currentSprFeedback.status}
+                  />
+                  {currentSprFeedback.message ? (
+                    <p
+                      className="text-sm m-0"
+                      style={{
+                        color:
+                          currentSprFeedback.status === 'correct'
+                            ? '#3F5A2A'
+                            : currentSprFeedback.status === 'incorrect'
+                              ? '#8C2E1E'
+                              : 'var(--muted)',
+                      }}
+                      role="status"
+                    >
+                      {currentSprFeedback.message}
+                    </p>
+                  ) : null}
+                  {isPracticeMode &&
+                    !checkedQuestions.has(currentQuestion.id) &&
+                    userAnswers[currentQuestion.id] != null &&
+                    userAnswers[currentQuestion.id] !== '' && (
+                      <button
+                        type="button"
+                        onClick={handleCheckSelectedChoice}
+                        className="app-btn-primary text-sm px-4 py-2"
+                      >
+                        Check answer
+                      </button>
+                    )}
+                </div>
+              ) : (
               <div className="space-y-3 mt-2" style={{ overflow: 'visible' }}>
                 {(currentQuestion.options || Object.values(currentQuestion.answerChoices || {})).map((option, index) => {
                   const cleanedOption = cleanAnswerChoice(option);
@@ -3032,7 +3470,11 @@ const QuizPage = ({
                         }}
                       >
                         <span className="option-letter" style={{ width: '1.75rem', height: '1.75rem', marginRight: '0.75rem', flexShrink: 0 }}>{optionLetter}</span>
-                        <span className="quiz-content-text text-base" style={{ flex: 1, minWidth: 0 }}>{cleanedOption}</span>
+                        <span
+                          className="quiz-content-text text-base"
+                          style={{ flex: 1, minWidth: 0 }}
+                          dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(cleanedOption) }}
+                        />
                       </div>
                       {showInlineCheck && (
                         <button
@@ -3066,6 +3508,7 @@ const QuizPage = ({
                   );
                 })}
               </div>
+              )}
               
               {/* Explanation Section */}
               {isPracticeMode && checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
@@ -3085,7 +3528,7 @@ const QuizPage = ({
                       {currentQuestion.explanation && (
                         <div 
                           className="quiz-content-text text-sm leading-relaxed"
-                          dangerouslySetInnerHTML={{ __html: currentQuestion.explanation }}
+                          dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(currentQuestion.explanation) }}
                         />
                       )}
                       {toYoutubeWatchUrl(currentQuestion.explanationVideoUrl) && (
@@ -3100,6 +3543,7 @@ const QuizPage = ({
             </div>
           </div>
         </div>
+      </div>
       </div>
 
       {/* Bottom Bar */}
@@ -3320,6 +3764,68 @@ const QuizPage = ({
         imageAlt={imageModal.imageAlt}
         onClose={handleCloseImageModal}
       />
+
+      {stemFigureModal.open && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+          <button
+            type="button"
+            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md"
+            aria-label="Close figure preview"
+            onClick={() => setStemFigureModal({ open: false, html: '' })}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Question figure"
+            className="app-modal relative flex w-full max-w-4xl max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+          >
+            <div className="flex items-center justify-between gap-3 border-b px-5 py-3" style={{ borderColor: 'var(--line)' }}>
+              <h2 className="m-0 text-sm app-eyebrow" style={{ color: 'var(--muted)' }}>Question figure</h2>
+              <button
+                type="button"
+                className="app-btn-ghost"
+                style={{ height: 32, padding: '0 12px' }}
+                onClick={() => setStemFigureModal({ open: false, html: '' })}
+              >
+                Close
+              </button>
+            </div>
+            <div
+              className="overflow-auto p-5 quiz-content-text quiz-stem-figure-modal flex items-center justify-center"
+              dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(stemFigureModal.html) }}
+            />
+          </div>
+        </div>
+      )}
+
+      {showMathTools ? (
+        <>
+          <MathCalculatorModal
+            open={calculatorOpen}
+            onClose={() => {
+              setCalculatorOpen(false);
+              try {
+                sessionStorage.setItem(`satlog:calc-open:${quizToolSessionKey}`, '0');
+              } catch {
+                /* ignore */
+              }
+            }}
+            quizSessionKey={quizToolSessionKey}
+          />
+          <MathReferenceModal
+            open={referenceOpen}
+            onClose={() => {
+              setReferenceOpen(false);
+              try {
+                sessionStorage.setItem(`satlog:ref-open:${quizToolSessionKey}`, '0');
+              } catch {
+                /* ignore */
+              }
+            }}
+            quizSessionKey={quizToolSessionKey}
+          />
+        </>
+      ) : null}
     </div>
   );
 };

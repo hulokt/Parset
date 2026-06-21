@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { routes } from '../app/routes';
 import {
   SAT_SECTIONS,
   getDomainOptions,
@@ -22,7 +24,9 @@ function uniqueSorted(values) {
 }
 
 function sourceLabelForMistake(mistake) {
-  return mistake.origin === 'catalog' ? 'Catalog' : 'Wrong Log';
+  if (mistake.mistakeKind === 'logged' || mistake.status === 'Logged') return 'Logged mistake';
+  if (mistake.origin === 'catalog') return 'Question Bank';
+  return 'Practice miss';
 }
 
 function MetaPill({ children, tone = 'neutral' }) {
@@ -84,7 +88,11 @@ function MistakeCard({
   const statusTextColor =
     mistake.status === 'Wrong'
       ? 'rgba(185, 28, 28, 0.65)'
-      : 'color-mix(in srgb, var(--accent) 35%, var(--ink-soft))';
+      : mistake.status === 'Correct'
+        ? 'rgba(21, 128, 61, 0.75)'
+        : mistake.status === 'Mixed'
+          ? 'color-mix(in srgb, var(--accent) 45%, var(--ink-soft))'
+          : 'color-mix(in srgb, var(--accent) 35%, var(--ink-soft))';
 
   return (
     <article
@@ -192,13 +200,16 @@ function MistakeCard({
 const PAGE_SIZE = 10;
 
 const ReviewMistakesPage = ({ onStartQuiz }) => {
-  const { data: mistakes, loading, error, refreshData } = useReviewMistakes();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('catalog');
+  const { catalogMisses, loggedMistakes, loggedCount, loading, error, refreshData } = useReviewMistakes({
+    loadLoggedMistakes: activeTab === 'logged',
+  });
   const [filters, setFilters] = useState({
     section: 'All',
     domain: 'All',
     questionType: 'All',
     difficulty: 'All',
-    source: 'All',
   });
   const [quickChip, setQuickChip] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -210,7 +221,32 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
   const [listPage, setListPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const mistakesList = useMemo(() => (Array.isArray(mistakes) ? mistakes : []), [mistakes]);
+  const displayLoggedCount = loggedCount ?? loggedMistakes?.length ?? 0;
+  const catalogCount = catalogMisses?.length ?? 0;
+
+  const mistakesList = useMemo(() => {
+    const rows = activeTab === 'logged' ? loggedMistakes : catalogMisses;
+    return Array.isArray(rows) ? rows : [];
+  }, [activeTab, loggedMistakes, catalogMisses]);
+
+  const tabHelperText =
+    activeTab === 'logged'
+      ? 'Mistakes you added yourself. Practice here stays separate from official analytics.'
+      : 'Official practice questions you missed and still need to review.';
+
+  const hasActiveFilters =
+    quickChip !== 'all' ||
+    Boolean(searchQuery.trim()) ||
+    filters.section !== 'All' ||
+    filters.domain !== 'All' ||
+    filters.questionType !== 'All' ||
+    filters.difficulty !== 'All';
+
+  const clearAllFilters = () => {
+    setQuickChip('all');
+    setSearchQuery('');
+    setFilters({ section: 'All', domain: 'All', questionType: 'All', difficulty: 'All' });
+  };
   const sections = useMemo(() => ['All', SAT_SECTIONS.READING_WRITING, SAT_SECTIONS.MATH], []);
 
   // Match Question Bank style: Section=All shows full domain/type catalogs.
@@ -262,11 +298,6 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
         result = filterPreviewsByLocalNeedle(result, searchQuery);
       }
 
-      if (skipKey !== 'source' && filters.source !== 'All') {
-        result = result.filter((m) =>
-          filters.source === 'Catalog' ? m.origin === 'catalog' : m.origin !== 'catalog',
-        );
-      }
       if (skipKey !== 'section' && filters.section !== 'All') {
         result = result.filter((m) => m.section === filters.section);
       }
@@ -286,7 +317,6 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
   );
 
   const difficultyOptions = useMemo(() => ['All', 'Easy', 'Medium', 'Hard'], []);
-  const sourceOptions = useMemo(() => ['All', 'Catalog', 'Wrong Log'], []);
 
   const filteredMistakes = useMemo(() => {
     let rows = applyFiltersExcept(mistakesList, null);
@@ -308,7 +338,7 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
 
   useEffect(() => {
     setListPage(1);
-  }, [filters, searchQuery, quickChip, mistakesList.length]);
+  }, [filters, searchQuery, quickChip, mistakesList.length, activeTab]);
 
   useEffect(() => {
     if (listPage > totalPages) setListPage(totalPages);
@@ -330,7 +360,7 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
   const applyQuickChip = (chip) => {
     setQuickChip(chip);
     if (chip === 'all') {
-      setFilters({ section: 'All', domain: 'All', questionType: 'All', difficulty: 'All', source: 'All' });
+      setFilters({ section: 'All', domain: 'All', questionType: 'All', difficulty: 'All' });
     } else if (chip === 'hard') {
       setFilters((prev) => ({ ...prev, difficulty: 'Hard' }));
     }
@@ -365,9 +395,16 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
       const ordered = ids
         .map((id) => filteredMistakes.find((m) => m.id === id) || mistakesList.find((m) => m.id === id))
         .filter(Boolean)
-        .map((m) => ({ id: m.id, origin: m.origin === 'catalog' ? 'catalog' : 'user' }));
+        .map((m) => ({
+          id: m.id,
+          origin: m.origin === 'catalog' ? 'catalog' : 'user',
+        }));
       const full = await hydrateFullQuestionsInOrderForQuiz(ordered);
-      if (full.length) await onStartQuiz(full);
+      if (!full.length) return;
+      const fromLoggedTab = activeTab === 'logged';
+      await onStartQuiz(full, fromLoggedTab
+        ? { startedFrom: 'review_mistakes', quizType: 'mistake_review' }
+        : { startedFrom: 'review_mistakes' });
     } finally {
       setIsStartingReview(false);
     }
@@ -391,7 +428,7 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
             Your <em>miss queue</em>.
           </h1>
           <p style={{ maxWidth: 520 }}>
-            Revisit what you missed, think through it again, then practice only what needs work.
+            Review official practice questions you missed or mistakes you logged yourself.
           </p>
         </div>
       </div>
@@ -400,34 +437,65 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
         <div className="review-mistakes-layout max-w-7xl mx-auto h-full min-h-0 lg:grid lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
           {/* Left — mistake list */}
           <section className="review-mistakes-layout__list app-panel min-h-0 flex flex-col overflow-hidden" aria-label="Mistake list">
-            <div className="app-card-header app-card-header--compact flex items-center justify-between gap-3 flex-shrink-0">
-              <div>
-                <span className="app-card-header__title">Queue</span>
-                <span className="app-eyebrow block mt-0.5">
-                  {loading ? '…' : `${filteredMistakes.length} to review`}
-                  {!loading && filteredMistakes.length > 0 && ` · Page ${currentPage}/${totalPages}`}
-                </span>
+            <div className="review-mistakes-header flex-shrink-0">
+              <div className="review-mistakes-header__tabs">
+                {[
+                  { id: 'catalog', label: 'Missed from Question Bank', count: catalogCount },
+                  { id: 'logged', label: 'Logged mistakes', count: displayLoggedCount },
+                ].map(({ id, label, count }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(id);
+                      setSelectedIds([]);
+                      setListPage(1);
+                    }}
+                    className={`review-mistakes-tab${activeTab === id ? ' review-mistakes-tab--active' : ''}`}
+                    aria-pressed={activeTab === id}
+                  >
+                    <span>{label}</span>
+                    <span className="review-mistakes-tab__count">
+                      {id === 'logged' && loggedCount == null && loading ? '…' : count}
+                    </span>
+                  </button>
+                ))}
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-1.5">
-                <button type="button" className="app-btn-ghost" style={{ height: 28, fontSize: 11, padding: '0 8px' }} onClick={() => setSelectedIds(filteredMistakes.map((m) => m.id))}>
-                  Select all
-                </button>
-                <button type="button" className="app-btn-ghost" style={{ height: 28, fontSize: 11, padding: '0 8px' }} onClick={() => setSelectedIds([])}>
-                  Clear
-                </button>
-                <button
-                  type="button"
-                  className="app-btn-primary"
-                  style={{ height: 32, padding: '0 14px', fontSize: 12 }}
-                  disabled={isStartingReview || selectedIds.length === 0}
-                  onClick={() => startReviewWithIds(selectedIds)}
-                >
-                  {isStartingReview
-                    ? 'Starting…'
-                    : selectedIds.length > 0
-                      ? `Start Review (${selectedIds.length})`
-                      : 'Start Review'}
-                </button>
+
+              <div className="review-mistakes-header__toolbar">
+                <div className="min-w-0">
+                  <span className="app-card-header__title">
+                    {activeTab === 'logged' ? 'Logged mistakes' : 'Missed from Question Bank'}
+                  </span>
+                  <span className="app-eyebrow block mt-0.5">
+                    {loading && mistakesList.length === 0
+                      ? 'Loading…'
+                      : `${filteredMistakes.length} to review`}
+                    {!loading && filteredMistakes.length > 0 && ` · Page ${currentPage}/${totalPages}`}
+                  </span>
+                  <p className="review-mistakes-header__helper">{tabHelperText}</p>
+                </div>
+                <div className="review-mistakes-header__actions">
+                  <button type="button" className="app-btn-ghost" style={{ height: 28, fontSize: 11, padding: '0 8px' }} onClick={() => setSelectedIds(filteredMistakes.map((m) => m.id))}>
+                    Select all
+                  </button>
+                  <button type="button" className="app-btn-ghost" style={{ height: 28, fontSize: 11, padding: '0 8px' }} onClick={() => setSelectedIds([])}>
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    className="app-btn-primary"
+                    style={{ height: 32, padding: '0 14px', fontSize: 12 }}
+                    disabled={isStartingReview || selectedIds.length === 0}
+                    onClick={() => startReviewWithIds(selectedIds)}
+                  >
+                    {isStartingReview
+                      ? 'Starting…'
+                      : selectedIds.length > 0
+                        ? `Start Review (${selectedIds.length})`
+                        : 'Start Review'}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -443,9 +511,54 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
                 </div>
               ) : filteredMistakes.length === 0 ? (
                 <div className="app-empty-state flex-1" style={{ minHeight: 240 }}>
-                  <span className="app-empty-state__eyebrow">Clear for now</span>
-                  <h4>No mistakes in this view.</h4>
-                  <p>Complete quizzes or loosen filters to populate your review queue.</p>
+                  {activeTab === 'logged' && mistakesList.length === 0 && !hasActiveFilters ? (
+                    <>
+                      <span className="app-empty-state__eyebrow">Logged mistakes</span>
+                      <h4>No logged mistakes yet</h4>
+                      <p>Add your own mistakes in the Log Mistakes page, then review them here.</p>
+                      <button
+                        type="button"
+                        className="app-btn-primary mt-4"
+                        onClick={() => navigate(routes.questions)}
+                      >
+                        Go to Log Mistakes
+                      </button>
+                    </>
+                  ) : hasActiveFilters && mistakesList.length > 0 ? (
+                    <>
+                      <span className="app-empty-state__eyebrow">Filters active</span>
+                      <h4>
+                        {activeTab === 'logged'
+                          ? 'No logged mistakes match these filters'
+                          : 'No missed questions match these filters'}
+                      </h4>
+                      <p>Clear filters to see all {activeTab === 'logged' ? 'logged mistakes' : 'missed questions'}.</p>
+                      <button type="button" className="app-btn-secondary mt-4" onClick={clearAllFilters}>
+                        Clear filters
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="app-empty-state__eyebrow">Clear for now</span>
+                      <h4>
+                        {activeTab === 'logged' ? 'No logged mistakes yet' : 'No missed questions yet'}
+                      </h4>
+                      <p>
+                        {activeTab === 'logged'
+                          ? 'Add your own mistakes in the Log Mistakes page, then review them here.'
+                          : 'Missed official practice questions will appear here after you answer incorrectly in a quiz.'}
+                      </p>
+                      {activeTab === 'logged' ? (
+                        <button
+                          type="button"
+                          className="app-btn-primary mt-4"
+                          onClick={() => navigate(routes.questions)}
+                        >
+                          Go to Log Mistakes
+                        </button>
+                      ) : null}
+                    </>
+                  )}
                 </div>
               ) : (
                 <>
@@ -556,7 +669,6 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
                   { label: 'Domain', key: 'domain', options: domains },
                   { label: 'Type', key: 'questionType', options: questionTypes },
                   { label: 'Difficulty', key: 'difficulty', options: difficultyOptions },
-                  { label: 'Source', key: 'source', options: sourceOptions },
                 ].map(({ label, key, options }) => (
                   <div key={key}>
                     <label className="app-label app-label--tight">{label}</label>
@@ -581,7 +693,7 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
                   onClick={() => {
                     setSearchQuery('');
                     setQuickChip('all');
-                    setFilters({ section: 'All', domain: 'All', questionType: 'All', difficulty: 'All', source: 'All' });
+                    setFilters({ section: 'All', domain: 'All', questionType: 'All', difficulty: 'All' });
                   }}
                 >
                   Reset filters

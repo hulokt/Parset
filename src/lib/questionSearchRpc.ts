@@ -1,5 +1,5 @@
 /**
- * Unified server-side preview search (RPC search_question_previews).
+ * Question preview search — official catalog is local; user questions use Supabase RPC.
  */
 import { supabase } from './supabaseClient'
 import {
@@ -7,6 +7,7 @@ import {
   getSearchPreviewCached,
   putSearchPreviewCached,
 } from './questionDataCache'
+import { searchCatalogPreviews } from './localCatalog'
 
 export type RpcSearchArgs = {
   search: string | null | undefined
@@ -47,11 +48,45 @@ function mapRpcRowToPreview(r: Record<string, unknown>) {
   }
 }
 
+function mapLocalPreviewToRow(r: Record<string, unknown>) {
+  return {
+    id: String(r.id),
+    origin: 'catalog',
+    section: r.section as string | undefined,
+    domain: r.domain as string | undefined,
+    questionType: r.questionType as string | undefined,
+    difficulty: r.difficulty as string | undefined,
+    hidden: false,
+    questionBankItemId: (r.questionBankItemId ?? null) as string | null,
+    isBluebook: Boolean(r.isBluebook),
+    previewText: String(r.previewText ?? ''),
+    isPreviewOnly: true as const,
+  }
+}
+
 function filterParam(v: string | undefined | null): string | null {
   if (v == null) return null
   const t = String(v).trim()
   if (!t || t === 'All') return null
   return t
+}
+
+async function searchUserPreviewsViaRpc(args: RpcSearchArgs): Promise<Record<string, unknown>[]> {
+  const search = (args.search || '').trim()
+  const { data, error } = await supabase.rpc('search_question_previews', {
+    p_search: search || null,
+    p_source_filter: 'user',
+    p_section: filterParam(args.section),
+    p_domain: filterParam(args.domain),
+    p_questiontype: filterParam(args.questionType),
+    p_difficulty: filterParam(args.difficulty),
+    p_limit: args.limit ?? 500,
+    p_offset: args.offset ?? 0,
+  })
+  if (error) {
+    throw new Error(error.message || 'search_question_previews failed')
+  }
+  return (data || []).map((r: Record<string, unknown>) => mapRpcRowToPreview(r))
 }
 
 export async function searchQuestionPreviews(args: RpcSearchArgs): Promise<Record<string, unknown>[]> {
@@ -69,22 +104,37 @@ export async function searchQuestionPreviews(args: RpcSearchArgs): Promise<Recor
   const cached = getSearchPreviewCached(key)
   if (cached) return cached as Record<string, unknown>[]
 
-  const { data, error } = await supabase.rpc('search_question_previews', {
-    p_search: search || null,
-    p_source_filter: rpcSourceFilterFromBankUi(args.sourceUi),
-    p_section: filterParam(args.section),
-    p_domain: filterParam(args.domain),
-    p_questiontype: filterParam(args.questionType),
-    p_difficulty: filterParam(args.difficulty),
-    p_limit: args.limit ?? 500,
-    p_offset: args.offset ?? 0,
-  })
+  const sourceFilter = rpcSourceFilterFromBankUi(args.sourceUi)
+  let rows: Record<string, unknown>[] = []
 
-  if (error) {
-    throw new Error(error.message || 'search_question_previews failed')
+  if (sourceFilter === 'catalog') {
+    rows = searchCatalogPreviews(search, {
+      section: args.section,
+      domain: args.domain,
+      questionType: args.questionType,
+      difficulty: args.difficulty,
+      limit: args.limit ?? 500,
+      offset: args.offset ?? 0,
+    }).map((r) => mapLocalPreviewToRow(r as Record<string, unknown>))
+  } else if (sourceFilter === 'user') {
+    rows = await searchUserPreviewsViaRpc(args)
+  } else {
+    const [localRows, userRows] = await Promise.all([
+      Promise.resolve(
+        searchCatalogPreviews(search, {
+          section: args.section,
+          domain: args.domain,
+          questionType: args.questionType,
+          difficulty: args.difficulty,
+          limit: args.limit ?? 500,
+          offset: args.offset ?? 0,
+        }).map((r) => mapLocalPreviewToRow(r as Record<string, unknown>)),
+      ),
+      searchUserPreviewsViaRpc(args),
+    ])
+    rows = [...localRows, ...userRows]
   }
 
-  const rows = (data || []).map((r: Record<string, unknown>) => mapRpcRowToPreview(r))
   putSearchPreviewCached(key, rows)
   return rows
 }

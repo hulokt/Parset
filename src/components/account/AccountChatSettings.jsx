@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountToggle } from '../account/AccountToggle';
-import { chatFetchBootstrap, chatUpdateSettings } from '../../lib/chat/chatApi';
+import { chatFetchSettings, chatUpdateSettings } from '../../lib/chat/chatApi';
 import { useChat } from '../../features/chat/ChatProvider';
 
 export default function AccountChatSettings() {
@@ -17,7 +17,7 @@ export default function AccountChatSettings() {
     setLoading(true);
     setError('');
     try {
-      const data = await chatFetchBootstrap();
+      const data = await chatFetchSettings();
       setDraft(data.settings ?? {});
       draftRef.current = data.settings ?? {};
     } catch (e) {

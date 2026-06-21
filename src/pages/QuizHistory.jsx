@@ -12,14 +12,24 @@ import { toYoutubeWatchUrl } from '../lib/youtubeUrl';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { getQuestionTypeOptionsByDomain, SAT_SECTIONS } from '../lib/constants/satDomains';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
-import { dateMs, NO_DATE_LABEL, quizDisplayDate } from '../lib/dataAccess/relationalMappers';
+import { dateMs, NO_DATE_LABEL, quizDisplayDate, hasStoredAiAnalysis } from '../lib/dataAccess/relationalMappers';
 import { supabaseUrl, supabaseAnonKey } from '../lib/supabaseClient';
 import { Flag, Clock, ChevronDown } from 'lucide-react';
 import { routes } from '../app/routes';
-import { sanitizeHtml } from '../lib/sanitizeHtml';
+import { sanitizeQuestionHtml } from '../lib/sanitizeQuestionHtml';
 import { clearQuizTerminalAction } from '../lib/quizTerminalAction';
-import { patchQuizDetailCachedAi } from '../lib/quizDetailCache';
+import { patchQuizDetailCachedAi, putQuizDetailCached } from '../lib/quizDetailCache';
 import { getQuizDeleteErrorMessage } from '../lib/quizDeleteErrors';
+import { getQuizHistoryUserLabel } from '../lib/questionSourceUtils';
+import { buildAiAnalysisRequestPayload } from '../lib/quizAiAnalysisClient';
+import { evaluateSprCorrect, isSprQuestion } from '../lib/sprAnswerGrading';
+import { getSatQuestionId } from '../lib/satQuestionId';
+import { getPromptHtmlForQuestion } from '../lib/mathQuestionContent';
+
+function getQuizAnsweredDisplayCount(quiz) {
+  if (typeof quiz?.answeredCount === 'number') return quiz.answeredCount;
+  return countAnsweredQuestions(quiz?.userAnswers, quiz?.questions);
+}
 
 // Import sound files
 import quizFinishedSound from '../assets/audio/quizFinishedSound.wav';
@@ -34,8 +44,6 @@ const QuizHistory = ({
   allQuizzesLoading,
   inProgressQuizzes: inProgressQuizzesRaw,
   completedQuizzes: completedQuizzesRaw,
-  questionAnswers,
-  upsertQuestionAnswers,
 }) => {
   const navigate = useNavigate();
   const { quizId: routeQuizId } = useParams();
@@ -65,6 +73,7 @@ const QuizHistory = ({
   const SAFE_AI_REPORT_ERROR = 'There was an error generating the report. Please try again later.';
   const [resumingQuizId, setResumingQuizId] = useState(null);
   const aiAnalysisUnavailableRef = useRef(false);
+  const aiAnalysisInFlightRef = useRef(new Map());
 
   // Filter state
   const [filters, setFilters] = useState({
@@ -251,11 +260,21 @@ const QuizHistory = ({
   const runJsonAnalysisForQuiz = useCallback(
     async (quiz, { force = false } = {}) => {
       if (!quiz?.id || quiz.isInProgress) return;
-      if (!force && quiz.aiAnalysisJson) return;
+      if (!force && hasStoredAiAnalysis(quiz.aiAnalysisJson)) return;
       if (aiAnalysisUnavailableRef.current) {
         setAiAnalysisError(SAFE_AI_REPORT_ERROR);
         return;
       }
+
+      const legacyQuizId = quiz.legacyQuizId || quiz.legacy_quiz_id || quiz.id;
+      if (legacyQuizId == null || legacyQuizId === '') {
+        setAiAnalysisError(SAFE_AI_REPORT_ERROR);
+        return;
+      }
+      const inflightKey = String(legacyQuizId);
+      if (aiAnalysisInFlightRef.current.get(inflightKey)) return;
+      aiAnalysisInFlightRef.current.set(inflightKey, true);
+
       setAiAnalysisError(null);
       setAiAnalysisGenerating(true);
       try {
@@ -264,14 +283,13 @@ const QuizHistory = ({
           setAiAnalysisError(SAFE_AI_REPORT_ERROR);
           return;
         }
-        const legacyQuizId = quiz.legacyQuizId || quiz.legacy_quiz_id || quiz.id;
-        if (legacyQuizId == null || legacyQuizId === '') {
-          setAiAnalysisError(SAFE_AI_REPORT_ERROR);
-          return;
-        }
         if (!supabaseUrl || !supabaseAnonKey) {
           throw new Error('Missing Supabase configuration for AI analysis.');
         }
+        const quizQuestions = Array.isArray(quiz.questions) ? quiz.questions : [];
+        const { resolved_questions: resolvedQuestions } = await buildAiAnalysisRequestPayload(
+          quizQuestions,
+        );
         const response = await fetch(`${supabaseUrl}/functions/v1/quiz-ai-analysis`, {
           method: 'POST',
           headers: {
@@ -281,6 +299,8 @@ const QuizHistory = ({
           },
           body: JSON.stringify({
             legacy_quiz_id: String(legacyQuizId),
+            force: Boolean(force),
+            ...(resolvedQuestions.length ? { resolved_questions: resolvedQuestions } : {}),
           }),
         });
         const data = await response.json().catch(() => null);
@@ -306,23 +326,26 @@ const QuizHistory = ({
           throw new Error(`${stage}${provider}${String(data.error)}`.trim());
         }
         const json = data?.ai_analysis_json ?? null;
+        if (!hasStoredAiAnalysis(json)) {
+          throw new Error('AI analysis response was empty.');
+        }
         if (String(editingQuizIdRef.current) !== String(quiz.id)) return;
         setEditingQuiz((prev) =>
           prev && String(prev.id) === String(quiz.id)
-            ? { ...prev, aiAnalysisJson: json ?? prev.aiAnalysisJson }
+            ? { ...prev, aiAnalysisJson: json }
             : prev,
         );
         const rid = quiz?.relationalId != null ? String(quiz.relationalId) : null;
-        if (rid && user?.id && json != null) {
+        if (rid && user?.id) {
           patchQuizDetailCachedAi(user.id, rid, json);
+          putQuizDetailCached(user.id, rid, { ...quiz, aiAnalysisJson: json });
         }
-        // Avoid a full quizzes/question snapshots reload after AI analysis generation.
-        // The active quiz panel state is already patched above.
       } catch (e) {
         if (String(editingQuizIdRef.current) === String(quiz.id)) {
           setAiAnalysisError(SAFE_AI_REPORT_ERROR);
         }
       } finally {
+        aiAnalysisInFlightRef.current.delete(inflightKey);
         if (String(editingQuizIdRef.current) === String(quiz.id)) {
           setAiAnalysisGenerating(false);
         }
@@ -610,7 +633,7 @@ const QuizHistory = ({
       setExpandedExplanations(new Set());
       // Auto-generate coaching report once when opening a completed quiz.
       // If the Edge Function isn't deployed, we latch that (404) and stop retrying.
-      if (!hydratedQuiz.isInProgress && !hydratedQuiz.aiAnalysisJson) {
+      if (!hydratedQuiz.isInProgress && !hasStoredAiAnalysis(hydratedQuiz.aiAnalysisJson)) {
         void runJsonAnalysisForQuiz(hydratedQuiz);
       }
     } catch (err) {
@@ -724,30 +747,6 @@ const QuizHistory = ({
         deleteAudio.play().catch(() => {});
       }
 
-      if (questionAnswers && quizToDelete.questions && Object.keys(questionAnswers).length > 0) {
-        const updatedAnswers = { ...questionAnswers };
-        let hasChanges = false;
-
-        quizToDelete.questions.forEach((question) => {
-          if (updatedAnswers[question.id] && updatedAnswers[question.id].length > 0) {
-            const originalLength = updatedAnswers[question.id].length;
-            updatedAnswers[question.id] = updatedAnswers[question.id].filter(
-              (answer) => answer.quizId !== quizToDelete.id,
-            );
-            if (updatedAnswers[question.id].length !== originalLength) {
-              hasChanges = true;
-            }
-            if (updatedAnswers[question.id].length === 0) {
-              delete updatedAnswers[question.id];
-            }
-          }
-        });
-
-        if (hasChanges) {
-          upsertQuestionAnswers(updatedAnswers).catch(() => {});
-        }
-      }
-
       addUndoAction({
         id: `quiz-${quizToDelete.id}-${Date.now()}`,
         type: 'quiz',
@@ -755,7 +754,6 @@ const QuizHistory = ({
           quiz: quizToDelete,
           originalInProgress,
           originalCompleted,
-          questionAnswers: questionAnswers,
         },
         onUndo: async (data) => {
           setLocalInProgressQuizzes(data.originalInProgress);
@@ -1054,34 +1052,6 @@ const QuizHistory = ({
           // Points animation failed
         });
         
-        // Update question answers for analytics (non-blocking)
-        const currentAnswers = questionAnswers || {};
-        const updatedAnswers = { ...currentAnswers };
-        
-        updatedQuestions.forEach(question => {
-          if (question.userAnswer) {
-            if (!updatedAnswers[question.id]) {
-              updatedAnswers[question.id] = [];
-            }
-            
-            // Remove existing answer for this quiz
-            updatedAnswers[question.id] = updatedAnswers[question.id].filter(
-              answer => answer.quizId !== editingQuiz.id
-            );
-            
-            // Add new answer
-            updatedAnswers[question.id].push({
-              quizId: editingQuiz.id,
-              answer: question.userAnswer,
-              isCorrect: question.isCorrect,
-              date: editingQuiz.date || new Date().toISOString()
-            });
-          }
-        });
-        
-        // Run analytics update non-blocking
-        upsertQuestionAnswers(updatedAnswers).catch(error => {
-        });
       }
       
       // Keep the updated quiz open. Closing edit mode immediately can cause
@@ -1137,13 +1107,13 @@ const QuizHistory = ({
 
   // Get quiz display number - fix the "a" issue
   const getQuizDisplayNumber = (quiz) => {
-    if (quiz.quizNumber && typeof quiz.quizNumber === 'number') {
-      return quiz.quizNumber;
+    const n = Number(quiz?.quizNumber);
+    if (Number.isFinite(n) && n >= 1) {
+      return n;
     }
-    
-    // Fallback: use index + 1 if quiz number is missing or invalid
+
     const allQuizzesSorted = [...allQuizData].sort((a, b) => dateMs(quizDisplayDate(a)) - dateMs(quizDisplayDate(b)));
-    const index = allQuizzesSorted.findIndex(q => q.id === quiz.id);
+    const index = allQuizzesSorted.findIndex((q) => q?.id != null && quiz?.id != null && String(q.id) === String(quiz.id));
     return index >= 0 ? index + 1 : 1;
   };
 
@@ -1870,7 +1840,9 @@ const QuizHistory = ({
                         }
                       }
                     }
-                    const isQuestionCorrect = currentAnswer === getCorrectAnswerLetter(question);
+                    const isQuestionCorrect = isSprQuestion(question)
+                      ? evaluateSprCorrect(question, question.userAnswer)
+                      : currentAnswer === getCorrectAnswerLetter(question);
                     const isFlagged = quizForRender.flaggedQuestions?.includes(question.id);
                     const qNum = originalIndex + 1;
                     const aiNote = missedNoteByQNum[qNum];
@@ -1931,16 +1903,34 @@ const QuizHistory = ({
                             <div
                               className="qh-html-content"
                               style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.65, paddingBottom: 12, borderBottom: '1px solid var(--line)' }}
-                              dangerouslySetInnerHTML={{ __html: sanitizeHtml(question.passageText) }}
+                              dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(question.passageText) }}
                             />
                           )}
                           <div
                             className="qh-html-content"
                             style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--ink)', lineHeight: 1.6 }}
-                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(question.questionText) }}
+                            dangerouslySetInnerHTML={{ __html: getPromptHtmlForQuestion(question) || sanitizeQuestionHtml(question.questionText) }}
                           />
+                          {getSatQuestionId(question) && (
+                            <p
+                              className="m-0"
+                              style={{ fontSize: 10, color: 'var(--muted)', fontFamily: 'ui-monospace, monospace', letterSpacing: '0.02em', marginTop: -8 }}
+                            >
+                              SAT ID: {getSatQuestionId(question)}
+                            </p>
+                          )}
 
-                          {/* Answer choices */}
+                          {isSprQuestion(question) ? (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', border: '1px solid var(--line)', background: 'var(--paper)' }}>
+                              <div style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'var(--font-ui)' }}>
+                                Your answer: <strong style={{ color: 'var(--ink)' }}>{String(question.userAnswer ?? '—')}</strong>
+                              </div>
+                              <div style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'var(--font-ui)' }}>
+                                Correct answer: <strong style={{ color: 'var(--ink)' }}>{String(question.correctAnswer ?? '—')}</strong>
+                              </div>
+                            </div>
+                          ) : (
+                          /* Answer choices */
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             {['A', 'B', 'C', 'D'].map((choice, optionIndex) => {
                               const answerText = question.answerChoices ? question.answerChoices[choice] : (question.options && question.options[optionIndex]);
@@ -1978,12 +1968,18 @@ const QuizHistory = ({
                                 letterBorder = '1px solid var(--line)';
                               }
 
+                              if (!answerText) return null;
+
                               return (
                                 <label key={choice} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', border: `1px solid ${borderColor}`, background: bg, cursor: 'pointer' }}>
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                                     <input type="radio" name={`question-${question.id}`} value={choice} checked={currentAnswer === choice} onChange={() => handleAnswerChange(question.id, choice)} style={{ display: 'none' }} />
                                     <span style={{ width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', background: letterBg, color: letterColor, fontSize: 11, fontWeight: 700, flexShrink: 0, fontFamily: 'var(--font-ui)', border: letterBorder }}>{choice}</span>
-                                    <span style={{ fontSize: 13, color: textColor, fontFamily: 'var(--font-ui)', lineHeight: 1.5 }}>{cleanedAnswerText}</span>
+                                    <span
+                                      className="qh-html-content"
+                                      style={{ fontSize: 13, color: textColor, fontFamily: 'var(--font-ui)', lineHeight: 1.5 }}
+                                      dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(cleanAnswerChoice(answerText)) }}
+                                    />
                                   </div>
                                   <div style={{ flexShrink: 0, marginLeft: 8 }}>
                                     {isUserAnswer && isCorrectAnswer && <span style={{ fontSize: 9.5, fontWeight: 600, color: '#3F5A2A', letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>Your answer · Correct</span>}
@@ -1994,6 +1990,7 @@ const QuizHistory = ({
                               );
                             })}
                           </div>
+                          )}
 
                           {/* "Why this matters" mini-note for missed questions */}
                           {!isQuestionCorrect && aiNote && (aiNote.what_to_review || aiNote.next_time_strategy || aiNote.likely_mistake_type) && (
@@ -2038,7 +2035,7 @@ const QuizHistory = ({
                                     <div
                                       className="qh-html-content"
                                       style={{ fontSize: 13, color: 'var(--ink-soft)', lineHeight: 1.7 }}
-                                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(question.explanation) }}
+                                      dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(question.explanation) }}
                                     />
                                   )}
                                   <div style={{ marginTop: 14 }}>
@@ -2198,9 +2195,14 @@ const QuizHistory = ({
                                           </span>
                                           <span className="app-text-muted">{formatDate(quiz.lastUpdated || quiz.date)}</span>
                                           <span className="app-badge app-badge-warning">In Progress</span>
+                                          {getQuizHistoryUserLabel(quiz) && (
+                                            <span className="app-badge" style={{ background: 'var(--surface-header)', color: 'var(--muted)' }}>
+                                              {getQuizHistoryUserLabel(quiz)}
+                                            </span>
+                                          )}
                                         </div>
                                         <p className="app-quiz-card__sub" style={{ marginTop: 6 }}>
-                                          {quiz.totalQuestions || quiz.questions.length} questions · {Object.keys(quiz.userAnswers || {}).length}/{quiz.totalQuestions || quiz.questions.length} answered
+                                          {quiz.totalQuestions || quiz.questions?.length || 0} questions · {getQuizAnsweredDisplayCount(quiz)}/{quiz.totalQuestions || quiz.questions?.length || 0} answered
                                         </p>
                                         <p className="app-text-muted" style={{ marginTop: 2 }}>
                                           Last updated {new Date(quiz.lastUpdated || quiz.date).toLocaleString()}
@@ -2247,6 +2249,11 @@ const QuizHistory = ({
                                             quiz.score >= 80 ? 'app-badge-success' :
                                             quiz.score >= 60 ? 'app-badge-warning' : 'app-badge-danger'
                                           }`}>{quiz.score}%</span>
+                                          {getQuizHistoryUserLabel(quiz) && (
+                                            <span className="app-badge" style={{ background: 'var(--surface-header)', color: 'var(--muted)' }}>
+                                              {getQuizHistoryUserLabel(quiz)}
+                                            </span>
+                                          )}
                                         </div>
                                         <p className="app-quiz-card__sub" style={{ marginTop: 6 }}>
                                           {quiz.totalQuestions || quiz.questions.length} questions ·{' '}

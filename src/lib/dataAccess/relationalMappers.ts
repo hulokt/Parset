@@ -1,5 +1,13 @@
 export const NO_DATE_LABEL = 'No date'
 
+/** True when quiz row/detail already has persisted AI coaching JSON. */
+export function hasStoredAiAnalysis(value: unknown): boolean {
+  if (value == null) return false
+  if (typeof value === 'string') return value.trim().length > 0
+  if (typeof value === 'object') return Object.keys(value as object).length > 0
+  return false
+}
+
 export function validIsoOrNull(value: unknown): string | null {
   if (value === undefined || value === null || value === '') return null
   const date = new Date(String(value))
@@ -98,7 +106,11 @@ export function mapRelationalQuizToLegacy(row: any, questions: any[] = []) {
   const activeDate = normalizeQuizDate(row?.planned_for, row?.started_at, row?.last_saved_at, row?.updated_at, row?.created_at)
   const displayDate = status === 'completed' ? completedDate : activeDate
   const metadata = row?.metadata && typeof row.metadata === 'object' ? row.metadata : {}
-  const checkedIds = new Set((metadata.checkedQuestions ?? []).map((id: any) => String(id)))
+  const checkedIds = new Set(
+    (metadata.checkedQuestions ?? [])
+      .map((id: unknown) => (id != null && typeof id !== 'object' ? String(id) : ''))
+      .filter(Boolean),
+  )
   const showExplanation = metadata.showExplanation ?? {}
   const restoredQuestions = questions.map((question) => {
     const isChecked =
@@ -134,6 +146,12 @@ export function mapRelationalQuizToLegacy(row: any, questions: any[] = []) {
     date: displayDate,
     score: row?.score,
     totalQuestions: row?.total_questions ?? restoredQuestions.length,
+    answeredCount:
+      typeof row?.answered_count === 'number'
+        ? row.answered_count
+        : typeof metadata.answered_count === 'number'
+          ? metadata.answered_count
+          : Object.keys(metadata.userAnswers ?? userAnswers).length,
     correctAnswers: row?.correct_count ?? restoredQuestions.filter((q) => q?.isCorrect === true).length,
     timeSpent: row?.time_spent_seconds ?? 0,
     questions: restoredQuestions,
@@ -160,6 +178,7 @@ export function mapRelationalQuizToLegacy(row: any, questions: any[] = []) {
         : null,
     startedFrom: metadata.started_from ?? null,
     timeLimitSeconds: metadata.time_limit_seconds ?? null,
+    questionSourceProfile: metadata.question_source_profile ?? null,
     aiAnalysisJson: row?.ai_analysis_json ?? null,
   }
 }

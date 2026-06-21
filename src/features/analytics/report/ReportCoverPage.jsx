@@ -278,7 +278,11 @@ export default function ReportCoverPage({
         }}
       >
         <CoverMetric label="Average score" value={`${s.averageScore}%`} hint="Completed quizzes" />
-        <CoverMetric label="Questions attempted" value={s.gradedAttempts} hint="Graded items" />
+        <CoverMetric
+          label="Questions practiced"
+          value={s.uniqueQuestionsAttempted ?? s.gradedAttempts ?? 0}
+          hint="Each question counted once"
+        />
         <CoverMetric
           label="Study time"
           value={formatStudyTimeDisplay(s.totalStudyTimeMinutes)}

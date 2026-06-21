@@ -115,6 +115,7 @@ export function buildAnalyticsAIInput(snapshot, studentPublic = {}, generatedAtI
   const displayName = studentPublic.displayName || studentPublic.name || undefined;
 
   return {
+    analyticsScope: 'official_practice_only',
     rangeLabel: snapshot.range?.label ?? '',
     generatedAt: generatedAtIso,
     student: {
@@ -122,7 +123,8 @@ export function buildAnalyticsAIInput(snapshot, studentPublic = {}, generatedAtI
       ...(studentPublic.memberSince ? { memberSince: studentPublic.memberSince } : {}),
     },
     summary: {
-      questionsAttempted: s.gradedAttempts ?? 0,
+      questionsAttempted: s.uniqueQuestionsAttempted ?? s.gradedAttempts ?? 0,
+      totalCatalogAttempts: s.totalCatalogAttempts ?? 0,
       quizSessions: s.totalQuizzes ?? 0,
       completedQuizzes: s.completedQuizzes ?? 0,
       averageScore: s.averageScore ?? 0,

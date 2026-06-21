@@ -1,10 +1,25 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { syncProviderProfile } from '../lib/syncProviderProfile'
+import {
+  clearCurrentProfileCache,
+  getCurrentProfileCache,
+  loadCurrentProfile,
+  patchCurrentProfileCache,
+  subscribeCurrentProfile,
+  type CurrentProfile,
+} from '../lib/currentProfileCache'
 import type { User, Session, AuthError } from '@supabase/supabase-js'
 
 interface AuthContextType {
   user: User | null
   session: Session | null
+  profile: CurrentProfile | null
+  profileLoading: boolean
+  refreshProfile: () => Promise<void>
+  updateProfileCache: (
+    patch: Partial<Omit<CurrentProfile, 'user_id' | 'avatarPreviewUrl'>>,
+  ) => CurrentProfile | null
   loading: boolean
   signUp: (email: string, password: string, options?: { data?: any }) => Promise<{ user: User | null; error: AuthError | null }>
   signIn: (email: string, password: string) => Promise<{ user: User | null; error: AuthError | null }>
@@ -30,28 +45,59 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
+  const [profile, setProfile] = useState<CurrentProfile | null>(null)
+  const [profileLoading, setProfileLoading] = useState(false)
   const [loading, setLoading] = useState(true)
   const initialLoadCompleteRef = useRef(false)
-  const AUTH_DEBUG = false
-  const authDebug = (...args: any[]) => {
-    if (AUTH_DEBUG) console.info(...args)
+  const profileSyncInFlightRef = useRef<Promise<void> | null>(null)
+
+  const refreshProfile = async (force = false) => {
+    if (!user?.id) {
+      setProfile(null)
+      return
+    }
+    setProfileLoading(true)
+    try {
+      const next = await loadCurrentProfile(user, { force })
+      setProfile(next)
+    } catch {
+      setProfile(null)
+    } finally {
+      setProfileLoading(false)
+    }
+  }
+
+  const runProfileSync = async (authUser: User | null | undefined) => {
+    if (!authUser?.id) return
+    if (profileSyncInFlightRef.current) {
+      await profileSyncInFlightRef.current
+      return
+    }
+    const task = (async () => {
+      const loaded = await loadCurrentProfile(authUser)
+      if (loaded) setProfile(loaded)
+      await syncProviderProfile(authUser, { existing: loaded ?? getCurrentProfileCache(authUser.id) })
+      const next = getCurrentProfileCache(authUser.id) ?? loaded
+      if (next) setProfile(next)
+    })()
+      .catch(() => undefined)
+      .finally(() => {
+        profileSyncInFlightRef.current = null
+      })
+    profileSyncInFlightRef.current = task
+    await task
   }
 
   useEffect(() => {
-    authDebug('[AUTH_DEBUG] Starting auth initialization, URL:', window.location.href)
-    authDebug('[AUTH_DEBUG] localStorage satlog-auth exists:', !!localStorage.getItem('satlog-auth'))
-    
-    // Set up the auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, nextSession) => {
-        authDebug('[AUTH_DEBUG] onAuthStateChange:', event, 'hasSession:', !!nextSession, 'initialLoadComplete:', initialLoadCompleteRef.current)
-        
         // Handle different auth events appropriately
         switch (event) {
           case 'SIGNED_OUT':
-            authDebug('[AUTH_DEBUG] SIGNED_OUT - clearing user')
             setSession(null)
             setUser(null)
+            setProfile(null)
+            clearCurrentProfileCache()
             // Only set loading false if initial load is complete
             if (initialLoadCompleteRef.current) {
               setLoading(false)
@@ -60,13 +106,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           case 'SIGNED_IN':
           case 'TOKEN_REFRESHED':
           case 'USER_UPDATED':
-            authDebug('[AUTH_DEBUG]', event, '- setting user:', nextSession?.user?.email)
             setSession(nextSession)
             setUser(nextSession?.user ?? null)
             setLoading(false)
+            if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+              void runProfileSync(nextSession?.user ?? null)
+            }
             break
           case 'INITIAL_SESSION':
-            authDebug('[AUTH_DEBUG] INITIAL_SESSION - hasSession:', !!nextSession)
             // This event fires when the page loads - let initializeAuth handle loading state
             // Only update session/user if we have a valid session
             if (nextSession) {
@@ -76,7 +123,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             // Don't set loading to false here - let initializeAuth do it
             break
           default:
-            authDebug('[AUTH_DEBUG] Unknown event:', event)
             // For any other events, update session if available
             if (nextSession) {
               setSession(nextSession)
@@ -87,26 +133,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     )
 
     const initializeAuth = async () => {
-      authDebug('[AUTH_DEBUG] initializeAuth starting')
       try {
         // Small delay to ensure localStorage is ready (helps with some browsers/environments)
         await new Promise(resolve => setTimeout(resolve, 50))
         
-        // Get initial session from storage
-        authDebug('[AUTH_DEBUG] Calling getSession()...')
-        const { data: { session: initialSession }, error: sessionError } = await supabase.auth.getSession()
-        
-        authDebug('[AUTH_DEBUG] getSession() result - hasSession:', !!initialSession, 'error:', sessionError?.message)
+        const { data: { session: initialSession } } = await supabase.auth.getSession()
 
-        // If there's an error getting session, just log it but don't sign out
-        if (sessionError) {
-          authDebug('[AUTH_DEBUG] Session error:', sessionError.message)
-        }
-
-        // Set session and user from the getSession result
-        authDebug('[AUTH_DEBUG] Setting user from getSession:', initialSession?.user?.email)
         setSession(initialSession ?? null)
         setUser(initialSession?.user ?? null)
+
+        if (initialSession?.user) {
+          void runProfileSync(initialSession.user)
+        }
 
         // If the user just confirmed email, patch missing display name from localStorage once
         if (initialSession?.user) {
@@ -128,17 +166,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               setUser(refreshed.session?.user ?? null)
               localStorage.removeItem('satlog:pendingDisplayName')
             }
-          } catch (updateError) {
-            authDebug('[AUTH_DEBUG] Error updating display name:', updateError)
+          } catch {
+            /* ignore display name patch failures */
           }
         }
-      } catch (error) {
-        authDebug('[AUTH_DEBUG] Auth initialization error:', error)
+      } catch {
         setSession(null)
         setUser(null)
+        setProfile(null)
+        clearCurrentProfileCache()
       } finally {
-        // Mark initial load as complete and stop loading
-        authDebug('[AUTH_DEBUG] initializeAuth complete - setting loading=false')
         initialLoadCompleteRef.current = true
         setLoading(false)
       }
@@ -149,6 +186,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => subscription.unsubscribe()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (!user?.id) {
+      setProfile(null)
+      return undefined
+    }
+    const cached = getCurrentProfileCache(user.id)
+    if (cached) setProfile(cached)
+    const unsub = subscribeCurrentProfile((p) => {
+      setProfile(p)
+    })
+    return () => {
+      unsub()
+    }
+  }, [user?.id])
 
   const signUp = async (email: string, password: string, options?: { data?: any }) => {
     try {
@@ -266,6 +318,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const value: AuthContextType = {
     user,
     session,
+    profile,
+    profileLoading,
+    refreshProfile: () => refreshProfile(true),
+    updateProfileCache: (patch) => {
+      if (!user?.id) return null
+      const next = patchCurrentProfileCache(user.id, patch, user)
+      if (next) setProfile(next)
+      return next
+    },
     loading,
     signUp,
     signIn,

@@ -14,7 +14,7 @@ const QuestionBank = () => {
 
   const deepFilterSnapshot = useMemo(
     () => ({
-      sourceUi: 'Catalog',
+      sourceUi: 'Official',
       section,
       domain,
       questionType,

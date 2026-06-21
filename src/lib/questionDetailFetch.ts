@@ -4,6 +4,8 @@
 import { supabase } from './supabaseClient'
 import type { DetailSource } from './questionDataCache'
 import { deleteQuestionDetailCached, getQuestionDetailCached, putQuestionDetailCached } from './questionDataCache'
+import { getCatalogQuestion, getCatalogQuestions } from './localCatalog'
+import { normalizeToAppQuestion } from './canonicalQuestion'
 import { getQuestionImageSignedUrl, isQuestionImageStoragePath } from './questionImageStorage'
 
 const FULL_USER_COLUMNS =
@@ -16,6 +18,10 @@ const FULL_CATALOG_COLUMNS =
   'explanation, explanation_image_path, difficulty, question_bank_item_id, explanation_video_url, is_bluebook, createdat, lastupdated'
 
 function fromUserDb(row: Record<string, unknown>) {
+  return normalizeToAppQuestion(fromUserDbRaw(row) as Record<string, unknown>)!
+}
+
+function fromUserDbRaw(row: Record<string, unknown>) {
   return {
     id: row.id as string,
     user_id: row.user_id as string,
@@ -158,9 +164,13 @@ export async function fetchCatalogQuestionDetail(questionId: string, opts?: { sk
     const cached = getQuestionDetailCached('catalog', questionId) as Record<string, unknown> | null
     if (cached) return cached
   }
-  const { data: row, error } = await supabase.from('catalog_questions').select(FULL_CATALOG_COLUMNS).eq('id', questionId).maybeSingle()
-  if (error || !row) return null
-  const mapped = fromCatalogDb(row as Record<string, unknown>)
+  const local = await getCatalogQuestion(questionId)
+  if (!local) return null
+  const mapped = normalizeToAppQuestion(
+    { ...local, origin: 'catalog' },
+    { preserveId: questionId },
+  )
+  if (!mapped) return null
   putQuestionDetailCached('catalog', questionId, mapped)
   return mapped
 }
@@ -177,16 +187,16 @@ export async function fetchCatalogQuestionDetails(questionIds: string[]): Promis
     else missing.push(id)
   }
 
-  const chunkSize = 120
-  for (let i = 0; i < missing.length; i += chunkSize) {
-    const chunk = missing.slice(i, i + chunkSize)
-    const { data: rows, error } = await supabase.from('catalog_questions').select(FULL_CATALOG_COLUMNS).in('id', chunk)
-    if (error || !rows) continue
-    for (const row of rows) {
-      const m = fromCatalogDb(row as Record<string, unknown>)
-      putQuestionDetailCached('catalog', String(m.id), m)
-      out.set(String(m.id), m)
-    }
+  if (missing.length === 0) return out
+
+  const localMap = await getCatalogQuestions(missing)
+  for (const id of missing) {
+    const q = localMap.get(id)
+    if (!q) continue
+    const mapped = normalizeToAppQuestion({ ...q, origin: 'catalog' }, { preserveId: id })
+    if (!mapped) continue
+    putQuestionDetailCached('catalog', id, mapped)
+    out.set(id, mapped)
   }
   return out
 }
@@ -206,7 +216,10 @@ export async function hydrateFullQuestionsInOrderForQuiz(
   for (const p of orderedPreviews) {
     const id = String(p.id)
     const full = p.origin === 'catalog' ? cm.get(id) : um.get(id)
-    if (full) built.push(full)
+    if (full) {
+      const normalized = normalizeToAppQuestion(full as Record<string, unknown>, { preserveId: id })
+      if (normalized) built.push(normalized)
+    }
   }
   return hydrateQuestionImagesForQuestions(built)
 }

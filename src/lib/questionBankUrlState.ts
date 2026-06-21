@@ -19,13 +19,13 @@ export type QuestionBankUrlState = {
 }
 
 export const QUESTION_BANK_DEFAULTS: QuestionBankUrlState = {
-  section: 'All',
+  section: SAT_SECTIONS.READING_WRITING,
   domain: 'All',
   questionType: 'All',
   difficulty: 'All',
   status: 'All',
   source: 'All',
-  sort: 'unsolved-first',
+  sort: 'random',
   page: 1,
   q: '',
 }
@@ -36,11 +36,11 @@ export const QUESTION_BANK_DEFAULTS: QuestionBankUrlState = {
  */
 export const QUESTION_BANK_QUERY_MAX_CHARS = 8000
 
-const SORT_VALUES = new Set(['unsolved-first', 'newest-first', 'oldest-first', 'answered-at-latest'])
-const STATUS_VALUES = new Set(['All', 'Not Attempted', 'Correct', 'Incorrect', 'Mixed', 'Flagged'])
+const SORT_VALUES = new Set(['random', 'unsolved-first', 'answered-at-latest'])
+const STATUS_VALUES = new Set(['All', 'Attempted', 'Not Attempted', 'Correct', 'Incorrect', 'Mixed', 'Flagged'])
 const SOURCE_VALUES = new Set(['All', 'Catalog', 'Wrong Log'])
 const DIFFICULTY_VALUES = new Set(['All', ...Object.values(DIFFICULTY_LEVELS)])
-const SECTION_VALUES = new Set(['All', ...Object.values(SAT_SECTIONS)])
+const SECTION_VALUES = new Set(Object.values(SAT_SECTIONS))
 
 function slugify(value: string) {
   return String(value ?? '')
@@ -106,23 +106,19 @@ export function parseQuestionBankParams(searchParams: URLSearchParams): Question
     inferSectionFromDomainOrType(rawDomain, rawQuestionType) ?? null
 
   const section =
-    matchBySlug(['All', ...Object.values(SAT_SECTIONS)], rawSection) ??
+    matchBySlug(Object.values(SAT_SECTIONS), rawSection) ??
+    (rawSection && slugify(rawSection) === 'all' ? SAT_SECTIONS.READING_WRITING : null) ??
     inferredSection ??
     QUESTION_BANK_DEFAULTS.section
 
   const domainsAllowed =
     section === SAT_SECTIONS.MATH
       ? ['All', ...Object.values(MATH_DOMAINS)]
-      : section === SAT_SECTIONS.READING_WRITING
-        ? ['All', ...Object.values(READING_WRITING_DOMAINS)]
-        : ['All', ...Object.values(MATH_DOMAINS), ...Object.values(READING_WRITING_DOMAINS)]
+      : ['All', ...Object.values(READING_WRITING_DOMAINS)]
 
   const domain = matchBySlug(domainsAllowed, rawDomain) ?? QUESTION_BANK_DEFAULTS.domain
 
-  const questionTypesAllowed =
-    section === SAT_SECTIONS.MATH || section === SAT_SECTIONS.READING_WRITING
-      ? ['All', ...getQuestionTypeOptionsByDomain(section, domain)]
-      : ['All']
+  const questionTypesAllowed = ['All', ...getQuestionTypeOptionsByDomain(section, domain)]
 
   const questionType =
     matchBySlug(questionTypesAllowed, rawQuestionType) ?? QUESTION_BANK_DEFAULTS.questionType
@@ -139,19 +135,6 @@ export function parseQuestionBankParams(searchParams: URLSearchParams): Question
   const sort = rawSort && SORT_VALUES.has(rawSort) ? rawSort : QUESTION_BANK_DEFAULTS.sort
 
   const page = safePositiveInt(rawPage, 1)
-
-  // Dependency rules: if section is All, keep domain/questionType as All.
-  if (section === 'All') {
-    return {
-      ...QUESTION_BANK_DEFAULTS,
-      q: rawQ,
-      sort,
-      page,
-      status,
-      source,
-      difficulty,
-    }
-  }
 
   // If domain is All, questionType must be All.
   if (domain === 'All') {
