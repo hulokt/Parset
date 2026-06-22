@@ -1,3 +1,7 @@
+/**
+ * Chat action handlers invoked by chat-api's dispatchChatAction switch.
+ * Each action checks membership / blocks before writing via the admin client.
+ */
 import { type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   CHAT_MAX_GROUP_MEMBERS,
@@ -1343,6 +1347,7 @@ export async function actionUnblockUser(ctx: Ctx, payload: Record<string, unknow
   return { status: "unblocked" };
 }
 
+// Route string action names from the client to handler functions.
 export async function dispatchChatAction(
   ctx: Ctx,
   action: string,

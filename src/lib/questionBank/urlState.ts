@@ -1,10 +1,11 @@
+// Question Bank filter state: full filters live in the URL, only section is saved to localStorage.
 import {
   DIFFICULTY_LEVELS,
   MATH_DOMAINS,
   READING_WRITING_DOMAINS,
   SAT_SECTIONS,
   getQuestionTypeOptionsByDomain,
-} from './constants/satDomains'
+} from '../constants/satDomains'
 
 export type QuestionBankUrlState = {
   section: string
@@ -18,7 +19,6 @@ export type QuestionBankUrlState = {
   q: string
 }
 
-/** Persists only the selected section (Reading & Writing vs Math). */
 export const QUESTION_BANK_SECTION_KEY = 'satlog:question-bank-section'
 
 /** @deprecated Full-filter key — migrated once then removed. */
@@ -45,7 +45,7 @@ function isValidSection(section: string | null | undefined): section is string {
   return Object.values(SAT_SECTIONS).includes(section as (typeof SAT_SECTIONS)[keyof typeof SAT_SECTIONS])
 }
 
-/** One-time migration: legacy full-filter blob → section-only key. */
+// Users who saved all filters in localStorage before we moved filters to the URL.
 export function migrateLegacyQuestionBankFilters(): void {
   if (typeof window === 'undefined') return
   try {
@@ -87,23 +87,6 @@ export function saveQuestionBankSection(section: string): void {
   } catch {
     /* ignore quota / private mode */
   }
-}
-
-/** @deprecated Use loadSavedQuestionBankSection — kept for import compatibility during transition. */
-export function loadSavedQuestionBankFilters(): QuestionBankUrlState | null {
-  const section = loadSavedQuestionBankSection()
-  if (!section) return null
-  return { ...QUESTION_BANK_DEFAULTS, section }
-}
-
-/** @deprecated Use saveQuestionBankSection — no-op for full state. */
-export function saveQuestionBankFilters(_state: QuestionBankUrlState): void {
-  /* intentionally empty — only section is persisted */
-}
-
-/** @deprecated Use migrateLegacyQuestionBankFilters. */
-export function clearSavedQuestionBankFilters(): void {
-  migrateLegacyQuestionBankFilters()
 }
 
 export function questionBankStateToSearchParams(state: QuestionBankUrlState): URLSearchParams {
@@ -176,7 +159,6 @@ function inferSectionFromDomainOrType(domain: string | null, questionType: strin
   if (domainSlug && rwDomains.includes(domainSlug)) return SAT_SECTIONS.READING_WRITING
   if (domainSlug && mathDomains.includes(domainSlug)) return SAT_SECTIONS.MATH
 
-  // Try type inference
   if (qtSlug) {
     const rwTypes = getQuestionTypeOptionsByDomain(SAT_SECTIONS.READING_WRITING, 'All').map(slugify)
     const mathTypes = getQuestionTypeOptionsByDomain(SAT_SECTIONS.MATH, 'All').map(slugify)
@@ -238,7 +220,6 @@ export function parseQuestionBankParams(searchParams: URLSearchParams): Question
 
   const page = safePositiveInt(rawPage, 1)
 
-  // If domain is All, questionType must be All.
   if (domain === 'All') {
     return {
       ...QUESTION_BANK_DEFAULTS,
@@ -295,7 +276,6 @@ export function applyQuestionBankParam(
     next.delete('page')
   }
 
-  // Keep URL clean if section resets.
   if (key === 'section') {
     next.delete('domain')
     next.delete('questionType')

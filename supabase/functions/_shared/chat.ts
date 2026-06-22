@@ -1,3 +1,7 @@
+/**
+ * Shared chat helpers: CORS, JWT auth, Ably channels, and user profile enrichment.
+ * Edge functions import this instead of duplicating auth and realtime setup.
+ */
 import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import Ably from "https://esm.sh/ably@2.6.0";
 
@@ -105,6 +109,7 @@ export type AuthContext = {
   corsHeaders: Record<string, string>;
 };
 
+// Validates Bearer JWT with anon client; admin client bypasses RLS for chat tables.
 export async function authenticateRequest(req: Request): Promise<AuthContext | Response> {
   const corsHeaders = corsHeadersFor(req);
   const preflight = handleCorsPreflightIfNeeded(req, corsHeaders);
@@ -190,6 +195,7 @@ export async function isBlockedEitherWay(
   return (data?.length ?? 0) > 0;
 }
 
+// Each conversation gets subscribe-only message channels; typing/presence can publish.
 export function buildAblyCapabilities(
   userId: string,
   conversationIds: string[],

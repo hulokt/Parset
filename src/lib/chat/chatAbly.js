@@ -1,3 +1,4 @@
+// Ably realtime client — token auth via edge function; one shared connection per tab.
 import * as Ably from 'ably';
 import { fetchAblyToken } from './chatApi';
 import {

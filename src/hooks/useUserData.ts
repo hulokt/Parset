@@ -1,3 +1,4 @@
+// Re-exports relational Supabase hooks under the legacy useUserData import path.
 import {
   useRelationalAllQuizzes,
   useRelationalCalendarEvents,

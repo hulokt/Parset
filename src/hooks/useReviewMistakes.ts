@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Review Mistakes data — official misses from practice stats plus logged user_questions rows.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'
@@ -182,6 +183,7 @@ function statusForReviewRow(
   return deriveOfficialPracticeStatus(counts, latest as any)
 }
 
+// Join practice summary + latest attempt to find catalog questions still marked wrong.
 async function buildCatalogMisses(userId: string): Promise<ReviewMistakeRow[]> {
   let summaryById = getQuestionBankSummaryCache(userId)
   let latestMap = getOfficialPracticeLatestCache(userId)
@@ -409,6 +411,7 @@ export function useReviewMistakes(options?: {
     })()
   }, [enabled, userId, loadCatalog, ensureLoggedCount])
 
+  // Logged mistake rows load only when the Review Mistakes logged tab is open.
   useEffect(() => {
     if (!enabled || !userId || !loadLoggedMistakes) return
     void loadLoggedDetails({ force: false })

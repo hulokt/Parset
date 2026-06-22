@@ -1,3 +1,4 @@
+// Review missed official questions and self-logged mistakes; start a quiz from selections.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '../app/routes';
@@ -388,6 +389,7 @@ const ReviewMistakesPage = ({ onStartQuiz }) => {
     }
   };
 
+  // Logged-tab reviews are tagged so analytics stay separate from official bank misses.
   const startReviewWithIds = async (ids) => {
     if (!onStartQuiz || !ids.length) return;
     setIsStartingReview(true);

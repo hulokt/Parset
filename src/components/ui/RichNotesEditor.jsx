@@ -1,3 +1,4 @@
+// Rich-text notes editor used when logging or editing questions.
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   Bold, 

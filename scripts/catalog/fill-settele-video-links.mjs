@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Fill local catalog video enrichment from Settele library lookups.
- * Writes scripts/catalog/settele-video-enrichment.json as:
- *   { "questionId": "https://www.youtube.com/watch?v=...", "otherId": "URL not found" }
+ * Scrapes Settele's question bank for YouTube explanation links.
+ * Writes scripts/catalog/settele-video-enrichment.json, then run catalog:build
+ * to merge those URLs into the local catalog.
  *
  * Env:
  *   DRY_RUN=1           — log only, do not write enrichment file
@@ -95,6 +95,7 @@ function loadSupabaseMap() {
   return JSON.parse(fs.readFileSync(SUPABASE_MAP, 'utf8'))
 }
 
+// Build the list of questions to look up, with optional extra ID fields for search.
 function loadCatalogQuestions() {
   const supabaseMap = loadSupabaseMap()
   const catalogIdsByQuestionId = {}
@@ -381,6 +382,7 @@ async function scrapeYoutubeNearTerm(page, searchTerm) {
   }, String(searchTerm))
 }
 
+// Walk the Settele result row: expand it, then pull a YouTube link from HTML or clicks.
 async function findYoutubeLink(page, searchTerm) {
   if (!searchTerm) return null
 
@@ -533,6 +535,7 @@ async function lookupWithKey(page, inputRef, searchTerm, waitMs) {
   return { kind: 'failed', reason: 'timeout' }
 }
 
+// Try each lookup key (questionId, external_id, uId, catalogId) until one works.
 async function lookupSetteleForQuestion(page, inputRef, question, waitMs) {
   const attempts = []
   let lastFailure = { kind: 'failed', reason: 'all lookup keys exhausted', lookupKeyUsed: null }
@@ -578,6 +581,7 @@ function createSupabaseOptional() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
+// Optional: seed enrichment from catalog_questions before browser lookups.
 async function importSupabaseVideos(enrichment) {
   if (process.env.IMPORT_SUPABASE !== '1') return 0
   const supabase = createSupabaseOptional()

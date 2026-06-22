@@ -1,19 +1,16 @@
+// Shared review UI for Review Mistakes and Question Bank preview.
 import React, { useEffect, useState } from 'react';
 import { sanitizeQuestionHtml } from '../../lib/sanitizeQuestionHtml';
 import VideoExplanationControl from './VideoExplanationControl';
 import NewtonsCradle from '../ui/NewtonsCradle';
-import { getSatQuestionId } from '../../lib/satQuestionId';
+import { getSatQuestionId } from '../../lib/catalog/satQuestionId';
 
-import { resolveMcqCorrectLetter } from '../../lib/mcqAnswerMapping';
+import { resolveMcqCorrectLetter } from '../../lib/quiz/mcqAnswerMapping';
 
 export function getCorrectLetter(question) {
   return resolveMcqCorrectLetter(question) || null;
 }
 
-/**
- * Shared review workspace (Review Mistakes + Question Bank preview).
- * Pass originalWrong={null} for bank preview with no prior miss.
- */
 export default function QuestionReviewWorkspaceModal({
   context,
   detail,

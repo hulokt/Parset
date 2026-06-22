@@ -1,3 +1,4 @@
+// Global sound on/off preference, persisted in localStorage.
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const SoundSettingsContext = createContext();

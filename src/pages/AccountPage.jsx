@@ -1,3 +1,4 @@
+// Account settings — profile, password, and preferences backed by Supabase auth/profiles.
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';

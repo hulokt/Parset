@@ -1,4 +1,5 @@
 // @ts-nocheck
+// Supabase data layer for quizzes, answers, calendar events, and question-bank summaries.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   clearQuestionBankSummaryCache,
@@ -583,6 +584,7 @@ export function useRelationalAllQuizzes(options?: {
     }
   }, [mapListRows, userId])
 
+  // List rows are light; full question snapshots load on demand via ensureDetail.
   const ensureDetail = useCallback(
     async (quizId: string | number, opts?: { force?: boolean }) => {
       if (!userId) return null

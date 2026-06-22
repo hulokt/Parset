@@ -1,3 +1,4 @@
+// Sticky save/finish state survives a brief navigation while the quiz persists to the server.
 const TERMINAL_ACTION_MAX_AGE_MS = 2 * 60 * 1000;
 
 let lastTerminalAction = null;
@@ -67,6 +68,7 @@ export function readQuizTerminalAction(currentQuizId) {
   const createdAt = Number(payload?.createdAt ?? payload?.at ?? 0);
 
   if (!payload || !action || status !== 'pending') return null;
+  // Ignore stale sticky actions after save/finish should have completed.
   if (createdAt && Date.now() - createdAt > TERMINAL_ACTION_MAX_AGE_MS) return null;
   if (payload.quizId != null && String(payload.quizId) !== String(currentQuizId || '')) return null;
 

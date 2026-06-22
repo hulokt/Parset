@@ -1,3 +1,4 @@
+// Lazy-loads the Desmos API once and embeds the graphing calculator.
 import { useEffect, useRef, useState } from 'react'
 
 const DESMOS_SCRIPT = 'https://www.desmos.com/api/v1.9/calculator.js'

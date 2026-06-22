@@ -1,3 +1,4 @@
+// Map DB rate-limit errors to a friendly delete message.
 const QUIZ_DELETE_RATE_LIMIT_DB_FRAGMENT = 'Quiz deletion blocked';
 const QUIZ_DELETE_RATE_LIMIT_UI_MSG =
   'Cannot delete more than one quiz within 3 seconds.';

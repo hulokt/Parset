@@ -1,3 +1,4 @@
+// Admin wrapper — edits the shared Supabase catalog via QuestionLogger.
 import React, { useState, useRef } from 'react';
 import QuestionLogger from './QuestionLogger';
 import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
@@ -11,6 +12,7 @@ const AdminPage = () => {
 
   const catalogArray = Array.isArray(catalog) ? catalog : [];
 
+  // Skip empty placeholder rows and duplicates already in the catalog or just pasted.
   const handleAddCatalogQuestion = async (newQuestion) => {
     const incoming = Array.isArray(newQuestion) ? newQuestion : [newQuestion];
 

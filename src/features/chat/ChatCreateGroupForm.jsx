@@ -1,3 +1,4 @@
+// New group form: name, avatar, and member limits.
 import React, { useEffect, useState } from 'react';
 import ChatAvatar from './ChatAvatar';
 import ProfileAvatarPickerModal from '../../components/account/ProfileAvatarPickerModal';

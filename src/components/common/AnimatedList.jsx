@@ -1,3 +1,4 @@
+// Keyboard-navigable list with hover scaling (generic, non-question rows).
 import { useRef, useState, useEffect } from 'react';
 import '../../styles/AnimatedList.css';
 

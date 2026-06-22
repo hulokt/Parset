@@ -1,3 +1,4 @@
+// Square avatar crop UI — pan/zoom math and export to JPEG for upload.
 const VIEWPORT = 280;
 const EXPORT_SIZE = 512;
 

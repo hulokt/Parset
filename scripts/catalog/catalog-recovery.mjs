@@ -1,5 +1,7 @@
 /**
- * Recovery pass for Math catalog rows before marking them unrecoverable.
+ * Helpers to repair broken Math catalog rows before the build skips them.
+ * Tries alternate field names, the last built catalog, Supabase rows,
+ * and saved quiz question snapshots — in that order.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -12,6 +14,7 @@ function stripHtmlLoose(raw) {
     .trim()
 }
 
+// Same question data sometimes arrives under different property names.
 export function normalizeAlternateRowShape(row) {
   if (!row || typeof row !== 'object') return row
   const next = { ...row }
@@ -60,6 +63,7 @@ export function normalizeAlternateRowShape(row) {
   return next
 }
 
+// Convert a built LocalCatalogQuestion back into raw export shape for recovery.
 export function catalogQuestionToRawRow(q, section) {
   if (!q || typeof q !== 'object') return null
   const letters = ['A', 'B', 'C', 'D']
@@ -147,6 +151,7 @@ export function quizSnapshotToRaw(snapshot) {
   })
 }
 
+// math.ts / readingWriting.ts embed JSON after "= " — parse without running TS.
 function parseBuiltCatalogTs(filePath) {
   if (!fs.existsSync(filePath)) return new Map()
   const text = fs.readFileSync(filePath, 'utf8')
@@ -182,6 +187,7 @@ export function loadBuiltCatalogSources(root) {
   return byBankId
 }
 
+// Fetch catalog_questions rows from Supabase in chunks (PostgREST in-filter limit).
 export async function loadSupabaseRecoveryByBankId(bankIds) {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const key =
@@ -209,6 +215,7 @@ export async function loadSupabaseRecoveryByBankId(bankIds) {
   return map
 }
 
+// Scan quiz_questions snapshots — often the only copy of a slim catalog row.
 export async function loadQuizSnapshotRecoveryByBankId(bankIds) {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
   const key =
@@ -239,6 +246,7 @@ export async function loadQuizSnapshotRecoveryByBankId(bankIds) {
   return map
 }
 
+// Try each recovery source until we get a row that passes getSkipReason.
 export function attemptRecoverRow(row, section, sources, getSkipReason) {
   const questionId = String(row?.questionId ?? '').trim()
   const domain = String(row?.primary_class_cd_desc ?? row?.domain ?? 'Unknown')

@@ -1,3 +1,4 @@
+// Official SAT question HTML — keeps MathML, inline SVG, and tables that generic sanitizeHtml strips.
 import DOMPurify from 'dompurify'
 
 const BASE_TAGS = [
@@ -142,7 +143,7 @@ const SVG_ATTR = [
   'xlink:href',
 ]
 
-/** Remove screen-reader-only and chart long-description blocks from visual HTML. */
+// Screen-reader-only blocks and chart long descriptions are for a11y, not on-screen display.
 function removeHiddenAccessibilityContent(root: HTMLElement): void {
   const selectors = [
     '.sr-only',
@@ -157,7 +158,7 @@ function removeHiddenAccessibilityContent(root: HTMLElement): void {
   }
 }
 
-/** Unwrap nested figure.table wrappers so tables render as real tables. */
+// College Board often wraps tables in <figure class="table">; unwrap so our table CSS applies.
 function unwrapTableFigures(root: HTMLElement): void {
   let changed = true
   while (changed) {
@@ -173,9 +174,6 @@ function unwrapTableFigures(root: HTMLElement): void {
   }
 }
 
-/**
- * Sanitize official SAT question HTML while preserving MathML, inline SVG graphs, and tables.
- */
 export function sanitizeQuestionHtml(input: unknown): string {
   if (typeof input !== 'string' || !input) return ''
   const clean = DOMPurify.sanitize(input, {
@@ -187,6 +185,7 @@ export function sanitizeQuestionHtml(input: unknown): string {
   temp.innerHTML = clean
   removeHiddenAccessibilityContent(temp)
   unwrapTableFigures(temp)
+  // Legacy table attrs from exports fight our styles; strip after sanitize.
   for (const table of Array.from(temp.querySelectorAll('table'))) {
     table.removeAttribute('border')
     table.removeAttribute('cellpadding')

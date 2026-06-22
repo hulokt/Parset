@@ -1,3 +1,4 @@
+// Bluebook-style draggable calculator, graphing tool, and reference sheet modals.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import DesmosGraphingCalculator from './DesmosGraphingCalculator'
 import SatReferenceSheet from './SatReferenceSheet'

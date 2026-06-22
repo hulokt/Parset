@@ -1,3 +1,4 @@
+// PDF cover: student name, date range, and headline metrics.
 import React from 'react';
 import { formatStudyTimeDisplay } from '../analyticsSnapshot';
 import { pdfPageStyle, PDF_PAGE } from './pdfConstants';

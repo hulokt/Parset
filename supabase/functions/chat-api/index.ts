@@ -1,3 +1,7 @@
+/**
+ * Single POST entry point for all chat actions (inbox, messages, groups, etc.).
+ * Body: { action: string, payload: object }. Auth is required for every action.
+ */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
   authenticateRequest,
@@ -29,6 +33,7 @@ Deno.serve(async (req: Request) => {
   try {
     const result = await dispatchChatAction(auth, action, payload);
     return jsonResponse(result, 200, corsHeaders);
+  // Map thrown errors to HTTP status without leaking internals.
   } catch (e) {
     const message = e instanceof Error ? e.message : "Request failed";
     const status = message === "Forbidden" ? 403

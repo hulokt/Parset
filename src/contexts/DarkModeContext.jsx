@@ -1,3 +1,4 @@
+// Dark mode API kept for compatibility; UI is locked to light theme.
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const DarkModeContext = createContext();

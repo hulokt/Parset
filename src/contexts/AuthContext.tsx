@@ -1,3 +1,5 @@
+// Supabase session + user profile for the signed-in account.
+// Exposes sign-in/out helpers and keeps profile cache in sync with auth events.
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { syncProviderProfile } from '../lib/syncProviderProfile'

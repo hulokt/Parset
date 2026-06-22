@@ -1,3 +1,4 @@
+// Official practice status labels — New/Correct/Corrected/Wrong/Mixed from attempt history.
 import { isCatalogAnalyticsSource } from './questionSourceUtils'
 
 /** User-facing practice status for official Question Bank questions. */

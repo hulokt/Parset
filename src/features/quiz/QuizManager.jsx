@@ -1,3 +1,4 @@
+// Quiz lifecycle: create, auto-save, and persist user quizzes to Supabase.
 import { useAllQuizzes, useQuestionAnswers } from '../../hooks/useUserData';
 import React from 'react';
 import { dbLogStart, dbLogSuccess, dbLogError } from '../../lib/dbLogger';
@@ -14,6 +15,7 @@ export const QUIZ_STATUS = {
 
 const BASE64_RASTER_IMAGE_PREFIX = /^data:image\/(png|jpeg|jpg|webp);base64,/i;
 
+// Strip base64 blobs and signed URLs from saved quiz rows; keep stable storage paths only.
 function sanitizeQuestionForStorage(question) {
   const cleaned = { ...question };
 

@@ -1,5 +1,9 @@
 #!/usr/bin/env node
-/** Merge explanation_video_url from catalog_questions into settele-video-enrichment.json */
+/**
+ * One-way import: copy explanation_video_url from Supabase catalog_questions
+ * into settele-video-enrichment.json. Does not overwrite URLs already on disk.
+ * Run catalog:build afterward to apply links to the local catalog.
+ */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -33,6 +37,7 @@ async function main() {
   let skipped = 0
   let start = 0
   const pageSize = 500
+  // Paginate through catalog_questions; only fill empty enrichment slots.
   while (true) {
     const { data, error } = await sb
       .from('catalog_questions')

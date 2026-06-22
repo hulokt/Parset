@@ -1,3 +1,4 @@
+// Compact text payload for optional AI report summaries (hashed for cache keys).
 import { formatStudyTimeDisplay } from './analyticsSnapshot';
 import { performanceStatusLabel } from './analyticsCharts';
 

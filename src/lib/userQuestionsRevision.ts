@@ -1,3 +1,4 @@
+// Bump counter when user_questions change — hooks refetch logged-mistake caches on revision.
 import {
   clearLoggedMistakesCache,
   clearLoggedMistakesCountCache,

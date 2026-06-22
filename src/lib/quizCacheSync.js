@@ -1,3 +1,4 @@
+// Keep quiz list + detail session caches in sync after save/complete without a full refetch.
 import { setCachedQuizListRows, getCachedQuizListRows } from './quizListCache';
 import { putQuizDetailCached } from './quizDetailCache';
 import { toQuizListSummaryPatch } from './quizSummary';
@@ -36,6 +37,7 @@ export function upsertQuizSummaryIntoCaches(userId, quizSummary) {
           ...patch,
           id: row.id,
           legacy_quiz_id: legacyId,
+          // In-progress UI state lives in metadata; merge so resume picks up answers/flags.
           metadata:
             quizSummary.userAnswers || quizSummary.metadata
               ? {

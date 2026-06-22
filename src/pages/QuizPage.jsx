@@ -1,3 +1,4 @@
+// Live quiz session — practice or test mode, autosave, resume, and finish flow.
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -22,7 +23,7 @@ import {
   isMathSection,
 } from '../lib/mathQuestionContent';
 import { evaluateSprCorrect, isSprQuestion } from '../lib/sprAnswerGrading';
-import { evaluateMcqUserAnswer, resolveMcqCorrectLetter } from '../lib/mcqAnswerMapping';
+import { evaluateMcqUserAnswer, resolveMcqCorrectLetter } from '../lib/quiz/mcqAnswerMapping';
 import SprMathInput from '../components/quiz/SprMathInput';
 import SprDirectionsPanel from '../components/quiz/SprDirectionsPanel';
 import {
@@ -30,7 +31,7 @@ import {
   MathReferenceModal,
   MathToolHeaderButtons,
 } from '../components/quiz/MathQuizTools';
-import { getSatQuestionId } from '../lib/satQuestionId';
+import { getSatQuestionId } from '../lib/catalog/satQuestionId';
 import {
   clearQuizTerminalAction,
   readQuizTerminalAction,
@@ -412,6 +413,7 @@ const QuizPage = ({
   quizManager: quizManagerProp,
   allQuizzesLoading: allQuizzesLoadingProp,
 }) => {
+  // Finish and save-and-exit lock timers and init so resume cannot race a redirect.
   const terminalLockRef = useRef(null);
   const terminalQuizActionRef = useRef(null);
   const [terminalAction, setTerminalAction] = useState(null);
@@ -1032,8 +1034,11 @@ const QuizPage = ({
     setElapsedTime(finalElapsedSeconds);
     elapsedTimeRef.current = finalElapsedSeconds;
   };
+
   const timerLabel = isTimerPaused
-    ? 'Paused'
+    ? isTimerManuallyPaused
+      ? 'You paused'
+      : 'Paused for review'
     : isCountdownQuiz
       ? 'Remaining'
       : 'Elapsed';
@@ -2569,6 +2574,18 @@ const QuizPage = ({
           background: var(--paper);
           box-shadow: none;
         }
+        .question-option .quiz-content-text {
+          flex: 1;
+          min-width: 0;
+          line-height: 1.4;
+        }
+        /* Choice HTML is often wrapped in <p> — zero margins so text lines up with the letter badge */
+        .question-option .quiz-content-text p {
+          margin: 0;
+        }
+        .question-option .quiz-content-text p + p {
+          margin-top: 0.35rem;
+        }
         @media (min-width: 640px) {
           .question-option { background: var(--paper); }
         }
@@ -2609,17 +2626,17 @@ const QuizPage = ({
           border-color: var(--ink);
         }
         
-        /* Correct answer — white fill; green border + letter only */
+        /* Correct answer — light green fill on the live quiz (Quiz History review keeps paper only). */
         .question-option.correct-answer {
-          background-color: var(--paper);
+          background-color: #DDE8D4;
           border-color: #3F5A2A;
-          color: var(--ink);
+          color: #2A4018;
           cursor: not-allowed;
         }
         .dark .question-option.correct-answer {
-          background-color: var(--paper);
+          background-color: #DDE8D4;
           border-color: #3F5A2A;
-          color: var(--ink);
+          color: #2A4018;
           cursor: not-allowed;
         }
         .question-option.correct-answer .option-letter {
@@ -2633,7 +2650,7 @@ const QuizPage = ({
           border-color: #3F5A2A !important;
         }
         .question-option.correct-answer:hover {
-          background-color: var(--paper);
+          background-color: #DDE8D4;
           border-color: #3F5A2A;
           cursor: not-allowed;
         }
@@ -2772,6 +2789,9 @@ const QuizPage = ({
         }
         .quiz-content-text p {
           margin-bottom: 0.5rem;
+        }
+        .question-option .quiz-content-text p {
+          margin-bottom: 0;
         }
         .quiz-content-text strong {
           font-weight: 600;
@@ -3209,10 +3229,10 @@ const QuizPage = ({
                           marginBottom: 0,
                         }}
                       >
-                        <span className="option-letter" style={{ width: '1.5rem', height: '1.5rem', marginRight: '0.5rem', flexShrink: 0 }}>{optionLetter}</span>
+                        <span className="option-letter" style={{ marginRight: '0.5rem', flexShrink: 0 }}>{optionLetter}</span>
                         <span
                           className="quiz-content-text text-sm sm:text-base"
-                          style={{ flex: 1, minWidth: 0 }}
+                          style={{ flex: 1, minWidth: 0, lineHeight: 1.4 }}
                           dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(cleanedOption) }}
                         />
                       </div>
@@ -3489,10 +3509,10 @@ const QuizPage = ({
                           marginBottom: 0,
                         }}
                       >
-                        <span className="option-letter" style={{ width: '1.75rem', height: '1.75rem', marginRight: '0.75rem', flexShrink: 0 }}>{optionLetter}</span>
+                        <span className="option-letter" style={{ marginRight: '0.75rem', flexShrink: 0 }}>{optionLetter}</span>
                         <span
                           className="quiz-content-text text-base"
-                          style={{ flex: 1, minWidth: 0 }}
+                          style={{ flex: 1, minWidth: 0, lineHeight: 1.4 }}
                           dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(cleanedOption) }}
                         />
                       </div>

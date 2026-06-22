@@ -1,3 +1,4 @@
+// Server-side question search (RPC) with debounce and stale-response guards.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { searchQuestionPreviews } from '../lib/questionSearchRpc'
 
@@ -28,8 +29,8 @@ export function buildDeepSearchRpcKey(
 }
 
 /**
- * Server deep search: after `debounceMs` idle with term ≥ `minChars`, or on Enter (same min length).
- * Stale in-flight responses ignored via monotonic seq.
+ * After debounce (or Enter), calls search RPC when term length ≥ minChars.
+ * Out-of-order responses are dropped via a monotonic sequence counter.
  */
 export function useQuestionBankDeepSearch(args: {
   searchQuery: string

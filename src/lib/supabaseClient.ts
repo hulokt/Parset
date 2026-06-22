@@ -1,3 +1,4 @@
+// Shared Supabase browser client — auth session, fetch wrapper, and debug payload logging.
 import { createClient } from '@supabase/supabase-js'
 
 // Cloud Supabase configuration - try both VITE_ and NEXT_PUBLIC_ prefixes
@@ -66,6 +67,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
               ? input.toString()
               : ''
       const nextInit: RequestInit = { ...init }
+      // Edge functions reject our custom header; drop it for /functions/v1/ only.
       if (
         url.includes('/functions/v1/') &&
         init.headers !== undefined &&

@@ -1,3 +1,4 @@
+// Ably event payloads → immutable inbox/detail patches (keeps React updates predictable).
 /** Pure helpers for patching chat state from Ably payloads. */
 
 export function patchConversationMemberCount(conversations, conversationId, memberCount) {

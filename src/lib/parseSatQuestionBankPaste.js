@@ -1,3 +1,4 @@
+// Parse College Board text exports (paste / bulk import) into question form fields.
 import {
   SAT_SECTIONS,
   getDomainOptions,
@@ -6,7 +7,7 @@ import {
 import { parseAnswerChoicesPaste } from './parseAnswerChoicesPaste';
 import { reflowPreservingParagraphBreaks } from './reflowSoftWrappedText';
 
-/** Non-answer line that ends the prompt (passage → this line goes in Question field). */
+// Heuristic: last question-mark line before A–D choices is the stem, not passage text.
 function isQuestionStemLine(t) {
   if (!t || t.length < 6) return false;
   if (!/\?\s*$/.test(t)) return false;
@@ -39,9 +40,7 @@ function isQuestionStemLine(t) {
   return false;
 }
 
-/**
- * @param {string} joined Single line or space-joined metadata (after section prefix removed from conceptual parsing — caller passes remainder after "SAT …" strip is wrong; we pass full joined line)
- */
+// Metadata row is one wrapped line: "SAT Math … Domain … Skill … Difficulty".
 function parseAssessmentMetadata(joined) {
   let s = joined.replace(/\s+/g, ' ').trim();
   if (!s) return null;
@@ -63,6 +62,7 @@ function parseAssessmentMetadata(joined) {
   const difficulty = dm[1].charAt(0).toUpperCase() + dm[1].slice(1).toLowerCase();
   s = s.slice(0, dm.index).trim();
 
+  // Longest domain first — "Problem Solving and Data Analysis" must beat "Problem".
   const domains = [...getDomainOptions(section)].sort((a, b) => b.length - a.length);
   let domain = null;
   for (const d of domains) {
@@ -110,6 +110,7 @@ function parseAssessmentMetadata(joined) {
   };
 }
 
+// Walk backward from choices to find the stem; everything above is passage.
 function splitPassageAndStem(body) {
   const rawLines = body.split(/\n/);
 
@@ -169,13 +170,6 @@ function splitPassageAndStem(body) {
 /** Max questions per clipboard paste (bulk import). */
 export const SAT_EXPORT_MAX_BULK_QUESTIONS = 150;
 
-/**
- * Split clipboard text that contains several SAT exports back-to-back.
- * Each block starts at a line beginning with optional whitespace and `Question ID:`.
- * (Indented headers from Word/PDF must not merge adjacent questions.)
- * @param {string} raw
- * @returns {string[]}
- */
 export function splitSatExportClipboardText(raw) {
   if (raw == null || typeof raw !== 'string') return [];
   const normalized = raw
@@ -185,6 +179,7 @@ export function splitSatExportClipboardText(raw) {
     .replace(/\u2029/g, '\n')
     .trim();
   if (!normalized) return [];
+  // Anchor on "Question ID:" so indented Word/PDF headers do not merge two exports.
   const headerRe = /^\s*Question\s*ID\s*:/gim;
   const starts = [];
   let m;

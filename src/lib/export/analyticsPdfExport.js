@@ -1,3 +1,4 @@
+// Export analytics dashboard DOM to multi-page A4 PDF via html2canvas.
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 
@@ -10,6 +11,7 @@ function wait(ms) {
 }
 
 async function waitForChartsAndFonts() {
+  // Charts and web fonts need a paint frame before html2canvas captures them.
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     try {
       await document.fonts.ready;

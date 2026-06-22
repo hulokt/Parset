@@ -1,3 +1,4 @@
+// Conversation list with last message preview and unread state.
 import React from 'react';
 import ChatAvatar from './ChatAvatar';
 import ChatInboxAddMenu from './ChatInboxAddMenu';

@@ -1,3 +1,7 @@
+/**
+ * Generates a short analytics narrative from pre-aggregated report JSON.
+ * Authenticated users only; calls Groq with a fixed system prompt.
+ */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
@@ -82,6 +86,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // User-scoped Supabase client — RLS applies via the forwarded Bearer token.
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -137,6 +142,7 @@ Deno.serve(async (req: Request) => {
 
     const userContent = buildAnalyticsReportUserPrompt(payloadJson);
 
+    // Groq uses the server API key, not the user's session token.
     const groqRes = await fetch(GROQ_URL, {
       method: "POST",
       headers: {

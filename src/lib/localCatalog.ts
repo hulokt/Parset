@@ -1,6 +1,4 @@
-/**
- * Local SAT catalog resolver — official questions live in src/data/catalog (generated).
- */
+// Loads official SAT questions from the local generated catalog (preview list + lazy full bodies).
 import { catalogPreviewIndex } from '../data/catalog/previewIndex'
 import { catalogIdAliases } from '../data/catalog/idAliases'
 import { CATALOG_VERSION } from '../data/catalog/catalogVersion'
@@ -11,6 +9,7 @@ import type { CatalogPreviewRow, CatalogSearchFilters, LocalCatalogQuestion } fr
 export { CATALOG_VERSION }
 export type { CatalogPreviewRow, LocalCatalogQuestion, CatalogSearchFilters }
 
+// Preview rows load up front so the Question Bank can search without pulling in every full question.
 const previewById = new Map<string, CatalogPreviewRow>(
   catalogPreviewIndex.map((p) => [String(p.id), p]),
 )
@@ -19,6 +18,7 @@ const fullCache = new Map<string, LocalCatalogQuestion>()
 let mathChunk: Record<string, LocalCatalogQuestion> | null = null
 let rwChunk: Record<string, LocalCatalogQuestion> | null = null
 
+// Old quizzes and Supabase rows may use different ids for the same question.
 function resolveCanonicalId(id: string): string | null {
   if (!id) return null
   const s = String(id)
@@ -32,6 +32,7 @@ function sectionForId(canonicalId: string): string | undefined {
   return previewById.get(canonicalId)?.section
 }
 
+// Full question bodies load on demand — math and reading/writing are separate big files.
 async function loadChunk(section: string | undefined): Promise<Record<string, LocalCatalogQuestion>> {
   if (section === 'Math') {
     if (!mathChunk) {
@@ -178,9 +179,7 @@ export function searchCatalogPreviews(
   return rows.slice(offset, offset + limit)
 }
 
-/**
- * Resolve a quiz question for display: local catalog → legacy snapshot fallback.
- */
+// Try local catalog first, then fall back to the snapshot saved with the quiz.
 export async function resolveQuestionForQuiz(
   questionId: string,
   questionSource: string,

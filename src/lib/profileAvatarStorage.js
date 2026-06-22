@@ -1,3 +1,4 @@
+// Profile and group avatar storage — WebP compression and public URL resolution.
 import { supabase } from './supabaseClient';
 import { chatApi } from './chat/chatApi';
 

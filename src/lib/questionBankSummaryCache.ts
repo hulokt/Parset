@@ -1,3 +1,4 @@
+// Per-question correct/incorrect totals for Question Bank status chips (invalidates with quiz responses).
 import { getQuizResponsesRevision } from '../hooks/useRelationalData'
 
 export type QuestionBankSummaryRow = {

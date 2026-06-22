@@ -1,3 +1,4 @@
+// "+" menu in the chat inbox for contacts, search, and new groups.
 import React, { useEffect, useRef, useState } from 'react';
 
 export default function ChatInboxAddMenu({

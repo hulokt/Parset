@@ -1,3 +1,4 @@
+// Incoming direct-message and group-invite requests.
 import React, { useState } from 'react';
 import ChatAvatar from './ChatAvatar';
 import { profileLabel, formatFullTime } from '../../lib/chat/chatProfile';

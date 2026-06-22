@@ -1,3 +1,4 @@
+// Account page toggles for chat notifications and privacy.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountToggle } from '../account/AccountToggle';
 import { chatFetchSettings, chatUpdateSettings } from '../../lib/chat/chatApi';

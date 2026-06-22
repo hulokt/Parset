@@ -1,3 +1,4 @@
+// Chat attachment upload — compress images and validate size before storage.
 import { supabase } from '../supabaseClient';
 
 import { chatApi } from './chatApi';

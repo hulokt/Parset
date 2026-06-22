@@ -1,3 +1,8 @@
+/**
+ * Builds structured quiz AI analysis (v2 JSON) for a completed quiz.
+ * Loads quiz + responses from Supabase, precomputes stats, then calls Groq.
+ * Caches result on the quiz row; rate-limited to 8 generations per hour.
+ */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { THINKLYTICS_AI_ANALYSIS_V2_SYSTEM } from "./prompt_v2.ts";
@@ -580,6 +585,7 @@ Deno.serve(async (req: Request) => {
       (typeof existingAnalysis !== "object" ||
         Object.keys(existingAnalysis as Record<string, unknown>).length > 0);
 
+    // Return cached analysis unless the client passes force=true.
     if (!forceRegenerate && hasExistingAnalysis) {
       return new Response(
         JSON.stringify({
@@ -652,6 +658,7 @@ Deno.serve(async (req: Request) => {
       ? (meta.flaggedQuestions as unknown[]).map(String)
       : [];
 
+    // Slim catalog snapshots may lack stem text — client sends resolved_questions to fill gaps.
     const clientByQuestionId = new Map<string, ClientResolvedQuestion>();
     const clientByPosition = new Map<number, ClientResolvedQuestion>();
     for (const row of clientResolved) {

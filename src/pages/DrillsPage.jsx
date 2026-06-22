@@ -1,3 +1,4 @@
+// Timed drill wizard — picks random unattempted questions matching section and focus.
 import React, { useMemo, useState } from 'react';
 
 import { AnimatePresence, motion } from 'framer-motion';
@@ -147,6 +148,7 @@ const DrillsPage = ({
     [questions, section],
   );
 
+  // Drills only draw from questions the student has never answered in a completed quiz.
   const unattemptedPool = useMemo(
 
     () => filterUnattemptedQuestions(questions, questionBankAnswerSummary),
@@ -195,6 +197,7 @@ const DrillsPage = ({
 
 
 
+  // Re-filter at launch so step changes cannot drift from the final pool.
   const launchDrill = async (config) => {
 
     if (!onStartDrill) return;

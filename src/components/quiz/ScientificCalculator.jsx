@@ -1,5 +1,7 @@
+// In-quiz scientific calculator; evaluates a restricted math expression string.
 import { useCallback, useState } from 'react'
 
+// Only allow digits and basic operators — no arbitrary JS execution.
 function tryEvaluate(expr) {
   const s = String(expr ?? '').trim()
   if (!s) return null

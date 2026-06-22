@@ -1,3 +1,4 @@
+// Chart.js data builders and editorial color tokens for analytics views.
 import { MATH_DOMAINS, READING_WRITING_DOMAINS } from '../../lib/constants/satDomains';
 
 export const EDITORIAL_INK = 'rgba(17, 17, 17, 1)';

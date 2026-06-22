@@ -1,3 +1,4 @@
+// Central path helpers — use these instead of hard-coded URLs in links and redirects.
 export const routes = {
   root: "/",
   home: "/home",

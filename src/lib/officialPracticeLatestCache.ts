@@ -1,3 +1,4 @@
+// Session cache for catalog quiz responses — latest attempt + cumulative counts per question.
 import { supabase } from './supabaseClient'
 import { getQuizResponsesRevision } from '../hooks/useRelationalData'
 import { isLegacyOrphanResponse } from './quizResponseFilters'
@@ -140,6 +141,7 @@ export async function loadOfficialPracticeData(
   const revision = getQuizResponsesRevision(userId)
 
   if (!force) {
+    // Same revision = no new quiz responses since last fetch.
     if (cache && cache.userId === userId && cache.revision === revision) {
       return {
         latestAttempts: cache.byQuestionId,

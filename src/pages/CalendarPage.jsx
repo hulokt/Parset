@@ -1,3 +1,4 @@
+// Study calendar — planned quizzes and daily notes synced to Supabase.
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { CheckCircle, Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { useDarkMode } from '../contexts/DarkModeContext';
@@ -60,6 +61,7 @@ const CalendarPage = ({
     return notesEvent ? notesEvent.content : '';
   };
 
+  // Debounced notes save — token ignores stale writes when the user changes dates quickly.
   const saveNotesForDate = async (dateStr, content) => {
     const token = ++notesSaveTokenRef.current;
     try {

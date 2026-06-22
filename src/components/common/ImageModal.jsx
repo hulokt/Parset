@@ -1,3 +1,4 @@
+// Full-screen image viewer for question figures and attachments.
 import React from 'react';
 
 const ImageModal = ({ isOpen, imageSrc, imageAlt, onClose }) => {

@@ -1,3 +1,4 @@
+// Shared analytics pipeline for dashboard UI and PDF export.
 import { useMemo } from 'react';
 import { buildAnalyticsSnapshot, snapshotToLegacyAnalytics } from './analyticsSnapshot';
 

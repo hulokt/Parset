@@ -12,9 +12,3 @@ export function getSatQuestionId(question: Record<string, unknown> | null | unde
   }
   return null
 }
-
-export function isOfficialCatalogQuestion(question: Record<string, unknown> | null | undefined): boolean {
-  if (!question) return false
-  if (String(question.origin ?? '').toLowerCase() === 'catalog') return true
-  return Boolean(getSatQuestionId(question))
-}

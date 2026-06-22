@@ -1,3 +1,4 @@
+// Upload question images to Supabase storage; signed URLs are cached separately from detail cache.
 import { logSupabasePayload, supabase } from './supabaseClient'
 
 const BUCKET = 'question-images'

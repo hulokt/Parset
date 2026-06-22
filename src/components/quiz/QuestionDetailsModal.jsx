@@ -1,5 +1,6 @@
+// Metadata popup for a catalog or logged question (section, domain, difficulty).
 import React, { useEffect } from 'react';
-import { getSatQuestionId } from '../../lib/satQuestionId';
+import { getSatQuestionId } from '../../lib/catalog/satQuestionId';
 
 const DETAIL_ROWS = [
   { key: 'section', label: 'Section' },

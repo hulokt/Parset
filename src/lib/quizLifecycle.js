@@ -1,3 +1,4 @@
+// Load quiz + question snapshots for resume/start; hydrates from DB when list row is slim.
 /**
  * Load a quiz with question snapshots for resume/start flows.
  * @param {import('../features/quiz/QuizManager').QuizManager | null} quizManager
@@ -13,6 +14,7 @@ export async function loadQuizDetailForStart(quizManager, quizId, opts = {}) {
     quizManager.findQuizById(quizId) ||
     (opts.quizNumber != null ? quizManager.findQuizByNumber(opts.quizNumber) : null);
 
+  // List rows often omit embedded questions; fetch full detail before starting.
   const needsHydration =
     !record ||
     !Array.isArray(record.questions) ||

@@ -1,3 +1,4 @@
+// Turns question HTML into pdfmake blocks for Question Bank PDF export.
 import htmlToPdfmake from 'html-to-pdfmake';
 import { sanitizeQuestionHtml } from '../sanitizeQuestionHtml';
 
@@ -39,6 +40,7 @@ function loadImageElement(url) {
   });
 }
 
+// pdfmake can't use inline SVG, so draw it to a canvas and export as PNG.
 async function rasterizeSvgElement(svgEl) {
   const clone = svgEl.cloneNode(true);
   if (!clone.getAttribute('xmlns')) {
@@ -65,6 +67,7 @@ async function rasterizeSvgElement(svgEl) {
   }
 }
 
+// pdfmake doesn't render MathML — fall back to alttext or plain text.
 function mathFallbackText(mathEl) {
   const alttext = mathEl.getAttribute('alttext') || mathEl.getAttribute('aria-label');
   if (alttext) return alttext.trim();
@@ -93,6 +96,7 @@ function normalizeTableElementsForPdf(container) {
   }
 }
 
+// Fix up HTML before pdfmake sees it: swap math/SVG/images and tweak table headers.
 async function preprocessHtmlForPdf(html, warnings) {
   const safe = sanitizeQuestionHtml(html);
   if (!safe) return '';

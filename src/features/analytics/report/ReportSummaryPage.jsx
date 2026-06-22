@@ -1,3 +1,4 @@
+// PDF summary page: key metrics and suggested next-focus cards.
 import React from 'react';
 import { formatStudyTimeDisplay } from '../analyticsSnapshot';
 import { PageFrame, PdfHeader, MetricCardCompact } from './ReportShared';

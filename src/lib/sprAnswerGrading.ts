@@ -1,6 +1,4 @@
-/**
- * Normalize and compare SAT student-produced response (SPR) answers.
- */
+// SAT student-produced response grading — normalize typed answers and compare to accepted forms.
 
 function stripSpaces(s: string): string {
   return s.replace(/\s+/g, '').trim()
@@ -11,6 +9,7 @@ export function normalizeSprAnswer(raw: unknown): string {
   if (raw == null) return ''
   let s = String(raw).trim()
   if (!s) return ''
+  // Users may paste LaTeX from notes; fold common forms before character filtering.
   s = s.replace(/^\$+|\$+$/g, '')
   s = s.replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '$1/$2')
   s = s.replace(/\\dfrac\{([^}]+)\}\{([^}]+)\}/g, '$1/$2')
@@ -107,6 +106,7 @@ function answersEquivalent(user: string, correct: string): boolean {
   return false
 }
 
+// No answer choices usually means SPR; explicit itemType wins when present.
 export function isSprQuestion(question: {
   itemType?: string
   item_type?: string

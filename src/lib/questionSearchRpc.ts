@@ -107,6 +107,7 @@ export async function searchQuestionPreviews(args: RpcSearchArgs): Promise<Recor
   const sourceFilter = rpcSourceFilterFromBankUi(args.sourceUi)
   let rows: Record<string, unknown>[] = []
 
+  // Catalog previews are local; user/wrong-log rows still go through Supabase RPC.
   if (sourceFilter === 'catalog') {
     rows = searchCatalogPreviews(search, {
       section: args.section,

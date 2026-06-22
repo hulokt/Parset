@@ -141,6 +141,7 @@ export async function fetchUserQuestionDetails(
   const uid = opts?.userId ?? (await getAuthedUserId())
   if (!uid) return out
 
+  // PostgREST URL length — batch `.in()` to stay under limits.
   const chunkSize = 120
   for (let i = 0; i < missing.length; i += chunkSize) {
     const chunk = missing.slice(i, i + chunkSize)
@@ -213,9 +214,10 @@ export async function hydrateFullQuestionsInOrderForQuiz(
   ])
 
   const built: Record<string, unknown>[] = []
-  for (const p of orderedPreviews) {
-    const id = String(p.id)
-    const full = p.origin === 'catalog' ? cm.get(id) : um.get(id)
+  for (const q of orderedPreviews) {
+    const id = String(q.id)
+    // Walk selection order — maps are unordered.
+    const full = q.origin === 'catalog' ? cm.get(id) : um.get(id)
     if (full) {
       const normalized = normalizeToAppQuestion(full as Record<string, unknown>, { preserveId: id })
       if (normalized) built.push(normalized)

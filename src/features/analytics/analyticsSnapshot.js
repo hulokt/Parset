@@ -1,3 +1,4 @@
+// Builds the analytics snapshot shared by the dashboard and PDF export.
 import {
   SAT_SECTIONS,
   MATH_DOMAINS,
@@ -55,6 +56,7 @@ export function filterQuestionsLikeAnalyticsPage(rawQuestions) {
   const raw = Array.isArray(rawQuestions) ? rawQuestions : [];
   const normalize = (value) => (value ?? '').toString().trim().toLowerCase();
   const isWordsInContext = (value) => normalize(value) === 'words in context';
+  // Skip math rows mis-tagged as Words in Context so section stats stay accurate.
   return raw.filter((q) => {
     const section = normalize(q.section);
     const domain = normalize(q.domain);

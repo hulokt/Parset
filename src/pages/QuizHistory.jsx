@@ -1,3 +1,4 @@
+// Quiz list and results — /history/:quizId deep links, resume in-progress quizzes.
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { useAuth } from '../contexts/AuthContext';
@@ -23,7 +24,7 @@ import { getQuizDeleteErrorMessage } from '../lib/quizDeleteErrors';
 import { getQuizHistoryUserLabel } from '../lib/questionSourceUtils';
 import { buildAiAnalysisRequestPayload } from '../lib/quizAiAnalysisClient';
 import { evaluateSprCorrect, isSprQuestion } from '../lib/sprAnswerGrading';
-import { getSatQuestionId } from '../lib/satQuestionId';
+import { getSatQuestionId } from '../lib/catalog/satQuestionId';
 import { getPromptHtmlForQuestion } from '../lib/mathQuestionContent';
 
 function getQuizAnsweredDisplayCount(quiz) {
@@ -197,6 +198,7 @@ const QuizHistory = ({
     () => (Array.isArray(completedQuizzesRaw) ? completedQuizzesRaw : []),
     [completedQuizzesRaw],
   );
+  // Just-finished quiz passed via navigation state before the list refetch catches up.
   const optimisticCompletedQuiz = useMemo(() => {
     const state = location?.state;
     if (!state || typeof state !== 'object') return null;
@@ -679,6 +681,7 @@ const QuizHistory = ({
     soundEnabled,
   ]);
 
+  // Open the results editor when the URL names a completed quiz.
   useLayoutEffect(() => {
     if (!routeQuizId) {
       editingQuizIdRef.current = null;

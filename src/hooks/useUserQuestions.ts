@@ -1,10 +1,4 @@
-/**
- * useUserQuestions
- *
- * Single-source-of-truth hook for the user's personal question bank.
- * Preview-first: initial load selects metadata only; full rows load on demand.
- */
-
+// User-authored questions — preview list in memory, full rows on demand, shared with Review Mistakes.
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { dbLogStart, dbLogSuccess, dbLogError } from '../lib/dbLogger'
@@ -291,6 +285,7 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
         isPreviewOnly: false,
       }
 
+      // Optimistic list update first; roll back if the Supabase insert fails.
       const logId = dbLogStart('useUserQuestions.addQuestion', 'user_questions: insert', { userId })
       const previewRow = stripToPreviewRow(newQ)
       let nextList: UserQuestion[] = []

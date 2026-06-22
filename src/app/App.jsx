@@ -1,3 +1,4 @@
+// App shell: providers, router, and route tree. Heavy pages load via LazyPages.
 import React, { lazy, useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation, useParams } from 'react-router-dom';
 import Homepage from '../pages/Homepage';

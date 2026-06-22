@@ -1,3 +1,7 @@
+/**
+ * Issues a short-lived Ably token so the client can subscribe to chat channels.
+ * The user must be logged in; token scope is limited to their conversations.
+ */
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
   authenticateRequest,
@@ -9,6 +13,7 @@ import {
 } from "../_shared/chat.ts";
 
 Deno.serve(async (req: Request) => {
+  // Shared auth: validates JWT, returns user + service-role admin client.
   const auth = await authenticateRequest(req);
   if (auth instanceof Response) return auth;
   const { user, admin, corsHeaders } = auth;
@@ -23,6 +28,7 @@ Deno.serve(async (req: Request) => {
     ? body.conversation_id.trim()
     : "";
 
+  // Optional conversation_id must be one the user belongs to before we grant subscribe.
   if (requestedId) {
     const member = await isActiveMember(admin, requestedId, user.id);
     if (!member) {

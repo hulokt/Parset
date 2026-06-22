@@ -1,5 +1,5 @@
 /**
- * Build local SAT catalog artifacts from uploaded JSON exports.
+ * Builds the local SAT catalog from College Board JSON exports.
  * Usage: node scripts/catalog/build-local-catalog.mjs
  */
 import fs from 'node:fs'
@@ -54,6 +54,7 @@ function loadVideoEnrichment() {
 }
 
 function resolveVideoUrl(enrichment, questionId, satItemId) {
+  // Enrichment keys may be questionId or SAT item id — try both.
   const direct = enrichment?.[questionId]
   if (typeof direct === 'string' && direct.startsWith('https://www.youtube.com/watch?v=')) {
     return direct.trim()
@@ -78,6 +79,7 @@ function normalizeMathDomain(raw, section) {
   return MATH_DOMAIN_ALIASES[label] ?? label
 }
 
+// Broken AWS exports return NoSuchKey or an empty stem — these cannot be fixed locally.
 function isAwsFetchErrorRow(row) {
   if (!row || typeof row !== 'object') return false
   if (row.name === 'NoSuchKey') return true
@@ -89,6 +91,7 @@ function isAwsFetchErrorRow(row) {
   return false
 }
 
+// Row must have id, stem, and answer keys before we keep it in the catalog.
 function getSkipReason(row) {
   if (!row || typeof row !== 'object') return 'not_object'
   if (isAwsFetchErrorRow(row)) return 'aws_fetch_error'
@@ -120,6 +123,7 @@ function letterForKey(keys, answerOptions) {
   return String(key)
 }
 
+// Turn a raw College Board row into the app's LocalCatalogQuestion shape.
 function normalizeRow(row, section) {
   const id = String(row.questionId).trim()
   const passageText = row.stimulus != null ? String(row.stimulus) : ''
@@ -192,6 +196,8 @@ function bumpCount(map, key, amount = 1) {
   map[key] = (map[key] ?? 0) + amount
 }
 
+// First pass: count kept, skipped, recovered, and duplicate rows per section.
+// Math rows may be repaired via catalog-recovery before we mark them skipped.
 function auditRows(rows, section, recoveryAudit) {
   const audit = {
     section,
@@ -304,11 +310,13 @@ async function main() {
   const supabaseMap = loadSupabaseMap()
   const videoEnrichment = loadVideoEnrichment()
 
+  // Gather Math question IDs that fail validation so recovery can look them up.
   const brokenMathIds = mathRaw
     .filter((row) => getSkipReason(row))
     .map((row) => String(row?.questionId ?? '').trim())
     .filter(Boolean)
 
+  // Recovery pulls from the last built catalog, Supabase, and quiz snapshots.
   const recoverySources = {
     builtCatalog: loadBuiltCatalogSources(ROOT),
     supabaseByBankId: await loadSupabaseRecoveryByBankId(brokenMathIds),
@@ -341,6 +349,7 @@ async function main() {
   let recovered = 0
   let videosAttached = 0
 
+  // Second pass: normalize, recover Math rows, attach videos, and build alias maps.
   const ingest = (row, section) => {
     let workingRow = normalizeAlternateRowShape(row)
     let reason = getSkipReason(workingRow)
@@ -357,6 +366,7 @@ async function main() {
       return
     }
     const q = normalizeRow(workingRow, section)
+    // Attach YouTube link from settele-video-enrichment.json when present.
     const video = resolveVideoUrl(videoEnrichment, q.id, q.questionBankItemId)
     if (video) {
       q.explanationVideoUrl = video
@@ -385,6 +395,7 @@ async function main() {
   for (const row of mathRaw) ingest(row, 'Math')
   for (const row of rwRaw) ingest(row, 'Reading & Writing')
 
+  // Map legacy Supabase catalog UUIDs to canonical questionId for old quiz links.
   for (const [supabaseId, bankId] of Object.entries(supabaseMap)) {
     if (bankId && byId.has(String(bankId))) {
       idAliases[String(supabaseId)] = String(bankId)

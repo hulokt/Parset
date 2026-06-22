@@ -1,3 +1,4 @@
+// Question Bank — filter, select, export, and start quizzes from the catalog.
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AnimatedQuestionList from '../components/common/AnimatedQuestionList';
@@ -23,7 +24,7 @@ import { useQuestionBankDeepSearch } from '../hooks/useQuestionBankDeepSearch';
 import { filterPreviewsByLocalNeedle } from '../lib/previewText';
 import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
-import { SAT_PDF_EXPORT_MODE } from '../lib/export/satPdfExportModes';
+import { SAT_PDF_EXPORT_MODE } from '../lib/export/questionBankPdfExport';
 import {
   applyQuestionBankParam,
   clearQuestionBankParams,
@@ -32,10 +33,10 @@ import {
   QUESTION_BANK_DEFAULTS,
   QUESTION_BANK_QUERY_MAX_CHARS,
   saveQuestionBankSection,
-} from '../lib/questionBankUrlState';
+} from '../lib/questionBank/urlState';
 import { DownloadPdfIcon } from '../components/icons/DownloadPdfIcon';
 import { formatRelativeTime } from '../lib/utils';
-import { prepareQuestionsForQuiz } from '../lib/quizQuestionPrep';
+import { prepareQuestionsForQuiz } from '../lib/quiz/questionPrep';
 import { deriveBankFilterStatus } from '../lib/questionAttemptStatus';
 
 const QB_FILTERS_PANEL_ID = 'question-bank-filters-panel';
@@ -380,6 +381,7 @@ const QuestionSelector = ({
     return filterPreviewsByLocalNeedle(taxonomyFiltered, q);
   }, [taxonomyFiltered, searchQuery]);
 
+  // Short queries filter locally; 3+ chars use server deep search when results are ready.
   const effectivePool = useMemo(() => {
     const q = searchQuery.trim();
     if (q.length >= 3 && deepRows !== null) return deepRows;
@@ -647,6 +649,7 @@ const QuestionSelector = ({
     };
   };
 
+  // Hydrate full question rows (images, choices) before handing off to the quiz shell.
   const launchQuizWithSetup = async (setupOptions) => {
     const orderedPreviews = selectedQuestions
       .map((questionId) => resolveBankPreviewRow(questionId))
@@ -820,8 +823,6 @@ const QuestionSelector = ({
   const questionTypes = getAvailableQuestionTypes();
   const difficulties = ['All', 'Easy', 'Medium', 'Hard'];
 
-  // Modern Export as PDF function for selected questions
-  // Copy selected questions as CSV to clipboard
   const copySelectedQuestionsAsCSV = async () => {
     const orderedPreviews = selectedQuestions
       .map((questionId) => resolveBankPreviewRow(questionId))
@@ -967,6 +968,7 @@ const QuestionSelector = ({
     setExportModalPanel('main');
   };
 
+  // Lazy-load PDF builder after hydrating selected questions from the catalog.
   const runPdfExport = async (mode) => {
     const orderedPreviews = selectedQuestions
       .map((questionId) => resolveBankPreviewRow(questionId))
@@ -989,7 +991,7 @@ const QuestionSelector = ({
         throw new Error('Could not load full question details for export.');
       }
 
-      const { downloadSatQuestionBankPdf } = await import('../lib/export/satQuestionBankPdfExport.js');
+      const { downloadSatQuestionBankPdf } = await import('../lib/export/questionBankPdfExport.js');
 
       await downloadSatQuestionBankPdf(hydrated, {
         mode,
@@ -1006,7 +1008,6 @@ const QuestionSelector = ({
 
 
 
-  // Add these helpers at the top of the component (after useState, etc.)
   const getTodayString = () => {
     const today = new Date();
     const year = today.getFullYear();

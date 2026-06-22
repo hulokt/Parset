@@ -1,3 +1,4 @@
+// Shared catalog state — local previews are the default, Supabase still handles admin edits and cache sync.
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../contexts/AuthContext'

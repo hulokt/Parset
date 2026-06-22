@@ -1,3 +1,4 @@
+// Chat edge-function wrapper — dedupes identical in-flight requests.
 import { supabase } from '../supabaseClient';
 
 const inFlight = new Map();

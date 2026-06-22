@@ -1,3 +1,4 @@
+// One profiles row per user — session cache avoids repeat reads across nav and chat.
 import { supabase } from './supabaseClient'
 import { getProviderAvatarUrl } from './syncProviderProfile'
 import { notifyProfileAvatarUpdated, resolveProfileAvatarUrl } from './profileAvatarStorage'

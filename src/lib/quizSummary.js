@@ -13,6 +13,7 @@ function isAnsweredValue(value) {
  * @param {Record<string, unknown>} userAnswers
  * @param {Array<{ id?: string | number; userAnswer?: unknown }>} [questions]
  */
+// Count answers from both userAnswers map and per-question userAnswer (legacy shapes).
 export function countAnsweredQuestions(userAnswers = {}, questions = []) {
   const ids = new Set();
   if (userAnswers && typeof userAnswers === 'object') {

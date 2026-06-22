@@ -1,3 +1,4 @@
+// Loads points, rank, and streak stats from Supabase for profile and leaderboard UI.
 import { supabase } from './supabaseClient'
 
 const USER_STATS_COLUMNS =

@@ -1,3 +1,4 @@
+// Reusable PDF report blocks (headers, metric tiles, footers).
 import React from 'react';
 import { pdfPageStyle, PDF_LAYOUT } from './pdfConstants';
 import { accuracyBarColor } from '../analyticsCharts';

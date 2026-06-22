@@ -1,3 +1,4 @@
+// Ably channel name builders — must match server capability grants.
 export function userNotificationChannel(userId) {
   return `chat:user:${userId}:notifications`;
 }

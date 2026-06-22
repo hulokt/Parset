@@ -1,6 +1,7 @@
+// Question Bank list rows — selection, hover preview, and status chips.
 import { useRef, useState, useEffect } from 'react';
 import { formatRelativeTime, stripHtmlTags } from '../../lib/utils';
-import { getSatQuestionId } from '../../lib/satQuestionId';
+import { getSatQuestionId } from '../../lib/catalog/satQuestionId';
 import '../../styles/AnimatedList.css';
 
 /** Question Bank row chip — Medium reads as MED so the badge stays one line. */

@@ -1,8 +1,6 @@
-/**
- * Single adapter: any question source → stable app question shape for UI/quiz/history.
- */
+// Turns catalog rows, quiz snapshots, and user questions into one app question shape.
 import { catalogIdAliases } from '../data/catalog/idAliases'
-import { mcqOptionsFromChoices, resolveMcqCorrectLetter } from './mcqAnswerMapping'
+import { mcqOptionsFromChoices, resolveMcqCorrectLetter } from './quiz/mcqAnswerMapping'
 import { computePreviewTextClient, extractPlainPreviewFromHtml } from './previewText'
 
 export type AppQuestion = {
@@ -78,6 +76,7 @@ function inferItemType(raw: Record<string, unknown>, choices?: Record<string, st
   return 'spr'
 }
 
+// Quiz snapshots use messy key names — normalize them but keep HTML content as-is.
 function decodeSnapshotFields(raw: Record<string, unknown>) {
   return {
     id: str(raw.id ?? raw.question_id ?? ''),
@@ -115,9 +114,6 @@ export function resolveCanonicalCatalogId(id: string): string {
   return catalogIdAliases[s] ?? s
 }
 
-/**
- * Normalize any raw question (local catalog, snapshot, user row, quiz hydrate) to AppQuestion.
- */
 export function normalizeToAppQuestion(
   raw: Record<string, unknown> | null | undefined,
   opts?: { preserveId?: string },
@@ -139,8 +135,8 @@ export function normalizeToAppQuestion(
   let questionText = f.questionText
   const section = f.section
 
-  // Legacy RW-only heuristic: long single blob without passage was sometimes stored as questionText only.
-  // Never apply to Math/catalog — breaks MathML stems.
+  // Old RW imports sometimes stuffed the whole passage into questionText with no separate passage field.
+  // Skip this for Math and catalog rows — it breaks MathML stems.
   if (
     !passageText &&
     questionText.length > 200 &&

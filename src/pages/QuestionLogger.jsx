@@ -1,3 +1,4 @@
+// Log personal mistakes or manage the global catalog (when embedded in AdminPage).
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   SAT_SECTIONS, 
@@ -18,7 +19,7 @@ import { formatRelativeTime, stripHtmlTags } from '../lib/utils';
 import {
   downloadSatQuestionBankPdf,
   SAT_PDF_EXPORT_MODE,
-} from '../lib/export/satQuestionBankPdfExport';
+} from '../lib/export/questionBankPdfExport';
 import ImageModal from '../components/common/ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import RichNotesEditor from '../components/ui/RichNotesEditor';
@@ -250,6 +251,7 @@ const QuestionLogger = ({
     [isGlobalCatalog],
   )
 
+  // Server search for 3+ character queries; shorter terms stay on local preview text.
   const { debouncedTerm, deepRows, deepLoading, fireEnter } = useQuestionBankDeepSearch({
     searchQuery: searchCombined,
     filters: deepFilterSnapshot,
@@ -379,6 +381,7 @@ const QuestionLogger = ({
     };
   };
 
+  // SAT Question Bank paste format — one or many questions from a spreadsheet row.
   const applySatBankPaste = (parsed) => {
     const built = buildFormDataFromSatParsed(parsed);
     setFormData((prev) => ({
@@ -1112,7 +1115,7 @@ const QuestionLogger = ({
            .replace(/\s+/g, ' ')                           // collapse whitespace
            .trim();
 
-      // --- robust parsing logic for question type ---
+      // Map pasted College Board labels to our internal question-type names.
       const typeMap = {
         // Reading and Writing question types - Information and Ideas
         'main idea': 'Main Idea',
@@ -2112,7 +2115,7 @@ const QuestionLogger = ({
     }
   };
 
-  // Export questions as PDF
+  // User rows are preview-only until export; catalog rows already carry full content.
   const handleExportQuestionsAsPDF = async () => {
     const visible = filteredQuestions.filter((q) => !q.hidden);
     if (visible.length === 0) {

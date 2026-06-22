@@ -1,3 +1,4 @@
+// In-memory conversation cache tuning — stale window and attachment size limits.
 export const CONV_STALE_MS = 60_000;
 export const MARK_READ_MIN_MS = 10_000;
 export const MAX_ATTACHMENTS_PER_MESSAGE = 4;

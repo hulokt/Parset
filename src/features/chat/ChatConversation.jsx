@@ -1,3 +1,4 @@
+// Active conversation thread: messages, attachments, typing, and edits.
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Settings, MoreVertical, Check, CheckCheck, Paperclip, FileText } from 'lucide-react';
 import ChatAvatar from './ChatAvatar';
@@ -11,6 +12,7 @@ const MAX_LEN = 2000;
 
 const CHAT_BUBBLE_KEYS = new Set(['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape']);
 
+// Keep arrow/enter keys inside the chat composer from bubbling to the page.
 function stopChatKeyBubble(e) {
   e.stopPropagation();
   if (CHAT_BUBBLE_KEYS.has(e.key)) {

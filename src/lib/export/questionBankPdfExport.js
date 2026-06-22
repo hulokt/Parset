@@ -1,9 +1,10 @@
+// Question Bank PDF download — built in the browser with pdfmake, no print window or screenshot.
 import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
 import { normalizeToAppQuestion } from '../canonicalQuestion';
-import { resolveMcqCorrectLetter } from '../mcqAnswerMapping';
-import { getSatQuestionId } from '../satQuestionId';
-import { fetchImageAsDataUrl, htmlToPdfmakeContent } from './htmlToPdfmakeContent';
+import { resolveMcqCorrectLetter } from '../quiz/mcqAnswerMapping';
+import { getSatQuestionId } from '../catalog/satQuestionId';
+import { fetchImageAsDataUrl, htmlToPdfmakeContent } from './questionBankPdfContent';
 
 if (pdfFonts?.pdfMake?.vfs) {
   pdfMake.vfs = pdfFonts.pdfMake.vfs;
@@ -11,9 +12,10 @@ if (pdfFonts?.pdfMake?.vfs) {
   pdfMake.vfs = pdfFonts.vfs;
 }
 
-import { SAT_PDF_EXPORT_MODE } from './satPdfExportModes';
-
-export { SAT_PDF_EXPORT_MODE };
+export const SAT_PDF_EXPORT_MODE = {
+  QUESTIONS_ONLY: 'questions_only',
+  WITH_RATIONALE: 'with_rationale',
+};
 
 const PAGE_MARGIN = 33;
 
@@ -190,11 +192,6 @@ function buildFilename(mode) {
   return `sat-question-bank-export-${suffix}-${date}.pdf`;
 }
 
-/**
- * Generate and download a SAT Question Bank-style PDF for hydrated questions.
- * @param {object[]} questions — already hydrated/normalized question objects
- * @param {{ mode: string, onProgress?: (msg: string) => void }} options
- */
 export async function downloadSatQuestionBankPdf(questions, options = {}) {
   const { mode = SAT_PDF_EXPORT_MODE.QUESTIONS_ONLY, onProgress } = options;
   const list = Array.isArray(questions) ? questions.filter(Boolean) : [];

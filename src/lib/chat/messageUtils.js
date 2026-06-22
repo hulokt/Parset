@@ -1,3 +1,4 @@
+// Optimistic message list helpers — match server rows by id or client_id.
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
 export function canModifyMessage(message) {
@@ -15,6 +16,7 @@ export function upsertMessage(list, message) {
     return next;
   }
   if (message.client_id) {
+    // Replace optimistic temp row when the server assigns a real message id.
     const byClient = list.findIndex(
       (m) => m.client_id === message.client_id || m.id === `temp-${message.client_id}`,
     );

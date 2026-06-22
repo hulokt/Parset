@@ -1,3 +1,4 @@
+// Catalog vs user-logged question source — mirrors quiz_questions.question_source at read time.
 /**
 
  * Catalog vs user-logged question source helpers.
@@ -122,14 +123,7 @@ export function computeQuestionSourceProfile(questions) {
 
 
 
-/**
-
- * Build quiz id set where every known response is catalog-sourced.
-
- * @param {Record<string, unknown[]>} questionAnswersObj
-
- */
-
+// Every graded response in the quiz must be catalog-sourced (mixed quizzes are excluded).
 export function buildCatalogOnlyQuizIdSetFromAnswers(questionAnswersObj) {
 
   /** @type {Map<string, { catalog: number, other: number }>} */

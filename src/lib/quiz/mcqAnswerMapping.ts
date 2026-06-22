@@ -1,7 +1,4 @@
-/**
- * Canonical MCQ answer-letter mapping for preview, active quiz, history, and grading.
- * Correct answers are always resolved to displayed letters A–D tied to choice content/ids.
- */
+// MCQ answer helpers used by the quiz, history, preview, and grading.
 
 export const MCQ_LETTERS = ['A', 'B', 'C', 'D'] as const
 export type McqLetter = (typeof MCQ_LETTERS)[number]
@@ -30,7 +27,7 @@ export function isMcqLetter(value: unknown): value is McqLetter {
   return MCQ_LETTERS.includes(String(value).trim().toUpperCase() as McqLetter)
 }
 
-/** Resolve the displayed correct letter for an MCQ question. */
+// Figure out which letter (A-D) is correct. Checks ids and choice text, not just the stored letter.
 export function resolveMcqCorrectLetter(question: McqQuestionLike | null | undefined): string {
   if (!question) return ''
   const choices = question.answerChoices ?? {}
@@ -76,7 +73,7 @@ export function mcqOptionsFromChoices(choices?: Record<string, string>): string[
   return out.length ? out.map((text) => String(text)) : undefined
 }
 
-/** After shuffling displayed letters, remap correctAnswer to the new letter. */
+// After answer choices get shuffled, point correctAnswer at the new letter for the same option.
 export function remapMcqCorrectLetterAfterShuffle(
   previousChoices: Record<string, string>,
   previousIds: Record<string, string> | undefined,
@@ -111,6 +108,7 @@ export function remapMcqCorrectLetterAfterShuffle(
   return correctLetter
 }
 
+// Old quizzes may store answers as a letter, choice text, or option index — accept all of them.
 export function evaluateMcqUserAnswer(
   question: McqQuestionLike,
   userAnswer: unknown,

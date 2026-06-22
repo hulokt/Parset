@@ -1,6 +1,8 @@
 /**
- * Writes scripts/catalog/supabase-catalog-id-map.json from Supabase REST.
- * Requires SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY or anon key with SELECT on catalog_questions.
+ * Fetches catalog_questions from Supabase and writes a local id map:
+ * Supabase row UUID → College Board question_bank_item_id.
+ * Used by the catalog build to resolve legacy quiz question IDs.
+ * Requires SUPABASE_URL + service role or anon key with SELECT on catalog_questions.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -20,6 +22,7 @@ async function main() {
     console.warn('Missing Supabase env — keeping existing supabase-catalog-id-map.json if present')
     process.exit(0)
   }
+  // One REST call — every row with a bank item id becomes an alias entry.
   const res = await fetch(
     `${url.replace(/\/$/, '')}/rest/v1/catalog_questions?select=id,question_bank_item_id&question_bank_item_id=not.is.null`,
     {

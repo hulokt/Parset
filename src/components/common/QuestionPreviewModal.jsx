@@ -1,3 +1,4 @@
+// Thin wrapper around QuestionReviewWorkspaceModal for quick bank previews.
 import React from 'react';
 import QuestionReviewWorkspaceModal from './QuestionReviewWorkspaceModal';
 

@@ -1,3 +1,4 @@
+// Printable analytics report: cover, charts, and summary pages for PDF export.
 import React from 'react';
 import {
   Chart as ChartJS,

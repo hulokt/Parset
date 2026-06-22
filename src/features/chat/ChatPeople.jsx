@@ -1,3 +1,4 @@
+// User search and invite flows for starting DMs or adding group members.
 import React, { useEffect, useState } from 'react';
 import ChatAvatar from './ChatAvatar';
 import { profileLabel } from '../../lib/chat/chatProfile';

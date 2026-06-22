@@ -1,3 +1,4 @@
+// Client for analytics-report-analysis edge function (PDF AI summary).
 import { supabaseUrl, supabaseAnonKey } from './supabaseClient';
 
 /**

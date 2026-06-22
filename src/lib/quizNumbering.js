@@ -1,3 +1,4 @@
+// Next quiz number from server RPC; falls back when migration is not deployed yet.
 import { supabase } from './supabaseClient';
 
 /**

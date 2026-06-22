@@ -1,3 +1,4 @@
+// Points and rank summary for the signed-in user.
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { getUserStats } from '../lib/userPoints';

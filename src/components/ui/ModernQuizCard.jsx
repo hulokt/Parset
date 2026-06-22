@@ -1,3 +1,4 @@
+// Calendar tile for a planned, in-progress, or completed quiz.
 import React from 'react';
 import { Play, Clock, CheckCircle2, Trash2 } from 'lucide-react';
 import { cn } from '../../lib/utils';

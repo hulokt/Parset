@@ -1,3 +1,4 @@
+// Draggable, resizable shell for the chat UI (hidden on quiz routes).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Minus, X } from 'lucide-react';
 import ChatToast from './ChatToast';

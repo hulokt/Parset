@@ -1,3 +1,4 @@
+// In-app messaging: inbox, realtime via Ably, and floating chat panel.
 import React, {
   createContext,
   useCallback,
@@ -139,6 +140,7 @@ export function useChat() {
 export default function ChatProvider({ children }) {
   const { user, session } = useAuth();
   const location = useLocation();
+  // Hide chat on quiz routes so the panel does not cover question UI.
   const hideChat = /^\/quiz(\/|$)/.test(location.pathname);
 
   const [open, setOpen] = useState(false);

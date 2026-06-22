@@ -54,6 +54,7 @@ function humanizeMathAlttext(alt: string): string {
   return s
 }
 
+// Prefer the last question sentence — passage text often appears first in exports.
 function pickBestPreviewSentence(text: string): string {
   const cleaned = text.replace(/\s+/g, ' ').trim()
   if (!cleaned) return ''
@@ -120,6 +121,7 @@ export function stripHtmlLoose(raw: string | null | undefined): string {
   return extractPlainPreviewFromHtml(raw)
 }
 
+// Truncated stems like "Which of the" need MathML alttext to read well in list rows.
 function looksIncompletePreview(text: string): boolean {
   const t = String(text ?? '').trim()
   if (!t) return true

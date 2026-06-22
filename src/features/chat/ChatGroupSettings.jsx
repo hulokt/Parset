@@ -1,3 +1,4 @@
+// Group name, members, invites, and role management.
 import React, { useEffect, useState } from 'react';
 import ChatAvatar from './ChatAvatar';
 import { profileLabel, formatFullTime } from '../../lib/chat/chatProfile';

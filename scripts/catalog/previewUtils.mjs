@@ -1,4 +1,7 @@
-/** Shared preview extraction for catalog build (mirrors src/lib/previewText.ts). */
+/**
+ * Build short preview text for question bank cards from HTML passage + stem.
+ * Mirrors src/lib/previewText.ts so the catalog build stays self-contained.
+ */
 
 const SR_ONLY_RE = /<div[^>]*\bsr-only\b[^>]*>[\s\S]*?<\/div>/gi
 const SVG_RE = /<svg[\s\S]*?<\/svg>/gi
@@ -77,6 +80,7 @@ function htmlToPlainText(raw) {
   return decodeHtmlEntities(s).replace(/\s+/g, ' ').trim()
 }
 
+// Strip tags and figures, then pick the best sentence for a card snippet.
 export function extractPlainPreviewFromHtml(raw, opts = {}) {
   if (raw == null) return ''
   let s = String(raw)
@@ -107,6 +111,7 @@ function looksIncompletePreview(text) {
   return false
 }
 
+// Math uses the stem; R&W prefers passage text. Fall back to alttext when stem is thin.
 export function computePreviewText(passage, questionText, section) {
   const isMath = /math/i.test(String(section ?? ''))
   const p = extractPlainPreviewFromHtml(passage, { isMath })

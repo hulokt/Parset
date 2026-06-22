@@ -1,3 +1,4 @@
+// Map relational quiz rows + snapshots back to the legacy in-memory quiz shape the UI expects.
 export const NO_DATE_LABEL = 'No date'
 
 /** True when quiz row/detail already has persisted AI coaching JSON. */
@@ -85,6 +86,7 @@ export function normalizeQuestionForSearch(question: any) {
 
 export function restoreQuestionReviewState(question: any, response: any, checkedIds: Set<string>, showExplanation: Record<string, boolean>) {
   const selectedAnswer = response?.user_answer ?? question?.userAnswer ?? null
+  // Checked state can live on the response, metadata.checkedQuestions, or the question snapshot.
   const isChecked =
     checkedIds.has(String(question?.id)) ||
     Boolean(question?.hasCheckedAnswer) ||

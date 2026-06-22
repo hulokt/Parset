@@ -1,3 +1,4 @@
+// User-authored rich text — strict allowlist; no MathML/SVG/styling like official question HTML.
 import DOMPurify from 'dompurify'
 
 const ALLOWED_TAGS = [
@@ -21,10 +22,6 @@ const ALLOWED_TAGS = [
 
 const ALLOWED_ATTR = ['href', 'target', 'rel']
 
-/**
- * Sanitize user-provided rich text before rendering with `dangerouslySetInnerHTML`.
- * Intentionally strips styling and all event handlers.
- */
 export function sanitizeHtml(input: unknown): string {
   if (typeof input !== 'string') return ''
   const clean = DOMPurify.sanitize(input, {

@@ -1,3 +1,4 @@
+// Draggable floating button that opens the chat panel.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import './chat.css';

@@ -1,3 +1,4 @@
+// Code-split page imports with a shared loading spinner and error boundary.
 import React, { Suspense, lazy } from 'react';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 

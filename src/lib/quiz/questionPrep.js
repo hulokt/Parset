@@ -1,4 +1,5 @@
-import { isSprQuestion } from './sprAnswerGrading'
+// Shuffle question order and (optionally) answer choices before a quiz starts.
+import { isSprQuestion } from '../sprAnswerGrading'
 import {
   MCQ_LETTERS,
   mcqOptionsFromChoices,
@@ -63,7 +64,7 @@ export function shuffleMcqAnswerChoices(question) {
   return shuffled
 }
 
-/** Official Bluebook / local catalog questions keep source A–D order. */
+// Real SAT / Bluebook questions keep answer choices in the original A-D order.
 export function isOfficialCatalogQuestion(question) {
   if (!question) return false
   const origin = String(question.origin ?? '').toLowerCase()
@@ -75,6 +76,7 @@ export function isOfficialCatalogQuestion(question) {
 export function prepareQuestionsForQuiz(questions, opts = {}) {
   const list = Array.isArray(questions) ? questions.map((q) => ({ ...q })) : []
   let ordered = opts.shuffleOrder === false ? list : shuffleInPlace([...list])
+  // We can shuffle question order, but official catalog answers stay in source order.
   if (opts.shuffleChoices === true) {
     ordered = ordered.map((q) =>
       isOfficialCatalogQuestion(q) ? q : shuffleMcqAnswerChoices(q),

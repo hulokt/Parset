@@ -1,3 +1,4 @@
+// Performance analytics dashboard and PDF export (graded attempts from completed quizzes).
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Bar, Line, Doughnut } from 'react-chartjs-2';
@@ -91,6 +92,7 @@ const AnalyticsPage = ({
     timeRange,
   });
 
+  // PDF export: optional AI summary via edge function, then render off-screen report DOM.
   const handleExportAnalyticsPdf = useCallback(async () => {
     if (pdfExportInFlightRef.current) return;
     pdfExportInFlightRef.current = true;

@@ -1,3 +1,4 @@
+// Short-lived undo stack with a toast; actions auto-commit after a timeout.
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
 
 const UndoContext = createContext();

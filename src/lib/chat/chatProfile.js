@@ -1,3 +1,4 @@
+// Display labels and timestamps for chat message rows.
 export function profileLabel(profile, currentUserId) {
   if (!profile) return 'Unknown';
   if (currentUserId && profile.user_id === currentUserId) return 'You';
