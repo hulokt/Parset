@@ -1731,17 +1731,19 @@ button * {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 3px;
 }
 .quiz-timer-row {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 .quiz-timer-value {
   font-size: 15px !important;
   line-height: 1.1;
   font-weight: 600;
+  text-align: center;
 }
 .quiz-timer-label {
   font-size: 9px;
@@ -2916,6 +2918,104 @@ a.tl-account-nav__item {
   max-width: 100%;
   height: auto;
 }
+
+/* SAT-style data tables in question HTML */
+.qh-html-content table,
+.quiz-content-text table,
+.catalog-question-html table {
+  border-collapse: collapse;
+  border: none;
+  width: auto;
+  max-width: 100%;
+  margin: 0.75rem auto;
+  font-size: 0.95em;
+  display: table;
+}
+.qh-html-content thead,
+.quiz-content-text thead,
+.catalog-question-html thead {
+  display: table-header-group;
+}
+.qh-html-content tbody,
+.quiz-content-text tbody,
+.catalog-question-html tbody {
+  display: table-row-group;
+}
+.qh-html-content tr,
+.quiz-content-text tr,
+.catalog-question-html tr {
+  display: table-row;
+}
+.qh-html-content th,
+.qh-html-content td,
+.quiz-content-text th,
+.quiz-content-text td,
+.catalog-question-html th,
+.catalog-question-html td {
+  display: table-cell;
+  border: 1px solid #c5c5c5;
+  padding: 3px 8px;
+  vertical-align: middle;
+}
+.qh-html-content th,
+.quiz-content-text th,
+.catalog-question-html th {
+  font-weight: normal;
+}
+.qh-html-content table strong,
+.qh-html-content table b,
+.quiz-content-text table strong,
+.quiz-content-text table b,
+.catalog-question-html table strong,
+.catalog-question-html table b {
+  font-weight: 600;
+}
+.qh-html-content figure.table,
+.quiz-content-text figure.table,
+.catalog-question-html figure.table {
+  display: block;
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.qh-html-content caption,
+.quiz-content-text caption,
+.catalog-question-html caption {
+  caption-side: top;
+  text-align: center;
+  font-weight: inherit;
+  margin-bottom: 0.35rem;
+}
+
+/* Hide screen-reader-only chart/table accessibility blocks in visual render */
+.qh-html-content .sr-only,
+.quiz-content-text .sr-only,
+.catalog-question-html .sr-only,
+.qh-html-content [class*='sr-only'],
+.quiz-content-text [class*='sr-only'],
+.catalog-question-html [class*='sr-only'] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Question bank preview modal — keep choice letter inline with choice text */
+.qrw-choice-html p,
+.qrw-choice-html div:not(.table):not([class*='table']) {
+  display: inline;
+  margin: 0;
+}
+.qrw-choice-html p + p,
+.qrw-choice-html div + div {
+  display: block;
+  margin-top: 0.35rem;
+}
 /* Math MCQ stem figures: compact by default, tap/click to expand */
 .quiz-math-mcq-prompt figure.image,
 .quiz-math-mcq-prompt img,
@@ -2951,4 +3051,23 @@ a.tl-account-nav__item {
   height: auto;
   margin: 0 auto;
   display: block;
+}
+
+/* Video explanation modal — keep chrome neutral (no accent/orange leaks) */
+.video-explanation-panel__header button,
+.video-explanation-panel__header button:hover,
+.video-explanation-panel__header button:focus,
+.video-explanation-panel__header button:active {
+  background: transparent !important;
+  color: #8a857c !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+.video-explanation-panel .material-icons,
+.video-explanation-panel__icon {
+  color: #8a857c !important;
+}
+.video-explanation-panel__title {
+  font-size: 11px !important;
+  font-weight: 500 !important;
 }

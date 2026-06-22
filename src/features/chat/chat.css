@@ -19,8 +19,6 @@
 .chat-fab {
   position: fixed;
   z-index: 58;
-  bottom: 1.25rem;
-  right: 1.25rem;
   width: 3.25rem;
   height: 3.25rem;
   display: flex;
@@ -30,15 +28,18 @@
   color: #1a1a1a;
   border: 1px solid var(--chat-border, #e1e1dc);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  cursor: pointer;
+  cursor: grab;
   border-radius: 50%;
-  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .chat-fab:hover {
-  transform: translateY(-2px);
   background: #fafafa;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.chat-fab:active {
+  cursor: grabbing;
 }
 
 .chat-fab-badge {
@@ -1471,7 +1472,6 @@
   }
 
   .chat-fab {
-    bottom: 1rem;
-    right: 1rem;
+    /* position set inline from drag state */
   }
 }

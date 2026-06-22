@@ -2,6 +2,7 @@
  * Single adapter: any question source → stable app question shape for UI/quiz/history.
  */
 import { catalogIdAliases } from '../data/catalog/idAliases'
+import { mcqOptionsFromChoices, resolveMcqCorrectLetter } from './mcqAnswerMapping'
 import { computePreviewTextClient, extractPlainPreviewFromHtml } from './previewText'
 
 export type AppQuestion = {
@@ -14,6 +15,8 @@ export type AppQuestion = {
   passageText?: string
   questionText: string
   answerChoices?: Record<string, string>
+  answerChoiceIds?: Record<string, string>
+  correctOptionId?: string
   options?: string[]
   correctAnswer: string
   explanation: string
@@ -56,18 +59,15 @@ function normalizeAnswerChoices(raw: unknown): Record<string, string> | undefine
 function normalizeCorrectAnswer(
   raw: unknown,
   choices?: Record<string, string>,
+  answerChoiceIds?: Record<string, string>,
+  correctOptionId?: string,
 ): string {
-  const s = str(raw).trim()
-  if (!s) return ''
-  if (choices && ['A', 'B', 'C', 'D'].includes(s.toUpperCase())) {
-    return s.toUpperCase()
-  }
-  if (choices) {
-    for (const [letter, text] of Object.entries(choices)) {
-      if (text === s || str(text).trim() === s) return letter
-    }
-  }
-  return s
+  return resolveMcqCorrectLetter({
+    answerChoices: choices,
+    answerChoiceIds,
+    correctOptionId,
+    correctAnswer: str(raw).trim(),
+  })
 }
 
 function inferItemType(raw: Record<string, unknown>, choices?: Record<string, string>): 'mcq' | 'spr' {
@@ -89,6 +89,8 @@ function decodeSnapshotFields(raw: Record<string, unknown>) {
     passageText: str(raw.passageText ?? raw.passagetext ?? raw.stimulus ?? '').trim() || undefined,
     questionText: str(raw.questionText ?? raw.questiontext ?? raw.stem ?? '').trim(),
     answerChoices: normalizeAnswerChoices(raw.answerChoices ?? raw.answerchoices ?? raw.answerOptions),
+    answerChoiceIds: raw.answerChoiceIds ?? raw.answer_choice_ids,
+    correctOptionId: raw.correctOptionId ?? raw.correct_option_id,
     correctAnswer: raw.correctAnswer ?? raw.correctanswer ?? raw.correct_answer ?? raw.keys,
     explanation: str(raw.explanation ?? raw.rationale ?? '').trim(),
     itemType: raw.itemType ?? raw.item_type ?? raw.type,
@@ -152,14 +154,24 @@ export function normalizeToAppQuestion(
   }
 
   const answerChoices = f.answerChoices
+  const answerChoiceIds =
+    f.answerChoiceIds && typeof f.answerChoiceIds === 'object' && !Array.isArray(f.answerChoiceIds)
+      ? (f.answerChoiceIds as Record<string, string>)
+      : undefined
+  const correctOptionId =
+    f.correctOptionId != null ? str(f.correctOptionId) : undefined
   const itemType = inferItemType({ ...raw, itemType: f.itemType }, answerChoices)
-  const correctAnswer = normalizeCorrectAnswer(f.correctAnswer, answerChoices)
-  const options =
-    Array.isArray(raw.options) && raw.options.length
+  const correctAnswer = normalizeCorrectAnswer(
+    f.correctAnswer,
+    answerChoices,
+    answerChoiceIds,
+    correctOptionId,
+  )
+  const options = answerChoices
+    ? mcqOptionsFromChoices(answerChoices)
+    : Array.isArray(raw.options) && raw.options.length
       ? (raw.options as unknown[]).map((o) => str(o))
-      : answerChoices
-        ? ['A', 'B', 'C', 'D'].map((l) => answerChoices[l]).filter(Boolean)
-        : undefined
+      : undefined
 
   const previewText =
     str(f.previewText).trim() ||
@@ -176,6 +188,8 @@ export function normalizeToAppQuestion(
     passageText,
     questionText: questionText || '',
     answerChoices,
+    answerChoiceIds,
+    correctOptionId,
     options,
     correctAnswer,
     explanation: f.explanation || '',

@@ -609,3 +609,429 @@ Run: `node --env-file=.env.local scripts/catalog/fill-settele-video-links.mjs --
 
 **Console:** Clean in Incognito (no MathLive/Desmos app warnings).
 
+---
+
+## Answer Mapping and Math Catalog Count Repair Pass
+
+### Bug 1 — Active quiz correct answer switching
+
+**Root cause**
+
+- Question Bank preview grades by **letter** (`A`–`D`) via `QuestionReviewWorkspaceModal`.
+- Active quiz stored the **raw HTML option text** in `userAnswers`, while `correctAnswer` is a letter.
+- After `shuffleMcqAnswerChoices`, remapping used loose string equality on HTML and could leave `correctAnswer` pointing at the wrong displayed letter.
+- `normalizeToAppQuestion` preferred a stale `options` array over `answerChoices`, so displayed order could drift from the letter map.
+
+**Fix**
+
+- Added `src/lib/mcqAnswerMapping.ts` as the single MCQ grading/mapping module:
+  - `resolveMcqCorrectLetter` — resolves by letter, option id, or normalized content
+  - `remapMcqCorrectLetterAfterShuffle` — remaps by option id first, then normalized content
+  - `evaluateMcqUserAnswer` — canonical grading
+  - `verifyMcqQuestionIntegrity` — dev-only consistency checks
+- Catalog build now stores `answerChoiceIds` + `correctOptionId` per MCQ.
+- `canonicalQuestion.ts` always derives `options` from `answerChoices` in `A`–`D` order.
+- `quizQuestionPrep.js` uses id-aware shuffle remapping.
+- `QuizPage.jsx` stores/selects **letters** for MCQ answers (backward compatible with legacy text answers on resume).
+- `QuestionReviewWorkspaceModal.jsx` uses the shared resolver.
+
+**Choices are shuffled:** yes, when launching from Question Bank (`shuffleChoices: true`). Correct letter is remapped after shuffle using option ids.
+
+**Tests:** `src/test/unit/mcqAnswerMapping.test.ts` — 20 MCQ rows, original + shuffled grading.
+
+### Bug 2 — Missing Math domain counts
+
+**Root cause**
+
+- `459` Math rows in `sat_math_question_bank.json` are **broken source exports** (`NoSuchKey` AWS errors, missing `stem`/`keys`). These cannot be rebuilt locally without re-fetching those IDs.
+- `Problem-Solving and Data Analysis` was stored with a hyphen in catalog data, while the app filter expects `Problem Solving and Data Analysis` → showed **0** in UI.
+
+**Fix**
+
+- `build-local-catalog.mjs` now:
+  - Uses precise `aws_fetch_error` detection (not broad substring-only skips)
+  - Keeps questions even when rationale is empty (`explanation: ''`)
+  - Normalizes Math domains to app-canonical names
+  - Writes `scripts/catalog/catalog-build-audit.json` with raw/kept/skipped counts and examples
+
+**Counts (after rebuild)**
+
+| Domain | Raw | Kept | Skipped (broken export) |
+|--------|-----|------|-------------------------|
+| Algebra | 582 | 450 | 132 |
+| Advanced Math | 501 | 374 | 127 |
+| Problem Solving and Data Analysis | 389 | 246 | 143 |
+| Geometry and Trigonometry | 284 | 227 | 57 |
+| **Math total** | **1756** | **1297** | **459** |
+
+PSDA now appears in the app at **246** (not 0).
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/lib/mcqAnswerMapping.ts` | **New** — canonical MCQ letter/id grading |
+| `src/lib/quizQuestionPrep.js` | Id-aware shuffle remap + dev integrity check |
+| `src/lib/canonicalQuestion.ts` | Stable options order + shared correct-letter resolver |
+| `src/pages/QuizPage.jsx` | MCQ answers stored as letters; shared grading |
+| `src/components/common/QuestionReviewWorkspaceModal.jsx` | Shared correct-letter resolver |
+| `src/lib/localCatalogTypes.ts` | `answerChoiceIds`, `correctOptionId` |
+| `scripts/catalog/build-local-catalog.mjs` | Domain normalize, relaxed rationale, audit report |
+| `scripts/catalog/catalog-build-audit.json` | **New** — build audit output |
+| `src/lib/questionBankSearch.js` | Hyphenated PSDA search alias |
+| `src/test/unit/mcqAnswerMapping.test.ts` | **New** — 20-question shuffle/grade test |
+
+### Commands
+
+```bash
+npm run catalog:build
+npm test -- src/test/unit/mcqAnswerMapping.test.ts
+npm run build
+```
+
+### Manual verification checklist
+
+1. **Question Bank domain counts:** PSDA is not zero; Algebra/Advanced/Geometry show kept counts above (College Board totals include 459 broken source rows not in local JSON).
+2. **MCQ preview vs active quiz:** Pick a question — same letter is correct in both; explanation matches.
+3. **Randomized quiz:** Launch with shuffle — selecting the correct choice grades correctly.
+4. **Quiz History:** Reopen completed quiz — correct answer unchanged.
+
+---
+
+## Choice Order, Catalog Recovery, Filter Persistence, and PDF Export Pass
+
+**Date:** 2026-06-21
+
+### Issue 1 — Active quiz shuffled official answer choices
+
+**Root cause:** `prepareQuestionsForQuiz` defaulted to shuffling choices, and Question Bank passed `shuffleChoices: true`. That remapped A–D for `origin: 'catalog'` / Bluebook questions.
+
+**Fix:** Official catalog questions never shuffle choices. Only question order shuffles when the user picks random sort. User-created questions can opt in to choice shuffle (`shuffleChoices: true`), off by default.
+
+**Verification target `100269ad`:** A=have been, B=is, C=were, D=are, correct=B — same in preview, active quiz, history, review mistakes, and PDF.
+
+### Issue 2 — Skipped Math rows recovery pass
+
+Before skipping, `scripts/catalog/catalog-recovery.mjs` tries alternate field shapes, built catalog, Supabase `catalog_questions`, and `quiz_questions.question_snapshot`.
+
+| Metric | Count |
+|--------|-------|
+| Raw Math rows | 1756 |
+| Kept without recovery | 1297 |
+| Recovered | 0 |
+| Unrecoverable | 459 |
+
+All 459 are `aws_fetch_error_no_stem` (NoSuchKey / null.json, no stem or answer key in source JSON). Cannot fix without re-fetching from College Board/AWS.
+
+**Output:** `scripts/catalog/catalog-recovery-audit.json`
+
+### Issue 3 — Question Bank filter persistence
+
+Filters persist in `localStorage` (`satlog:question-bank-filters`). On mount: URL first, then saved filters, then defaults. Clear filters wipes storage.
+
+### Issue 4 — PDF export rendering
+
+PDF export uses `normalizeToAppQuestion`, `sanitizeQuestionHtml`, hydrated images, and `html2canvas` + `jsPDF` instead of plain-text stripping.
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/lib/quizQuestionPrep.js` | Skip choice shuffle for catalog |
+| `src/pages/QuestionSelector.jsx` | `shuffleChoices: false`; filter restore/persist |
+| `src/lib/questionBankUrlState.ts` | localStorage persistence |
+| `scripts/catalog/catalog-recovery.mjs` | Recovery pass |
+| `scripts/catalog/catalog-recovery-audit.json` | Recovery audit output |
+| `scripts/catalog/build-local-catalog.mjs` | Integrate recovery |
+| `src/lib/export/pdfExport.js` | DOM + html2canvas export |
+| `src/test/unit/mcqAnswerMapping.test.ts` | Choice-order test for `100269ad` |
+
+### Commands
+
+```bash
+npm run catalog:build
+npm test -- src/test/unit/mcqAnswerMapping.test.ts
+npm run build
+```
+
+### Manual verification checklist
+
+1. **Choice order `100269ad`:** A=have been, B=is, C=were, D=are; correct=B everywhere.
+2. **Active quiz:** Official choices stay in source order.
+3. **Question Bank filters:** Math selection survives navigation and reload; Clear resets intentionally.
+4. **PDF export:** Math/SVG/images/tables render; no raw markup text.
+5. **Catalog build:** Recovery audit lists 1297 kept, 0 recovered, 459 unrecoverable with reasons.
+
+---
+
+## PDF Export Performance and Question Bank Filter Persistence Repair
+
+**Date:** 2026-06-21
+
+### Issue 1 — PDF export froze / never finished
+
+**Root cause:** The prior pass rasterized each export page with `html2canvas` + `jsPDF`. That path is slow and memory-heavy for MathML, inline SVG, images, and tables — even for 5 questions.
+
+**Fix:** Removed `html2canvas` from normal question export. Replaced with a lightweight **print-only export document**:
+
+1. `questionExportDocument.js` builds a standalone HTML document (no app shell).
+2. Uses `normalizeToAppQuestion` + `sanitizeQuestionHtml` (same pipeline as the app).
+3. Opens a new window, waits for images with a **45s timeout**, then triggers browser **Print / Save as PDF**.
+4. Only selected/exported question IDs are hydrated by callers (`hydrateFullQuestionsInOrderForQuiz` / `hydrateQuestionImagesForQuestions`) — never the full 2,985-question catalog.
+5. Dev-only timing logs: selected count, hydrate ms, render ms, export ms.
+6. Clear errors on pop-up block, image load failure, or timeout — UI `isExporting` always clears in `finally`.
+
+`html2canvas` remains only in analytics PDF export (`analyticsPdfExport.js`), not question export.
+
+**Export includes:** passage, question, choices (source order), correct answer, explanation, MathML/SVG/images/tables, video URL as plain link, answer key.
+
+### Issue 2 — Section filter stuck on Math
+
+**Root cause:** `parseQuestionBankParams(searchParams, savedFilters)` merged a **frozen** `savedFilters` from mount. When the user switched to Reading & Writing, `applyQuestionBankParam` removed `section` from the URL (RW is the default). Parsing then fell back to stale `savedFilters.section === Math`, re-overwriting the dropdown.
+
+A second bug: `saveQuestionBankFilters` ran on mount **before** restore completed, overwriting localStorage with defaults.
+
+**Persistence rules now:**
+
+| Phase | Behavior |
+|-------|----------|
+| Mount | Read URL once. If URL has filter params → use URL. Else read localStorage once → push to URL. Else defaults. |
+| After mount | URL is the single source of truth (`parseQuestionBankParams(searchParams)` only — no storage fallback). |
+| User change | Update URL → React state syncs from URL → save to localStorage (only after `filtersReady`). |
+| Clear filters | Reset URL, remove `satlog:question-bank-filters`. |
+| Reload | URL params always win. |
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/lib/export/questionExportDocument.js` | **New** — print HTML builder with export CSS |
+| `src/lib/export/pdfExport.js` | Print window export; removed html2canvas/jsPDF |
+| `src/pages/QuestionSelector.jsx` | `filtersReady` guard; export timeout + hydrate timing |
+| `src/pages/QuestionLogger.jsx` | Export timeout + hydrate timing |
+| `src/lib/questionBankUrlState.ts` | Removed `savedFallback` from URL parsing |
+
+### Manual verification checklist
+
+1. **Export 5 mixed questions:** Finishes quickly; print dialog opens; no infinite spinner.
+2. **Export content:** Math/SVG/images/tables render; no raw `<svg>`/`<math>` text; choices in source order.
+3. **Section Math:** Select Math → leave → return → still Math.
+4. **Section RW:** Switch to Reading & Writing → changes immediately → leave → return → still RW.
+5. **Reload with `?section=...` in URL:** URL wins over storage.
+6. **Clear filters:** Resets section and removes saved filters.
+
+---
+
+## Direct SAT-Style PDF Export Repair
+
+**Date:** 2026-06-21
+
+### Why the same-tab print route was removed
+
+The `/export/questions` print-page workflow was not the desired behavior. It required navigation away from Question Bank, showed Thinklytics branding, used a broken vertical answer-key layout, flattened tables into text, and still depended on browser print — not a direct PDF download matching the official SAT Question Bank export.
+
+### Why the prior PDF looked wrong
+
+- App branding and marketing copy in the export header
+- Answer key page with vertically stacked letters
+- Tables flattened into smashed text instead of real table layout
+- Print/html2canvas/pop-up workflows instead of structured PDF generation
+
+### PDF library / renderer
+
+**pdfmake** + **html-to-pdfmake** generate a real `.pdf` Blob and trigger a direct browser download via `pdfMake.createPdf(doc).download(filename)`.
+
+No `window.open()`, no print route, no print dialog, no html2canvas page screenshots.
+
+### SAT-style layout implemented
+
+Per question:
+
+1. **Question ID:** `<sat id>` (bold, ~15px)
+2. **Metadata table** — dark header row (Assessment, Test, Domain, Skill, Difficulty) + value row with SAT-style difficulty bars
+3. **Question** — passage/stimulus + prompt (tables, images, SVG, math preserved)
+4. **Answer** — plain `A.`–`D.` choices in source order (no shuffle, no quiz styling)
+
+**Export type 1 — Questions only:** metadata + question + choices only.
+
+**Export type 2 — Questions with answers and explanations:** adds `Correct Answer: <letter>`, **Rationale**, optional `Video explanation: <url>` link.
+
+Filenames:
+
+- `sat-question-bank-export-questions-only-YYYY-MM-DD.pdf`
+- `sat-question-bank-export-with-rationale-YYYY-MM-DD.pdf`
+
+### Hydration
+
+Only selected question IDs are hydrated via `hydrateFullQuestionsInOrderForQuiz` before PDF generation. Never loads all 2,985 catalog questions. pdfmake is dynamically imported when export starts.
+
+### Tables / images / SVG / math
+
+- `sanitizeQuestionHtml` extended with `<table>` tags for PDF + app
+- `htmlToPdfmakeContent.js` preprocesses HTML: MathML → alttext/annotation text, inline SVG → rasterized PNG, images → base64 embeds
+- Tables pass through html-to-pdfmake as structured PDF tables
+- Failures show placeholders/warnings without hanging
+
+### User flow (Question Bank)
+
+1. Select questions → Export modal
+2. Choose **Questions only** or **Questions with answers and explanations**
+3. Progress: Hydrating → Preparing PDF → Downloading
+4. PDF downloads directly; user stays on Question Bank; filters/selection preserved
+
+### Files removed
+
+- `src/pages/QuestionExportPage.jsx`
+- `src/lib/export/questionExportSession.ts`
+- `src/lib/export/QuestionExportContent.jsx`
+- `src/lib/export/questionExport.css`
+- `src/lib/export/questionExportDocument.js`
+- `src/lib/export/pdfExport.js`
+- `/export/questions` route
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/lib/export/satQuestionBankPdfExport.js` | **New** — pdfmake SAT-style document builder + download |
+| `src/lib/export/htmlToPdfmakeContent.js` | **New** — HTML → pdfmake blocks with table/SVG/image/math handling |
+| `src/lib/sanitizeQuestionHtml.ts` | Allow table tags for export rendering |
+| `src/pages/QuestionSelector.jsx` | Two export modes, in-page progress, direct download |
+| `package.json` | Added `pdfmake`, `html-to-pdfmake` |
+
+### Manual verification checklist
+
+1. Select 4 RW questions → **Questions only** → PDF downloads directly (no route change, no print dialog).
+2. PDF has Question ID header, dark metadata table, Question/Answer labels, plain A–D choices.
+3. **Questions with answers and explanations** includes Correct Answer, Rationale, video URL.
+4. Table question renders as a table, not smashed text.
+5. Math/SVG question renders visually or readable fallback (no raw MathML/SVG/HTML).
+6. Export 5 questions completes quickly with progress messages.
+
+---
+
+## Question Bank Export UX, Table Rendering, Graph Cleanup, and Section Persistence Pass
+
+**Date:** 2026-06-21
+
+### Why localStorage was saving too much
+
+The prior pass persisted the entire `QuestionBankUrlState` object under `satlog:question-bank-filters`. On return visits with no URL params, domain/type/difficulty/search/sort all restored from storage — not the desired behavior.
+
+### Section-only persistence rule
+
+| Storage | Key | Contents |
+|---------|-----|----------|
+| **localStorage** | `satlog:question-bank-section` | Section only (`Reading & Writing` or `Math`) |
+| **URL** | `section`, `domain`, `questionType`, `difficulty`, `status`, `source`, `sort`, `page`, `q` | All filters |
+
+**Mount logic:**
+
+1. Read URL params first (`parseQuestionBankParams`).
+2. If URL has `section` → use it.
+3. Else if localStorage has a non-default section → inject into URL once.
+4. Else default to Reading & Writing.
+5. Other filters come from URL or defaults only — never from localStorage.
+
+**On change:** section updates URL + localStorage; all other filters update URL only.
+
+**Clear filters:** clears non-section URL params; preserves current section in URL/localStorage.
+
+Legacy `satlog:question-bank-filters` is migrated once (section only) then deleted.
+
+### Export modal flow
+
+**Panel 1 — Export selection**
+
+- Selected count
+- Copy as CSV
+- Export as PDF → (arrow navigates to panel 2)
+
+**Panel 2 — Export PDF**
+
+- Questions only
+- Questions with answers and explanations
+- Back button returns to panel 1
+- Progress while generating: `Preparing selected questions` → `Generating PDF` → `Downloading`
+- Stays on Question Bank; no route change
+
+Modal uses larger labels, higher contrast, and obvious disabled/loading state.
+
+### Why tables were flattened
+
+Official SAT HTML wraps tables in nested `<figure class="table">` elements. Without SAT table CSS (`border-collapse`, `display: table-cell`, etc.) and with nested figure wrappers, cells could collapse into inline text (e.g. `Teec Nos Pos94°65°Cameron99°65°…`).
+
+### How tables now render
+
+- `sanitizeQuestionHtml` preserves `table`/`thead`/`tbody`/`tr`/`th`/`td`/`colspan`/`rowspan` and unwraps nested `figure.table` wrappers.
+- Shared SAT table CSS in `index.css` for `.qh-html-content`, `.quiz-content-text`, `.catalog-question-html`.
+- Quiz inline styles duplicate table rules for the active quiz panel.
+- PDF: `html-to-pdfmake` converts sanitized HTML to real pdfmake tables with bordered cells.
+
+### Why graph/image extra bullet text appeared
+
+Graph stimuli include `<div class="sr-only" role="region">` long-description lists (bar values, axis labels) for accessibility. The app had no `.sr-only` hide rule in question HTML contexts, so those bullets rendered visibly under the chart.
+
+### Hidden/accessibility text handling
+
+- `sanitizeQuestionHtml` removes `.sr-only`, long-description `role="region"` blocks, and unwraps table figures before display.
+- CSS `.sr-only` fallback hides any remaining screen-reader-only nodes in question HTML containers.
+- PDF preprocess uses the same sanitized HTML (hidden blocks stripped before `html-to-pdfmake`).
+- MathML still renders in-browser; PDF converts math to readable text (not raw MathML).
+
+### Difficulty bars fixed to exactly 3
+
+`buildDifficultyBars()` in `satQuestionBankPdfExport.js` now draws **3** boxes:
+
+- Easy: 1 filled, 2 empty
+- Medium: 2 filled, 1 empty
+- Hard: 3 filled, 0 empty
+
+Previously drew 5 bars.
+
+### PDF renderer and direct download
+
+**pdfmake** + **html-to-pdfmake** — structured PDF, direct `.download()`. No `/export/questions` route, no print dialog, no `window.open`, no html2canvas page screenshots. Only selected IDs hydrated via `hydrateFullQuestionsInOrderForQuiz`.
+
+### Files removed (prior passes; unchanged this pass)
+
+- `/export/questions` route and print export page
+- `QuestionExportPage.jsx`, `questionExportSession.ts`, `questionExportDocument.js`, `pdfExport.js` (html2canvas)
+
+### Files changed
+
+| File | Change |
+|------|--------|
+| `src/lib/questionBankUrlState.ts` | Section-only key `satlog:question-bank-section`; legacy migration; clear preserves section |
+| `src/pages/QuestionSelector.jsx` | Section mount/save; two-panel export modal with progress |
+| `src/lib/sanitizeQuestionHtml.ts` | Strip sr-only/long-description; unwrap table figures; allow `border` attr |
+| `src/index.css` | SAT table CSS + sr-only hide for question HTML |
+| `src/pages/QuizPage.jsx` | Inline table CSS in quiz content |
+| `src/components/common/QuestionReviewWorkspaceModal.jsx` | `qh-html-content` classes on HTML blocks |
+| `src/lib/export/satQuestionBankPdfExport.js` | 3 difficulty bars; progress label |
+| `src/lib/export/htmlToPdfmakeContent.js` | Centered table cell defaults |
+
+### Manual verification checklist
+
+**Question Bank filters**
+
+- [ ] Section persists across pages (Math ↔ Quiz History ↔ return).
+- [ ] Only section in localStorage (`satlog:question-bank-section`).
+- [ ] Domain/type/search reset on return unless URL has them.
+- [ ] URL filters still work on refresh.
+
+**Export modal**
+
+- [ ] Panel 1: Copy as CSV + Export as PDF (arrow).
+- [ ] Panel 2: Questions only / Questions with answers and explanations + back.
+- [ ] Readable labels; loading shows progress messages.
+
+**PDF**
+
+- [ ] Downloads directly; no route/print/pop-up.
+- [ ] SAT-style layout (Question ID, metadata table, Question/Answer labels).
+- [ ] Exactly 3 difficulty bars.
+- [ ] Tables render as tables.
+- [ ] Graphs/images visible; no sr-only bullet spam under charts.
+- [ ] Questions only: no answers/rationale.
+- [ ] With explanations: Correct Answer + Rationale + video URL when present.

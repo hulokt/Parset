@@ -4,15 +4,10 @@ import VideoExplanationControl from './VideoExplanationControl';
 import NewtonsCradle from '../ui/NewtonsCradle';
 import { getSatQuestionId } from '../../lib/satQuestionId';
 
+import { resolveMcqCorrectLetter } from '../../lib/mcqAnswerMapping';
+
 export function getCorrectLetter(question) {
-  const ca = question?.correctAnswer;
-  if (!ca) return null;
-  if (['A', 'B', 'C', 'D'].includes(String(ca))) return String(ca);
-  const choices = question?.answerChoices || {};
-  for (const [letter, text] of Object.entries(choices)) {
-    if (text === ca) return letter;
-  }
-  return String(ca);
+  return resolveMcqCorrectLetter(question) || null;
 }
 
 /**
@@ -153,7 +148,7 @@ export default function QuestionReviewWorkspaceModal({
                 <div>
                   <span className="app-label app-label--tight">Passage</span>
                   <div
-                    className="app-body mt-1"
+                    className="app-body qh-html-content catalog-question-html mt-1"
                     style={{ fontSize: 13.5, lineHeight: 1.65, color: 'var(--ink-soft)' }}
                     dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(q.passageText) }}
                   />
@@ -168,7 +163,7 @@ export default function QuestionReviewWorkspaceModal({
                 <div>
                   <span className="app-label app-label--tight">Question</span>
                   <div
-                    className="app-body mt-1"
+                    className="app-body qh-html-content catalog-question-html mt-1"
                     style={{ fontSize: 14, lineHeight: 1.55, color: 'var(--ink)' }}
                     dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(q.questionText) }}
                   />
@@ -188,27 +183,41 @@ export default function QuestionReviewWorkspaceModal({
                         type="button"
                         disabled={showResults}
                         onClick={() => !showResults && setSelectedAnswer(letter)}
-                        style={choiceStyle(letter)}
+                        style={{
+                          ...choiceStyle(letter),
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 8,
+                          flexWrap: 'wrap',
+                        }}
                       >
-                        <span style={{ fontWeight: 600, marginRight: 8 }}>{letter}.</span>
-                        <span dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(String(text)) }} />
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, flex: 1, minWidth: 0 }}>
+                          <span style={{ fontWeight: 600, flexShrink: 0, lineHeight: 1.5 }}>{letter}.</span>
+                          <span
+                            className="qh-html-content catalog-question-html qrw-choice-html"
+                            style={{ flex: 1, minWidth: 0, lineHeight: 1.5 }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(String(text)) }}
+                          />
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, flexShrink: 0 }}>
                         {showResults && originalWrong != null && letter === originalWrong && (
-                          <span className="app-eyebrow" style={{ marginLeft: 8, color: '#b91c1c' }}>
+                          <span className="app-eyebrow" style={{ color: '#b91c1c' }}>
                             Original miss
                           </span>
                         )}
                         {showResults && letter === correctLetter && (
-                          <span className="app-eyebrow" style={{ marginLeft: 8, color: '#15803d' }}>
+                          <span className="app-eyebrow" style={{ color: '#15803d' }}>
                             Correct
                           </span>
                         )}
                         {showResults &&
                           checkedAnswer === letter &&
                           (originalWrong == null || letter !== originalWrong) && (
-                            <span className="app-eyebrow" style={{ marginLeft: 8, color: 'var(--accent)' }}>
+                            <span className="app-eyebrow" style={{ color: 'var(--accent)' }}>
                               {originalWrong != null ? 'Your retry' : 'Your pick'}
                             </span>
                           )}
+                        </div>
                       </button>
                     );
                   })}
@@ -273,8 +282,8 @@ export default function QuestionReviewWorkspaceModal({
                     <div>
                       <span className="app-label app-label--tight">Explanation</span>
                       <div
-                        className="app-body mt-1"
-                        style={{ fontSize: 13.5, lineHeight: 1.6, color: 'var(--ink-soft)' }}
+                        className="qh-html-content catalog-question-html app-body mt-1"
+                        style={{ fontSize: 13.5, lineHeight: 1.65, color: 'var(--ink-soft)' }}
                         dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(q.explanation) }}
                       />
                     </div>

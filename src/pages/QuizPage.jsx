@@ -7,6 +7,7 @@ import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import ImageModal from '../components/common/ImageModal';
 import VideoExplanationControl from '../components/common/VideoExplanationControl';
+import QuestionDetailsModal from '../components/quiz/QuestionDetailsModal';
 import { toYoutubeWatchUrl } from '../lib/youtubeUrl';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
@@ -21,6 +22,7 @@ import {
   isMathSection,
 } from '../lib/mathQuestionContent';
 import { evaluateSprCorrect, isSprQuestion } from '../lib/sprAnswerGrading';
+import { evaluateMcqUserAnswer, resolveMcqCorrectLetter } from '../lib/mcqAnswerMapping';
 import SprMathInput from '../components/quiz/SprMathInput';
 import SprDirectionsPanel from '../components/quiz/SprDirectionsPanel';
 import {
@@ -422,6 +424,7 @@ const QuizPage = ({
   const [flaggedQuestions, setFlaggedQuestions] = useState(new Set());
   const [showQuestionNavigation, setShowQuestionNavigation] = useState(false);
   const [isStopwatchHidden, setIsStopwatchHidden] = useState(false);
+  const [showQuestionDetailsModal, setShowQuestionDetailsModal] = useState(false);
   const [isTimerManuallyPaused, setIsTimerManuallyPaused] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showReviewPage, setShowReviewPage] = useState(false);
@@ -802,7 +805,7 @@ const QuizPage = ({
       return;
     }
 
-    if (!quizData || showResults) {
+    if (!quizData || showResults || showReviewPage) {
       clearQuizTimerInterval();
       return;
     }
@@ -828,7 +831,18 @@ const QuizPage = ({
     return () => {
       clearQuizTimerInterval();
     };
-  }, [quizData?.id, showResults, terminalAction, isTimerManuallyPaused]);
+  }, [quizData?.id, showResults, showReviewPage, terminalAction, isTimerManuallyPaused]);
+
+  // Practice mode: freeze timer on the Check Your Work review page.
+  useEffect(() => {
+    if (!isPracticeMode || !showReviewPage || !quizData || showResults) return;
+    const finalElapsedSeconds = getCurrentElapsedSeconds();
+    activeStartedAtRef.current = null;
+    baseElapsedSecondsRef.current = finalElapsedSeconds;
+    setElapsedTime(finalElapsedSeconds);
+    elapsedTimeRef.current = finalElapsedSeconds;
+    clearQuizTimerInterval();
+  }, [showReviewPage, isPracticeMode, quizData?.id, showResults]);
 
   // Pause elapsed time while viewing a question after "Check answer" (reviewing explanation / video).
   // Resume when moving to a question that is not checked yet (actively solving).
@@ -993,7 +1007,8 @@ const QuizPage = ({
     Boolean(
       quizData &&
       !showResults &&
-      (isTimerManuallyPaused ||
+      (showReviewPage ||
+        isTimerManuallyPaused ||
         (() => {
           const q = quizData.questions?.[currentQuestionIndex];
           return q?.id && (checkedQuestions.has(q.id) || q.hasCheckedAnswer === true);
@@ -1051,22 +1066,7 @@ const QuizPage = ({
     return normalized ?? question;
   };
 
-  // Helper function to get correct answer letter
-  const getCorrectAnswerLetter = (question) => {
-    if (question.answerChoices && question.correctAnswer) {
-      // If correctAnswer is already a letter (A, B, C, D)
-      if (['A', 'B', 'C', 'D'].includes(question.correctAnswer)) {
-        return question.correctAnswer;
-      }
-      // If correctAnswer is the text, find the corresponding letter
-      for (const [letter, text] of Object.entries(question.answerChoices)) {
-        if (text === question.correctAnswer) {
-          return letter;
-        }
-      }
-    }
-    return question.correctAnswer;
-  };
+  const getCorrectAnswerLetter = (question) => resolveMcqCorrectLetter(question);
 
   const MAX_WRONG_CHECKS_BEFORE_REVEAL = 3;
 
@@ -1075,16 +1075,7 @@ const QuizPage = ({
     if (isSprQuestion(question)) {
       return evaluateSprCorrect(question, userAnswer);
     }
-    const correctAnswerLetter = getCorrectAnswerLetter(question);
-    if (userAnswer === question.correctAnswer) return true;
-    if (['A', 'B', 'C', 'D'].includes(userAnswer) && userAnswer === correctAnswerLetter) return true;
-    if (question.answerChoices && question.answerChoices[userAnswer] === question.correctAnswer) return true;
-    if (question.answerChoices && question.answerChoices[correctAnswerLetter] === userAnswer) return true;
-    if (question.options) {
-      const correctIndex = ['A', 'B', 'C', 'D'].indexOf(correctAnswerLetter);
-      if (correctIndex !== -1 && question.options[correctIndex] === userAnswer) return true;
-    }
-    return false;
+    return evaluateMcqUserAnswer(question, userAnswer);
   };
 
 
@@ -1490,20 +1481,28 @@ const QuizPage = ({
     const verifiedWrong = wrongVerifiedOptions[currentQuestion.id] || [];
     if (verifiedWrong.includes(answer)) return;
 
+    let storedAnswer = answer;
+    if (!isSprQuestion(currentQuestion)) {
+      const letter = String(answer).trim().toUpperCase();
+      if (['A', 'B', 'C', 'D'].includes(letter)) {
+        storedAnswer = letter;
+      }
+    }
+
     if (!isSprQuestion(currentQuestion)) {
       playSound(selectAudioRef);
     }
 
     setUserAnswers(prev => ({
       ...prev,
-      [currentQuestion.id]: answer
+      [currentQuestion.id]: storedAnswer
     }));
 
     setQuizData(prev => ({
       ...prev,
       questions: prev.questions.map((q, index) =>
         index === currentQuestionIndex
-          ? { ...q, userAnswer: answer, isCorrect: null }
+          ? { ...q, userAnswer: storedAnswer, isCorrect: null }
           : q
       )
     }));
@@ -1621,18 +1620,123 @@ const QuizPage = ({
     setEliminationMode(prev => !prev);
   };
 
-  const handleEliminateOption = (option) => {
-    if (!currentQuestion) return;
-    
+  const handleEliminateOption = (optionLetter) => {
+    if (!currentQuestion || !eliminationMode) return;
+
     const questionId = currentQuestion.id;
     const currentEliminated = eliminatedOptions[questionId] || [];
-    
+
     setEliminatedOptions(prev => ({
       ...prev,
-      [questionId]: currentEliminated.includes(option)
-        ? currentEliminated.filter(o => o !== option)
-        : [...currentEliminated, option]
+      [questionId]: currentEliminated.includes(optionLetter)
+        ? currentEliminated.filter(o => o !== optionLetter)
+        : [...currentEliminated, optionLetter]
     }));
+  };
+
+  const renderQuestionToolbar = () => (
+    <div
+      className="quiz-question-toolbar flex items-stretch w-full flex-shrink-0"
+      style={{ borderBottom: '1px solid var(--line)', minHeight: 30 }}
+    >
+      <span
+        className="quiz-question-toolbar__number text-[11px] sm:text-xs font-semibold px-2.5 py-1 flex items-center justify-center"
+        style={{
+          background: 'var(--ink)',
+          color: 'var(--paper)',
+          letterSpacing: '0.08em',
+          fontFamily: 'var(--font-display), Georgia, serif',
+          minWidth: '2rem',
+        }}
+      >
+        {currentQuestionIndex + 1}
+      </span>
+      <div
+        className="quiz-question-toolbar__actions flex flex-1 items-center justify-between gap-2 pl-2 pr-2 py-0.5"
+        style={{ background: 'var(--paper-warm)' }}
+      >
+        <button
+          type="button"
+          onClick={handleFlagQuestion}
+          className="quiz-question-toolbar__chip text-[11px] sm:text-xs flex items-center transition-colors duration-300 rounded-full px-2 py-0.5"
+          style={{
+            color: flaggedQuestions.has(currentQuestion.id) ? 'var(--accent)' : 'var(--ink-soft)',
+            background: 'transparent',
+          }}
+        >
+          <span className="material-icons text-sm mr-0.5">
+            {flaggedQuestions.has(currentQuestion.id) ? 'bookmark' : 'bookmark_border'}
+          </span>
+          <span>Mark for Review</span>
+        </button>
+        {!currentIsSpr ? (
+          <button
+            type="button"
+            onClick={toggleEliminationMode}
+            className={`quiz-elimination-toggle relative flex items-center justify-center rounded-full border text-[10px] font-semibold transition-colors duration-200 ${eliminationMode ? 'is-active' : ''}`}
+            style={{
+              width: 24,
+              height: 24,
+              borderColor: 'var(--line)',
+              background: 'var(--surface-header)',
+              color: 'var(--ink)',
+            }}
+            aria-label={eliminationMode ? 'Turn off answer elimination' : 'Turn on answer elimination'}
+            aria-pressed={eliminationMode}
+          >
+            <span style={{ position: 'relative', zIndex: 1 }}>A</span>
+            {!eliminationMode ? (
+              <svg
+                width="100%"
+                height="100%"
+                viewBox="0 0 24 24"
+                style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2 }}
+                aria-hidden="true"
+              >
+                <line x1="5" y1="19" x2="19" y2="5" stroke="var(--ink)" strokeWidth="1.75" strokeLinecap="round" />
+              </svg>
+            ) : null}
+          </button>
+        ) : (
+          <span aria-hidden="true" />
+        )}
+      </div>
+    </div>
+  );
+
+  const renderSatIdRow = () => {
+    const satId = getSatQuestionId(currentQuestion);
+    if (!satId) return null;
+    return (
+      <div className="flex items-center gap-1 mt-2">
+        <button
+          type="button"
+          onClick={() => setShowQuestionDetailsModal(true)}
+          className="inline-flex items-center justify-center"
+          style={{ padding: 2, color: 'var(--muted)', background: 'transparent', border: 'none', cursor: 'pointer' }}
+          aria-label="View question details"
+          title="Question details"
+        >
+          <span className="material-icons" style={{ fontSize: 15 }} aria-hidden="true">
+            visibility
+          </span>
+        </button>
+        <p
+          className="text-[10px] font-mono m-0"
+          style={{ color: 'var(--muted)', letterSpacing: '0.02em' }}
+          title="SAT question ID"
+        >
+          SAT ID: {satId}
+        </p>
+      </div>
+    );
+  };
+
+  const inlineCheckButtonStyle = {
+    borderColor: 'var(--line)',
+    color: 'var(--ink-soft)',
+    background: 'var(--surface-header)',
+    fontFamily: 'var(--font-ui, system-ui)',
   };
 
   const navigateToQuestion = (index) => {
@@ -2158,31 +2262,29 @@ const QuizPage = ({
                 <span className="quiz-timer-label text-gray-500 dark:text-gray-400">
                   {timerLabel}
                 </span>
-                <div className="quiz-timer-row">
-                  <div className={`quiz-timer-value font-bold text-gray-900 dark:text-white transition-opacity duration-300 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600 dark:text-red-400' : ''}`}>
-                    {formatTime(timerDisplaySeconds)}
-                  </div>
-                  <div className="quiz-timer-controls">
-                    {isPracticeMode && !isCountdownQuiz && (
-                      <button
-                        type="button"
-                        onClick={toggleManualTimerPause}
-                        className="quiz-timer-icon-btn text-gray-600 dark:text-gray-300"
-                        aria-label={isTimerManuallyPaused ? 'Resume timer' : 'Pause timer'}
-                      >
-                        <span className="material-icons" aria-hidden="true">
-                          {isTimerManuallyPaused ? 'play_arrow' : 'pause'}
-                        </span>
-                      </button>
-                    )}
+                <div className={`quiz-timer-value font-bold text-gray-900 dark:text-white transition-opacity duration-300 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600 dark:text-red-400' : ''}`}>
+                  {formatTime(timerDisplaySeconds)}
+                </div>
+                <div className="quiz-timer-controls">
+                  {isPracticeMode && !isCountdownQuiz && (
                     <button
                       type="button"
-                      onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
-                      className="quiz-timer-toggle text-xs bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors duration-300"
+                      onClick={toggleManualTimerPause}
+                      className="quiz-timer-icon-btn text-gray-600 dark:text-gray-300"
+                      aria-label={isTimerManuallyPaused ? 'Resume timer' : 'Pause timer'}
                     >
-                      {isStopwatchHidden ? 'Show' : 'Hide'}
+                      <span className="material-icons" aria-hidden="true">
+                        {isTimerManuallyPaused ? 'play_arrow' : 'pause'}
+                      </span>
                     </button>
-                  </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
+                    className="quiz-timer-toggle text-xs bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors duration-300"
+                  >
+                    {isStopwatchHidden ? 'Show' : 'Hide'}
+                  </button>
                 </div>
               </div>
             </div>
@@ -2507,17 +2609,17 @@ const QuizPage = ({
           border-color: var(--ink);
         }
         
-        /* Correct answer — quiet sage, not neon green */
+        /* Correct answer — white fill; green border + letter only */
         .question-option.correct-answer {
-          background-color: #EFF1E6;
+          background-color: var(--paper);
           border-color: #3F5A2A;
-          color: #1a2412;
+          color: var(--ink);
           cursor: not-allowed;
         }
         .dark .question-option.correct-answer {
-          background-color: #EFF1E6;
+          background-color: var(--paper);
           border-color: #3F5A2A;
-          color: #1a2412;
+          color: var(--ink);
           cursor: not-allowed;
         }
         .question-option.correct-answer .option-letter {
@@ -2531,7 +2633,7 @@ const QuizPage = ({
           border-color: #3F5A2A !important;
         }
         .question-option.correct-answer:hover {
-          background-color: #EFF1E6;
+          background-color: var(--paper);
           border-color: #3F5A2A;
           cursor: not-allowed;
         }
@@ -2680,6 +2782,31 @@ const QuizPage = ({
         .quiz-content-text u {
           text-decoration: underline;
         }
+        .quiz-content-text table {
+          border-collapse: collapse;
+          width: auto;
+          max-width: 100%;
+          margin: 0.75rem auto;
+          display: table;
+        }
+        .quiz-content-text th,
+        .quiz-content-text td {
+          border: 1px solid #c5c5c5;
+          padding: 3px 8px;
+          vertical-align: middle;
+        }
+        .quiz-content-text th {
+          font-weight: normal;
+        }
+        .quiz-content-text table strong,
+        .quiz-content-text table b {
+          font-weight: 600;
+        }
+        .quiz-content-text figure.table {
+          display: block;
+          overflow-x: auto;
+          max-width: 100%;
+        }
         .quiz-explanation-panel {
           margin-top: 1.5rem;
           padding: 1.25rem 1.35rem;
@@ -2696,7 +2823,7 @@ const QuizPage = ({
           color: var(--muted);
           margin: 0 0 12px;
         }
-        .quiz-explanation-panel .material-icons {
+        .quiz-explanation-panel > .flex > .material-icons {
           color: var(--accent) !important;
         }
         .quiz-explanation-panel .quiz-content-text,
@@ -2730,7 +2857,7 @@ const QuizPage = ({
               <button
                 type="button"
                 className="text-xs sm:text-sm flex items-center gap-0.5 mt-0.5"
-                style={{ color: 'var(--accent)', letterSpacing: '0.06em' }}
+                style={{ color: 'var(--ink-soft)', letterSpacing: '0.06em' }}
               >
                 Directions <span className="material-icons text-sm">arrow_drop_down</span>
               </button>
@@ -2740,37 +2867,35 @@ const QuizPage = ({
           {/* Timer */}
           <div className="quiz-main-header__timer sm:relative sm:top-auto sm:left-auto sm:transform-none sm:flex-1 sm:flex sm:justify-center sm:text-center">
             <div className="quiz-timer-block min-w-0">
-              <span className="quiz-timer-label" style={{ color: 'var(--muted-soft)' }}>
+              <span className="quiz-timer-label" style={{ color: 'var(--muted-soft)', visibility: isStopwatchHidden ? 'hidden' : 'visible' }}>
                 {timerLabel}
               </span>
-              <div className="quiz-timer-row">
-                <div
-                  className={`quiz-timer-value tabular-nums transition-all duration-500 ${isStopwatchHidden ? 'opacity-0 sm:opacity-100' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600' : ''}`}
-                  style={{ color: isCountdownQuiz && timerDisplaySeconds <= 60 ? undefined : 'var(--ink)', fontFamily: 'var(--font-ui), system-ui, sans-serif' }}
-                >
-                  {formatTime(timerDisplaySeconds)}
-                </div>
-                <div className="quiz-timer-controls">
-                  {isPracticeMode && !isCountdownQuiz && (
-                    <button
-                      type="button"
-                      onClick={toggleManualTimerPause}
-                      className="quiz-timer-icon-btn"
-                      aria-label={isTimerManuallyPaused ? 'Resume timer' : 'Pause timer'}
-                    >
-                      <span className="material-icons" aria-hidden="true">
-                        {isTimerManuallyPaused ? 'play_arrow' : 'pause'}
-                      </span>
-                    </button>
-                  )}
+              <div
+                className={`quiz-timer-value tabular-nums transition-opacity duration-300 ${isStopwatchHidden ? 'opacity-0' : 'opacity-100'} ${isCountdownQuiz && timerDisplaySeconds <= 60 ? 'text-red-600' : ''}`}
+                style={{ color: isCountdownQuiz && timerDisplaySeconds <= 60 ? undefined : 'var(--ink)', fontFamily: 'var(--font-ui), system-ui, sans-serif' }}
+              >
+                {formatTime(timerDisplaySeconds)}
+              </div>
+              <div className="quiz-timer-controls">
+                {isPracticeMode && !isCountdownQuiz && (
                   <button
                     type="button"
-                    onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
-                    className="quiz-timer-toggle app-btn-ghost text-xs flex-shrink-0"
+                    onClick={toggleManualTimerPause}
+                    className="quiz-timer-icon-btn"
+                    aria-label={isTimerManuallyPaused ? 'Resume timer' : 'Pause timer'}
                   >
-                    {isStopwatchHidden ? 'Show' : 'Hide'}
+                    <span className="material-icons" aria-hidden="true">
+                      {isTimerManuallyPaused ? 'play_arrow' : 'pause'}
+                    </span>
                   </button>
-                </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsStopwatchHidden(!isStopwatchHidden)}
+                  className="quiz-timer-toggle app-btn-ghost text-xs flex-shrink-0"
+                >
+                  {isStopwatchHidden ? 'Show' : 'Hide'}
+                </button>
               </div>
             </div>
           </div>
@@ -2913,56 +3038,9 @@ const QuizPage = ({
         <div className="quiz-mobile-stack block md:hidden flex flex-col min-h-0">
           {/* Question Info Section - Top on mobile */}
           <div
-            className="quiz-mobile-question-toolbar p-2 sm:p-4 flex-shrink-0"
-            style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)' }}
+            className="quiz-mobile-question-toolbar flex-shrink-0"
           >
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-              <div className="flex items-center flex-wrap gap-y-2">
-                <span
-                  className="text-xs sm:text-sm font-semibold px-3 py-1.5 mr-3"
-                  style={{
-                    background: 'var(--ink)',
-                    color: 'var(--paper)',
-                    letterSpacing: '0.08em',
-                    fontFamily: 'var(--font-display), Georgia, serif',
-                  }}
-                >
-                  {currentQuestionIndex + 1}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleFlagQuestion}
-                  className="text-xs sm:text-sm flex items-center transition-colors duration-300"
-                  style={{ color: flaggedQuestions.has(currentQuestion.id) ? 'var(--accent)' : 'var(--ink-soft)' }}
-                >
-                  <span className="material-icons text-base sm:text-lg mr-1">
-                    {flaggedQuestions.has(currentQuestion.id) ? 'bookmark' : 'bookmark_border'}
-                  </span>
-                  <span>Mark for Review</span>
-                </button>
-                {!currentIsSpr ? (
-                <button 
-                  type="button"
-                  onClick={toggleEliminationMode}
-                  className="undo-btn text-xs sm:text-sm font-medium px-3 py-1 flex items-center justify-center relative ml-4"
-                  style={{
-                    minWidth: '38px',
-                    minHeight: '26px',
-                    height: '26px',
-                    padding: '0 10px',
-                    border: '1px solid var(--line)',
-                    background: 'var(--paper)',
-                    color: 'var(--ink)',
-                  }}
-                >
-                  <span style={{ position: 'relative', zIndex: 1 }}>ABC</span>
-                  <svg width="100%" height="100%" viewBox="0 0 38 26" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 2 }}>
-                    <line x1="2" y1="24" x2="36" y2="2" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                </button>
-                ) : null}
-              </div>
-            </div>
+            {renderQuestionToolbar()}
           </div>
 
           <div className="quiz-mobile-scroll flex-1 min-h-0 overflow-y-auto">
@@ -3030,15 +3108,7 @@ const QuizPage = ({
                   __html: questionPromptHtml,
                 }}
               />
-              {getSatQuestionId(currentQuestion) ? (
-                <p
-                  className="text-[10px] font-mono m-0 mt-2"
-                  style={{ color: 'var(--muted)', letterSpacing: '0.02em' }}
-                  title="SAT question ID"
-                >
-                  SAT ID: {getSatQuestionId(currentQuestion)}
-                </p>
-              ) : null}
+              {renderSatIdRow()}
             </div>
             
             {/* Answer Options / SPR input */}
@@ -3087,22 +3157,25 @@ const QuizPage = ({
                 {(currentQuestion.options || Object.values(currentQuestion.answerChoices || {})).map((option, index) => {
                   const cleanedOption = cleanAnswerChoice(option);
                   const optionLetter = String.fromCharCode(65 + index); // A, B, C, D
-                  const isSelected = userAnswers[currentQuestion.id] === option;
-                  const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(option);
+                  const storedAnswer = userAnswers[currentQuestion.id];
+                  const isSelected =
+                    storedAnswer === optionLetter ||
+                    storedAnswer === option;
+                  const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(optionLetter);
                   const isFullyRevealed = isPracticeMode && checkedQuestions.has(currentQuestion.id);
                   const correctAnswerLetter = isFullyRevealed
                     ? getCorrectAnswerLetter(currentQuestion)
                     : null;
                   const isCorrectAnswer = isFullyRevealed && optionLetter === correctAnswerLetter;
                   const wrongList = wrongVerifiedOptions[currentQuestion.id] || [];
-                  const wasVerifiedWrong = wrongList.includes(option);
+                  const wasVerifiedWrong = wrongList.includes(optionLetter) || wrongList.includes(option);
 
                   let optionStyle = '';
                   if (isFullyRevealed) {
                     if (isSelected && isCorrectAnswer) {
-                      optionStyle = 'selected correct-answer';
+                      optionStyle = 'correct-answer';
                     } else if (isSelected && !isCorrectAnswer) {
-                      optionStyle = 'selected incorrect-answer';
+                      optionStyle = 'incorrect-answer';
                     } else if (!isSelected && isCorrectAnswer) {
                       optionStyle = 'correct-answer';
                     } else {
@@ -3126,7 +3199,7 @@ const QuizPage = ({
                         aria-disabled={choiceVerifiedWrong ? true : undefined}
                         onClick={() => {
                           if (choiceVerifiedWrong) return;
-                          handleAnswerSelect(option);
+                          handleAnswerSelect(optionLetter);
                         }}
                         className={`question-option min-w-0 flex-1 ${optionStyle}`}
                         style={{
@@ -3148,12 +3221,7 @@ const QuizPage = ({
                           type="button"
                           onClick={handleCheckSelectedChoice}
                           className="box-border flex min-h-10 shrink-0 items-center justify-center self-stretch rounded-lg border px-2.5 text-xs font-semibold leading-none transition-opacity hover:opacity-95"
-                          style={{
-                            borderColor: 'rgba(180, 95, 42, 0.45)',
-                            color: 'var(--accent, #b1561f)',
-                            background: 'rgba(180, 95, 42, 0.08)',
-                            fontFamily: 'var(--font-ui, system-ui)',
-                          }}
+                          style={inlineCheckButtonStyle}
                         >
                           Check
                         </button>
@@ -3161,7 +3229,10 @@ const QuizPage = ({
                       {eliminationMode && (
                         <button
                           type="button"
-                          onClick={() => handleEliminateOption(option)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEliminateOption(optionLetter);
+                          }}
                           className={`elimination-btn self-center rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all duration-200 flex-shrink-0 ${
                             isEliminated
                               ? 'bg-gray-400 border-gray-400 text-white px-2 py-1'
@@ -3291,56 +3362,10 @@ const QuizPage = ({
           >
           <div className={`w-full flex flex-col flex-1 min-h-0 ${questionColumnClass}`}>
             {/* Question Info - Top section */}
-            <div className="flex justify-between items-center mb-4 flex-shrink-0">
-              <div className="flex items-center flex-wrap gap-y-2">
-                <span
-                  className="text-sm font-semibold px-3 py-1.5 mr-3"
-                  style={{
-                    background: 'var(--ink)',
-                    color: 'var(--paper)',
-                    letterSpacing: '0.08em',
-                    fontFamily: 'var(--font-display), Georgia, serif',
-                  }}
-                >
-                  {currentQuestionIndex + 1}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleFlagQuestion}
-                  className="text-sm flex items-center transition-colors duration-300"
-                  style={{ color: flaggedQuestions.has(currentQuestion.id) ? 'var(--accent)' : 'var(--ink-soft)' }}
-                >
-                  <span className="material-icons text-lg mr-1">
-                    {flaggedQuestions.has(currentQuestion.id) ? 'bookmark' : 'bookmark_border'}
-                  </span>
-                  <span>Mark for Review</span>
-                </button>
-                {!currentIsSpr ? (
-                <button 
-                  type="button"
-                  onClick={toggleEliminationMode}
-                  className="undo-btn text-sm font-medium px-3 py-1 flex items-center justify-center relative ml-4"
-                  style={{
-                    minWidth: '38px',
-                    minHeight: '26px',
-                    height: '26px',
-                    padding: '0 10px',
-                    border: '1px solid var(--line)',
-                    background: 'var(--paper)',
-                    color: 'var(--ink)',
-                  }}
-                >
-                  <span style={{ position: 'relative', zIndex: 1 }}>ABC</span>
-                  <svg width="100%" height="100%" viewBox="0 0 38 26" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 2 }}>
-                    <line x1="2" y1="24" x2="36" y2="2" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                </button>
-                ) : null}
-              </div>
-            </div>
+            {renderQuestionToolbar()}
             
             {/* Question Text */}
-            <div className="flex-shrink-0 mb-4">
+            <div className="flex-shrink-0 mb-4 mt-4">
               <div 
                 ref={questionPromptRefDesktop}
                 role={mathStemFigureExpand ? 'button' : undefined}
@@ -3363,15 +3388,7 @@ const QuizPage = ({
                   __html: questionPromptHtml,
                 }}
               />
-              {getSatQuestionId(currentQuestion) ? (
-                <p
-                  className="text-[10px] font-mono m-0 mt-2"
-                  style={{ color: 'var(--muted)', letterSpacing: '0.02em' }}
-                  title="SAT question ID"
-                >
-                  SAT ID: {getSatQuestionId(currentQuestion)}
-                </p>
-              ) : null}
+              {renderSatIdRow()}
             </div>
             
             {/* Answer Options / SPR input */}
@@ -3420,22 +3437,25 @@ const QuizPage = ({
                 {(currentQuestion.options || Object.values(currentQuestion.answerChoices || {})).map((option, index) => {
                   const cleanedOption = cleanAnswerChoice(option);
                   const optionLetter = String.fromCharCode(65 + index); // A, B, C, D
-                  const isSelected = userAnswers[currentQuestion.id] === option;
-                  const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(option);
+                  const storedAnswer = userAnswers[currentQuestion.id];
+                  const isSelected =
+                    storedAnswer === optionLetter ||
+                    storedAnswer === option;
+                  const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(optionLetter);
                   const isFullyRevealed = isPracticeMode && checkedQuestions.has(currentQuestion.id);
                   const correctAnswerLetter = isFullyRevealed
                     ? getCorrectAnswerLetter(currentQuestion)
                     : null;
                   const isCorrectAnswer = isFullyRevealed && optionLetter === correctAnswerLetter;
                   const wrongList = wrongVerifiedOptions[currentQuestion.id] || [];
-                  const wasVerifiedWrong = wrongList.includes(option);
+                  const wasVerifiedWrong = wrongList.includes(optionLetter) || wrongList.includes(option);
 
                   let optionStyle = '';
                   if (isFullyRevealed) {
                     if (isSelected && isCorrectAnswer) {
-                      optionStyle = 'selected correct-answer';
+                      optionStyle = 'correct-answer';
                     } else if (isSelected && !isCorrectAnswer) {
-                      optionStyle = 'selected incorrect-answer';
+                      optionStyle = 'incorrect-answer';
                     } else if (!isSelected && isCorrectAnswer) {
                       optionStyle = 'correct-answer';
                     } else {
@@ -3459,7 +3479,7 @@ const QuizPage = ({
                         aria-disabled={choiceVerifiedWrong ? true : undefined}
                         onClick={() => {
                           if (choiceVerifiedWrong) return;
-                          handleAnswerSelect(option);
+                          handleAnswerSelect(optionLetter);
                         }}
                         className={`question-option min-w-0 flex-1 ${optionStyle}`}
                         style={{
@@ -3481,12 +3501,7 @@ const QuizPage = ({
                           type="button"
                           onClick={handleCheckSelectedChoice}
                           className="box-border flex min-h-11 shrink-0 items-center justify-center self-stretch rounded-xl border px-3 text-sm font-semibold leading-none transition-opacity hover:opacity-95"
-                          style={{
-                            borderColor: 'rgba(180, 95, 42, 0.45)',
-                            color: 'var(--accent, #b1561f)',
-                            background: 'rgba(180, 95, 42, 0.08)',
-                            fontFamily: 'var(--font-ui, system-ui)',
-                          }}
+                          style={inlineCheckButtonStyle}
                         >
                           Check
                         </button>
@@ -3494,7 +3509,10 @@ const QuizPage = ({
                       {eliminationMode && (
                         <button
                           type="button"
-                          onClick={() => handleEliminateOption(option)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEliminateOption(optionLetter);
+                          }}
                           className={`elimination-btn self-center rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all duration-200 flex-shrink-0 ${
                             isEliminated
                               ? 'bg-gray-400 border-gray-400 text-white px-2 py-1'
@@ -3764,6 +3782,13 @@ const QuizPage = ({
         imageAlt={imageModal.imageAlt}
         onClose={handleCloseImageModal}
       />
+
+      {showQuestionDetailsModal ? (
+        <QuestionDetailsModal
+          question={currentQuestion}
+          onClose={() => setShowQuestionDetailsModal(false)}
+        />
+      ) : null}
 
       {stemFigureModal.open && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">

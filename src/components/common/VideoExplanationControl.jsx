@@ -46,9 +46,9 @@ export default function VideoExplanationControl({
         onClick={() => enabled && setOpen(true)}
         className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${buttonClassName} ${!enabled ? 'opacity-50 cursor-not-allowed' : 'hover:opacity-95'}`}
         style={{
-          borderColor: 'color-mix(in srgb, var(--accent) 38%, var(--line))',
-          color: 'var(--accent)',
-          background: 'color-mix(in srgb, var(--accent) 8%, var(--paper))',
+          borderColor: 'var(--line)',
+          color: 'var(--ink-soft)',
+          background: 'var(--surface-header)',
           fontFamily: 'var(--font-ui, system-ui)',
         }}
       >

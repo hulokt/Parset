@@ -166,6 +166,7 @@ const ALIAS_MAP = new Map();
   ['advanced math', 'Advanced Math'],
   ['advanced mathematics', 'Advanced Math'],
   ['problem solving and data analysis', 'Problem Solving and Data Analysis'],
+  ['problem-solving and data analysis', 'Problem Solving and Data Analysis'],
   ['problem solving', 'Problem Solving and Data Analysis'],
   ['data analysis', 'Problem Solving and Data Analysis'],
   ['psda', 'Problem Solving and Data Analysis'],

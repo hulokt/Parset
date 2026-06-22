@@ -1,4 +1,11 @@
 import { isSprQuestion } from './sprAnswerGrading'
+import {
+  MCQ_LETTERS,
+  mcqOptionsFromChoices,
+  remapMcqCorrectLetterAfterShuffle,
+  resolveMcqCorrectLetter,
+  verifyMcqQuestionIntegrity,
+} from './mcqAnswerMapping'
 
 function shuffleInPlace(arr) {
   for (let i = arr.length - 1; i > 0; i -= 1) {
@@ -12,44 +19,66 @@ export function shuffleMcqAnswerChoices(question) {
   if (!question || isSprQuestion(question)) return question
   const choices = question.answerChoices
   if (!choices || typeof choices !== 'object') return question
-  const entries = Object.entries(choices).filter(([, text]) => text != null && String(text).trim())
+
+  const ids = question.answerChoiceIds
+  const entries = MCQ_LETTERS.map((letter) => ({
+    letter,
+    text: choices[letter],
+    id: ids?.[letter] ?? null,
+  })).filter((entry) => entry.text != null && String(entry.text).trim())
+
   if (entries.length < 2) return question
 
+  const previousCorrectLetter = resolveMcqCorrectLetter(question)
   shuffleInPlace(entries)
-  const letters = ['A', 'B', 'C', 'D']
+
   const newChoices = {}
-  entries.slice(0, 4).forEach(([, text], idx) => {
-    newChoices[letters[idx]] = text
+  const newIds = {}
+  entries.slice(0, 4).forEach((entry, idx) => {
+    const letter = MCQ_LETTERS[idx]
+    newChoices[letter] = entry.text
+    if (entry.id) newIds[letter] = entry.id
   })
 
-  const correctLetter = String(question.correctAnswer ?? '').trim().toUpperCase()
-  const correctText =
-    choices[correctLetter] ??
-    choices[question.correctAnswer] ??
-    question.correctAnswer
+  const newCorrect = remapMcqCorrectLetterAfterShuffle(
+    choices,
+    ids,
+    previousCorrectLetter,
+    newChoices,
+    Object.keys(newIds).length ? newIds : undefined,
+  )
 
-  let newCorrect = correctLetter
-  for (const [letter, text] of Object.entries(newChoices)) {
-    if (text === correctText || String(text).trim() === String(correctText).trim()) {
-      newCorrect = letter
-      break
-    }
-  }
-
-  const newOptions = letters.map((l) => newChoices[l]).filter(Boolean)
-  return {
+  const shuffled = {
     ...question,
     answerChoices: newChoices,
-    options: newOptions.length ? newOptions : question.options,
+    answerChoiceIds: Object.keys(newIds).length ? newIds : question.answerChoiceIds,
+    options: mcqOptionsFromChoices(newChoices),
     correctAnswer: newCorrect,
   }
+
+  if (import.meta.env?.DEV) {
+    verifyMcqQuestionIntegrity(shuffled)
+  }
+
+  return shuffled
+}
+
+/** Official Bluebook / local catalog questions keep source A–D order. */
+export function isOfficialCatalogQuestion(question) {
+  if (!question) return false
+  const origin = String(question.origin ?? '').toLowerCase()
+  if (origin === 'catalog') return true
+  if (question.isBluebook === true) return true
+  return false
 }
 
 export function prepareQuestionsForQuiz(questions, opts = {}) {
   const list = Array.isArray(questions) ? questions.map((q) => ({ ...q })) : []
   let ordered = opts.shuffleOrder === false ? list : shuffleInPlace([...list])
-  if (opts.shuffleChoices !== false) {
-    ordered = ordered.map((q) => shuffleMcqAnswerChoices(q))
+  if (opts.shuffleChoices === true) {
+    ordered = ordered.map((q) =>
+      isOfficialCatalogQuestion(q) ? q : shuffleMcqAnswerChoices(q),
+    )
   }
   return ordered
 }

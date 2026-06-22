@@ -1948,7 +1948,7 @@ const QuizHistory = ({
 
                               if (isUserAnswer && isCorrectAnswer) {
                                 borderColor = '#3F5A2A';
-                                bg = 'var(--section-subtle)';
+                                bg = 'var(--paper)';
                                 letterBg = '#3F5A2A';
                                 letterColor = 'white';
                                 textColor = '#2A4018';

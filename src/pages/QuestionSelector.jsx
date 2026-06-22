@@ -23,12 +23,15 @@ import { useQuestionBankDeepSearch } from '../hooks/useQuestionBankDeepSearch';
 import { filterPreviewsByLocalNeedle } from '../lib/previewText';
 import { awardPoints } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
-import { exportQuestionsAsPDF } from '../lib/export/pdfExport';
+import { SAT_PDF_EXPORT_MODE } from '../lib/export/satPdfExportModes';
 import {
   applyQuestionBankParam,
   clearQuestionBankParams,
+  loadSavedQuestionBankSection,
   parseQuestionBankParams,
+  QUESTION_BANK_DEFAULTS,
   QUESTION_BANK_QUERY_MAX_CHARS,
+  saveQuestionBankSection,
 } from '../lib/questionBankUrlState';
 import { DownloadPdfIcon } from '../components/icons/DownloadPdfIcon';
 import { formatRelativeTime } from '../lib/utils';
@@ -53,6 +56,7 @@ const QuestionSelector = ({
 }) => {
   const [isStartingQuiz, setIsStartingQuiz] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [filtersReady, setFiltersReady] = useState(false);
   const urlState = useMemo(() => parseQuestionBankParams(searchParams), [searchParams]);
   const PAGE_SIZE = 50;
 
@@ -67,9 +71,9 @@ const QuestionSelector = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchActive, setIsSearchActive] = useState(false);
   const [sortBy, setSortBy] = useState('random');
-  const [isExporting, setIsExporting] = useState(false);
-  const [exportSuccess, setExportSuccess] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [exportModalPanel, setExportModalPanel] = useState('main');
+  const [pdfExportState, setPdfExportState] = useState({ active: false, message: '' });
   const [csvCopied, setCsvCopied] = useState(false);
   const [isScheduling, setIsScheduling] = useState(false);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
@@ -295,6 +299,28 @@ const QuestionSelector = ({
       setPreviewLoading(false);
     }
   }, []);
+
+  // Mount once: URL wins for all filters. If URL has no section, restore section from localStorage only.
+  useEffect(() => {
+    if (filtersReady) return;
+    if (!searchParams.has('section')) {
+      const savedSection = loadSavedQuestionBankSection();
+      if (savedSection && savedSection !== QUESTION_BANK_DEFAULTS.section) {
+        setSearchParams(
+          (prev) => applyQuestionBankParam(prev, 'section', savedSection, { resetPage: false }),
+          { replace: true },
+        );
+        return;
+      }
+    }
+    setFiltersReady(true);
+  }, [searchParams, setSearchParams, filtersReady]);
+
+  // Persist section only (not domain/search/sort/etc).
+  useEffect(() => {
+    if (!filtersReady) return;
+    saveQuestionBankSection(urlState.section);
+  }, [urlState.section, filtersReady]);
 
   // URL -> local state sync (single source of truth is the URL)
   useEffect(() => {
@@ -637,7 +663,7 @@ const QuestionSelector = ({
       if (!full.length) return;
       const prepared = prepareQuestionsForQuiz(full, {
         shuffleOrder: sortBy === 'random',
-        shuffleChoices: true,
+        shuffleChoices: false,
       });
       await Promise.resolve(onStartQuiz(prepared, setupOptions));
       setShowQuizSetupModal(false);
@@ -905,6 +931,7 @@ const QuestionSelector = ({
       setTimeout(() => {
         setCsvCopied(false);
         setShowExportModal(false);
+        setExportModalPanel('main');
       }, 1500);
       
     } catch (err) {
@@ -924,6 +951,7 @@ const QuestionSelector = ({
         setTimeout(() => {
           setCsvCopied(false);
           setShowExportModal(false);
+          setExportModalPanel('main');
         }, 1500);
       } catch (fallbackErr) {
         alert('Failed to copy to clipboard. Please try again.');
@@ -933,46 +961,46 @@ const QuestionSelector = ({
     }
   };
 
-  const exportSelectedQuestionsAsPDF = async () => {
+  const closeExportModal = () => {
+    if (pdfExportState.active) return;
+    setShowExportModal(false);
+    setExportModalPanel('main');
+  };
+
+  const runPdfExport = async (mode) => {
     const orderedPreviews = selectedQuestions
       .map((questionId) => resolveBankPreviewRow(questionId))
       .filter(Boolean);
 
-    if (orderedPreviews.length === 0) {
+    if (!orderedPreviews.length) {
       alert('No questions selected.');
       return;
     }
 
-    let exportableQuestions = [];
+    setPdfExportState({ active: true, message: 'Preparing selected questions' });
     try {
-      exportableQuestions = (
+      const hydrated = (
         await hydrateFullQuestionsInOrderForQuiz(
           orderedPreviews.map((p) => ({ id: p.id, origin: 'catalog' })),
         )
       ).filter((q) => !q.hidden);
-    } catch {
-      alert('Could not load full question details for PDF. Please try again.');
-      return;
-    }
 
-    setIsExporting(true);
-    setExportSuccess(false);
-
-    try {
-      const result = await exportQuestionsAsPDF(exportableQuestions, 'Thinklytics_SAT_Selected_Questions');
-      
-      if (result.success) {
-        setIsExporting(false);
-        setExportSuccess(true);
-        setTimeout(() => setExportSuccess(false), 3000);
-        setShowExportModal(false);
-      } else {
-        throw new Error(result.error);
+      if (!hydrated.length) {
+        throw new Error('Could not load full question details for export.');
       }
+
+      const { downloadSatQuestionBankPdf } = await import('../lib/export/satQuestionBankPdfExport.js');
+
+      await downloadSatQuestionBankPdf(hydrated, {
+        mode,
+        onProgress: (message) => setPdfExportState({ active: true, message }),
+      });
     } catch (error) {
-      alert(`Error generating PDF: ${error.message}`);
-      setIsExporting(false);
-      setExportSuccess(false);
+      alert(`Error generating PDF: ${error?.message || 'Export failed'}`);
+    } finally {
+      setPdfExportState({ active: false, message: '' });
+      setShowExportModal(false);
+      setExportModalPanel('main');
     }
   };
 
@@ -1629,121 +1657,167 @@ const QuestionSelector = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
-            onClick={() => setShowExportModal(false)}
+            onClick={closeExportModal}
             aria-hidden="true"
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="qs-export-title"
-            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
+            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.16)]"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
-              <div className="min-w-0">
-                <p className="app-eyebrow text-[10px] text-[var(--muted)]">Question bank</p>
-                <h3 id="qs-export-title" className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">
-                  Export selection
-                </h3>
-                <p className="mt-1 text-[12px] text-[var(--muted)]">
-                  {selectedQuestions.length} question{selectedQuestions.length !== 1 ? 's' : ''} selected
-                </p>
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-5">
+              <div className="min-w-0 flex items-start gap-3">
+                {exportModalPanel === 'pdf' ? (
+                  <button
+                    type="button"
+                    onClick={() => setExportModalPanel('main')}
+                    disabled={pdfExportState.active}
+                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] text-[var(--ink)] hover:bg-[var(--surface-header)] disabled:opacity-50"
+                    aria-label="Back"
+                  >
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+                ) : null}
+                <div className="min-w-0">
+                  <h3 id="qs-export-title" className="text-[18px] font-semibold tracking-tight text-[var(--ink)]">
+                    {exportModalPanel === 'pdf' ? 'Export PDF' : 'Export selection'}
+                  </h3>
+                  <p className="mt-1 text-[14px] text-[var(--ink-soft,var(--ink))]">
+                    {selectedQuestions.length} question{selectedQuestions.length !== 1 ? 's' : ''} selected
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
-                onClick={() => setShowExportModal(false)}
-                className="app-btn-ghost h-9 w-9 shrink-0 p-0"
+                onClick={closeExportModal}
+                disabled={pdfExportState.active}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] text-[var(--ink)] hover:bg-[var(--surface-header)] disabled:opacity-50"
                 aria-label="Close"
               >
-                <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <div className="space-y-2.5 px-6 py-5">
-              <button
-                type="button"
-                onClick={copySelectedQuestionsAsCSV}
-                disabled={csvCopied}
-                className={`group flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-left transition-[border-color,background-color,box-shadow] ${
-                  csvCopied
-                    ? 'cursor-default border-[var(--accent-green,#2f8b5d)]/40 bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_8%,var(--paper))]'
-                    : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--accent)] hover:bg-[var(--paper-warm)] hover:shadow-[0_8px_24px_rgba(11,11,10,0.06)]'
-                }`}
+
+            <div className="relative overflow-hidden">
+              <div
+                className="flex transition-transform duration-300 ease-out"
+                style={{ transform: exportModalPanel === 'pdf' ? 'translateX(-100%)' : 'translateX(0)' }}
               >
-                <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                    csvCopied
-                      ? 'border-transparent bg-[var(--accent-green,#2f8b5d)] text-[var(--paper)]'
-                      : 'border-[var(--line)] bg-[var(--surface-header)] text-[var(--accent)] group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--line))]'
-                  }`}
-                >
-                  {csvCopied ? (
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                {/* Panel 1 — main export options */}
+                <div className="w-full shrink-0 space-y-3 px-6 py-5">
+                  <button
+                    type="button"
+                    onClick={copySelectedQuestionsAsCSV}
+                    disabled={csvCopied || pdfExportState.active}
+                    className={`group flex w-full min-h-[64px] items-center gap-4 rounded-xl border px-4 py-4 text-left transition-[border-color,background-color] ${
+                      csvCopied
+                        ? 'cursor-default border-[var(--accent-green,#2f8b5d)] bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_10%,var(--paper))]'
+                        : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink)] hover:bg-[var(--paper-warm)]'
+                    } disabled:opacity-60`}
+                  >
+                    <div
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border ${
+                        csvCopied
+                          ? 'border-transparent bg-[var(--accent-green,#2f8b5d)] text-white'
+                          : 'border-[var(--line)] bg-[var(--surface-header)] text-[var(--ink)]'
+                      }`}
+                    >
+                      {csvCopied ? (
+                        <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      ) : (
+                        <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v14H4V5zM4 9h16M4 13h16M10 5v14M14 5v14" />
+                        </svg>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-semibold text-[var(--ink)]">{csvCopied ? 'Copied' : 'Copy as CSV'}</p>
+                      <p className="mt-0.5 text-[13px] text-[var(--ink-soft,var(--ink))]">
+                        {csvCopied ? 'Ready to paste into a sheet or tool.' : 'Tab-friendly text on your clipboard.'}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setExportModalPanel('pdf')}
+                    disabled={pdfExportState.active}
+                    className="group flex w-full min-h-[64px] items-center gap-4 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-4 py-4 text-left hover:border-[var(--ink)] hover:bg-[var(--paper-warm)] disabled:opacity-60"
+                  >
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface-header)] text-[var(--ink)]">
+                      <DownloadPdfIcon size={22} className="text-[var(--ink)]" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-semibold text-[var(--ink)]">Export as PDF</p>
+                      <p className="mt-0.5 text-[13px] text-[var(--ink-soft,var(--ink))]">
+                        Official SAT Question Bank-style download.
+                      </p>
+                    </div>
+                    <svg className="h-5 w-5 shrink-0 text-[var(--ink)]" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                     </svg>
-                  ) : (
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16v14H4V5zM4 9h16M4 13h16M10 5v14M14 5v14" />
-                    </svg>
-                  )}
+                  </button>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-[var(--ink)]">{csvCopied ? 'Copied' : 'Copy as CSV'}</p>
-                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-                    {csvCopied ? 'Ready to paste into a sheet or tool.' : 'Tab-friendly text on your clipboard.'}
-                  </p>
+
+                {/* Panel 2 — PDF options */}
+                <div className="w-full shrink-0 space-y-3 px-6 py-5">
+                  <button
+                    type="button"
+                    onClick={() => runPdfExport(SAT_PDF_EXPORT_MODE.QUESTIONS_ONLY)}
+                    disabled={pdfExportState.active}
+                    className="group flex w-full min-h-[64px] items-center gap-4 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-4 py-4 text-left hover:border-[var(--ink)] hover:bg-[var(--paper-warm)] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface-header)] text-[var(--ink)]">
+                      <DownloadPdfIcon size={22} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-semibold text-[var(--ink)]">Questions only</p>
+                      <p className="mt-0.5 text-[13px] text-[var(--ink-soft,var(--ink))]">
+                        Question ID, metadata, prompt, and answer choices.
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => runPdfExport(SAT_PDF_EXPORT_MODE.WITH_RATIONALE)}
+                    disabled={pdfExportState.active}
+                    className="group flex w-full min-h-[64px] items-center gap-4 rounded-xl border border-[var(--line)] bg-[var(--paper)] px-4 py-4 text-left hover:border-[var(--ink)] hover:bg-[var(--paper-warm)] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface-header)] text-[var(--ink)]">
+                      <DownloadPdfIcon size={22} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-semibold text-[var(--ink)]">Questions with answers and explanations</p>
+                      <p className="mt-0.5 text-[13px] text-[var(--ink-soft,var(--ink))]">
+                        Includes correct answer, rationale, and video link when available.
+                      </p>
+                    </div>
+                  </button>
                 </div>
-              </button>
-              <button
-                type="button"
-                onClick={exportSelectedQuestionsAsPDF}
-                disabled={isExporting}
-                className={`group flex w-full items-center gap-4 rounded-xl border px-4 py-3.5 text-left transition-[border-color,background-color,box-shadow] ${
-                  isExporting
-                    ? 'cursor-not-allowed border-[var(--line)] opacity-60'
-                    : exportSuccess
-                      ? 'cursor-default border-[var(--accent-green,#2f8b5d)]/40 bg-[color-mix(in_srgb,var(--accent-green,#2f8b5d)_8%,var(--paper))]'
-                      : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--accent)] hover:bg-[var(--paper-warm)] hover:shadow-[0_8px_24px_rgba(11,11,10,0.06)]'
-                }`}
-              >
-                <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                    exportSuccess
-                      ? 'border-transparent bg-[var(--accent-green,#2f8b5d)] text-[var(--paper)]'
-                      : isExporting
-                        ? 'border-[var(--line)] bg-[var(--surface-header)] text-[var(--muted)]'
-                        : 'border-[var(--line)] bg-[var(--surface-header)] text-[var(--accent)] group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--line))]'
-                  }`}
-                >
-                  {isExporting ? (
-                    <svg className="h-5 w-5 animate-spin text-[var(--accent)]" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                  ) : exportSuccess ? (
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  ) : (
-                    <DownloadPdfIcon size={20} className="text-[var(--accent)]" />
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-[var(--ink)]">
-                    {isExporting ? 'Generating PDF…' : exportSuccess ? 'Downloaded' : 'Export as PDF'}
-                  </p>
-                  <p className="mt-0.5 text-[12px] text-[var(--muted)]">
-                    {isExporting ? 'This can take a moment for large sets.' : exportSuccess ? 'Check your downloads folder.' : 'Print-ready layout of the selected items.'}
-                  </p>
-                </div>
-              </button>
+              </div>
             </div>
-            <div className="border-t border-[var(--line)] px-6 py-4">
-              <button type="button" onClick={() => setShowExportModal(false)} className="app-btn-secondary flex w-full items-center justify-center">
-                Close
-              </button>
-            </div>
+
+            {pdfExportState.active ? (
+              <div className="border-t border-[var(--line)] bg-[var(--surface-header)] px-6 py-4">
+                <p className="text-[14px] font-medium text-[var(--ink)]">{pdfExportState.message}</p>
+                <p className="mt-1 text-[13px] text-[var(--ink-soft,var(--ink))]">Stay on this page — your PDF will download when ready.</p>
+              </div>
+            ) : (
+              <div className="border-t border-[var(--line)] px-6 py-4">
+                <button type="button" onClick={closeExportModal} className="app-btn-secondary flex w-full min-h-[44px] items-center justify-center text-[14px]">
+                  Close
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

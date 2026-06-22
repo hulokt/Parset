@@ -24,6 +24,8 @@ export type LocalCatalogQuestion = {
   passageText?: string
   questionText: string
   answerChoices?: Record<string, string>
+  answerChoiceIds?: Record<string, string>
+  correctOptionId?: string
   correctAnswer: string
   explanation: string
   questionBankItemId?: string | null

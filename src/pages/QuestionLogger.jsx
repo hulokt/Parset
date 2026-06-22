@@ -15,7 +15,10 @@ import { useDarkMode } from '../contexts/DarkModeContext';
 import { awardPoints, POINTS_CONFIG } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import { formatRelativeTime, stripHtmlTags } from '../lib/utils';
-import { exportQuestionsAsPDF } from '../lib/export/pdfExport';
+import {
+  downloadSatQuestionBankPdf,
+  SAT_PDF_EXPORT_MODE,
+} from '../lib/export/satQuestionBankPdfExport';
 import ImageModal from '../components/common/ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import RichNotesEditor from '../components/ui/RichNotesEditor';
@@ -2112,6 +2115,10 @@ const QuestionLogger = ({
   // Export questions as PDF
   const handleExportQuestionsAsPDF = async () => {
     const visible = filteredQuestions.filter((q) => !q.hidden);
+    if (visible.length === 0) {
+      alert('No visible questions to export!');
+      return;
+    }
 
     setIsExporting(true);
     setExportSuccess(false);
@@ -2124,19 +2131,16 @@ const QuestionLogger = ({
       }
       exportRows = await hydrateQuestionImagesForQuestions(exportRows);
 
-      const result = await exportQuestionsAsPDF(exportRows, 'Thinklytics_SAT_Question_Bank');
+      await downloadSatQuestionBankPdf(exportRows, {
+        mode: SAT_PDF_EXPORT_MODE.WITH_RATIONALE,
+      });
 
-      if (result.success) {
-        setIsExporting(false);
-        setExportSuccess(true);
-        setTimeout(() => setExportSuccess(false), 3000);
-      } else {
-        throw new Error(result.error);
-      }
+      setExportSuccess(true);
+      setTimeout(() => setExportSuccess(false), 3000);
     } catch (error) {
       alert(`Error generating PDF: ${error.message}`);
+    } finally {
       setIsExporting(false);
-      setExportSuccess(false);
     }
   };
 

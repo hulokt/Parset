@@ -22,6 +22,13 @@ const BASE_TAGS = [
   'img',
   'figure',
   'figcaption',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'caption',
 ]
 
 const MATHML_TAGS = [
@@ -82,7 +89,25 @@ const SVG_TAGS = [
   'desc',
 ]
 
-const BASE_ATTR = ['href', 'target', 'rel', 'class', 'style', 'id', 'aria-hidden', 'role']
+const BASE_ATTR = [
+  'href',
+  'target',
+  'rel',
+  'class',
+  'style',
+  'id',
+  'aria-hidden',
+  'aria-label',
+  'role',
+  'scope',
+  'colspan',
+  'rowspan',
+  'align',
+  'valign',
+  'border',
+  'cellpadding',
+  'cellspacing',
+]
 const MATH_ATTR = ['alttext', 'display', 'xmlns', 'mathvariant', 'mathsize', 'mathcolor']
 const SVG_ATTR = [
   'viewBox',
@@ -117,8 +142,39 @@ const SVG_ATTR = [
   'xlink:href',
 ]
 
+/** Remove screen-reader-only and chart long-description blocks from visual HTML. */
+function removeHiddenAccessibilityContent(root: HTMLElement): void {
+  const selectors = [
+    '.sr-only',
+    '[class*="sr-only"]',
+    'div[role="region"][aria-label*="Long description"]',
+    'div[aria-label*="Long description for"]',
+  ]
+  for (const selector of selectors) {
+    for (const el of Array.from(root.querySelectorAll(selector))) {
+      el.remove()
+    }
+  }
+}
+
+/** Unwrap nested figure.table wrappers so tables render as real tables. */
+function unwrapTableFigures(root: HTMLElement): void {
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const fig of Array.from(root.querySelectorAll('figure.table, figure[class*="table"]'))) {
+      const table = fig.querySelector(':scope > table, :scope > figure table, table')
+      if (!table) continue
+      const clone = table.cloneNode(true) as HTMLTableElement
+      fig.replaceWith(clone)
+      changed = true
+      break
+    }
+  }
+}
+
 /**
- * Sanitize official SAT question HTML while preserving MathML and inline SVG graphs.
+ * Sanitize official SAT question HTML while preserving MathML, inline SVG graphs, and tables.
  */
 export function sanitizeQuestionHtml(input: unknown): string {
   if (typeof input !== 'string' || !input) return ''
@@ -129,6 +185,13 @@ export function sanitizeQuestionHtml(input: unknown): string {
   })
   const temp = document.createElement('div')
   temp.innerHTML = clean
+  removeHiddenAccessibilityContent(temp)
+  unwrapTableFigures(temp)
+  for (const table of Array.from(temp.querySelectorAll('table'))) {
+    table.removeAttribute('border')
+    table.removeAttribute('cellpadding')
+    table.removeAttribute('cellspacing')
+  }
   for (const a of Array.from(temp.querySelectorAll('a'))) {
     const href = (a.getAttribute('href') || '').trim()
     const isHttp = /^https?:\/\//i.test(href)

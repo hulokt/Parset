@@ -18,6 +18,109 @@ export type QuestionBankUrlState = {
   q: string
 }
 
+/** Persists only the selected section (Reading & Writing vs Math). */
+export const QUESTION_BANK_SECTION_KEY = 'satlog:question-bank-section'
+
+/** @deprecated Full-filter key — migrated once then removed. */
+const LEGACY_QUESTION_BANK_FILTERS_KEY = 'satlog:question-bank-filters'
+
+const URL_FILTER_KEYS: Array<keyof QuestionBankUrlState> = [
+  'section',
+  'domain',
+  'questionType',
+  'difficulty',
+  'status',
+  'source',
+  'sort',
+  'page',
+  'q',
+]
+
+export function hasQuestionBankUrlFilters(searchParams: URLSearchParams): boolean {
+  return URL_FILTER_KEYS.some((key) => searchParams.has(String(key)))
+}
+
+function isValidSection(section: string | null | undefined): section is string {
+  if (!section) return false
+  return Object.values(SAT_SECTIONS).includes(section as (typeof SAT_SECTIONS)[keyof typeof SAT_SECTIONS])
+}
+
+/** One-time migration: legacy full-filter blob → section-only key. */
+export function migrateLegacyQuestionBankFilters(): void {
+  if (typeof window === 'undefined') return
+  try {
+    const legacyRaw = window.localStorage.getItem(LEGACY_QUESTION_BANK_FILTERS_KEY)
+    if (!legacyRaw) return
+    const legacy = JSON.parse(legacyRaw) as Partial<QuestionBankUrlState>
+    const existing = window.localStorage.getItem(QUESTION_BANK_SECTION_KEY)
+    if (!existing && legacy?.section && isValidSection(String(legacy.section))) {
+      window.localStorage.setItem(QUESTION_BANK_SECTION_KEY, String(legacy.section))
+    }
+    window.localStorage.removeItem(LEGACY_QUESTION_BANK_FILTERS_KEY)
+  } catch {
+    try {
+      window.localStorage.removeItem(LEGACY_QUESTION_BANK_FILTERS_KEY)
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+export function loadSavedQuestionBankSection(): string | null {
+  if (typeof window === 'undefined') return null
+  migrateLegacyQuestionBankFilters()
+  try {
+    const raw = window.localStorage.getItem(QUESTION_BANK_SECTION_KEY)
+    if (!raw) return null
+    const section = String(raw).trim()
+    return isValidSection(section) ? section : null
+  } catch {
+    return null
+  }
+}
+
+export function saveQuestionBankSection(section: string): void {
+  if (typeof window === 'undefined') return
+  try {
+    if (!isValidSection(section)) return
+    window.localStorage.setItem(QUESTION_BANK_SECTION_KEY, section)
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+/** @deprecated Use loadSavedQuestionBankSection — kept for import compatibility during transition. */
+export function loadSavedQuestionBankFilters(): QuestionBankUrlState | null {
+  const section = loadSavedQuestionBankSection()
+  if (!section) return null
+  return { ...QUESTION_BANK_DEFAULTS, section }
+}
+
+/** @deprecated Use saveQuestionBankSection — no-op for full state. */
+export function saveQuestionBankFilters(_state: QuestionBankUrlState): void {
+  /* intentionally empty — only section is persisted */
+}
+
+/** @deprecated Use migrateLegacyQuestionBankFilters. */
+export function clearSavedQuestionBankFilters(): void {
+  migrateLegacyQuestionBankFilters()
+}
+
+export function questionBankStateToSearchParams(state: QuestionBankUrlState): URLSearchParams {
+  const next = new URLSearchParams()
+  for (const key of URL_FILTER_KEYS) {
+    const value = state[key]
+    const asString = typeof value === 'number' ? String(value) : String(value ?? '').trim()
+    const defaults = QUESTION_BANK_DEFAULTS as Record<string, string | number>
+    const shouldOmit =
+      asString === '' ||
+      asString === String(defaults[key] ?? '') ||
+      (key === 'page' && safePositiveInt(asString, 1) === 1)
+    if (!shouldOmit) next.set(String(key), asString)
+  }
+  return next
+}
+
 export const QUESTION_BANK_DEFAULTS: QuestionBankUrlState = {
   section: SAT_SECTIONS.READING_WRITING,
   domain: 'All',
@@ -40,7 +143,6 @@ const SORT_VALUES = new Set(['random', 'unsolved-first', 'answered-at-latest'])
 const STATUS_VALUES = new Set(['All', 'Attempted', 'Not Attempted', 'Correct', 'Incorrect', 'Mixed', 'Flagged'])
 const SOURCE_VALUES = new Set(['All', 'Catalog', 'Wrong Log'])
 const DIFFICULTY_VALUES = new Set(['All', ...Object.values(DIFFICULTY_LEVELS)])
-const SECTION_VALUES = new Set(Object.values(SAT_SECTIONS))
 
 function slugify(value: string) {
   return String(value ?? '')
@@ -206,18 +308,15 @@ export function applyQuestionBankParam(
 }
 
 export function clearQuestionBankParams(prev: URLSearchParams) {
+  const current = parseQuestionBankParams(prev)
   const next = new URLSearchParams(prev)
-  ;[
-    'section',
-    'domain',
-    'questionType',
-    'difficulty',
-    'status',
-    'source',
-    'sort',
-    'page',
-    'q',
-  ].forEach((k) => next.delete(k))
+  for (const key of URL_FILTER_KEYS) {
+    if (key === 'section') continue
+    next.delete(String(key))
+  }
+  if (current.section === QUESTION_BANK_DEFAULTS.section) {
+    next.delete('section')
+  }
+  migrateLegacyQuestionBankFilters()
   return next
 }
-
