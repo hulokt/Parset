@@ -1,0 +1,16 @@
+1: fix the old sat question to new local questions transition and delete catalog questions. 
+    Make sure all progress gets transfered using sat ID's matching, and the question bank, analytics page, and the quiz history can transition to using the local questions.
+    Fix "flagged" not showing in the question bank filter
+
+
+2: fix my rank page, make sure it has all up-to-date stuff
+
+3: Add "home" tab with effient usage. 
+    Add, questionare for new student's (uploading goals and testing history)
+    Add, Study plan tab
+    Add messages tab
+    Add import pictures tab to import answered questions from  printed pdfs
+
+4: Fix homepage ui design, and fix all the footer pages to look more proffesional
+
+5: Add "Teacher's account."  
