@@ -1,6 +1,6 @@
-# Thinklytics Codebase Manual
+# Pesco Codebase Manual
 
-Temporary onboarding documentation for the **Thinklytics** application (repository folder name: `SatLog`).
+Temporary onboarding documentation for the **Pesco** application (repository folder name: `SatLog`).
 
 **Generated:** 2026-07-12  
 **Git commit:** `1856096f07796206abffd95c440148055fe25aca`  
@@ -41,4 +41,4 @@ Temporary onboarding documentation for the **Thinklytics** application (reposito
 
 ## Product one-liner
 
-Thinklytics is a Vite + React single-page application for SAT preparation: students log mistakes, practice from a local question catalog, take quizzes, review history, view analytics, schedule calendar events, earn rank points, manage an account, and chat in realtime. Backend services are provided by Supabase (Auth, Postgres, Storage, Edge Functions), with Ably for chat transport and Groq for AI analysis.
+Pesco is a Vite + React single-page application for SAT preparation: students log mistakes, practice from a local question catalog, take quizzes, review history, view analytics, schedule calendar events, earn rank points, manage an account, and chat in realtime. Backend services are provided by Supabase (Auth, Postgres, Storage, Edge Functions), with Ably for chat transport and Groq for AI analysis.

@@ -1,12 +1,14 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
-import '../index.css'
-import '../styles/tokens.css'
-import '../styles/mobile-fixes.css'
+import { getSavedResumeQuizId } from "./quizResumeStorage";
+import { isInformationPath } from "../publicSite/metadata";
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <>
-    <App />
-  </>,
-)
+const { pathname, search, hash } = window.location;
+const home = /^\/(?:home\/?)?$/.test(pathname);
+const authRedirect = new URLSearchParams(search).has("code") || new URLSearchParams(hash.slice(1)).has("access_token");
+
+if (home && !authRedirect && !getSavedResumeQuizId()) {
+  import("./homepageEntry.jsx");
+} else if (isInformationPath(pathname)) {
+  import("./publicEntry.jsx");
+} else {
+  import("./appEntry.jsx");
+}

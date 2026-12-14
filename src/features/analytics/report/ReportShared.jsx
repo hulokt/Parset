@@ -1,5 +1,6 @@
 // Reusable PDF report blocks (headers, metric tiles, footers).
 import React from 'react';
+import { brand } from '../../../branding/brand';
 import { pdfPageStyle, PDF_LAYOUT } from './pdfConstants';
 import { accuracyBarColor } from '../analyticsCharts';
 import { defaultReportFooter, ReportPage } from './ReportLayout';
@@ -37,12 +38,12 @@ export function PdfFooter({ pageIndex, totalPages, generatedAt, tagline }) {
             >
               {tagline}
             </span>
-            <span style={{ fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-              Thinklytics
+            <span style={{ fontWeight: 700, letterSpacing: '0.14em' }}>
+              {brand.name}
             </span>
           </span>
         ) : (
-          <span style={{ fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' }}>Thinklytics</span>
+          <span style={{ fontWeight: 700, letterSpacing: '0.14em' }}>{brand.name}</span>
         )}
       </span>
       <span style={{ flexShrink: 0 }}>

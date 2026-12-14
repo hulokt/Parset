@@ -12,7 +12,7 @@ Progressive course. Complete lessons in order.
 **Walkthrough:** Read `package.json`, `index.html`, tree in chapter 2. Open `src/app/routes.js`.  
 **Important files:** `README` in docs, `02_REPOSITORY_INVENTORY.md`.  
 **Data flow:** None yet.  
-**Misunderstanding:** Repo name SatLog ≠ product branding Thinklytics.  
+**Misunderstanding:** Repo name SatLog ≠ product branding Pesco.
 **Check:** What command starts local UI? (`npm run dev`)  
 **Exercise:** List five protected routes from `routes.js`.
 

@@ -1,11 +1,13 @@
 // PDF cover: student name, date range, and headline metrics.
 import React from 'react';
+import BrandLogo from '../../../branding/BrandLogo';
+import { brand } from '../../../branding/brand';
 import { formatStudyTimeDisplay } from '../analyticsSnapshot';
 import { pdfPageStyle, PDF_PAGE } from './pdfConstants';
 import { DecorativeReportCode } from './ReportShared';
 
 const MISSION =
-  'Thinklytics helps you prepare for the Digital SAT by turning each quiz and graded attempt into clear feedback. This report shows what improved, what needs attention and what to review next.';
+  `${brand.name} helps you prepare for the Digital SAT by turning each quiz and graded attempt into clear feedback. This report shows what improved, what needs attention and what to review next.`;
 
 function CompactKV({ label, value, hideIfEmpty }) {
   if (hideIfEmpty && (value === undefined || value === null || value === '')) return null;
@@ -172,20 +174,7 @@ export default function ReportCoverPage({
           marginBottom: 24,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <img
-            src="/branding/favicon-32.png"
-            alt=""
-            width={48}
-            height={48}
-            style={{ flexShrink: 0 }}
-          />
-          <img
-            src="/branding/NEWLOGO.png"
-            alt="Thinklytics"
-            style={{ height: 44, width: 'auto' }}
-          />
-        </div>
+        <BrandLogo width={150} />
 
         <div
           style={{
@@ -219,7 +208,7 @@ export default function ReportCoverPage({
             lineHeight: 1.05,
           }}
         >
-          Thinklytics Analytics Report
+          {brand.name} Analytics Report
         </h1>
 
         <p
@@ -408,11 +397,10 @@ export default function ReportCoverPage({
               fontSize: 9,
               fontWeight: 700,
               letterSpacing: '0.14em',
-              textTransform: 'uppercase',
               color: 'var(--ink)',
             }}
           >
-            Thinklytics
+            {brand.name}
           </div>
 
           <div

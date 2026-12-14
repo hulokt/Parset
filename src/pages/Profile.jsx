@@ -116,7 +116,7 @@ const Profile = () => {
             Your <em>progress</em>.
           </h1>
           <p style={{ maxWidth: 520, margin: 0 }}>
-            Points, level, and activity from your Thinklytics profile.
+            Points, level, and activity from your Pesco profile.
           </p>
         </div>
       </div>

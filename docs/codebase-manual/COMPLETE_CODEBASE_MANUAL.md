@@ -1,6 +1,6 @@
-# Thinklytics Codebase Onboarding Manual
+# Pesco Codebase Onboarding Manual
 
-**Product:** Thinklytics (repository: SatLog)  
+**Product:** Pesco (repository: SatLog)
 **Generation date:** 2026-07-12  
 **Git commit:** `1856096f07796206abffd95c440148055fe25aca`  
 **Documentation scope:** Full repository + read-only Supabase inspection; documentation files only under docs/codebase-manual/  
@@ -40,13 +40,13 @@
 
 ## Purpose
 
-This chapter records how the Thinklytics (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.
+This chapter records how the Pesco (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.
 
 ## Product identity (verified)
 
 | Claim | Evidence |
 |-------|----------|
-| Public product name is **Thinklytics** | `package.json` `homepage`, `index.html` meta tags, `public/CNAME` |
+| Public product name is **Pesco** | `package.json` `homepage`, `index.html` meta tags, `public/CNAME` |
 | Repository folder name is **SatLog** | Workspace path; auth storage key `satlog-auth` |
 | App is a browser SPA, not Next.js SSR | Vite entry `index.html` → `src/app/main.jsx`; no `next.config` |
 | Production site | https://thinklytics.org (GitHub Pages via `gh-pages`) |
@@ -579,7 +579,7 @@ sequenceDiagram
 
 ### 1. HTML shell — `index.html`
 
-- Sets Thinklytics meta tags, fonts (Fraunces/Inter from Google Fonts), PWA manifest link.
+- Sets Pesco meta tags, fonts (Fraunces/Inter from Google Fonts), PWA manifest link.
 - Inline script rewrites GitHub Pages SPA URLs from `?/path` back to `/path` (pairs with `public/404.html`).
 - Loads the Vite module: `/src/app/main.jsx`.
 
@@ -704,7 +704,7 @@ Without them, `supabaseClient.ts` throws and the app fails to initialize data la
 
 ## High-level architecture
 
-Thinklytics is a **static SPA** talking to a **managed Supabase backend**, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.
+Pesco is a **static SPA** talking to a **managed Supabase backend**, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.
 
 ```mermaid
 flowchart LR
@@ -2378,7 +2378,7 @@ Progressive course. Complete lessons in order.
 **Walkthrough:** Read `package.json`, `index.html`, tree in chapter 2. Open `src/app/routes.js`.  
 **Important files:** `README` in docs, `02_REPOSITORY_INVENTORY.md`.  
 **Data flow:** None yet.  
-**Misunderstanding:** Repo name SatLog ≠ product branding Thinklytics.  
+**Misunderstanding:** Repo name SatLog ≠ product branding Pesco.
 **Check:** What command starts local UI? (`npm run dev`)  
 **Exercise:** List five protected routes from `routes.js`.
 
@@ -2726,7 +2726,7 @@ Do not start by “cleaning up” `App.jsx` or rewriting caches. First ship a ve
 
 | Term | Meaning in this project |
 |------|-------------------------|
-| Thinklytics | Public product name / domain |
+| Pesco | Public product name / domain |
 | SatLog | Repository / historical internal name; appears in storage keys (`satlog-auth`) and SQL helper names (`satlog_*`) |
 | SPA | Single-page application (Vite + React Router) |
 | Local catalog | Bundled SAT questions under `src/data/catalog` |

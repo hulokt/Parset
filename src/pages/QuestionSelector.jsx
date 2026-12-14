@@ -1,5 +1,6 @@
 // Question Bank — filter, select, export, and start quizzes from the catalog.
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { ArrowRight, BookOpen, CalendarDays, ChevronLeft, ChevronRight, ClipboardCheck, Download, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import AnimatedQuestionList from '../components/common/AnimatedQuestionList';
 import { useCalendarEvents, useQuestionAnswers } from '../hooks/useUserData';
@@ -19,6 +20,7 @@ import {
   hydrateQuestionImagesForQuestion,
 } from '../lib/questionDetailFetch';
 import QuestionPreviewModal from '../components/common/QuestionPreviewModal';
+import { StudyDialog, StudyDialogHeader, StudyHeader, StudyRadioRow } from '../components/quiz/StudyUi';
 import { useAuth } from '../contexts/AuthContext';
 import { useQuestionBankDeepSearch } from '../hooks/useQuestionBankDeepSearch';
 import { filterPreviewsByLocalNeedle } from '../lib/previewText';
@@ -69,8 +71,9 @@ const QuestionSelector = ({
     difficulty: 'All',
     status: 'All',
   });
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isSearchActive, setIsSearchActive] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(urlState.q);
+  const isSearchActive = searchQuery.trim().length > 0;
+  const pendingSearchQuery = useRef(null);
   const [sortBy, setSortBy] = useState('random');
   const [showExportModal, setShowExportModal] = useState(false);
   const [exportModalPanel, setExportModalPanel] = useState('main');
@@ -211,16 +214,15 @@ const QuestionSelector = ({
   const [showToast, setShowToast] = useState(false);
   const [toastDate, setToastDate] = useState('');
   const [toastError, setToastError] = useState(false);
-  /** Filters panel: collapsed on phone, expanded on desktop (top bar carries the page title on small screens). */
-  const [bankFiltersOpen, setBankFiltersOpen] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    return window.matchMedia('(min-width: 901px)').matches;
-  });
+  const [copyMessage, setCopyMessage] = useState('');
+  const copyTimer = useRef(null);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+  const [bankFiltersOpen, setBankFiltersOpen] = useState(false);
   const bankSearchInputRef = useRef(null);
-  const [bankSearchOpen, setBankSearchOpen] = useState(false);
   const [previewTarget, setPreviewTarget] = useState(null);
   const [previewDetail, setPreviewDetail] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const previewRequest = useRef(0);
 
   const safeCalendarEvents = Array.isArray(calendarEventsForModal) ? calendarEventsForModal : [];
 
@@ -244,49 +246,16 @@ const QuestionSelector = ({
     offset: 0,
   });
 
-  useEffect(() => {
-    setIsSearchActive(searchQuery.trim().length > 0);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    if (searchQuery.trim()) setBankSearchOpen(true);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    if (!bankSearchOpen) return undefined;
-    const id = requestAnimationFrame(() => bankSearchInputRef.current?.focus());
-    return () => cancelAnimationFrame(id);
-  }, [bankSearchOpen]);
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape' && bankSearchOpen && !searchQuery.trim()) {
-        setBankSearchOpen(false);
-        bankSearchInputRef.current?.blur();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [bankSearchOpen, searchQuery]);
-
-  const toggleBankSearch = useCallback(() => {
-    if (bankSearchOpen) {
-      if (!searchQuery.trim()) setBankSearchOpen(false);
-      else bankSearchInputRef.current?.focus();
-    } else {
-      setBankSearchOpen(true);
-    }
-  }, [bankSearchOpen, searchQuery]);
-
   const clearBankSearch = useCallback(() => {
+    pendingSearchQuery.current = null;
     setSearchQuery('');
-    setIsSearchActive(false);
     setSearchParams((prev) => applyQuestionBankParam(prev, 'q', '', { resetPage: true }), { replace: true });
     requestAnimationFrame(() => bankSearchInputRef.current?.focus());
   }, [setSearchParams]);
 
   const openQuestionPreview = useCallback(async (question) => {
     if (!question?.id) return;
+    const request = ++previewRequest.current;
     setPreviewTarget(question);
     setPreviewDetail(null);
     setPreviewLoading(true);
@@ -294,10 +263,12 @@ const QuestionSelector = ({
       const raw = await fetchCatalogQuestionDetail(question.id);
       if (raw) {
         const hydrated = await hydrateQuestionImagesForQuestion(raw);
-        setPreviewDetail(hydrated);
+        if (request === previewRequest.current) setPreviewDetail(hydrated);
       }
+    } catch {
+      // The drawer shows a retry action when detail is unavailable.
     } finally {
-      setPreviewLoading(false);
+      if (request === previewRequest.current) setPreviewLoading(false);
     }
   }, []);
 
@@ -340,9 +311,13 @@ const QuestionSelector = ({
       filters.status === nextFilters.status;
     if (!sameFilters) setFilters(nextFilters);
     if (sortBy !== urlState.sort) setSortBy(urlState.sort);
-    if (searchQuery !== urlState.q) setSearchQuery(urlState.q);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlState.section, urlState.domain, urlState.questionType, urlState.difficulty, urlState.status, urlState.sort, urlState.q]);
+  }, [urlState.section, urlState.domain, urlState.questionType, urlState.difficulty, urlState.status, urlState.sort]);
+
+  useEffect(() => {
+    pendingSearchQuery.current = null;
+    setSearchQuery(urlState.q);
+  }, [urlState.q]);
 
   // Drop selections from other sections when switching Reading & Writing ↔ Math.
   useEffect(() => {
@@ -359,12 +334,11 @@ const QuestionSelector = ({
   // Debounced search -> URL (replace history to avoid spam). `q` is clamped in applyQuestionBankParam.
   useEffect(() => {
     const trimmed = (debouncedTerm || '').trim();
-    const inputTrimmed = searchQuery.trim();
-    // Ignore stale debounced values (e.g. user cleared via X before debounce fired).
-    if (trimmed !== inputTrimmed) return;
+    if (trimmed !== pendingSearchQuery.current) return;
+    pendingSearchQuery.current = null;
     if (trimmed === (urlState.q || '')) return;
     setSearchParams((prev) => applyQuestionBankParam(prev, 'q', trimmed, { resetPage: true }), { replace: true });
-  }, [debouncedTerm, searchQuery, setSearchParams, urlState.q]);
+  }, [debouncedTerm, setSearchParams, urlState.q]);
 
   const taxonomyFiltered = useMemo(() => {
     let arr = Array.isArray(questions) ? [...questions] : [];
@@ -522,8 +496,8 @@ const QuestionSelector = ({
     if (query.length > QUESTION_BANK_QUERY_MAX_CHARS) {
       query = query.slice(0, QUESTION_BANK_QUERY_MAX_CHARS);
     }
+    pendingSearchQuery.current = query.trim();
     setSearchQuery(query);
-    setIsSearchActive(query.trim().length > 0);
   };
 
   const handleSearchKeyDown = (e) => {
@@ -542,31 +516,16 @@ const QuestionSelector = ({
     const useSat = satId.length > 0;
     const textToCopy = useSat ? satId : catalogId;
     if (!textToCopy) return;
-    navigator.clipboard.writeText(textToCopy).then(() => {
-      // Show a brief notification
-      const notification = document.createElement('div');
-      notification.textContent = useSat
-        ? 'SAT question ID copied to clipboard!'
-        : 'Question ID copied to clipboard!';
-      notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: #10b981;
-        color: white;
-        padding: 8px 16px;
-        border-radius: 8px;
-        font-size: 14px;
-        z-index: 9999;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      `;
-      document.body.appendChild(notification);
-      setTimeout(() => {
-        document.body.removeChild(notification);
-      }, 2000);
-    }).catch(err => {
-      void err
-    });
+    const showCopyMessage = (message) => {
+      clearTimeout(copyTimer.current);
+      setCopyMessage(message);
+      copyTimer.current = setTimeout(() => setCopyMessage(''), 2200);
+    };
+    if (!navigator.clipboard) return showCopyMessage('Could not copy question ID.');
+    navigator.clipboard.writeText(textToCopy).then(
+      () => showCopyMessage('Question ID copied.'),
+      () => showCopyMessage('Could not copy question ID.'),
+    );
   };
 
   const handleFilterChange = (field, value) => {
@@ -650,12 +609,17 @@ const QuestionSelector = ({
   };
 
   // Hydrate full question rows (images, choices) before handing off to the quiz shell.
+  const startingQuizRef = useRef(false);
+  const [setupError, setSetupError] = useState("");
   const launchQuizWithSetup = async (setupOptions) => {
+    if (startingQuizRef.current) return;
     const orderedPreviews = selectedQuestions
       .map((questionId) => resolveBankPreviewRow(questionId))
       .filter(Boolean);
     if (!orderedPreviews.length) return;
 
+    startingQuizRef.current = true;
+    setSetupError("");
     setIsStartingQuiz(true);
     try {
       const orderedIds = orderedPreviews.map((p) => ({
@@ -663,7 +627,7 @@ const QuestionSelector = ({
         origin: 'catalog',
       }));
       const full = await hydrateFullQuestionsInOrderForQuiz(orderedIds);
-      if (!full.length) return;
+      if (!full.length) throw new Error('No questions available');
       const prepared = prepareQuestionsForQuiz(full, {
         shuffleOrder: sortBy === 'random',
         shuffleChoices: false,
@@ -671,21 +635,21 @@ const QuestionSelector = ({
       await Promise.resolve(onStartQuiz(prepared, setupOptions));
       setShowQuizSetupModal(false);
     } catch {
-      /* ignore */
+      setSetupError("The quiz could not start. Your selection is still here. Try again.");
     } finally {
+      startingQuizRef.current = false;
       setIsStartingQuiz(false);
     }
   };
 
   const handleOpenQuizSetup = () => {
     if (selectedQuestions.length === 0) return;
+    setSetupError('');
     setQuizSetupMode('practice');
     setQuizSetupTimer('stopwatch');
     setQuizSetupMinutes(10);
     setShowQuizSetupModal(true);
   };
-
-  const handleStartQuiz = handleOpenQuizSetup;
 
   const handleConfirmQuizSetup = () => {
     void launchQuizWithSetup(buildQuizSetupOptions());
@@ -1024,456 +988,150 @@ const QuestionSelector = ({
   };
   const today = getTodayString();
 
+  const bankFilterFields = [
+    { label: 'Section', key: 'section', options: sections },
+    { label: 'Domain', key: 'domain', options: domains },
+    { label: 'Difficulty', key: 'difficulty', options: difficulties },
+    { label: 'Skill', key: 'questionType', options: questionTypes },
+    { label: 'Status', key: 'status', options: ['All', 'Attempted', 'Not Attempted', 'Correct', 'Incorrect', 'Mixed', 'Flagged'] },
+  ];
+  const renderFilter = ({ label, key, options }) => <div className="bank-filter" key={key}>
+    <label htmlFor={`bank-filter-${key}`}>{label}</label>
+    <select id={`bank-filter-${key}`} value={filters[key]} onChange={event => handleFilterChange(key, event.target.value)}>
+      {options.map(option => <option key={option} value={option}>{option}</option>)}
+    </select>
+  </div>;
+  const firstQuestionIndex = (currentPage - 1) * PAGE_SIZE;
+  const selectedCount = selectedQuestions.length;
+  const activeFilters = bankFilterFields.filter(({ key }) => filters[key] !== QUESTION_BANK_DEFAULTS[key]);
+  const visibleRange = pagedQuestions.length === 1 ? (firstQuestionIndex + 1).toLocaleString()
+    : `${(firstQuestionIndex + 1).toLocaleString()}–${(firstQuestionIndex + pagedQuestions.length).toLocaleString()}`;
+  const goToBankPage = (page, event) => {
+    event.currentTarget.closest('.app-content')?.scrollTo({ top: 0 });
+    setSearchParams(prev => applyQuestionBankParam(prev, 'page', page, { resetPage: false }));
+  };
+
   return (
-    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--paper)' }}>
-      <div className="relative z-10 flex flex-col h-full">
-      {/* Editorial page hero — use same shell padding as other dashboard pages
-          so .app-content rules restore horizontal inset next to the sidebar */}
-      <div className="page-hero" style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}>
-        <div>
-          <span className="eyebrow">Study · Question bank</span>
-          <h1 className="headline-lg">
-            Build a <em>custom</em> quiz.
-          </h1>
-          <p>
-            Browse, filter, and sequence questions from your library — then
-            launch a focused practice session.
-          </p>
+    <div className="study-surface study-bank">
+      <StudyHeader title="Question Bank" description="Find questions by skill and build your own practice session." />
+      <div className="bank-copy-notice" role="status" data-visible={Boolean(copyMessage)}>{copyMessage}</div>
+      <div className="bank-content">
+        <div className="bank-tools" aria-label="Question Bank filters">
+          <div className="study-bank-search" role="search">
+            <Search size={17} aria-hidden="true" />
+            <input id="qb-bank-search-input" ref={bankSearchInputRef} type="search" aria-label="Search questions"
+              value={searchQuery} onChange={handleSearchChange} onKeyDown={handleSearchKeyDown} placeholder="Search by question ID or keyword" />
+            {searchQuery && <button type="button" className="study-icon-button" onClick={clearBankSearch} aria-label="Clear search"><X size={16} /></button>}
+          </div>
+          <button type="button" className="bank-more" aria-expanded={bankFiltersOpen} aria-controls={QB_FILTERS_PANEL_ID}
+            onClick={() => setBankFiltersOpen(open => !open)}>
+            <SlidersHorizontal size={16} aria-hidden="true" /> Filters{activeFilters.length > 0 && <span>{activeFilters.length}</span>}
+          </button>
+          <div className="bank-filter bank-sort"><label htmlFor="bank-sort">Sort</label>
+            <select id="bank-sort" value={sortBy} onChange={event => setSearchParams(prev => applyQuestionBankParam(prev, "sort", event.target.value, { resetPage: true }))} disabled={isSearchActive}>
+              <option value="random">Default</option><option value="unsolved-first">Unsolved first</option><option value="answered-at-latest">Last answered</option>
+            </select>
+          </div>
+        </div>
+        <section id={QB_FILTERS_PANEL_ID} className="bank-extra-filters" hidden={!bankFiltersOpen} aria-label="Question filters">
+          {bankFilterFields.map(renderFilter)}
+          <button type="button" onClick={handleClearAllFilters} className="app-btn-ghost">Reset filters</button>
+        </section>
+        {!bankFiltersOpen && activeFilters.length > 0 && <div className="bank-applied" aria-label="Active filters">
+          {activeFilters.map(({ key, label }) =>
+            <button type="button" key={key} onClick={() => handleFilterChange(key, QUESTION_BANK_DEFAULTS[key])} aria-label={`Remove ${label} filter`}>
+              {filters[key]} <X size={13} aria-hidden="true" />
+            </button>)}
+          <button type="button" onClick={handleClearAllFilters}>Reset filters</button>
+        </div>}
+        <div className="bank-library">
+        <div className="bank-context" data-selected={selectedCount > 0}>
+          <div className="bank-context-main">
+            <strong role="status">{selectedCount > 0 ? `${selectedCount.toLocaleString()} selected` : deepLoading ? 'Searching…' : `${filteredQuestions.length.toLocaleString()} questions`}</strong>
+            {isSearchActive && !selectedCount && <span>By relevance</span>}
+            {filteredQuestions.length > 0 && <button type="button" onClick={handleSelectAll} className="app-btn-ghost">Select all matches</button>}
+            {selectedCount > 0 && <button type="button" onClick={handleDeselectAll} className="app-btn-ghost">Clear selection</button>}
+          </div>
+          <div className="bank-context-actions">
+            <button type="button" disabled={!selectedCount} onClick={handleAddToCalendar} className="app-btn-secondary"><CalendarDays size={16} aria-hidden="true" />Schedule</button>
+            <button type="button" disabled={!selectedCount} onClick={() => setShowExportModal(true)} className="app-btn-secondary"><Download size={16} aria-hidden="true" />Export</button>
+            <button type="button" onClick={handleOpenQuizSetup} disabled={!selectedCount || isStartingQuiz} className="app-btn-primary">
+              {isStartingQuiz ? "Starting…" : selectedCount ? `Start Quiz (${selectedCount})` : 'Start Quiz'}<ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        {pagedQuestions.length > 0 ? <>
+          <AnimatedQuestionList key={currentPage} questions={pagedQuestions} selectedQuestions={selectedQuestions} onQuestionToggle={handleQuestionToggle}
+            getQuestionStatus={getQuestionStatus} isQuestionFlagged={isQuestionFlagged} onCopyId={handleCopyId}
+            getListTimestampLine={getBankListTimestampLine} onPreview={openQuestionPreview} firstIndex={firstQuestionIndex} />
+          <nav className="study-bank-pagination" aria-label="Question pages">
+            <span>Showing <strong>{visibleRange}</strong> of {filteredQuestions.length.toLocaleString()}</span>
+            <div>
+              <button type="button" className="study-icon-button" aria-label="Previous" title="Previous page" disabled={currentPage <= 1}
+                onClick={event => goToBankPage(currentPage - 1, event)}><ChevronLeft size={19} /></button>
+              <span aria-current="page">{currentPage} of {totalPages}</span>
+              <button type="button" className="study-icon-button" aria-label="Next" title="Next page" disabled={currentPage >= totalPages}
+                onClick={event => goToBankPage(currentPage + 1, event)}><ChevronRight size={19} /></button>
+            </div>
+          </nav>
+        </> : <div className="bank-empty" role="status">
+          <Search size={23} aria-hidden="true" />
+          <h2>{deepLoading ? "Searching questions" : "No matching questions"}</h2>
+          {!deepLoading && <><p>Try a different search or clear the filters.</p><button type="button" className="app-btn-secondary" onClick={handleClearAllFilters}>Clear filters</button></>}
+        </div>}
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-hidden">
-        <div className="w-full px-4 sm:px-6 pt-2 pb-3 lg:h-full min-h-0 flex flex-col lg:pb-6 pb-20">
-          <div className="w-full max-w-7xl mx-auto lg:h-full min-h-0 flex flex-col">
-          
-          {/* Filters + search + toolbar — compact chevron toggle on all breakpoints */}
-          <div className="app-filter-row app-filter-row--compact mb-2 flex-shrink-0">
-            <div className="qb-filters-header">
-              <div className="qb-filters-header__labels">
-                <span className="qb-filters-header__title">Filter &amp; Sort</span>
-                {isSearchActive && (
-                  <span className="qb-filters-relevance">Sorted by relevance</span>
-                )}
+      {showQuizSetupModal && (
+        <StudyDialog titleId="qs-setup-title" busy={isStartingQuiz} onClose={() => setShowQuizSetupModal(false)} className="study-setup">
+          <StudyDialogHeader titleId="qs-setup-title" title="Set up your quiz"
+            description={`${selectedCount} question${selectedCount === 1 ? '' : 's'} selected`}
+            onClose={() => setShowQuizSetupModal(false)} busy={isStartingQuiz} initialFocus />
+          <div className="study-setup-body">
+            <fieldset>
+              <legend>Quiz mode</legend>
+              <div className="study-setup-modes">
+                <StudyRadioRow name="quiz-mode" checked={quizSetupMode === 'practice'} onChange={() => setQuizSetupMode('practice')}
+                  title="Practice" description="Check answers as you go." icon={BookOpen} />
+                <StudyRadioRow name="quiz-mode" checked={quizSetupMode === 'testing'} onChange={() => setQuizSetupMode('testing')}
+                  title="Testing" description="See your results after submitting." icon={ClipboardCheck} />
               </div>
-              <button
-                type="button"
-                className="qb-filters-chevron"
-                onClick={() => setBankFiltersOpen((v) => !v)}
-                aria-expanded={bankFiltersOpen}
-                aria-controls={QB_FILTERS_PANEL_ID}
-                aria-label={bankFiltersOpen ? 'Collapse filters and search' : 'Expand filters and search'}
-              >
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-            </div>
-
-            <div
-              id={QB_FILTERS_PANEL_ID}
-              className={`qb-filters-collapse ${bankFiltersOpen ? 'qb-filters-collapse--open' : ''}`}
-            >
-              <div className="qb-filters-collapse__inner">
-              <div className="qb-filters-controls">
-              <div className="qb-filters-grid">
-                {[
-                  { label: 'Section', value: filters.section, key: 'section', options: sections },
-                  { label: 'Domain', value: filters.domain, key: 'domain', options: domains },
-                  { label: 'Type', value: filters.questionType, key: 'questionType', options: questionTypes },
-                  { label: 'Difficulty', value: filters.difficulty, key: 'difficulty', options: difficulties },
-                  { label: 'Status', value: filters.status, key: 'status', options: ['All','Attempted','Not Attempted','Correct','Incorrect','Mixed','Flagged'] },
-                ].map(({ label, value, key, options }) => (
-                  <div key={key} className="qb-filter-field">
-                    <label className="qb-filter-field__label" htmlFor={`qb-filter-${key}`}>{label}</label>
-                    <select
-                      id={`qb-filter-${key}`}
-                      value={value}
-                      onChange={(e) => handleFilterChange(key, e.target.value)}
-                      className="app-select app-select--sm app-select--border-label"
-                    >
-                      {options.map(opt => {
-                        const words = opt.split(' ');
-                        const display = words.length > 5 ? `${words.slice(0, 5).join(' ')}…` : opt;
-                        return <option key={opt} value={opt}>{display}</option>;
-                      })}
-                    </select>
-                  </div>
-                ))}
-                <div className="qb-filter-field">
-                  <label className="qb-filter-field__label" htmlFor="qb-filter-sort">Sort</label>
-                  <select
-                    id="qb-filter-sort"
-                    value={sortBy}
-                    onChange={(e) => setSearchParams((prev) => applyQuestionBankParam(prev, 'sort', e.target.value, { resetPage: true }))}
-                    className="app-select app-select--sm app-select--border-label"
-                    disabled={isSearchActive}
-                  >
-                    <option value="random">Random</option>
-                    <option value="unsolved-first">Unsolved First</option>
-                    <option value="answered-at-latest">Answered at</option>
-                  </select>
-                </div>
+            </fieldset>
+            <fieldset>
+              <legend>Timer</legend>
+              <div className="study-setup-timers">
+                {[['stopwatch', 'Stopwatch'], ['countdown', 'Countdown']].map(([id, label]) =>
+                  <StudyRadioRow key={id} name="quiz-timer" checked={quizSetupTimer === id} onChange={() => setQuizSetupTimer(id)} title={label} />)}
               </div>
-
-              <div
-                className={`qb-expand-search ${bankSearchOpen ? 'qb-expand-search--open' : ''}`}
-                role="search"
-              >
-                <button
-                  type="button"
-                  className="qb-expand-search__trigger"
-                  onClick={toggleBankSearch}
-                  aria-expanded={bankSearchOpen}
-                  aria-controls="qb-bank-search-input"
-                  aria-label={bankSearchOpen ? 'Collapse search' : 'Open search'}
-                >
-                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.65} d="M21 21l-4.35-4.35M4 10a6 6 0 1112 0 6 6 0 01-12 0z" />
-                  </svg>
-                </button>
-                <div className="qb-expand-search__field">
-                  <input
-                    id="qb-bank-search-input"
-                    ref={bankSearchInputRef}
-                    type="text"
-                    value={searchQuery}
-                    onChange={handleSearchChange}
-                    onKeyDown={handleSearchKeyDown}
-                    placeholder="Search section, domain, keyword…"
-                    tabIndex={bankSearchOpen ? 0 : -1}
-                    aria-hidden={!bankSearchOpen}
-                  />
-                  {searchQuery && bankSearchOpen && (
-                    <button
-                      type="button"
-                      className="qb-expand-search__clear"
-                      onClick={clearBankSearch}
-                      aria-label="Clear search"
-                    >
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
-              </div>
-              </div>
-              </div>
-            </div>
-
-            <div className="qb-filters-toolbar flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2 sm:gap-3 flex-wrap min-w-0">
-                <span className="app-body flex items-baseline gap-1.5 shrink-0" style={{ fontSize: 12, letterSpacing: '0.02em' }}>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 17, lineHeight: 1 }}>
-                    {deepLoading ? '…' : filteredQuestions.length}
-                  </span>
-                  <span className="app-eyebrow" style={{ fontSize: 10 }}>Questions</span>
-                </span>
-                  {(searchParams.toString() !== '') && (
-                    <button
-                      onClick={handleClearAllFilters}
-                      className="app-btn-ghost"
-                      style={{ height: 28, padding: '0 10px', fontSize: 12 }}
-                    >
-                      Clear filters
-                    </button>
-                  )}
-                {selectedQuestions.length > 0 && (
-                  <span className="app-eyebrow" style={{ color: 'var(--accent)', fontSize: 10 }}>
-                    {selectedQuestions.length} selected
-                  </span>
-                )}
-                <div className="flex gap-1">
-                  <button onClick={handleSelectAll} className="app-btn-ghost" style={{ height: 28, padding: '0 10px', fontSize: 12 }}>Select all</button>
-                  <button onClick={handleDeselectAll} className="app-btn-ghost" style={{ height: 28, padding: '0 10px', fontSize: 12 }}>Clear</button>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5 justify-end">
-                <button
-                  onClick={handleOpenQuizSetup}
-                  disabled={selectedQuestions.length === 0 || isStartingQuiz}
-                  className="app-btn-primary"
-                  style={{ height: 34, padding: '0 14px', fontSize: 13 }}
-                >
-                  {isStartingQuiz
-                    ? 'Starting…'
-                    : (selectedQuestions.length > 0 ? `Start Quiz (${selectedQuestions.length})` : 'Start Quiz')}
-                </button>
-                <button
-                  onClick={handleAddToCalendar}
-                  disabled={selectedQuestions.length === 0}
-                  className="app-btn-secondary flex items-center gap-1.5"
-                  style={{ height: 34, padding: '0 12px', fontSize: 13 }}
-                >
-                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                  Schedule
-                </button>
-                <button
-                  onClick={() => setShowExportModal(true)}
-                  disabled={selectedQuestions.length === 0}
-                  className="app-btn-secondary flex items-center gap-1.5"
-                  style={{ height: 34, padding: '0 12px', fontSize: 13 }}
-                >
-                  <DownloadPdfIcon size={15} className="shrink-0 opacity-90" />
-                  Export
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Questions List */}
-          <div className="app-panel flex-1 min-h-0 flex flex-col lg:overflow-hidden">
-            <div className="app-card-header app-card-header--compact">
-              <span className="app-card-header__title">Questions</span>
-              <span className="app-eyebrow">
-                {filteredQuestions.length} results · Page {currentPage}/{totalPages}
-              </span>
-            </div>
-            <div className="p-1.5 lg:flex-1 lg:min-h-0 lg:flex lg:flex-col lg:overflow-hidden">
-              {filteredQuestions.length === 0 ? (
-                <div className="app-empty-state">
-                  <span className="app-empty-state__glyph" aria-hidden="true">
-                    <svg style={{ width: 18, height: 18 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </span>
-                  <span className="app-empty-state__eyebrow">The library is quiet</span>
-                  <h4>Nothing matches <em>yet</em>.</h4>
-                  <p>Try loosening a filter, clearing the search, or add more questions to your bank.</p>
-                </div>
-              ) : (
-                <div className="flex flex-col flex-1 min-h-0 lg:overflow-hidden">
-                  <div className="flex-1 min-h-0 overflow-hidden">
-                    <AnimatedQuestionList
-                      questions={pagedQuestions}
-                      selectedQuestions={selectedQuestions}
-                      onQuestionToggle={handleQuestionToggle}
-                      getQuestionStatus={getQuestionStatus}
-                      isQuestionFlagged={isQuestionFlagged}
-                      showGradients={true}
-                      enableArrowNavigation={true}
-                      displayScrollbar={true}
-                      onCopyId={handleCopyId}
-                      getListTimestampLine={getBankListTimestampLine}
-                      onPreview={openQuestionPreview}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-3 px-2 py-2 flex-shrink-0 border-t border-[var(--line)]">
-                    <button
-                      className="app-btn-secondary"
-                      style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
-                      disabled={currentPage <= 1}
-                      onClick={() => setSearchParams((prev) => applyQuestionBankParam(prev, 'page', currentPage - 1, { resetPage: false }))}
-                    >
-                      Prev
-                    </button>
-                    <div className="app-eyebrow" style={{ fontSize: 11 }}>
-                      Page {currentPage} of {totalPages}
-                    </div>
-                    <button
-                      className="app-btn-secondary"
-                      style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
-                      disabled={currentPage >= totalPages}
-                      onClick={() => setSearchParams((prev) => applyQuestionBankParam(prev, 'page', currentPage + 1, { resetPage: false }))}
-                    >
-                      Next
-                    </button>
-                  </div>
+              {quizSetupTimer === 'countdown' && (
+                <div className="setup-duration">
+                  {[5, 10, 15, 'custom'].map(minutes => (
+                    <button key={minutes} type="button" className="app-btn-secondary" aria-pressed={quizSetupMinutes === minutes}
+                      onClick={() => setQuizSetupMinutes(minutes)}>{minutes === 'custom' ? 'Custom' : `${minutes} min`}</button>
+                  ))}
+                  {quizSetupMinutes === 'custom' && <label>
+                    <input type="number" min={1} max={180} value={quizSetupCustomMinutes} aria-label="Custom countdown minutes"
+                      onChange={event => setQuizSetupCustomMinutes(Number(event.target.value) || 1)} /> min
+                  </label>}
                 </div>
               )}
-            </div>
+            </fieldset>
+            {setupError && <p className="study-notice" role="alert">{setupError}</p>}
           </div>
+          <div className="study-dialog-actions study-modal-footer">
+            <button type="button" disabled={isStartingQuiz} onClick={() => setShowQuizSetupModal(false)} className="app-btn-secondary">Cancel</button>
+            <button type="button" className="app-btn-primary" disabled={isStartingQuiz} onClick={handleConfirmQuizSetup}>
+              {isStartingQuiz ? 'Starting...' : quizSetupMode === 'testing' ? 'Start test' : 'Start practice'}
+            </button>
           </div>
-        </div>
-      </div>
-      </div>
-
-      {/* Quiz setup modal */}
-      {showQuizSetupModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
-            onClick={() => !isStartingQuiz && setShowQuizSetupModal(false)}
-            aria-hidden="true"
-          />
-
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="qs-setup-title"
-            className="app-modal relative w-full max-w-lg max-h-[90vh] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
-              <div className="min-w-0">
-                <h3 id="qs-setup-title" className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">
-                  Quiz setup
-                </h3>
-                <p className="mt-1 text-[13px] text-[var(--muted)]">
-                  {selectedQuestions.length} question{selectedQuestions.length === 1 ? '' : 's'} selected
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowQuizSetupModal(false)}
-                disabled={isStartingQuiz}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] transition-colors hover:bg-[var(--paper-warm)] hover:border-[var(--ink-soft)] disabled:opacity-50"
-                aria-label="Close quiz setup"
-              >
-                <svg
-                  className="h-6 w-6"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                  strokeWidth={2.5}
-                  aria-hidden="true"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <div className="max-h-[60vh] overflow-y-auto px-6 py-4 space-y-4">
-              <div>
-                <p className="app-eyebrow mb-1.5 text-[10px] text-[var(--muted)]">Mode</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setQuizSetupMode('practice')}
-                    className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
-                      quizSetupMode === 'practice'
-                        ? 'border-[var(--accent)] bg-[rgba(180,95,42,0.08)]'
-                        : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink-soft)]'
-                    }`}
-                  >
-                    <span className="block text-[13px] font-semibold text-[var(--ink)]">Practice mode</span>
-                    <span className="mt-0.5 block text-[11px] text-[var(--muted)]">Check as you go</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setQuizSetupMode('testing')}
-                    className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
-                      quizSetupMode === 'testing'
-                        ? 'border-[var(--accent)] bg-[rgba(180,95,42,0.08)]'
-                        : 'border-[var(--line)] bg-[var(--paper)] hover:border-[var(--ink-soft)]'
-                    }`}
-                  >
-                    <span className="block text-[13px] font-semibold text-[var(--ink)]">Testing mode</span>
-                    <span className="mt-0.5 block text-[11px] text-[var(--muted)]">Score after submit</span>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <p className="app-eyebrow mb-1.5 text-[10px] text-[var(--muted)]">Timer</p>
-                <div className="inline-flex flex-wrap gap-1.5">
-                  {[
-                    { id: 'stopwatch', label: 'Stopwatch' },
-                    { id: 'countdown', label: 'Countdown' },
-                  ].map(({ id, label }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setQuizSetupTimer(id)}
-                      className={`rounded-md border px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                        quizSetupTimer === id
-                          ? 'border-[var(--accent)] text-[var(--accent)] bg-[rgba(180,95,42,0.08)]'
-                          : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--ink-soft)]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-
-                {quizSetupTimer === 'countdown' && (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    {[5, 10, 15, 'custom'].map((m) => (
-                      <button
-                        key={String(m)}
-                        type="button"
-                        onClick={() => setQuizSetupMinutes(m)}
-                        className={`min-w-[3.25rem] rounded-md border px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
-                          quizSetupMinutes === m
-                            ? 'border-[var(--accent)] bg-[rgba(180,95,42,0.08)] text-[var(--accent)]'
-                            : 'border-[var(--line)] text-[var(--ink)] hover:border-[var(--ink-soft)]'
-                        }`}
-                      >
-                        {m === 'custom' ? 'Custom' : `${m} min`}
-                      </button>
-                    ))}
-                    {quizSetupMinutes === 'custom' && (
-                      <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--muted)]">
-                        <input
-                          type="number"
-                          min={1}
-                          max={180}
-                          value={quizSetupCustomMinutes}
-                          onChange={(e) => setQuizSetupCustomMinutes(Number(e.target.value) || 1)}
-                          className="w-14 rounded-md border border-[var(--line)] px-2 py-1 text-[13px] text-[var(--ink)]"
-                          aria-label="Custom countdown minutes"
-                        />
-                        <span>min</span>
-                      </label>
-                    )}
-                  </div>
-                )}
-              </div>
-
-            </div>
-
-            <div className="border-t border-[var(--line)] px-6 py-4">
-              <button
-                type="button"
-                onClick={handleConfirmQuizSetup}
-                disabled={isStartingQuiz}
-                className="app-btn-primary w-full justify-center"
-                style={{ height: 40, fontSize: 14 }}
-              >
-                {isStartingQuiz
-                  ? 'Starting…'
-                  : quizSetupMode === 'testing'
-                    ? 'Start Test'
-                    : 'Start Practice'}
-              </button>
-            </div>
-          </div>
-        </div>
+        </StudyDialog>
       )}
 
       {/* Calendar Modal */}
       {showCalendarModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
-            onClick={() => setShowCalendarModal(false)}
-            aria-hidden="true"
-          />
-
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="qs-schedule-title"
-            className="app-modal relative w-full max-w-md max-h-[90vh] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
-              <div className="min-w-0">
-                <p className="app-eyebrow text-[10px] text-[var(--muted)]">Study calendar</p>
-                <h3 id="qs-schedule-title" className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">
-                  Schedule quiz
-                </h3>
-                <p className="mt-1 text-[12px] text-[var(--muted)]">Pick a date for this session.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCalendarModal(false)}
-                className="app-btn-ghost h-9 w-9 shrink-0 p-0"
-                aria-label="Close"
-              >
-                <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
+        <StudyDialog titleId="qs-schedule-title" busy={isScheduling} onClose={() => setShowCalendarModal(false)} className="study-schedule">
+            <StudyDialogHeader titleId="qs-schedule-title" title="Schedule quiz" description="Choose a date for this session."
+              busy={isScheduling} onClose={() => setShowCalendarModal(false)} />
 
             <div className="max-h-[60vh] overflow-y-auto p-5">
               <style>{`
@@ -1615,8 +1273,7 @@ const QuestionSelector = ({
                 )}
               </button>
             </div>
-          </div>
-        </div>
+        </StudyDialog>
       )}
 
       {/* Toast Notification */}
@@ -1655,19 +1312,7 @@ const QuestionSelector = ({
 
       {/* Export Modal */}
       {showExportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
-            onClick={closeExportModal}
-            aria-hidden="true"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="qs-export-title"
-            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.16)]"
-            onClick={e => e.stopPropagation()}
-          >
+        <StudyDialog titleId="qs-export-title" busy={pdfExportState.active} onClose={closeExportModal} className="study-export">
             <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-5">
               <div className="min-w-0 flex items-start gap-3">
                 {exportModalPanel === 'pdf' ? (
@@ -1711,7 +1356,7 @@ const QuestionSelector = ({
                 style={{ transform: exportModalPanel === 'pdf' ? 'translateX(-100%)' : 'translateX(0)' }}
               >
                 {/* Panel 1 — main export options */}
-                <div className="w-full shrink-0 space-y-3 px-6 py-5">
+                <div className="study-export-options w-full shrink-0 space-y-3 px-6 py-5">
                   <button
                     type="button"
                     onClick={copySelectedQuestionsAsCSV}
@@ -1769,7 +1414,7 @@ const QuestionSelector = ({
                 </div>
 
                 {/* Panel 2 — PDF options */}
-                <div className="w-full shrink-0 space-y-3 px-6 py-5">
+                <div className="study-export-options w-full shrink-0 space-y-3 px-6 py-5">
                   <button
                     type="button"
                     onClick={() => runPdfExport(SAT_PDF_EXPORT_MODE.QUESTIONS_ONLY)}
@@ -1819,8 +1464,7 @@ const QuestionSelector = ({
                 </button>
               </div>
             )}
-          </div>
-        </div>
+        </StudyDialog>
       )}
 
       {previewTarget && (
@@ -1828,7 +1472,11 @@ const QuestionSelector = ({
           question={previewTarget}
           detail={previewDetail}
           loading={previewLoading}
+          onRetry={() => openQuestionPreview(previewTarget)}
+          selected={selectedQuestions.includes(previewTarget.id)}
+          onToggleSelection={() => handleQuestionToggle(previewTarget.id)}
           onClose={() => {
+            previewRequest.current += 1;
             setPreviewTarget(null);
             setPreviewDetail(null);
           }}
@@ -1838,4 +1486,4 @@ const QuestionSelector = ({
   );
 };
 
-export default QuestionSelector; 
+export default QuestionSelector;

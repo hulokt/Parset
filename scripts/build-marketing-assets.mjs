@@ -1,7 +1,7 @@
 /**
- * Build optimized, privacy-safe WebP marketing assets for the homepage.
+ * Reproduce the archived WebP marketing crops for reference.
  *
- * Source: authentic in-app screenshots in public/images (all ~1900x905, one
+ * Source: archived in-app screenshots (all ~1900x905, one
  * consistent sample account "User / example@gmail.com").
  *
  * Privacy handling:
@@ -11,14 +11,14 @@
  *    dark panel. We crop to the right (form) panel only.
  *  - User_Report is a PDF export with a real name + email; excluded entirely.
  *
- * Output: public/images/marketing/*.webp (explicit, documented dimensions).
+ * Output and original captures stay outside public/.
  */
 import sharp from 'sharp';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-const SRC = 'public/images';
-const OUT = 'public/images/marketing';
+const SRC = 'src/assets/homepage-archive/original-captures';
+const OUT = 'src/assets/homepage-archive/legacy-marketing';
 await mkdir(OUT, { recursive: true });
 
 const WEBP = { quality: 82, effort: 6 };

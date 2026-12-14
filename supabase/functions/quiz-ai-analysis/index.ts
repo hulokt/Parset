@@ -25,7 +25,7 @@ function corsHeadersFor(req: Request): Record<string, string> {
 }
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
+const MODEL = "openai/gpt-oss-120b";
 
 const STEM_STORE_CLIP = 200;
 const EXPLANATION_STORE_CLIP = 200;
@@ -261,7 +261,7 @@ function buildFallbackAnalysis(
     study_plan: {
       next_24_hours: [],
       next_7_days: [],
-      next_quiz_strategy: ["Open Thinklytics quiz history and tap Generate analysis again."],
+      next_quiz_strategy: ["Open Pesco quiz history and tap Generate analysis again."],
     },
     student_friendly_summary: {
       short_message:
@@ -467,7 +467,7 @@ Deno.serve(async (req: Request) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  console.log("quiz-ai-analysis deployed version", "v2-client-resolved-2026-06-20");
+  console.log("quiz-ai-analysis deployed version", "v3-gpt-oss");
 
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
@@ -830,7 +830,8 @@ Deno.serve(async (req: Request) => {
           { role: "user", content: userContent },
         ],
         temperature: 0.2,
-        max_tokens: 3500,
+        max_completion_tokens: 4600,
+        reasoning_effort: "low",
         response_format: { type: "json_object" },
       }),
     });

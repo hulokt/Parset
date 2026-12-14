@@ -1,6 +1,6 @@
 // App shell: providers, router, and route tree. Heavy pages load via LazyPages.
 import React, { lazy, useState, useEffect, useRef, useMemo, useCallback, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom';
 import Homepage from '../pages/Homepage';
 // Lazy load heavy components
 import { 
@@ -21,27 +21,12 @@ import { useUserQuestions } from '../hooks/useUserQuestions';
 import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { fetchUserQuestionDetail, fetchUserQuestionDetails } from '../lib/questionDetailFetch';
-import { supabase } from '../lib/supabaseClient';
-import { syncProviderProfile } from '../lib/syncProviderProfile';
 import { routes } from './routes';
+import { getSavedResumeQuizId } from './quizResumeStorage';
 import PageTitleSync from './PageTitleSync';
+import { informationPages } from '../publicSite/metadata';
 import { loadQuizDetailForStart, QUIZ_MISSING_QUESTIONS_MESSAGE } from '../lib/quizLifecycle';
 
-/** Legal/marketing pages: honor `location.state.returnTo` when opened from in-app links. */
-function PageWithReturnBack({ Page, fallback = routes.home }) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const onBack = () => {
-    const returnTo = location.state?.returnTo;
-    if (typeof returnTo === 'string' && returnTo.startsWith('/')) {
-      navigate(returnTo);
-    } else {
-      navigate(fallback);
-    }
-    setTimeout(() => window.scrollTo(0, 0), 50);
-  };
-  return <Page onBack={onBack} />;
-}
 import { CookieConsentBanner } from '../components/common/CookieConsentBanner';
 import { useIsAdmin } from '../hooks/useCatalogGlobal';
 
@@ -56,47 +41,12 @@ const QuestionSelector = lazy(() => import('../pages/QuestionSelector'));
 const ReviewMistakesPage = lazy(() => import('../pages/ReviewMistakesPage'));
 const DrillsPage = lazy(() => import('../pages/DrillsPage'));
 const QuizHistory = lazy(() => import('../pages/QuizHistory'));
-const AboutPage = lazy(() => import('../pages/AboutPage'));
-const CareersPage = lazy(() => import('../pages/CareersPage'));
-const ContactPage = lazy(() => import('../pages/ContactPage'));
-const PrivacyPolicyPage = lazy(() => import('../pages/PrivacyPolicyPage'));
-const TermsPage = lazy(() => import('../pages/TermsPage'));
-const HelpCenterPage = lazy(() => import('../pages/HelpCenterPage'));
-const BlogPage = lazy(() => import('../pages/BlogPage'));
-const CookiePolicyPage = lazy(() => import('../pages/CookiePolicyPage'));
-const PressPage = lazy(() => import('../pages/PressPage'));
-const DashboardPage = lazy(() => import('../pages/DashboardPage'));
-const StudyPlansPage = lazy(() => import('../pages/StudyPlansPage'));
-const PracticeTestsPage = lazy(() => import('../pages/PracticeTestsPage'));
-const MobileAppPage = lazy(() => import('../pages/MobileAppPage'));
-const GDPRPage = lazy(() => import('../pages/GDPRPage'));
-const CommunityPage = lazy(() => import('../pages/CommunityPage'));
-const TutorialsPage = lazy(() => import('../pages/TutorialsPage'));
-const APIDocsPage = lazy(() => import('../pages/APIDocsPage'));
-const StatusPage = lazy(() => import('../pages/StatusPage'));
-const FeaturesPage = lazy(() => import('../pages/FeaturesPage'));
-const PricingPage = lazy(() => import('../pages/PricingPage'));
+const PublicContent = lazy(() => import('../publicSite/PublicContent'));
+const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'));
+const AuthCallback = lazy(() => import('../pages/AuthCallbackPage'));
 const AdminPage = lazy(() => import('../pages/AdminPage'));
 const SystemTestLab = lazy(() => import('../pages/SystemTestLab'));
 const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'));
-
-// Simple Coming Soon placeholder
-const ComingSoonPage = ({ title }) => (
-  <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-blue-900">
-    <h1 className="text-4xl font-bold mb-4 text-blue-700 dark:text-blue-300">Coming Soon</h1>
-    <p className="text-lg text-gray-700 dark:text-gray-300 mb-8">{title ? title : 'This page is under construction.'}</p>
-    <Link to={routes.home} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">Back to Home</Link>
-  </div>
-);
-
-// Simple 404 Page
-const NotFoundPage = () => (
-  <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-blue-900">
-    <h1 className="text-5xl font-extrabold mb-2 text-gray-900 dark:text-white">404</h1>
-    <p className="text-lg text-gray-700 dark:text-gray-300 mb-6">Page not found</p>
-    <Link to={routes.home} className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors">Go Home</Link>
-  </div>
-);
 
 // Scroll to top on route changes and on full reload (same pathname).
 // Initializing prevPathRef to pathname skipped the first effect on refresh,
@@ -166,122 +116,6 @@ function App() {
         </DarkModeProvider>
       </AuthProvider>
     </Router>
-  );
-}
-
-// Auth Callback Handler Component
-function AuthCallback() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [status, setStatus] = useState('Processing...');
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const handleAuthCallback = async () => {
-      try {
-        // Get the URL parameters
-        const urlParams = new URLSearchParams(location.search);
-        const code = urlParams.get('code');
-        const error = urlParams.get('error');
-        const errorDescription = urlParams.get('error_description');
-
-        if (error) {
-          setError(errorDescription || error);
-          setStatus('Authentication failed');
-          return;
-        }
-
-        if (code) {
-          setStatus('Finalizing authentication...');
-
-          // 1) Check if Supabase already stored a session (magic-link auto-loads tokens)
-          const {
-            data: { session: existingSession },
-          } = await supabase.auth.getSession();
-
-          if (existingSession?.user) {
-            await syncProviderProfile(existingSession.user);
-            setStatus('Email confirmed! Redirecting...');
-            setTimeout(() => navigate(routes.selector, { replace: true }), 1500);
-            return;
-          }
-
-          // 2) Try exchanging the code for a session (OAuth/PKCE)
-          const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-
-          // Some email confirmations return an error "invalid request: both auth code and code verifier should be non-empty"
-          // even though a session is silently created. So if we get that specific error, attempt to fetch session again.
-          if (exchangeError) {
-    
-
-            const {
-              data: { session: retrySession },
-            } = await supabase.auth.getSession();
-
-            if (retrySession?.user) {
-              await syncProviderProfile(retrySession.user);
-              setStatus('Email confirmed! Redirecting...');
-              setTimeout(() => navigate(routes.selector, { replace: true }), 1500);
-              return;
-            }
-
-            setError(exchangeError.message);
-            setStatus('Authentication failed');
-            return;
-          }
-
-          if (data?.user) {
-            await syncProviderProfile(data.user);
-            setStatus('Email confirmed! Redirecting...');
-            setTimeout(() => navigate(routes.selector, { replace: true }), 1500);
-          }
-        } else {
-          setError('No authentication code found');
-          setStatus('Authentication failed');
-        }
-      } catch (err) {
-  
-        setError(err.message);
-        setStatus('Authentication failed');
-      }
-    };
-
-    handleAuthCallback();
-  }, [location, navigate]);
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 dark:from-gray-900 dark:to-blue-900 flex items-center justify-center">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 border border-gray-200 dark:border-gray-700 max-w-md w-full mx-4">
-        <div className="text-center">
-          {error ? (
-            <>
-              <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Authentication Failed</h2>
-              <p className="text-red-600 dark:text-red-400 mb-4">{error}</p>
-            </>
-          ) : (
-            <>
-              <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-              </div>
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Processing Authentication</h2>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">{status}</p>
-            </>
-          )}
-          
-          <button
-            onClick={() => navigate(routes.home)}
-            className="w-full py-3 px-4 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors duration-200"
-          >
-            Go to Home
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -704,19 +538,6 @@ function AppContent() {
   const resumeRouteStorageKey = (id) =>
     id != null && id !== '' ? `satlog:quiz:${id}:resumeRoute` : null;
 
-  const getSavedResumeQuizId = () => {
-    try {
-      for (let i = 0; i < sessionStorage.length; i += 1) {
-        const key = sessionStorage.key(i);
-        const match = key?.match(/^satlog:quiz:(.+):resumeRoute$/);
-        if (match?.[1]) return match[1];
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  };
-
   const setSavedResumeQuizId = (id) => {
     try {
       const key = resumeRouteStorageKey(id);
@@ -815,83 +636,63 @@ function AppContent() {
   };
 
   const handleLogin = async (formData = null) => {
-    try {
-      // If the user is already authenticated, don't create another session.
-      if (user) {
-        navigateWithScroll(routes.selector);
-        return { success: true, reusedSession: true };
-      }
-  
-      
-      const email = formData?.email || 'demo@thinklytics.com';
-      const password = formData?.password || 'demo123';
-      
-      const { error } = await signIn(email, password);
-      
-      if (error) {
-
-        throw new Error(error.message || 'Invalid email or password. Please check your credentials and try again.');
-      }
-      
-
-      // After login we always land in Question Bank (not Mistake Log).
+    // If the user is already authenticated, don't create another session.
+    if (user) {
       navigateWithScroll(routes.selector);
-      return { success: true };
-    } catch (error) {
-
-      throw new Error(error.message || 'Invalid email or password. Please check your credentials and try again.');
+      return { success: true, reusedSession: true };
     }
+
+
+    const { email, password } = formData ?? {};
+    if (!email || !password) throw new Error('Enter your email and password.');
+
+    const { error } = await signIn(email, password);
+    if (error) throw error;
+
+    // After login we always land in Question Bank (not Mistake Log).
+    navigateWithScroll(routes.selector);
+    return { success: true };
   };
 
   const handleSignup = async (formData) => {
+    const { email, password } = formData ?? {};
+    if (!email || !password) throw new Error('Enter your email and password.');
+
+    // Combine firstName and lastName into full name
+    const firstName = formData?.firstName || '';
+    const lastName = formData?.lastName || '';
+    const fullName = [firstName, lastName].filter(Boolean).join(' ').trim() || 'New User';
+
+    const { user: newUser, error } = await signUp(email, password, {
+      data: {
+        name: fullName,
+        display_name: fullName,
+        full_name: fullName,
+        first_name: firstName,
+        last_name: lastName,
+        account_type: 'Standard'
+      }
+    });
+
+    if (error) throw error;
+
+    // Persist intended display name for post-confirmation metadata sync
     try {
-      const email = formData?.email || 'user@thinklytics.com';
-      const password = formData?.password || 'user123';
-      
-      // Combine firstName and lastName into full name
-      const firstName = formData?.firstName || '';
-      const lastName = formData?.lastName || '';
-      const fullName = [firstName, lastName].filter(Boolean).join(' ').trim() || 'New User';
-      
-      const { user: newUser, error } = await signUp(email, password, {
-        data: {
-          name: fullName,
-          display_name: fullName,
-          full_name: fullName,
-          first_name: firstName,
-          last_name: lastName,
-          account_type: 'Standard'
-        }
-      });
+      localStorage.setItem('satlog:pendingDisplayName', fullName);
+    } catch {}
 
-      // Persist intended display name for post-confirmation metadata sync
-      try {
-        localStorage.setItem('satlog:pendingDisplayName', fullName);
-      } catch {}
-      
-      if (error) {
+    // Check if user was created but needs email confirmation
+    if (newUser && !newUser.email_confirmed_at) {
 
-        throw new Error(error.message || 'Signup failed. Please try again.');
-      }
-      
-      
-      
-      // Check if user was created but needs email confirmation
-      if (newUser && !newUser.email_confirmed_at) {
-
-        return { success: true, requiresConfirmation: true };
-      }
-      
-      // For development, auto-confirm and sign in if email is already confirmed
-      if (newUser && newUser.email_confirmed_at) {
-        await handleLogin({ email, password });
-      }
-      
-      return { success: true };
-    } catch (error) {
-
-      throw new Error(error.message || 'Signup failed. Please try again.');
+      return { success: true, requiresConfirmation: true };
     }
+
+    // For development, auto-confirm and sign in if email is already confirmed
+    if (newUser && newUser.email_confirmed_at) {
+      await handleLogin({ email, password });
+    }
+
+    return { success: true };
   };
 
   const handleLogout = async () => {
@@ -1354,11 +1155,7 @@ function AppContent() {
         <Route path={routes.login} element={
           <PublicRoute>
             <RedirectIfAuthed>
-              <LoginPage 
-                onLogin={handleLogin} 
-                onSwitchToSignup={() => navigateWithScroll(routes.signup)}
-                onBack={() => navigateWithScroll(routes.home)} 
-              />
+              <LoginPage onLogin={handleLogin} />
             </RedirectIfAuthed>
           </PublicRoute>
         } />
@@ -1366,11 +1163,7 @@ function AppContent() {
         <Route path={routes.signup} element={
           <PublicRoute>
             <RedirectIfAuthed>
-              <SignupPage 
-                onSignup={handleSignup} 
-                onSwitchToLogin={() => navigateWithScroll(routes.login)}
-                onBack={() => navigateWithScroll(routes.home)} 
-              />
+              <SignupPage onSignup={handleSignup} />
             </RedirectIfAuthed>
           </PublicRoute>
         } />
@@ -1378,7 +1171,7 @@ function AppContent() {
         {/* Auth Callback Route */}
         <Route path={routes.authCallback} element={<AuthCallback />} />
         <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
-        <Route path={routes.notFoundPage} element={<NotFoundPage />} />
+        <Route path={routes.forgotPassword} element={<ForgotPasswordPage />} />
 
         {/* Protected Routes */}
         <Route path={routes.questions} element={
@@ -1681,26 +1474,10 @@ function AppContent() {
         } />
 
         {/* Footer/Legal/Company pages */}
-        <Route path={routes.about} element={<AboutPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.careers} element={<CareersPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.contact} element={<PageWithReturnBack Page={ContactPage} fallback={routes.home} />} />
-        <Route path={routes.privacyPolicy} element={<PageWithReturnBack Page={PrivacyPolicyPage} fallback={routes.home} />} />
-        <Route path={routes.terms} element={<PageWithReturnBack Page={TermsPage} fallback={routes.home} />} />
-        <Route path={routes.help} element={<PageWithReturnBack Page={HelpCenterPage} fallback={routes.home} />} />
-        <Route path={routes.blog} element={<BlogPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.cookies} element={<CookiePolicyPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.press} element={<PressPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.dashboard} element={<DashboardPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.studyPlans} element={<StudyPlansPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.practiceTests} element={<PracticeTestsPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.mobile} element={<MobileAppPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.gdpr} element={<GDPRPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.community} element={<CommunityPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.tutorials} element={<TutorialsPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.apiDocs} element={<APIDocsPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.status} element={<StatusPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.features} element={<FeaturesPage onBack={() => navigateWithScroll(routes.home)} />} />
-        <Route path={routes.pricing} element={<PricingPage onBack={() => navigateWithScroll(routes.home)} />} />
+        {Object.keys(informationPages).map((path) => <Route key={path} path={path} element={<PublicContent />} />)}
+        <Route path={routes.tutorials + "/*"} element={<PublicContent />} />
+        <Route path={routes.blog + "/*"} element={<PublicContent />} />
+        <Route path={routes.notFoundPage} element={<PublicContent />} />
         <Route path={routes.admin} element={
           <ProtectedAdminRoute>
             <SidebarLayout 
@@ -1730,10 +1507,10 @@ function AppContent() {
           </ProtectedAdminRoute>
         } />
         {/* Placeholder for remaining /coming-soon/:slug */}
-        <Route path={routes.comingSoonBySlug(':slug')} element={<ComingSoonPage title={null} />} />
+        <Route path={routes.comingSoonBySlug(':slug')} element={<PublicContent />} />
 
         {/* Redirect any unknown routes */}
-         <Route path={routes.notFound} element={<Navigate to={user ? routes.selector : routes.home} replace />} />
+         <Route path={routes.notFound} element={user ? <Navigate to={routes.selector} replace /> : <PublicContent />} />
       </Routes>
       
       {/* Undo Toast */}
@@ -1744,4 +1521,4 @@ function AppContent() {
 
 
 
-export default App; 
+export default App;

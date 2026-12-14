@@ -1,28 +1,36 @@
-<!DOCTYPE html>
-<html>
+﻿<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>SAT Master Log</title>
-  <link rel="icon" type="image/png" href="./branding/Tfavicon.png" />
-  <link rel="apple-touch-icon" href="./branding/Tfavicon.png" />
-  <script type="text/javascript">
-    // Single Page Apps for GitHub Pages
-    // MIT License
-    // https://github.com/rafgraph/spa-github-pages
-    // This script redirects from the 404 page to the index page with the
-    // path as a query parameter
-    var pathSegmentsToKeep = 0; // for root domain (thinklytics.org)
-
-    var l = window.location;
-    l.replace(
-      l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
-      l.pathname.split('/').slice(0, 1 + pathSegmentsToKeep).join('/') + '/?/' +
-      l.pathname.slice(1).split('/').slice(pathSegmentsToKeep).join('/').replace(/&/g, '~and~') +
-      (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
-      l.hash
-    );
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, follow">
+  <title>Page not found | Pesco</title>
+  <link rel="icon" type="image/svg+xml" href="/branding/Favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/branding/pesco-icon-180.png">
+  <script>
+    // GitHub Pages serves this document for deep links into the app.
+    const path = location.pathname.replace(/\/+$/, "");
+    const appRoute = /^\/(?:home|login|signup|forgot-password|reset-password|auth\/callback|questionBank|mistakeLog|review-mistakes|drills|analytics|calendar|myRank|adminQuestionLog|system-test-lab)(?:\/?$)|^\/(?:quiz|history|account|coming-soon)(?:\/[^/]+)?$/;
+    if (appRoute.test(path)) {
+      const search = location.search ? "&" + location.search.slice(1).replace(/&/g, "~and~") : "";
+      location.replace("/?" + location.pathname.replace(/&/g, "~and~") + search + location.hash);
+    }
   </script>
+  <style>
+    body { margin: 0; color: #191e2c; font: 16px/1.55 system-ui, sans-serif; }
+    main { max-width: 46rem; margin: clamp(48px, 10vw, 100px) auto; padding-inline: 24px; }
+    h1 { margin-bottom: 8px; font-size: clamp(2.2rem, 6vw, 3.5rem); letter-spacing: -.045em; }
+    p { color: #505d72; }
+    a { color: #394fa6; text-underline-offset: .16em; }
+    a:focus-visible { outline: 2px solid #394fa6; outline-offset: 4px; }
+  </style>
 </head>
 <body>
+  <main>
+    <a href="/"><img src="/branding/pesco-logo-black.png" alt="Pesco home" width="104" height="30"></a>
+    <h1>Page not found</h1>
+    <p>This address doesn’t match a page on Pesco.</p>
+    <p><a href="/">Back to home</a> · <a href="/help/">Help center</a></p>
+  </main>
 </body>
-</html> 
+</html>

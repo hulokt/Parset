@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:thinklytics.org:docs:sat-practice",
+      "displayName": "Pesco public study guide",
+      "type": "text/plain",
+      "url": "https://thinklytics.org/llms.txt",
+      "description": "A guide to Pesco public pages for SAT practice, review, and progress tracking.",
+      "representativeQueries": [
+        "Where can I try a sample SAT question?",
+        "What SAT practice and progress tracking features does Pesco offer?"
+      ]
+    }
+  ]
+}

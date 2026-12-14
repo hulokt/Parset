@@ -1,3 +1,5 @@
+import { ArrowLeft, BookOpen, Bookmark, Calculator, ChevronDown, EllipsisVertical, Eye, Hourglass, Lightbulb, Maximize, Pause, Pencil, Play, Save, Undo2, X } from 'lucide-react';
+import { AnswerOption } from '../components/quiz/StudyUi';
 // Live quiz session — practice or test mode, autosave, resume, and finish flow.
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -42,228 +44,6 @@ import {
 import onclickV2 from '../assets/audio/onclickV2.mp3';
 import correctChoicev2 from '../assets/audio/correctChoicev2.wav';
 import wrongChoiceSound from '../assets/audio/wrongChoiceSound.wav';
-
-/** Bottom-sheet question nav — compact cells so the panel fits without scrolling */
-const QUIZ_MODAL_QUESTION_NAV_CSS = `
-        .quiz-page-container .quiz-question-nav-modal .question-box.current::after {
-          content: none !important;
-        }
-        .quiz-page-container .quiz-question-nav-modal .question-box.flagged::before {
-          content: none !important;
-        }
-        .quiz-question-nav-modal .question-box {
-          border: 1px solid var(--line);
-          cursor: pointer;
-          padding: 6px 4px;
-          margin: 2px;
-          border-radius: 0;
-          min-height: 30px;
-          min-width: 30px;
-          width: auto;
-          height: auto;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background-color: var(--paper);
-          color: var(--ink);
-          font-weight: 600;
-          font-size: 11px;
-          font-family: var(--font-display), Georgia, serif;
-          position: relative;
-          box-sizing: border-box;
-        }
-        @media (min-width: 640px) {
-          .quiz-question-nav-modal .question-box {
-            min-height: 34px;
-            min-width: 34px;
-            padding: 7px 5px;
-            font-size: 12px;
-          }
-        }
-        .quiz-question-nav-modal .question-box span {
-          color: var(--ink) !important;
-        }
-        .quiz-question-nav-modal .question-box:hover,
-        .quiz-question-nav-modal .question-box:focus,
-        .quiz-question-nav-modal .question-box:active,
-        .quiz-question-nav-modal .question-box:focus-visible,
-        .quiz-question-nav-modal .question-box:focus-within {
-          border-color: var(--ink-soft) !important;
-          background-color: var(--paper-warm) !important;
-          transform: none !important;
-          box-shadow: none !important;
-          outline: none !important;
-        }
-        .quiz-question-nav-modal .question-box.current {
-          border-color: var(--accent);
-          background-color: var(--section-subtle);
-          box-shadow: inset 0 -2px 0 var(--accent);
-        }
-        .quiz-question-nav-modal .question-box.current span {
-          color: var(--ink) !important;
-        }
-        .quiz-question-nav-modal .question-box.current::before {
-          content: "\\e0c8";
-          font-family: 'Material Icons';
-          position: absolute;
-          top: -18px;
-          left: 50%;
-          transform: translateX(-50%);
-          font-size: 17px;
-          color: var(--accent);
-        }
-        .quiz-question-nav-modal .question-box.current:hover,
-        .quiz-question-nav-modal .question-box.current:focus {
-          border-color: var(--accent) !important;
-          background-color: var(--section-subtle) !important;
-        }
-        .quiz-question-nav-modal .question-box.answered {
-          background-color: var(--ink);
-          border-color: var(--ink);
-          color: var(--paper);
-        }
-        .quiz-question-nav-modal .question-box.answered span {
-          color: var(--paper) !important;
-        }
-        .quiz-question-nav-modal .question-box.answered:hover,
-        .quiz-question-nav-modal .question-box.answered:focus {
-          background-color: var(--ink) !important;
-          border-color: var(--ink) !important;
-        }
-        .quiz-question-nav-modal .question-box.flagged::after {
-          content: "";
-          position: absolute;
-          top: 3px;
-          right: 3px;
-          width: 5px;
-          height: 5px;
-          border-radius: 50%;
-          background: var(--accent);
-        }
-        .quiz-question-nav-modal .question-box.flagged:not(.answered):not(.current) {
-          border-color: var(--line);
-          background-color: var(--paper);
-        }
-        .quiz-question-nav-modal .question-box.answered.flagged {
-          background-color: var(--ink) !important;
-          border-color: var(--ink) !important;
-        }
-        .quiz-question-nav-modal .question-box.current.flagged {
-          border-color: var(--accent);
-          background-color: var(--section-subtle);
-        }
-`;
-
-/** End-of-quiz review grid — larger tap targets (not shared with modal) */
-const QUIZ_REVIEW_QUESTION_GRID_CSS = `
-        .quiz-page-container .quiz-review-question-grid .question-box.current::after {
-          content: none !important;
-        }
-        .quiz-page-container .quiz-review-question-grid .question-box.flagged::before {
-          content: none !important;
-        }
-        .quiz-review-question-grid .question-box {
-          border: 1px solid var(--line);
-          cursor: pointer;
-          padding: 10px 8px;
-          margin: 4px;
-          border-radius: 0;
-          min-height: 40px;
-          min-width: 40px;
-          width: auto;
-          height: auto;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background-color: var(--paper);
-          color: var(--ink);
-          font-weight: 600;
-          font-size: 13px;
-          font-family: var(--font-display), Georgia, serif;
-          position: relative;
-          box-sizing: border-box;
-        }
-        @media (min-width: 640px) {
-          .quiz-review-question-grid .question-box {
-            min-height: 48px;
-            min-width: 48px;
-            padding: 12px 10px;
-            font-size: 14px;
-          }
-        }
-        .quiz-review-question-grid .question-box span {
-          color: var(--ink) !important;
-        }
-        .quiz-review-question-grid .question-box:hover,
-        .quiz-review-question-grid .question-box:focus,
-        .quiz-review-question-grid .question-box:active,
-        .quiz-review-question-grid .question-box:focus-visible,
-        .quiz-review-question-grid .question-box:focus-within {
-          border-color: var(--ink-soft) !important;
-          background-color: var(--paper-warm) !important;
-          transform: none !important;
-          box-shadow: none !important;
-          outline: none !important;
-        }
-        .quiz-review-question-grid .question-box.current {
-          border-color: var(--accent);
-          background-color: var(--section-subtle);
-          box-shadow: inset 0 -2px 0 var(--accent);
-        }
-        .quiz-review-question-grid .question-box.current span {
-          color: var(--ink) !important;
-        }
-        .quiz-review-question-grid .question-box.current::before {
-          content: "\\e0c8";
-          font-family: 'Material Icons';
-          position: absolute;
-          top: -22px;
-          left: 50%;
-          transform: translateX(-50%);
-          font-size: 20px;
-          color: var(--accent);
-        }
-        .quiz-review-question-grid .question-box.current:hover,
-        .quiz-review-question-grid .question-box.current:focus {
-          border-color: var(--accent) !important;
-          background-color: var(--section-subtle) !important;
-        }
-        .quiz-review-question-grid .question-box.answered {
-          background-color: var(--ink);
-          border-color: var(--ink);
-          color: var(--paper);
-        }
-        .quiz-review-question-grid .question-box.answered span {
-          color: var(--paper) !important;
-        }
-        .quiz-review-question-grid .question-box.answered:hover,
-        .quiz-review-question-grid .question-box.answered:focus {
-          background-color: var(--ink) !important;
-          border-color: var(--ink) !important;
-        }
-        .quiz-review-question-grid .question-box.flagged::after {
-          content: "";
-          position: absolute;
-          top: 4px;
-          right: 4px;
-          width: 5px;
-          height: 5px;
-          border-radius: 50%;
-          background: var(--accent);
-        }
-        .quiz-review-question-grid .question-box.flagged:not(.answered):not(.current) {
-          border-color: var(--line);
-          background-color: var(--paper);
-        }
-        .quiz-review-question-grid .question-box.answered.flagged {
-          background-color: var(--ink) !important;
-          border-color: var(--ink) !important;
-        }
-        .quiz-review-question-grid .question-box.current.flagged {
-          border-color: var(--accent);
-          background-color: var(--section-subtle);
-        }
-`;
 
 const QUIZ_PASSAGE_UI_CSS = `
         .quiz-passage-hl-yellow { background-color: rgba(254, 240, 138, 0.9); color: inherit; }
@@ -350,6 +130,19 @@ function readStoredPassageSplitPercent() {
   return 50;
 }
 
+function clampPassageSplit(percent, width) {
+  const min = Math.min(50, Math.max(22, (240 / width) * 100));
+  return Math.min(100 - min, Math.max(min, percent));
+}
+
+function savePassageSplit(percent) {
+  try {
+    localStorage.setItem(QUIZ_PASSAGE_SPLIT_KEY, String(Math.round(percent)));
+  } catch {
+    /* The current layout still works when browser storage is unavailable. */
+  }
+}
+
 function wrapRangeWithHighlight(range, className) {
   const mark = document.createElement('mark');
   mark.className = className;
@@ -425,6 +218,27 @@ const QuizPage = ({
   const [quizData, setQuizData] = useState(null);
   const [flaggedQuestions, setFlaggedQuestions] = useState(new Set());
   const [showQuestionNavigation, setShowQuestionNavigation] = useState(false);
+  useEffect(() => {
+    if (!showQuestionNavigation) return;
+    const trigger = document.activeElement;
+    const navigator = [...document.querySelectorAll("[data-quiz-navigator]")].find(el => el.getClientRects().length);
+    if (!navigator) return;
+    navigator.querySelector("[aria-current=step], button")?.focus();
+    function onKeyDown(event) {
+      if (event.key !== "Escape") return;
+      setShowQuestionNavigation(false);
+    }
+    const onPointerDown = event => {
+      if (!event.target.closest("[data-quiz-footer-navigator]")) setShowQuestionNavigation(false);
+    };
+    navigator.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      navigator.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [showQuestionNavigation]);
   const [isStopwatchHidden, setIsStopwatchHidden] = useState(false);
   const [showQuestionDetailsModal, setShowQuestionDetailsModal] = useState(false);
   const [isTimerManuallyPaused, setIsTimerManuallyPaused] = useState(false);
@@ -476,17 +290,6 @@ const QuizPage = ({
   const annotatePopoverRef = useRef(null);
   const annotateAnchorDesktopRef = useRef(null);
   const annotateAnchorMobileRef = useRef(null);
-
-  useEffect(() => {
-    const id = 'thinklytics-material-icons';
-    if (document.getElementById(id)) return;
-
-    const link = document.createElement('link');
-    link.id = id;
-    link.rel = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/icon?family=Material+Icons';
-    document.head.appendChild(link);
-  }, []);
 
   // Use refs to capture current values for cleanup function
   const quizDataRef = useRef(null);
@@ -725,45 +528,17 @@ const QuizPage = ({
     setSplitDragging(true);
   };
 
-  // Get user display name
-  const getUserDisplayName = () => {
-    if (!user) return 'User';
-
-    const metadata = user.user_metadata || {};
-
-    // Try to get the full name from the signup data
-    if (metadata.name && metadata.name.trim() && !/^new\s+user$/i.test(metadata.name)) {
-      return metadata.name.trim();
-    }
-
-    // Try to construct name from first and last name
-    const firstName = metadata.first_name || metadata.given_name || '';
-    const lastName = metadata.last_name || metadata.family_name || '';
-    const constructedName = [firstName, lastName].filter(Boolean).join(' ').trim();
-    
-    if (constructedName) {
-      return constructedName;
-    }
-
-    // Fall back to other metadata fields
-    const fallbackNames = [
-      metadata.full_name,
-      metadata.preferred_username,
-      metadata.nickname,
-      metadata.user_name,
-      metadata.username,
-      metadata.display_name
-    ].filter(Boolean);
-
-    for (const rawName of fallbackNames) {
-      const name = String(rawName).trim();
-      if (name && !/^new\s+user$/i.test(name)) {
-        return name;
-      }
-    }
-
-    return 'User';
+  const handleSplitKeyDown = (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const width = splitContainerRef.current?.clientWidth;
+    if (!width) return;
+    event.preventDefault();
+    const change = event.key === 'ArrowLeft' ? -4 : 4;
+    const percent = clampPassageSplit(passageSplitPercent + change, width);
+    setPassageSplitPercent(percent);
+    savePassageSplit(percent);
   };
+
 
   // Initialize elapsed timer from persisted active quiz time only.
   useEffect(() => {
@@ -894,11 +669,7 @@ const QuizPage = ({
       if (!splitDragRef.current.active || !splitContainerRef.current) return;
       const rect = splitContainerRef.current.getBoundingClientRect();
       if (rect.width <= 0) return;
-      const minPx = 240;
-      const minPct = Math.max(22, (minPx / rect.width) * 100);
-      const maxPct = Math.min(78, 100 - minPct);
-      let pct = ((event.clientX - rect.left) / rect.width) * 100;
-      pct = Math.min(maxPct, Math.max(minPct, pct));
+      const pct = clampPassageSplit(((event.clientX - rect.left) / rect.width) * 100, rect.width);
       splitDragRef.current.lastPct = pct;
       setPassageSplitPercent(pct);
     };
@@ -906,14 +677,7 @@ const QuizPage = ({
       if (!splitDragRef.current.active) return;
       splitDragRef.current.active = false;
       setSplitDragging(false);
-      try {
-        localStorage.setItem(
-          QUIZ_PASSAGE_SPLIT_KEY,
-          String(Math.round(splitDragRef.current.lastPct)),
-        );
-      } catch {
-        /* ignore */
-      }
+      savePassageSplit(splitDragRef.current.lastPct);
     };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
@@ -1471,14 +1235,11 @@ const QuizPage = ({
     wrongGuessCounts,
   ]);
 
-  /** Dark “answered” nav cell only after Check (or restored completed question), not merely selected */
   const isQuestionCheckedOrLocked = (q) =>
     checkedQuestions.has(q.id) || q?.hasCheckedAnswer === true;
 
   const isQuestionNavComplete = (q) =>
-    isTestingMode
-      ? userAnswers[q?.id] != null && userAnswers[q?.id] !== ''
-      : isQuestionCheckedOrLocked(q);
+    (userAnswers[q?.id] != null && userAnswers[q?.id] !== '') || (!isTestingMode && isQuestionCheckedOrLocked(q));
 
   const handleAnswerSelect = (answer) => {
     if (!currentQuestion) return;
@@ -1621,12 +1382,9 @@ const QuizPage = ({
     });
   };
 
-  const toggleEliminationMode = () => {
-    setEliminationMode(prev => !prev);
-  };
-
   const handleEliminateOption = (optionLetter) => {
-    if (!currentQuestion || !eliminationMode) return;
+    if (!currentQuestion) return;
+    setEliminationMode(true);
 
     const questionId = currentQuestion.id;
     const currentEliminated = eliminatedOptions[questionId] || [];
@@ -1638,6 +1396,15 @@ const QuizPage = ({
         : [...currentEliminated, optionLetter]
     }));
   };
+
+  const renderEliminationButton = (letter, eliminated) => (
+    <button type="button" className="exam-eliminate" aria-pressed={eliminated}
+      aria-label={eliminated ? `Restore option ${letter}` : `Eliminate option ${letter}`}
+      title={eliminated ? "Restore answer choice" : "Eliminate answer choice"}
+      onClick={() => handleEliminateOption(letter)}>
+      {eliminated ? <Undo2 size={17} aria-hidden="true" /> : <span aria-hidden="true">{letter}</span>}
+    </button>
+  );
 
   const renderQuestionToolbar = () => (
     <div
@@ -1663,48 +1430,16 @@ const QuizPage = ({
         <button
           type="button"
           onClick={handleFlagQuestion}
+          aria-pressed={flaggedQuestions.has(currentQuestion.id)}
           className="quiz-question-toolbar__chip text-[11px] sm:text-xs flex items-center transition-colors duration-300 rounded-full px-2 py-0.5"
           style={{
             color: flaggedQuestions.has(currentQuestion.id) ? 'var(--accent)' : 'var(--ink-soft)',
             background: 'transparent',
           }}
         >
-          <span className="material-icons text-sm mr-0.5">
-            {flaggedQuestions.has(currentQuestion.id) ? 'bookmark' : 'bookmark_border'}
-          </span>
+          <Bookmark size={15} fill={flaggedQuestions.has(currentQuestion.id) ? "currentColor" : "none"} aria-hidden="true" />
           <span>Mark for Review</span>
         </button>
-        {!currentIsSpr ? (
-          <button
-            type="button"
-            onClick={toggleEliminationMode}
-            className={`quiz-elimination-toggle relative flex items-center justify-center rounded-full border text-[10px] font-semibold transition-colors duration-200 ${eliminationMode ? 'is-active' : ''}`}
-            style={{
-              width: 24,
-              height: 24,
-              borderColor: 'var(--line)',
-              background: 'var(--surface-header)',
-              color: 'var(--ink)',
-            }}
-            aria-label={eliminationMode ? 'Turn off answer elimination' : 'Turn on answer elimination'}
-            aria-pressed={eliminationMode}
-          >
-            <span style={{ position: 'relative', zIndex: 1 }}>A</span>
-            {!eliminationMode ? (
-              <svg
-                width="100%"
-                height="100%"
-                viewBox="0 0 24 24"
-                style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 2 }}
-                aria-hidden="true"
-              >
-                <line x1="5" y1="19" x2="19" y2="5" stroke="var(--ink)" strokeWidth="1.75" strokeLinecap="round" />
-              </svg>
-            ) : null}
-          </button>
-        ) : (
-          <span aria-hidden="true" />
-        )}
       </div>
     </div>
   );
@@ -1722,9 +1457,7 @@ const QuizPage = ({
           aria-label="View question details"
           title="Question details"
         >
-          <span className="material-icons" style={{ fontSize: 15 }} aria-hidden="true">
-            visibility
-          </span>
+          <Eye size={17} aria-hidden="true" />
         </button>
         <p
           className="text-[10px] font-mono m-0"
@@ -1747,90 +1480,69 @@ const QuizPage = ({
   const navigateToQuestion = (index) => {
     setCurrentQuestionIndex(index);
     setShowQuestionNavigation(false);
+    setShowReviewPage(false);
   };
+
+  const moveQuestionGridFocus = (event) => {
+    const grid = event.currentTarget;
+    const items = Array.from(grid.querySelectorAll("button"));
+    const index = items.indexOf(event.target);
+    if (index < 0) return;
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns };
+    const offset = offsets[event.key];
+    if (offset === undefined) return;
+    event.preventDefault();
+    items[index + offset]?.focus();
+  };
+
+  const renderQuestionGrid = (onPick) => (
+    <div className="study-question-grid" onKeyDown={moveQuestionGridFocus}>
+      {quizData.questions.map((question, index) => {
+        const answered = isQuestionNavComplete(question);
+        const current = index === currentQuestionIndex;
+        const flagged = flaggedQuestions.has(question.id);
+        return <button key={question.id ?? index} type="button" className="study-question-tile"
+          data-answered={answered} aria-current={current ? "step" : undefined}
+          aria-label={`Question ${index + 1}, ${answered ? "answered" : "unanswered"}${flagged ? ", marked for review" : ""}`}
+          onClick={() => onPick(index)}>
+          {index + 1}
+          {flagged && <Bookmark size={13} className="study-quiz-bookmark" fill="currentColor" aria-hidden="true" />}
+        </button>;
+      })}
+    </div>
+  );
+
+  const renderQuestionLegend = () => <div className="study-question-legend" aria-label="Question status legend">
+    <span data-kind="current">Current</span><span data-kind="answered">Answered</span>
+    <span data-kind="unanswered">Unanswered</span>
+    <span><Bookmark size={13} className="study-quiz-bookmark" fill="currentColor" aria-hidden="true" /> Marked for review</span>
+  </div>;
+
+  const examSectionName = [quizData?.categories?.section, currentQuestion?.section]
+    .find(section => section && !/^all$/i.test(section));
+  const examNavigatorTitle = quizData?.quizTitle && !/^quiz$/i.test(quizData.quizTitle)
+    ? quizHeading : examSectionName || quizHeading;
 
   const renderQuestionNavModalContent = () => (
     <>
-      <div className="flex justify-between items-center mb-3 gap-2">
-        <h2
-          className="text-sm sm:text-base m-0"
-          style={{ fontFamily: 'var(--font-display), Georgia, serif', fontWeight: 300, color: 'var(--ink)' }}
-        >
-          Quiz {resolvedQuizNumber != null ? resolvedQuizNumber : '…'}
-        </h2>
-        <button
-          type="button"
-          onClick={() => setShowQuestionNavigation(false)}
-          className="app-btn-ghost"
-          style={{ padding: 6, minWidth: 36, minHeight: 36 }}
-          aria-label="Close navigation"
-        >
-          <span className="material-icons" style={{ fontSize: 22, color: 'var(--ink-soft)' }}>close</span>
+      <div className="study-navigator-title">
+        <div><h2>{examNavigatorTitle}</h2><p>{quizData.questions.filter(isQuestionNavComplete).length} of {quizData.questions.length} answered</p></div>
+        <button type="button" onClick={() => setShowQuestionNavigation(false)} className="app-btn-ghost" aria-label="Close navigation">
+          <X size={17} aria-hidden="true" />
         </button>
       </div>
-
-      <div
-        className="grid grid-cols-3 gap-x-2 gap-y-1 mb-3 pb-3 text-[10px] sm:text-xs leading-tight"
-        style={{ borderBottom: '1px solid var(--line)' }}
-      >
-        <div className="flex items-center gap-1 min-w-0" style={{ color: 'var(--ink-soft)' }}>
-          <span className="material-icons text-sm flex-shrink-0" style={{ color: 'var(--accent)' }}>location_on</span>
-          <span className="truncate">Current</span>
-        </div>
-        <div className="flex items-center gap-1 min-w-0" style={{ color: 'var(--ink-soft)' }}>
-          <span className="material-icons text-sm flex-shrink-0" style={{ color: 'var(--muted)' }}>check_box_outline_blank</span>
-          <span className="truncate">Unanswered</span>
-        </div>
-        <div className="flex items-center gap-1 min-w-0" style={{ color: 'var(--ink-soft)' }}>
-          <span className="material-icons text-sm flex-shrink-0" style={{ color: 'var(--accent)' }}>bookmark</span>
-          <span className="truncate">For Review</span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-7 sm:grid-cols-8 gap-1 mb-3 justify-items-stretch">
-        {quizData.questions.map((question, index) => {
-          const isAnswered = isQuestionNavComplete(question);
-          const isCurrent = index === currentQuestionIndex;
-          const isFlagged = flaggedQuestions.has(question.id);
-
-          return (
-            <div
-              key={index}
-              role="button"
-              tabIndex={0}
-              onClick={() => navigateToQuestion(index)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  navigateToQuestion(index);
-                }
-              }}
-              className={`question-box cursor-pointer ${
-                isCurrent ? 'current' : ''
-              } ${isAnswered ? 'answered' : ''} ${isFlagged ? 'flagged' : ''}`}
-              style={{ transition: 'none' }}
-            >
-              <span className="font-semibold text-[11px] sm:text-xs tabular-nums">
-                {index + 1}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
-      <button
-        type="button"
-        onClick={() => {
-          setShowQuestionNavigation(false);
-          setShowReviewPage(true);
-        }}
-        className="app-btn-secondary w-full"
-        style={{ minHeight: 40, fontSize: 13, fontWeight: 600, color: 'var(--ink)' }}
-      >
-        Go to Review Page
-      </button>
+      {renderQuestionLegend()}
+      {renderQuestionGrid(navigateToQuestion)}
+      {!showReviewPage && <button type="button" onClick={() => { setShowQuestionNavigation(false); setShowReviewPage(true); }}
+        className="app-btn-secondary w-full">Review answers</button>}
     </>
   );
+
+  const renderDirections = () => <details className="study-directions">
+    <summary>Directions</summary>
+    <div>{isTestingMode ? "Answer each question and submit to see your score and explanations." : "Select or enter an answer. You can check your answer as you practice."} Use the question navigator to revisit questions before submitting.</div>
+  </details>;
 
   const handleSaveAndExit = async (event) => {
     // Prevent event bubbling and default behavior
@@ -2121,6 +1833,71 @@ const QuizPage = ({
     };
   }, []);
 
+  const advanceQuiz = () => {
+    if (currentQuestionIndex === quizData.questions.length - 1) {
+      setShowReviewPage(true);
+    } else {
+      setCurrentQuestionIndex(index => index + 1);
+    }
+  };
+
+  const renderExamFooter = () => (
+    <footer className="quiz-footer-bar exam-footer">
+      <span className="exam-mode">{isTestingMode ? "Testing mode" : "Practice mode"}</span>
+      <div className="exam-footer-navigator" data-quiz-footer-navigator>
+        <button type="button" className="app-btn-primary quiz-nav-pill-btn" aria-haspopup="dialog"
+          aria-label={`Question ${currentQuestionIndex + 1} of ${quizData.questions.length}`}
+          aria-expanded={showQuestionNavigation} onClick={() => setShowQuestionNavigation(open => !open)}>
+          {currentQuestionIndex + 1} of {quizData.questions.length}<ChevronDown size={16} aria-hidden="true" />
+        </button>
+        {showQuestionNavigation && <div role="dialog" aria-label="Question navigator" data-quiz-navigator className="quiz-question-nav-modal">
+          {renderQuestionNavModalContent()}
+        </div>}
+      </div>
+      <div className="exam-footer-actions">
+        {showReviewPage ? <>
+          <button type="button" onClick={() => setShowReviewPage(false)} className="app-btn-secondary">Back to Questions</button>
+          <button type="button" onClick={handleFinishQuiz} disabled={isFinishing} className="app-btn-primary">
+            {isFinishing ? "Submitting…" : "Finish Quiz"}
+          </button>
+        </> : <>
+          <button type="button" className="app-btn-secondary" disabled={currentQuestionIndex === 0}
+            onClick={() => setCurrentQuestionIndex(index => Math.max(0, index - 1))}>Previous</button>
+          <button type="button" onClick={advanceQuiz} className="app-btn-primary">Next</button>
+        </>}
+      </div>
+    </footer>
+  );
+
+  useEffect(() => {
+    if (!quizData || !currentQuestion || showReviewPage || showResults || showQuestionNavigation || showMoreMenu ||
+      annotateModeActive || calculatorOpen || referenceOpen || passageExpandOpen || stemFigureModal.open ||
+      imageModal.isOpen || showQuestionDetailsModal || isFinishing || isSavingAndExiting) return;
+
+    function onExamShortcut(event) {
+      if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (document.querySelector('[role="dialog"], dialog[open]')) return;
+      const target = event.target;
+      if (target.closest?.('input, textarea, select, [contenteditable], [role="textbox"], iframe')) return;
+      if (/^[1-4]$/.test(event.key) && !currentIsSpr && !isQuestionCheckedOrLocked(currentQuestion)) {
+        const options = currentQuestion.options || Object.values(currentQuestion.answerChoices || {});
+        if (!options[Number(event.key) - 1]) return;
+        event.preventDefault();
+        handleAnswerSelect(String.fromCharCode(64 + Number(event.key)));
+      } else if (event.key === "Enter" && !target.closest?.('button, a, summary, [role="button"], [tabindex]')) {
+        event.preventDefault();
+        advanceQuiz();
+      }
+    }
+
+    document.addEventListener('keydown', onExamShortcut);
+    return () => document.removeEventListener('keydown', onExamShortcut);
+  });
+
+  const renderExamShortcuts = () => (
+    <p className="exam-shortcuts"><kbd>1</kbd>–<kbd>4</kbd> Choose an answer <span aria-hidden="true">·</span> <kbd>Enter</kbd> Next question</p>
+  );
+
   const activeTerminalAction = getActiveTerminalAction();
   const showTerminalOverlay = Boolean(activeTerminalAction);
   const overlayIsFinishing = activeTerminalAction === 'finish' || isFinishing;
@@ -2245,19 +2022,22 @@ const QuizPage = ({
 
   // Review Page
   if (showReviewPage) {
+    const total = quizData.questions.length;
+    const answered = quizData.questions.filter(isQuestionNavComplete).length;
+    const marked = quizData.questions.filter(question => flaggedQuestions.has(question.id)).length;
     return (
-      <div className="quiz-page-container bg-gray-100 dark:bg-gray-900 flex flex-col h-screen overflow-hidden transition-colors duration-300">
-        <style>{QUIZ_REVIEW_QUESTION_GRID_CSS}</style>
+      <div className="quiz-page-container study-surface study-quiz study-quiz-review bg-gray-100 dark:bg-gray-900 flex flex-col h-screen overflow-hidden transition-colors duration-300">
         {/* Header */}
-        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-3 sm:p-4 flex-shrink-0 relative transition-colors duration-300">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-0">
+        <header className="quiz-main-header bg-white border-b border-gray-200 flex-shrink-0 relative">
+          <div className="quiz-main-header__row flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-0">
             {/* Left side - Quiz info */}
-            <div className="flex items-center sm:flex-1">
+            <div className="quiz-main-header__title flex items-center sm:flex-1">
               <div>
                 <h1 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white transition-colors duration-300">{quizHeading}</h1>
-                <button className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center transition-colors duration-300">
-                  Directions <span className="material-icons text-sm">arrow_drop_down</span>
-                </button>
+                <div className="exam-header-actions">
+                  <button type="button" onClick={handleSaveAndExit} disabled={isSavingAndExiting}><ArrowLeft size={15} aria-hidden="true" />Save and Exit</button>
+                  {renderDirections()}
+                </div>
               </div>
             </div>
             
@@ -2278,9 +2058,7 @@ const QuizPage = ({
                       className="quiz-timer-icon-btn text-gray-600 dark:text-gray-300"
                       aria-label={isTimerManuallyPaused ? 'Resume timer' : 'Pause timer'}
                     >
-                      <span className="material-icons" aria-hidden="true">
-                        {isTimerManuallyPaused ? 'play_arrow' : 'pause'}
-                      </span>
+                      {isTimerManuallyPaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
                     </button>
                   )}
                   <button
@@ -2295,16 +2073,13 @@ const QuizPage = ({
             </div>
             
             {/* Right side - Tools (desktop only) */}
-            <div className="hidden sm:flex items-center space-x-4 sm:flex-1 sm:justify-end">
-              <button className="text-sm text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white flex items-center transition-colors duration-300">
-                <span className="material-icons mr-1">edit</span> Annotate
-              </button>
+            <div className="study-testing-tools hidden sm:flex items-center sm:flex-1 sm:justify-end">
               <div className="relative" ref={desktopMoreMenuRef}>
                 <button 
                   onClick={() => setShowMoreMenu(!showMoreMenu)}
                   className="text-sm text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white flex items-center transition-colors duration-300"
                 >
-                  <span className="material-icons mr-1">more_vert</span> More
+                  <EllipsisVertical size={17} aria-hidden="true" /> More
                 </button>
                 
                 {/* Dropdown Menu */}
@@ -2316,9 +2091,7 @@ const QuizPage = ({
                       data-testid="main-desktop-save-exit-btn"
                       className="save-exit-btn w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200 flex items-center disabled:opacity-50"
                     >
-                      <span className="material-icons mr-2 text-sm">
-                        {isSavingAndExiting ? 'hourglass_empty' : 'save'}
-                      </span>
+                      {isSavingAndExiting ? <Hourglass size={15} className="mr-2" aria-hidden="true" /> : <Save size={15} className="mr-2" aria-hidden="true" />}
                       {isSavingAndExiting ? 'Saving...' : 'Save and Exit'}
                     </button>
                   </div>
@@ -2327,16 +2100,16 @@ const QuizPage = ({
             </div>
 
             {/* Mobile Tools - Icons only */}
-            <div className="flex sm:hidden items-center space-x-3 absolute top-3 right-3">
-              <button className="text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors duration-300">
-                <span className="material-icons text-lg">edit</span>
-              </button>
+            <div className="quiz-main-header__tools flex sm:hidden items-center">
               <div className="relative" ref={mobileMoreMenuRef}>
                 <button 
+                  type="button"
+                  aria-label="More options"
+                  aria-expanded={showMoreMenu}
                   onClick={() => setShowMoreMenu(!showMoreMenu)}
                   className="text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors duration-300"
                 >
-                  <span className="material-icons text-lg">more_vert</span>
+                  <EllipsisVertical size={17} aria-hidden="true" />
                 </button>
                 
                 {/* Mobile Dropdown Menu */}
@@ -2348,9 +2121,7 @@ const QuizPage = ({
                       data-testid="main-mobile-save-exit-btn"
                       className="save-exit-btn w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200 flex items-center disabled:opacity-50"
                     >
-                      <span className="material-icons mr-2 text-sm">
-                        {isSavingAndExiting ? 'hourglass_empty' : 'save'}
-                      </span>
+                      {isSavingAndExiting ? <Hourglass size={15} className="mr-2" aria-hidden="true" /> : <Save size={15} className="mr-2" aria-hidden="true" />}
                       {isSavingAndExiting ? 'Saving...' : 'Save and Exit'}
                     </button>
                   </div>
@@ -2360,114 +2131,26 @@ const QuizPage = ({
           </div>
         </header>
 
-        {/* Review Content */}
-        <div className="flex-1 flex flex-col overflow-hidden bg-white dark:bg-gray-800 transition-colors duration-300">
-          {/* Check Your Work Section */}
-          <div className="text-center py-4 sm:py-6 px-3 sm:px-0">
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white mb-2 transition-colors duration-300">Check Your Work</h2>
-            <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm mb-1 transition-colors duration-300">
-              On test day, you won't be able to move on to the next module until time expires.
-            </p>
-            <p className="text-gray-600 dark:text-gray-400 text-xs sm:text-sm mb-4 sm:mb-6 transition-colors duration-300">
-              For these practice questions, you can click <strong>Next</strong> when you're ready to move on.
-            </p>
-            
-            {/* Separation Line */}
-            <div className="w-full border-t border-gray-300 dark:border-gray-600 mb-4 sm:mb-6 transition-colors duration-300"></div>
-          </div>
-
-          {/* Question Grid Section */}
-          <div className="flex-1 flex justify-center px-3 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8">
-            <div className="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg p-3 sm:p-6 lg:p-8 w-full max-w-5xl transition-colors duration-300">
-              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-4 sm:mb-6 gap-3">
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white transition-colors duration-300">Section 1: Reading and Writing Module 1</h3>
-                <div
-                  className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs sm:text-sm"
-                  style={{ color: 'var(--muted)' }}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--accent)' }}>location_on</span>
-                    <span>Current</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--muted)' }}>check_box_outline_blank</span>
-                    <span>Unanswered</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="material-icons text-base flex-shrink-0" style={{ color: 'var(--accent)' }}>bookmark</span>
-                    <span>For Review</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Question grid — review-only sizing (.quiz-review-question-grid) */}
-              <div className="quiz-review-question-grid grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-10 gap-2 sm:gap-3 mb-4 sm:mb-6 justify-items-center">
-                {quizData.questions.map((question, index) => {
-                  const isAnswered = isQuestionNavComplete(question);
-                  const isCurrent = index === currentQuestionIndex;
-                  const isFlagged = flaggedQuestions.has(question.id);
-
-                  return (
-                    <div
-                      key={index}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => {
-                        setCurrentQuestionIndex(index);
-                        setShowReviewPage(false);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setCurrentQuestionIndex(index);
-                          setShowReviewPage(false);
-                        }
-                      }}
-                      className={`question-box cursor-pointer ${isCurrent ? 'current' : ''} ${isAnswered ? 'answered' : ''} ${isFlagged ? 'flagged' : ''}`}
-                      style={{ transition: 'none' }}
-                    >
-                      <span className="font-semibold text-sm sm:text-base">{index + 1}</span>
-                    </div>
-                  );
-                })}
-              </div>
+        <main className="study-review-scroll">
+          <section className="study-review-sheet">
+            <div className="exam-review-intro">
+              <h2>Review your answers</h2>
+              <p>{answered < total ? "Return to any unanswered question before finishing, or submit with your current answers." : "Revisit any question, or finish when you are ready."}</p>
             </div>
-          </div>
-        </div>
-
-        {/* Bottom Bar - Review Page */}
-        <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 p-4 sm:p-6 flex flex-col sm:flex-row sm:justify-between sm:items-center flex-shrink-0 transition-colors duration-300 gap-4 sm:gap-0">
-          <div className="text-sm text-gray-700 dark:text-gray-300 transition-colors duration-300 text-center sm:text-left">
-            Ready to submit your quiz?
-          </div>
-          
-          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
-            <button
-              onClick={() => setShowReviewPage(false)}
-              className="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-6 py-3 rounded-lg text-sm font-medium hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors duration-300 w-full sm:w-auto"
-            >
-              Back to Questions
-            </button>
-            <button
-              onClick={handleFinishQuiz}
-              disabled={isFinishing}
-              className={`px-8 py-3 rounded-lg text-sm font-medium transition-colors duration-300 shadow-lg hover:shadow-xl w-full sm:w-auto ${
-                isFinishing 
-                  ? 'bg-gray-400 text-gray-600 cursor-not-allowed' 
-                  : 'bg-green-600 text-white hover:bg-green-700'
-              }`}
-            >
-              {isFinishing ? (
-                <div className="flex items-center justify-center space-x-2">
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>Finishing...</span>
-                </div>
-              ) : (
-                'Finish Quiz'
-              )}
-            </button>
-          </div>
-        </div>
+            <div className="exam-review-card">
+              <div className="exam-review-card-heading">
+                <h3>{examNavigatorTitle}</h3>
+                {renderQuestionLegend()}
+              </div>
+              <p className="study-review-progress"><strong>{answered} of {total} {total === 1 ? 'question' : 'questions'} answered</strong>
+                {answered < total && <span>{total - answered} unanswered</span>}
+                {marked > 0 && <span>{marked} marked for review</span>}
+              </p>
+              {renderQuestionGrid(navigateToQuestion)}
+            </div>
+          </section>
+        </main>
+        {renderExamFooter()}
 
         {/* Points Animation */}
         {pointsAnimation.show && (
@@ -2485,7 +2168,7 @@ const QuizPage = ({
 
   return (
     <div
-      className={`quiz-page-container flex flex-col h-screen overflow-hidden${annotateModeActive ? ' quiz-page-container--annotate' : ''}`}
+      className={`quiz-page-container study-surface study-quiz flex flex-col h-screen overflow-hidden${annotateModeActive ? ' quiz-page-container--annotate' : ''}`}
       style={{ background: 'var(--paper)', color: 'var(--ink)' }}
     >
       <style>{`
@@ -2843,7 +2526,7 @@ const QuizPage = ({
           color: var(--muted);
           margin: 0 0 12px;
         }
-        .quiz-explanation-panel > .flex > .material-icons {
+        .quiz-explanation-panel > .flex > .quiz-explanation-icon {
           color: var(--accent) !important;
         }
         .quiz-explanation-panel .quiz-content-text,
@@ -2852,7 +2535,6 @@ const QuizPage = ({
         .quiz-explanation-panel .quiz-content-text span {
           color: var(--ink) !important;
         }
-        ${QUIZ_MODAL_QUESTION_NAV_CSS}
         ${QUIZ_PASSAGE_UI_CSS}
       `}</style>
 
@@ -2874,13 +2556,11 @@ const QuizPage = ({
               >
                 {quizHeading}
               </h1>
-              <button
-                type="button"
-                className="text-xs sm:text-sm flex items-center gap-0.5 mt-0.5"
-                style={{ color: 'var(--ink-soft)', letterSpacing: '0.06em' }}
-              >
-                Directions <span className="material-icons text-sm">arrow_drop_down</span>
-              </button>
+              {currentQuestion?.section && <span className="study-quiz-section">{currentQuestion.section}</span>}
+              <div className="exam-header-actions">
+                <button type="button" onClick={handleSaveAndExit} disabled={isSavingAndExiting}><ArrowLeft size={15} aria-hidden="true" />Save and Exit</button>
+                {renderDirections()}
+              </div>
             </div>
           </div>
           
@@ -2904,9 +2584,7 @@ const QuizPage = ({
                     className="quiz-timer-icon-btn"
                     aria-label={isTimerManuallyPaused ? 'Resume timer' : 'Pause timer'}
                   >
-                    <span className="material-icons" aria-hidden="true">
-                      {isTimerManuallyPaused ? 'play_arrow' : 'pause'}
-                    </span>
+                    {isTimerManuallyPaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
                   </button>
                 )}
                 <button
@@ -2921,7 +2599,7 @@ const QuizPage = ({
           </div>
           
                       {/* Right side - Tools (desktop only) */}
-            <div className="hidden sm:flex items-center space-x-4 sm:flex-1 sm:justify-end">
+            <div className="study-testing-tools hidden sm:flex items-center sm:flex-1 sm:justify-end">
               {showMathTools ? (
                 <MathToolHeaderButtons
                   onCalculator={toggleCalculatorOpen}
@@ -2939,7 +2617,7 @@ const QuizPage = ({
                   className="text-sm flex items-center transition-colors duration-300"
                   style={{ color: annotateModeActive ? 'var(--accent)' : 'var(--ink-soft)' }}
                 >
-                  <span className="material-icons mr-1" style={{ fontSize: 18 }}>edit</span> Annotate
+                  <Pencil size={17} aria-hidden="true" /> Highlight
                 </button>
                 {annotateModeActive && renderAnnotatePopover()}
               </div>
@@ -2950,7 +2628,7 @@ const QuizPage = ({
                   className="text-sm flex items-center transition-colors duration-300"
                   style={{ color: 'var(--ink-soft)' }}
                 >
-                  <span className="material-icons mr-1" style={{ fontSize: 18 }}>more_vert</span> More
+                  <EllipsisVertical size={17} aria-hidden="true" /> More
                 </button>
                 
                 {/* Dropdown Menu */}
@@ -2967,9 +2645,7 @@ const QuizPage = ({
                       className="save-exit-btn w-full text-left px-4 py-2 text-sm transition-colors duration-200 flex items-center disabled:opacity-50"
                       style={{ color: 'var(--ink)', background: 'transparent', border: 0 }}
                     >
-                      <span className="material-icons mr-2 text-sm">
-                        {isSavingAndExiting ? 'hourglass_empty' : 'save'}
-                      </span>
+                      {isSavingAndExiting ? <Hourglass size={15} className="mr-2" aria-hidden="true" /> : <Save size={15} className="mr-2" aria-hidden="true" />}
                       {isSavingAndExiting ? 'Saving...' : 'Save and Exit'}
                     </button>
                   </div>
@@ -2989,7 +2665,7 @@ const QuizPage = ({
                     aria-pressed={calculatorOpen}
                     aria-label="Calculator"
                   >
-                    <span className="material-icons text-lg">calculate</span>
+                    <Calculator size={17} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
@@ -2999,7 +2675,7 @@ const QuizPage = ({
                     aria-pressed={referenceOpen}
                     aria-label="Reference"
                   >
-                    <span className="material-icons text-lg">menu_book</span>
+                    <BookOpen size={17} aria-hidden="true" />
                   </button>
                 </>
               ) : null}
@@ -3012,7 +2688,7 @@ const QuizPage = ({
                   className="transition-colors duration-300"
                   style={{ color: annotateModeActive ? 'var(--accent)' : 'var(--ink-soft)', minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <span className="material-icons text-lg">edit</span>
+                  <Pencil size={17} aria-hidden="true" />
                 </button>
                 {annotateModeActive && renderAnnotatePopover()}
               </div>
@@ -3023,7 +2699,7 @@ const QuizPage = ({
                   className="transition-colors duration-300"
                   style={{ color: 'var(--ink-soft)' }}
                 >
-                  <span className="material-icons text-lg">more_vert</span>
+                  <EllipsisVertical size={17} aria-hidden="true" />
                 </button>
                 
                 {/* Mobile Dropdown Menu */}
@@ -3040,9 +2716,7 @@ const QuizPage = ({
                       className="save-exit-btn w-full text-left px-4 py-2 text-sm transition-colors duration-200 flex items-center disabled:opacity-50"
                       style={{ color: 'var(--ink)', background: 'transparent', border: 0 }}
                     >
-                      <span className="material-icons mr-2 text-sm">
-                        {isSavingAndExiting ? 'hourglass_empty' : 'save'}
-                      </span>
+                      {isSavingAndExiting ? <Hourglass size={15} className="mr-2" aria-hidden="true" /> : <Save size={15} className="mr-2" aria-hidden="true" />}
                       {isSavingAndExiting ? 'Saving...' : 'Save and Exit'}
                     </button>
                   </div>
@@ -3087,7 +2761,7 @@ const QuizPage = ({
                 style={{ color: 'var(--muted)', minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                 aria-label="Expand passage"
               >
-                <span className="material-icons">fullscreen</span>
+                <Maximize size={17} aria-hidden="true" />
               </button>
             </div>
             <div className={`min-h-[100px] ${annotateModeActive ? 'quiz-passage-annotate-active' : ''}`}>
@@ -3181,7 +2855,7 @@ const QuizPage = ({
                   const isSelected =
                     storedAnswer === optionLetter ||
                     storedAnswer === option;
-                  const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(optionLetter);
+                  const isEliminated = Boolean(eliminatedOptions[currentQuestion.id]?.includes(optionLetter));
                   const isFullyRevealed = isPracticeMode && checkedQuestions.has(currentQuestion.id);
                   const correctAnswerLetter = isFullyRevealed
                     ? getCorrectAnswerLetter(currentQuestion)
@@ -3213,29 +2887,10 @@ const QuizPage = ({
 
                   return (
                     <div key={index} className="flex items-stretch gap-2" style={{ overflow: 'visible' }}>
-                      <div
-                        role="button"
-                        tabIndex={choiceVerifiedWrong ? -1 : undefined}
-                        aria-disabled={choiceVerifiedWrong ? true : undefined}
-                        onClick={() => {
-                          if (choiceVerifiedWrong) return;
-                          handleAnswerSelect(optionLetter);
-                        }}
-                        className={`question-option min-w-0 flex-1 ${optionStyle}`}
-                        style={{
-                          padding: '0.5rem 0.75rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          marginBottom: 0,
-                        }}
-                      >
-                        <span className="option-letter" style={{ marginRight: '0.5rem', flexShrink: 0 }}>{optionLetter}</span>
-                        <span
-                          className="quiz-content-text text-sm sm:text-base"
-                          style={{ flex: 1, minWidth: 0, lineHeight: 1.4 }}
-                          dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(cleanedOption) }}
-                        />
-                      </div>
+                      <AnswerOption letter={optionLetter} content={cleanedOption} selected={isSelected}
+                        className={`min-w-0 flex-1 ${optionStyle}`} disabled={choiceVerifiedWrong}
+                        onSelect={() => handleAnswerSelect(optionLetter)}
+                        feedback={optionStyle.includes('incorrect-answer') ? 'Incorrect answer' : optionStyle === 'correct-answer' || optionStyle === 'selected correct-answer' ? 'Correct answer' : undefined} />
                       {showInlineCheck && (
                         <button
                           type="button"
@@ -3246,33 +2901,20 @@ const QuizPage = ({
                           Check
                         </button>
                       )}
-                      {eliminationMode && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEliminateOption(optionLetter);
-                          }}
-                          className={`elimination-btn self-center rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all duration-200 flex-shrink-0 ${
-                            isEliminated
-                              ? 'bg-gray-400 border-gray-400 text-white px-2 py-1'
-                              : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 w-6 h-6'
-                          }`}
-                        >
-                          {isEliminated ? 'undo' : optionLetter}
-                        </button>
-                      )}
+                      {!isFullyRevealed && renderEliminationButton(optionLetter, isEliminated)}
                     </div>
                   );
                 })}
               </div>
               )}
               
+              {!currentIsSpr && renderExamShortcuts()}
+
               {/* Explanation Section */}
               {isPracticeMode && checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
                 <div className="quiz-explanation-panel">
                   <div className="flex items-start gap-3">
-                    <span className="material-icons mt-0.5 text-xl flex-shrink-0" aria-hidden="true">lightbulb</span>
+                    <Lightbulb size={17} className="quiz-explanation-icon mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0">
                       <h4 className="quiz-explanation-panel__title">Explanation</h4>
                       {currentQuestion.explanationImage && (
@@ -3312,10 +2954,9 @@ const QuizPage = ({
           <>
           {/* Left panel — passage or SPR directions */}
           <div
-            className="p-6 overflow-y-auto flex flex-col h-full min-h-0 min-w-0"
+            className="study-passage-pane overflow-y-auto flex flex-col h-full min-h-0 min-w-0"
             style={{
               background: 'var(--paper)',
-              borderRight: '1px solid var(--line)',
               flex: showSprDirectionsPanel ? '0 0 44%' : `0 0 ${passageSplitPercent}%`,
               maxWidth: showSprDirectionsPanel ? '48%' : '78%',
             }}
@@ -3336,7 +2977,7 @@ const QuizPage = ({
                 style={{ color: 'var(--muted)' }}
                 aria-label="Expand passage"
               >
-                <span className="material-icons">fullscreen</span>
+                <Maximize size={17} aria-hidden="true" />
               </button>
               ) : null}
             </div>
@@ -3357,12 +2998,15 @@ const QuizPage = ({
           {!showSprDirectionsPanel ? (
           <div
             role="separator"
+            tabIndex={0}
+            aria-label="Resize passage pane"
             aria-orientation="vertical"
             aria-valuenow={Math.round(passageSplitPercent)}
             aria-valuemin={22}
             aria-valuemax={78}
             className={`quiz-split-divider h-full ${splitDragging ? 'quiz-split-divider--active' : ''}`}
             onMouseDown={handleSplitMouseDown}
+            onKeyDown={handleSplitKeyDown}
           />
           ) : (
           <div
@@ -3380,7 +3024,7 @@ const QuizPage = ({
             className={`flex-1 min-w-0 overflow-y-auto flex flex-col h-full ${mathCenteredLayout ? 'items-center' : ''}`}
             style={{ background: 'var(--paper)' }}
           >
-          <div className={`w-full flex flex-col flex-1 min-h-0 ${questionColumnClass}`}>
+          <div className={`study-question-pane w-full flex flex-col flex-1 min-h-0 ${questionColumnClass}`}>
             {/* Question Info - Top section */}
             {renderQuestionToolbar()}
             
@@ -3461,7 +3105,7 @@ const QuizPage = ({
                   const isSelected =
                     storedAnswer === optionLetter ||
                     storedAnswer === option;
-                  const isEliminated = eliminationMode && eliminatedOptions[currentQuestion.id]?.includes(optionLetter);
+                  const isEliminated = Boolean(eliminatedOptions[currentQuestion.id]?.includes(optionLetter));
                   const isFullyRevealed = isPracticeMode && checkedQuestions.has(currentQuestion.id);
                   const correctAnswerLetter = isFullyRevealed
                     ? getCorrectAnswerLetter(currentQuestion)
@@ -3493,29 +3137,10 @@ const QuizPage = ({
 
                   return (
                     <div key={index} className="flex items-stretch gap-2" style={{ overflow: 'visible' }}>
-                      <div
-                        role="button"
-                        tabIndex={choiceVerifiedWrong ? -1 : undefined}
-                        aria-disabled={choiceVerifiedWrong ? true : undefined}
-                        onClick={() => {
-                          if (choiceVerifiedWrong) return;
-                          handleAnswerSelect(optionLetter);
-                        }}
-                        className={`question-option min-w-0 flex-1 ${optionStyle}`}
-                        style={{
-                          padding: '0.75rem 1rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          marginBottom: 0,
-                        }}
-                      >
-                        <span className="option-letter" style={{ marginRight: '0.75rem', flexShrink: 0 }}>{optionLetter}</span>
-                        <span
-                          className="quiz-content-text text-base"
-                          style={{ flex: 1, minWidth: 0, lineHeight: 1.4 }}
-                          dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(cleanedOption) }}
-                        />
-                      </div>
+                      <AnswerOption letter={optionLetter} content={cleanedOption} selected={isSelected}
+                        className={`min-w-0 flex-1 ${optionStyle}`} disabled={choiceVerifiedWrong}
+                        onSelect={() => handleAnswerSelect(optionLetter)}
+                        feedback={optionStyle.includes('incorrect-answer') ? 'Incorrect answer' : optionStyle === 'correct-answer' || optionStyle === 'selected correct-answer' ? 'Correct answer' : undefined} />
                       {showInlineCheck && (
                         <button
                           type="button"
@@ -3526,33 +3151,20 @@ const QuizPage = ({
                           Check
                         </button>
                       )}
-                      {eliminationMode && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEliminateOption(optionLetter);
-                          }}
-                          className={`elimination-btn self-center rounded-full border-2 flex items-center justify-center text-xs font-bold transition-all duration-200 flex-shrink-0 ${
-                            isEliminated
-                              ? 'bg-gray-400 border-gray-400 text-white px-2 py-1'
-                              : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600 w-6 h-6'
-                          }`}
-                        >
-                          {isEliminated ? 'undo' : optionLetter}
-                        </button>
-                      )}
+                      {!isFullyRevealed && renderEliminationButton(optionLetter, isEliminated)}
                     </div>
                   );
                 })}
               </div>
               )}
               
+              {!currentIsSpr && renderExamShortcuts()}
+
               {/* Explanation Section */}
               {isPracticeMode && checkedQuestions.has(currentQuestion.id) && (currentQuestion.explanation || currentQuestion.explanationImage || toYoutubeWatchUrl(currentQuestion.explanationVideoUrl)) && (
                 <div className="quiz-explanation-panel">
                   <div className="flex items-start gap-3">
-                    <span className="material-icons mt-0.5 text-xl flex-shrink-0" aria-hidden="true">lightbulb</span>
+                    <Lightbulb size={17} className="quiz-explanation-icon mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0">
                       <h4 className="quiz-explanation-panel__title">Explanation</h4>
                       {currentQuestion.explanationImage && (
@@ -3584,150 +3196,8 @@ const QuizPage = ({
       </div>
       </div>
 
-      {/* Bottom Bar */}
-      <div
-        className="quiz-footer-bar flex flex-col sm:flex-row sm:justify-between sm:items-center flex-shrink-0 relative gap-2 sm:gap-4 p-3 sm:p-5"
-        style={{
-          background: 'var(--paper)',
-          borderTop: '1px solid var(--line)',
-        }}
-      >
-        <div
-          className="hidden sm:block text-xs sm:text-sm text-center sm:text-left sm:flex-1"
-          style={{ color: 'var(--muted)' }}
-        >
-          Welcome, {getUserDisplayName()}
-        </div>
+      {renderExamFooter()}
 
-        <div className="quiz-footer-mobile flex flex-col w-full gap-2 sm:hidden">
-          <div className="relative w-full">
-            <button
-              type="button"
-              onClick={() => setShowQuestionNavigation(!showQuestionNavigation)}
-              className="quiz-nav-pill-btn app-btn-primary w-full flex items-center justify-center gap-1"
-              aria-expanded={showQuestionNavigation}
-              aria-haspopup="dialog"
-            >
-              Question {currentQuestionIndex + 1} of {quizData.questions.length}
-              <span className="material-icons text-base align-middle" aria-hidden="true">arrow_drop_down</span>
-            </button>
-            {showQuestionNavigation && (
-              <div className="absolute bottom-full left-0 right-0 mb-2 z-50 w-full">
-                <div
-                  className="quiz-question-nav-modal p-3 max-h-[min(70dvh,480px)] overflow-y-auto overscroll-contain"
-                  style={{
-                    background: 'var(--paper)',
-                    border: '1px solid var(--line)',
-                    boxShadow: '0 12px 40px rgba(11, 11, 10, 0.12)',
-                  }}
-                  role="dialog"
-                  aria-label="Question navigation"
-                >
-                  {renderQuestionNavModalContent()}
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="flex w-full gap-2">
-            <button
-              type="button"
-              onClick={() => setCurrentQuestionIndex(Math.max(0, currentQuestionIndex - 1))}
-              disabled={currentQuestionIndex === 0}
-              className="quiz-nav-footer-btn app-btn-secondary flex-1"
-            >
-              Back
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (currentQuestionIndex === quizData.questions.length - 1) {
-                  setShowReviewPage(true);
-                } else {
-                  setCurrentQuestionIndex(currentQuestionIndex + 1);
-                }
-              }}
-              className="quiz-nav-footer-btn app-btn-primary flex-1"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-
-        <div className="hidden sm:flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 relative sm:flex-1 sm:justify-center w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setShowQuestionNavigation(!showQuestionNavigation)}
-            className="quiz-nav-pill-btn app-btn-primary w-full sm:w-auto flex items-center justify-center gap-1"
-            style={{
-              minHeight: 40,
-              padding: '0 16px',
-              fontSize: 12,
-              letterSpacing: '0.04em',
-            }}
-            aria-expanded={showQuestionNavigation}
-            aria-haspopup="dialog"
-          >
-            Question {currentQuestionIndex + 1} of {quizData.questions.length}
-            <span className="material-icons text-base align-middle" aria-hidden="true">arrow_drop_down</span>
-          </button>
-
-          {showQuestionNavigation && (
-            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 z-50 w-[min(100vw-24px,380px)]">
-              <div
-                className="quiz-question-nav-modal p-3 sm:p-4 max-h-[min(82dvh,520px)] overflow-y-auto overscroll-contain"
-                style={{
-                  background: 'var(--paper)',
-                  border: '1px solid var(--line)',
-                  boxShadow: '0 12px 40px rgba(11, 11, 10, 0.12)',
-                }}
-                role="dialog"
-                aria-label="Question navigation"
-              >
-                {renderQuestionNavModalContent()}
-              </div>
-            </div>
-          )}
-          
-        </div>
-        
-        <div className="hidden sm:flex items-stretch sm:items-center gap-3 w-full sm:w-auto sm:flex-1 sm:justify-end sm:gap-2">
-          <button
-            type="button"
-            onClick={() => setCurrentQuestionIndex(Math.max(0, currentQuestionIndex - 1))}
-            disabled={currentQuestionIndex === 0}
-            className="quiz-nav-footer-btn app-btn-secondary flex-1 sm:flex-initial min-h-[48px] sm:min-h-10 text-[15px] sm:text-[13px] font-semibold sm:font-medium py-3 sm:py-0 px-5 sm:px-[18px]"
-            style={{ letterSpacing: '0.04em', touchAction: 'manipulation' }}
-          >
-            Back
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (currentQuestionIndex === quizData.questions.length - 1) {
-                setShowReviewPage(true);
-              } else {
-                setCurrentQuestionIndex(currentQuestionIndex + 1);
-              }
-            }}
-            className="quiz-nav-footer-btn app-btn-primary flex-1 sm:flex-initial min-h-[48px] sm:min-h-10 text-[15px] sm:text-[13px] font-semibold sm:font-medium py-3 sm:py-0 px-6 sm:px-5"
-            style={{ letterSpacing: '0.04em', touchAction: 'manipulation' }}
-          >
-            Next
-          </button>
-        </div>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="flex w-full flex-shrink-0">
-        {quizData.questions.map((_, index) => (
-          <div 
-            key={index}
-            className={`progress-bar-segment ${getProgressSegmentColor(index)}`}
-          />
-        ))}
-      </div>
-
-      {/* Points Animation */}
       {pointsAnimation.show && (
         <PointsAnimation
           pointsAwarded={pointsAnimation.points}
@@ -3769,7 +3239,7 @@ const QuizPage = ({
                 style={{ width: 40, height: 40, padding: 0, color: 'var(--ink)' }}
                 aria-label="Close"
               >
-                <span className="material-icons" style={{ fontSize: 24 }}>close</span>
+                <X size={17} aria-hidden="true" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
@@ -3875,4 +3345,4 @@ const QuizPage = ({
   );
 };
 
-export default QuizPage; 
+export default QuizPage;

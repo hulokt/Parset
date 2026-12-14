@@ -14,8 +14,9 @@ import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { getQuestionTypeOptionsByDomain, SAT_SECTIONS } from '../lib/constants/satDomains';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { dateMs, NO_DATE_LABEL, quizDisplayDate, hasStoredAiAnalysis } from '../lib/dataAccess/relationalMappers';
-import { supabaseUrl, supabaseAnonKey } from '../lib/supabaseClient';
-import { Flag, Clock, ChevronDown } from 'lucide-react';
+import { supabase } from '../lib/supabaseClient';
+import { Flag, Clock, ChevronDown, MoreHorizontal, Search, ChevronRight, BookOpen, ChartNoAxesColumn, ClipboardList, Trash2 } from 'lucide-react';
+import { AnswerOption, StudyDialog, StudyDialogHeader, StudyHeader } from '../components/quiz/StudyUi';
 import { routes } from '../app/routes';
 import { sanitizeQuestionHtml } from '../lib/sanitizeQuestionHtml';
 import { clearQuizTerminalAction } from '../lib/quizTerminalAction';
@@ -26,6 +27,7 @@ import { buildAiAnalysisRequestPayload } from '../lib/quizAiAnalysisClient';
 import { evaluateSprCorrect, isSprQuestion } from '../lib/sprAnswerGrading';
 import { getSatQuestionId } from '../lib/catalog/satQuestionId';
 import { getPromptHtmlForQuestion } from '../lib/mathQuestionContent';
+import { countAnsweredQuestions } from '../lib/quizSummary';
 
 function getQuizAnsweredDisplayCount(quiz) {
   if (typeof quiz?.answeredCount === 'number') return quiz.answeredCount;
@@ -71,9 +73,20 @@ const QuizHistory = ({
   const [imageModal, setImageModal] = useState({ isOpen: false, imageSrc: '', imageAlt: '' });
   const [aiAnalysisGenerating, setAiAnalysisGenerating] = useState(false);
   const [aiAnalysisError, setAiAnalysisError] = useState(null);
-  const SAFE_AI_REPORT_ERROR = 'There was an error generating the report. Please try again later.';
+  const SAFE_AI_REPORT_ERROR = 'Coaching is unavailable right now.';
   const [resumingQuizId, setResumingQuizId] = useState(null);
-  const aiAnalysisUnavailableRef = useRef(false);
+  const [historyStatus, setHistoryStatus] = useState('all');
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [historyOrder, setHistoryOrder] = useState('newest');
+  const pendingQuestionJump = useRef(null);
+  useLayoutEffect(() => {
+    if (!pendingQuestionJump.current) return;
+    const question = document.getElementById(pendingQuestionJump.current);
+    if (!question) return;
+    pendingQuestionJump.current = null;
+    question.focus({ preventScroll: true });
+    question.scrollIntoView({ block: 'start' });
+  });
   const aiAnalysisInFlightRef = useRef(new Map());
 
   // Filter state
@@ -151,16 +164,16 @@ const QuizHistory = ({
   useEffect(() => {
     const audio = new Audio(quizFinishedSound);
     audio.volume = 0.5;
-    
+
     // Wait for audio to be loaded before setting it
     audio.addEventListener('canplaythrough', () => {
       setCelebrationAudio(audio);
       setAudioLoaded(true);
     });
-    
+
     // Load the audio
     audio.load();
-    
+
     return () => {
       if (audio) {
         audio.pause();
@@ -173,7 +186,7 @@ const QuizHistory = ({
     const audio = new Audio(deletedQuestionOrQuizSound);
     audio.volume = 0.4;
     setDeleteAudio(audio);
-    
+
     return () => {
       if (audio) {
         audio.pause();
@@ -186,7 +199,7 @@ const QuizHistory = ({
     const audio = new Audio(addedOrEditedNewQuestionSound);
     audio.volume = 0.4;
     setSaveAudio(audio);
-    
+
     return () => {
       if (audio) {
         audio.pause();
@@ -217,7 +230,7 @@ const QuizHistory = ({
   }, [routeQuizId, completedQuizzesForRoute, optimisticCompletedQuiz]);
   const isDetailLoading = Boolean(routeQuizId) && allQuizzesLoading && !selectedQuiz;
   const detailNotFound = Boolean(routeQuizId) && !allQuizzesLoading && !selectedQuiz;
-  
+
   // Local state for immediate UI updates
   const [localInProgressQuizzes, setLocalInProgressQuizzes] = useState([]);
   const [localCompletedQuizzes, setLocalCompletedQuizzes] = useState([]);
@@ -235,7 +248,7 @@ const QuizHistory = ({
       return [...list, optimisticCompletedQuiz];
     });
   }, [optimisticCompletedQuiz]);
-  
+
   // Memoize particle effect to avoid recreating on every render
   const particleEffect = useMemo(() => 
     [...Array(15)].map((_, i) => {
@@ -244,7 +257,7 @@ const QuizHistory = ({
       const delay = Math.random() * 3;
       const duration = 2 + Math.random() * 2;
       const size = Math.random() * 3 + 1;
-      
+
       return {
         id: i,
         left: `${left}%`,
@@ -255,82 +268,49 @@ const QuizHistory = ({
       };
     }), [isDarkMode]
   );
-  
+
   // Get user for points
-  const { user, session } = useAuth();
+  const { user } = useAuth();
 
   const runJsonAnalysisForQuiz = useCallback(
     async (quiz, { force = false } = {}) => {
       if (!quiz?.id || quiz.isInProgress) return;
       if (!force && hasStoredAiAnalysis(quiz.aiAnalysisJson)) return;
-      if (aiAnalysisUnavailableRef.current) {
-        setAiAnalysisError(SAFE_AI_REPORT_ERROR);
-        return;
-      }
-
-      const legacyQuizId = quiz.legacyQuizId || quiz.legacy_quiz_id || quiz.id;
-      if (legacyQuizId == null || legacyQuizId === '') {
-        setAiAnalysisError(SAFE_AI_REPORT_ERROR);
-        return;
-      }
+      const legacyQuizId = quiz.legacyQuizId ?? quiz.legacy_quiz_id ?? quiz.id;
+      if (legacyQuizId == null || legacyQuizId === '') return;
       const inflightKey = String(legacyQuizId);
       if (aiAnalysisInFlightRef.current.get(inflightKey)) return;
       aiAnalysisInFlightRef.current.set(inflightKey, true);
 
       setAiAnalysisError(null);
       setAiAnalysisGenerating(true);
+      let safeError = SAFE_AI_REPORT_ERROR;
       try {
-        const accessToken = session?.access_token;
-        if (!accessToken) {
-          setAiAnalysisError(SAFE_AI_REPORT_ERROR);
-          return;
-        }
-        if (!supabaseUrl || !supabaseAnonKey) {
-          throw new Error('Missing Supabase configuration for AI analysis.');
-        }
         const quizQuestions = Array.isArray(quiz.questions) ? quiz.questions : [];
-        const { resolved_questions: resolvedQuestions } = await buildAiAnalysisRequestPayload(
-          quizQuestions,
-        );
-        const response = await fetch(`${supabaseUrl}/functions/v1/quiz-ai-analysis`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            apikey: supabaseAnonKey,
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({
+        const { resolved_questions: resolvedQuestions } = await buildAiAnalysisRequestPayload(quizQuestions);
+        const { data, error } = await supabase.functions.invoke('quiz-ai-analysis', {
+          body: {
             legacy_quiz_id: String(legacyQuizId),
             force: Boolean(force),
             ...(resolvedQuestions.length ? { resolved_questions: resolvedQuestions } : {}),
-          }),
+          },
         });
-        const data = await response.json().catch(() => null);
-        if (response.status === 404) {
-          aiAnalysisUnavailableRef.current = true;
-          throw new Error('AI coaching report service is not deployed (404).');
+        if (error) {
+          const response = error.context;
+          const detail = await response?.json?.().catch(() => null);
+          if (response?.status === 404 && detail?.stage === 'quiz_database_lookup') {
+            safeError = 'The coaching service could not find this session. Try again shortly.';
+          }
+          if (response?.status === 401 || response?.status === 403) {
+            safeError = 'Your session could not be verified. Sign in again if retrying fails.';
+          }
+          if (detail?.stage === 'groq_request' || detail?.stage === 'server_config') {
+            safeError = 'Coaching is temporarily unavailable.';
+          }
+          throw error;
         }
-        if (!response.ok) {
-          const stage = data?.stage ? `[${data.stage}] ` : '';
-          const provider =
-            typeof data?.provider_message === 'string' && data.provider_message
-              ? `${data.provider_message.slice(0, 400)} `
-              : '';
-          const core = data?.message || data?.error || `HTTP ${response.status}`;
-          throw new Error(`${stage}${provider}${core}`.trim());
-        }
-        if (data?.error) {
-          const stage = data?.stage ? `[${data.stage}] ` : '';
-          const provider =
-            typeof data?.provider_message === 'string' && data.provider_message
-              ? `${data.provider_message.slice(0, 400)} `
-              : '';
-          throw new Error(`${stage}${provider}${String(data.error)}`.trim());
-        }
-        const json = data?.ai_analysis_json ?? null;
-        if (!hasStoredAiAnalysis(json)) {
-          throw new Error('AI analysis response was empty.');
-        }
+        const json = data?.ai_analysis_json;
+        if (data?.error || !hasStoredAiAnalysis(json)) throw new Error(SAFE_AI_REPORT_ERROR);
         if (String(editingQuizIdRef.current) !== String(quiz.id)) return;
         setEditingQuiz((prev) =>
           prev && String(prev.id) === String(quiz.id)
@@ -342,9 +322,9 @@ const QuizHistory = ({
           patchQuizDetailCachedAi(user.id, rid, json);
           putQuizDetailCached(user.id, rid, { ...quiz, aiAnalysisJson: json });
         }
-      } catch (e) {
+      } catch {
         if (String(editingQuizIdRef.current) === String(quiz.id)) {
-          setAiAnalysisError(SAFE_AI_REPORT_ERROR);
+          setAiAnalysisError(safeError);
         }
       } finally {
         aiAnalysisInFlightRef.current.delete(inflightKey);
@@ -353,13 +333,13 @@ const QuizHistory = ({
         }
       }
     },
-    [user?.id, session?.access_token],
+    [user?.id, SAFE_AI_REPORT_ERROR],
   );
 
   // Award points and show animation
   const awardPointsAndAnimate = async (actionType, additionalData = {}) => {
     if (!user?.id) return;
-    
+
     try {
       const result = await awardPoints(user.id, actionType, additionalData);
       if (result.success && result.pointsAwarded !== 0) {
@@ -409,7 +389,7 @@ const QuizHistory = ({
         // Only start if not already running
         if (!animationStartedRef.current) {
           animationStartedRef.current = true;
-          
+
           // Create confetti particles with better physics
           const confettiParticles = Array.from({ length: 80 }, (_, i) => ({
             id: i,
@@ -453,7 +433,7 @@ const QuizHistory = ({
         // Clean up when celebration ends
         if (animationStartedRef.current) {
           animationStartedRef.current = false;
-          
+
           // Clear intervals and timeouts
           if (confettiIntervalRef.current) {
             clearInterval(confettiIntervalRef.current);
@@ -463,7 +443,7 @@ const QuizHistory = ({
             clearTimeout(hideTimeoutRef.current);
             hideTimeoutRef.current = null;
           }
-          
+
           setConfetti([]);
         }
       }
@@ -633,8 +613,7 @@ const QuizHistory = ({
       setEditingAnswers(initialEditingAnswers);
       setSelectedQuestionIndex(0);
       setExpandedExplanations(new Set());
-      // Auto-generate coaching report once when opening a completed quiz.
-      // If the Edge Function isn't deployed, we latch that (404) and stop retrying.
+      // Request coaching when opening a completed quiz without a saved report.
       if (!hydratedQuiz.isInProgress && !hasStoredAiAnalysis(hydratedQuiz.aiAnalysisJson)) {
         void runJsonAnalysisForQuiz(hydratedQuiz);
       }
@@ -807,7 +786,7 @@ const QuizHistory = ({
   // Helper function to clean answer choices that start with letter prefixes
   const cleanAnswerChoice = (choice) => {
     if (!choice || typeof choice !== 'string') return choice;
-    
+
     // Remove common letter prefixes like "A)", "b)", "c)", "d)" from the beginning of choices
     const cleaned = choice.replace(/^[A-Da-d]\)\s*/, '');
     return cleaned;
@@ -816,7 +795,7 @@ const QuizHistory = ({
   // Helper function to get specific tips for question types
   const getTipsForQuestionType = (questionType) => {
     const type = questionType.toLowerCase();
-    
+
     if (type.includes('multiple choice') || type.includes('mcq')) {
       return ['Read all options before selecting', 'Eliminate obviously wrong answers', 'Look for keywords in the question'];
     } else if (type.includes('true/false') || type.includes('boolean')) {
@@ -845,7 +824,7 @@ const QuizHistory = ({
   // Helper function to get a random DSAT tip for a question type
   const getDSATTip = (questionType) => {
     const type = questionType.toLowerCase();
-    
+
     // Map question types to DSAT categories
     let dsatCategory = '';
     if (type.includes('central ideas') || type.includes('main idea') || type.includes('details')) {
@@ -871,7 +850,7 @@ const QuizHistory = ({
     } else {
       dsatCategory = 'Central Ideas and Details'; // Default
     }
-    
+
     // Return a random tip number (1-15) for the category
     const tipNumber = Math.floor(Math.random() * 15) + 1;
     return `${dsatCategory} Tip ${tipNumber}`;
@@ -880,7 +859,7 @@ const QuizHistory = ({
   // Helper function to get the actual DSAT tip content
   const getDSATTipContent = (questionType) => {
     const type = questionType.toLowerCase();
-    
+
     // Map question types to DSAT categories and return actual tip content
     if (type.includes('central ideas') || type.includes('main idea') || type.includes('details')) {
       return "If your accuracy is under 80% on Central Ideas and Details, it usually means you are missing an important skill in reading or answering. Think about what the question is really asking. Slow down and break the passage into small parts. Underline or note key words that match the question type. Always check if your answer choice is too narrow, too broad, or not directly supported by the passage. A helpful trick is to make a quick prediction before looking at the choices. This way, you won't get tricked by answers that sound right but don't fully match. With steady practice and focus on the main idea, you will improve your accuracy in Central Ideas and Details questions.";
@@ -912,29 +891,29 @@ const QuizHistory = ({
     if (!question.answerChoices && !question.options) {
       return null;
     }
-    
+
     const choices = question.answerChoices || {};
     const options = question.options || [];
-    
+
     // Check if correctAnswer is already a letter (A, B, C, D)
     if (['A', 'B', 'C', 'D'].includes(question.correctAnswer)) {
       return question.correctAnswer;
     }
-    
+
     // Find which letter corresponds to the correct answer text
     for (const [letter, text] of Object.entries(choices)) {
       if (text === question.correctAnswer) {
         return letter;
       }
     }
-    
+
     // Fallback: check options array
     const correctIndex = options.findIndex(option => option === question.correctAnswer);
     if (correctIndex !== -1) {
       const letter = ['A', 'B', 'C', 'D'][correctIndex];
       return letter;
     }
-    
+
     return null;
   };
 
@@ -964,7 +943,7 @@ const QuizHistory = ({
         ...prev,
         [questionId]: newAnswer
       };
-      
+
       return updated;
     });
   };
@@ -983,7 +962,7 @@ const QuizHistory = ({
         let currentAnswer = editingAnswers.hasOwnProperty(question.id) 
           ? editingAnswers[question.id] 
           : question.userAnswer;
-        
+
         // Ensure the current answer is in letter format
         if (currentAnswer && !['A', 'B', 'C', 'D'].includes(currentAnswer)) {
           const choices = question.answerChoices || {};
@@ -993,7 +972,7 @@ const QuizHistory = ({
               break;
             }
           }
-          
+
           // Fallback: check options array
           if (!['A', 'B', 'C', 'D'].includes(currentAnswer) && question.options) {
             const answerIndex = question.options.findIndex(option => option === currentAnswer);
@@ -1002,9 +981,9 @@ const QuizHistory = ({
             }
           }
         }
-        
+
         const correctLetter = getCorrectAnswerLetter(question);
-        
+
         return {
           ...question,
           userAnswer: currentAnswer,
@@ -1032,14 +1011,14 @@ const QuizHistory = ({
         acc[q.id] = q.userAnswer;
         return acc;
       }, {});
-      
+
       const hasChanges = Object.keys(editingAnswers).some(key => 
         editingAnswers[key] !== originalAnswers[key]
       );
 
       // Use QuizManager to update the quiz (this is the main save operation)
       await quizManager.updateQuiz(editingQuiz.id, updatedQuiz);
-      
+
       // Play save sound immediately after successful save
       if (saveAudio && soundEnabled) {
         saveAudio.currentTime = 0;
@@ -1047,21 +1026,21 @@ const QuizHistory = ({
           // Save audio play failed
         });
       }
-      
+
       // Only do additional operations if there were actual changes (non-blocking)
       if (hasChanges) {
         // Run points animation non-blocking (don't await it)
         awardPointsAndAnimate('EDIT_ANSWER').catch(error => {
           // Points animation failed
         });
-        
+
       }
-      
+
       // Keep the updated quiz open. Closing edit mode immediately can cause
       // the UI to rehydrate from stale cached props for a tick.
       setEditingQuiz((prev) => (prev ? updatedQuiz : prev));
       editingQuizIdRef.current = String(updatedQuiz.id);
-      
+
     } catch (error) {
       alert('Error saving changes. Please try again.');
     } finally {
@@ -1094,11 +1073,11 @@ const QuizHistory = ({
 
   const formatTime = (seconds) => {
     if (!seconds && seconds !== 0) return 'N/A';
-    
+
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
-    
+
     if (hours > 0) {
       return `${hours}h ${minutes}m ${secs}s`;
     } else if (minutes > 0) {
@@ -1108,88 +1087,21 @@ const QuizHistory = ({
     }
   };
 
-  // Get quiz display number - fix the "a" issue
+  const allQuizzesSorted = [...allQuizData].sort((a, b) => dateMs(quizDisplayDate(b)) - dateMs(quizDisplayDate(a)));
+  const fallbackNumbers = new Map([...allQuizzesSorted].reverse().map((quiz, index) => [String(quiz.id), index + 1]));
   const getQuizDisplayNumber = (quiz) => {
-    const n = Number(quiz?.quizNumber);
-    if (Number.isFinite(n) && n >= 1) {
-      return n;
-    }
-
-    const allQuizzesSorted = [...allQuizData].sort((a, b) => dateMs(quizDisplayDate(a)) - dateMs(quizDisplayDate(b)));
-    const index = allQuizzesSorted.findIndex((q) => q?.id != null && quiz?.id != null && String(q.id) === String(quiz.id));
-    return index >= 0 ? index + 1 : 1;
+    const number = Number(quiz?.quizNumber);
+    return Number.isFinite(number) && number >= 1 ? number : fallbackNumbers.get(String(quiz?.id)) || 1;
   };
+  const getSessionTitle = (quiz) => quiz.title || quiz.quizTitle || `Quiz #${getQuizDisplayNumber(quiz)}`;
+  const sessionDateFormatter = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 
-  // Sort all quizzes by latest first (mixed in-progress + completed)
-  const allQuizzesSorted = allQuizData
-    .sort((a, b) => dateMs(quizDisplayDate(b)) - dateMs(quizDisplayDate(a)));
-
-  // Group quizzes by date
-  const groupQuizzesByDate = (quizzes) => {
-    const groups = {};
-    
-    quizzes.forEach(quiz => {
-      const displaySource = quizDisplayDate(quiz);
-      const date = displaySource === NO_DATE_LABEL ? null : new Date(displaySource);
-      if (!date || Number.isNaN(date.getTime())) {
-        if (!groups[NO_DATE_LABEL]) groups[NO_DATE_LABEL] = [];
-        groups[NO_DATE_LABEL].push(quiz);
-        return;
-      }
-      const dateKey = date.toDateString(); // This gives us "Mon Dec 25 2023" format
-      const today = new Date().toDateString();
-      const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toDateString();
-      
-      let displayDate;
-      if (dateKey === today) {
-        displayDate = 'Today';
-      } else if (dateKey === yesterday) {
-        displayDate = 'Yesterday';
-      } else {
-        displayDate = date.toLocaleDateString('en-US', { 
-          weekday: 'long', 
-          year: 'numeric', 
-          month: 'long', 
-          day: 'numeric' 
-        });
-      }
-      
-      if (!groups[displayDate]) {
-        groups[displayDate] = [];
-      }
-      groups[displayDate].push(quiz);
-    });
-    
-    // Sort groups by date (most recent first)
-    return Object.entries(groups)
-      .sort(([dateA], [dateB]) => {
-        if (dateA === NO_DATE_LABEL) return 1;
-        if (dateB === NO_DATE_LABEL) return -1;
-        if (dateA === 'Today') return -1;
-        if (dateB === 'Today') return 1;
-        if (dateA === 'Yesterday') return -1;
-        if (dateB === 'Yesterday') return 1;
-        
-        // For other dates, sort by actual date
-        const dateAObj = new Date(dateA);
-        const dateBObj = new Date(dateB);
-        return dateBObj - dateAObj;
-      })
-      .map(([date, quizzes]) => {
-        const ordered = [...quizzes].sort((a, b) => {
-          // Inside each day: In Progress first, then Completed.
-          if (Boolean(a?.isInProgress) !== Boolean(b?.isInProgress)) {
-            return a?.isInProgress ? -1 : 1;
-          }
-          // Within each status bucket: latest first.
-          return dateMs(quizDisplayDate(b)) - dateMs(quizDisplayDate(a));
-        });
-        return { date, quizzes: ordered };
-      });
-  };
-
-  // Group all quizzes by date
-  const allQuizzesGrouped = groupQuizzesByDate(allQuizzesSorted);
+  const matchingSessions = allQuizzesSorted.filter(quiz => {
+    if (historyStatus !== 'all' && (historyStatus === 'progress') !== Boolean(quiz.isInProgress)) return false;
+    const identity = [quiz.title, quiz.quizTitle, quiz.categories?.section, `Quiz #${getQuizDisplayNumber(quiz)}`];
+    return identity.join(' ').toLowerCase().includes(historyQuery.trim().toLowerCase());
+  });
+  if (historyOrder === 'oldest') matchingSessions.reverse();
 
   if (isDetailLoading) {
     return (
@@ -1226,7 +1138,7 @@ const QuizHistory = ({
     const updatedQuestions = quizForRender.questions.map(question => {
       // Use editing answer if available, otherwise convert original user answer to letter format
       let currentAnswer = editingAnswers[question.id];
-      
+
       if (currentAnswer === undefined) {
         // Convert original user answer to letter format
         currentAnswer = question.userAnswer;
@@ -1238,7 +1150,7 @@ const QuizHistory = ({
               break;
             }
           }
-          
+
           // Fallback: check options array
           if (!['A', 'B', 'C', 'D'].includes(currentAnswer) && question.options) {
             const answerIndex = question.options.findIndex(option => option === currentAnswer);
@@ -1248,16 +1160,18 @@ const QuizHistory = ({
           }
         }
       }
-      
+
       const correctLetter = getCorrectAnswerLetter(question);
-      
+
       return {
         ...question,
         userAnswer: currentAnswer,
-        isCorrect: currentAnswer === correctLetter
+        isCorrect: currentAnswer != null && String(currentAnswer).trim() !== '' && (isSprQuestion(question)
+          ? evaluateSprCorrect(question, currentAnswer)
+          : currentAnswer === correctLetter)
       };
     });
-    
+
     const correctCount = updatedQuestions.filter(q => q.isCorrect).length;
     const previewTotalQuestions = Number(quizForRender.totalQuestions) || 0;
     const previewCorrectAnswers = Number(quizForRender.correctAnswers) || 0;
@@ -1270,7 +1184,13 @@ const QuizHistory = ({
         ? previewScore
         : (statsTotalQuestions > 0 ? Math.round((statsCorrectAnswers / statsTotalQuestions) * 100) : 0));
     const statsTimeSpent = Number(quizForRender.timeSpent) || 0;
-    
+    const hasAnswer = question => question.userAnswer != null && String(question.userAnswer).trim() !== '';
+    const unansweredTotal = updatedQuestions.length > 0
+      ? updatedQuestions.filter(question => !hasAnswer(question)).length
+      : Number.isFinite(quizForRender.answeredCount)
+        ? Math.max(0, statsTotalQuestions - quizForRender.answeredCount)
+        : null;
+
     // ─── derive review data ───────────────────────────────────────
     const aiData = quizForRender.aiAnalysisJson || null;
 
@@ -1302,6 +1222,20 @@ const QuizHistory = ({
       return !q.isCorrect && t > 0 && t < threshold;
     };
     const missedTotal = Math.max(0, statsTotalQuestions - statsCorrectAnswers);
+    const incorrectTotal = unansweredTotal == null ? null : Math.max(0, missedTotal - unansweredTotal);
+    const outcomes = [
+      { label: 'Correct', count: statsCorrectAnswers, tone: 'correct' },
+      { label: 'Incorrect', count: incorrectTotal, tone: 'incorrect' },
+      { label: 'Unanswered', count: unansweredTotal, tone: 'unanswered' },
+    ];
+    const longReport = statsTotalQuestions >= 12;
+    const reportSections = [
+      ['qv-overview', 'Overview'],
+      ['qv-review-path', 'Review priorities'],
+      ['qv-coach', 'Coaching report'],
+      ['qv-skills', 'Skills'],
+      ['qv-questions', 'Question review'],
+    ];
     const flaggedTotal = (quizForRender.flaggedQuestions || []).length;
     const missedIds = new Set(updatedQuestions.filter((q) => !q.isCorrect).map((q) => q.id));
     const flaggedIds = new Set(quizForRender.flaggedQuestions || []);
@@ -1311,65 +1245,55 @@ const QuizHistory = ({
       ...updatedQuestions.filter((q) => q.isCorrect && isSlow(q)).map((q) => q.id),
       ...updatedQuestions.filter(isFastMiss).map((q) => q.id),
     ]);
-    const priorityReviewCount = priorityIds.size;
 
-    const coachPrimary =
-      aiData?.student_friendly_summary?.short_message ||
-      aiData?.overall?.main_pattern ||
-      aiData?.overall?.headline ||
-      'Generate the coaching report to turn this quiz into a focused study plan.';
+    const coachPrimary = aiData?.student_friendly_summary?.short_message || aiData?.overall?.main_pattern || aiData?.overall?.headline;
     const fixFirst = safeAiArr(aiData?.priority_growth_areas)[0];
     const slipPattern = safeAiArr(aiData?.mistake_patterns)[0];
-    const protectStrength = safeAiArr(aiData?.strengths)[0];
+    const strength = safeAiArr(aiData?.strengths)[0];
     const nextDrill = safeAiArr(aiData?.recommended_drills)[0] || safeAiArr(aiData?.study_plan?.next_24_hours)[0];
     const coachTiles = [
-      {
-        label: 'Fix first',
-        tone: 'focus',
-        title: fixFirst?.title || aiData?.student_friendly_summary?.one_thing_to_fix_first || (newScore >= 90 ? 'Protect the routine that worked' : 'Review the highest-leverage misses'),
-        body: trimAi(fixFirst?.likely_reason || fixFirst?.evidence || fixFirst?.how_to_fix || 'Start with the questions that cost points or felt uncertain before reviewing correct work.', 210),
-      },
-      {
-        label: 'Why points slipped',
-        tone: 'miss',
-        title: slipPattern?.pattern_name || 'Look for the repeated trap',
-        body: trimAi(slipPattern?.evidence || slipPattern?.fix || safeAiArr(aiData?.missed_questions_review)[0]?.what_to_review || 'Missed questions and flags are prioritized below so the pattern is easier to spot.', 210),
-      },
-      {
-        label: 'Protect this strength',
-        tone: 'strong',
-        title: protectStrength?.title || aiData?.student_friendly_summary?.one_thing_to_keep_doing || 'Keep efficient wins efficient',
-        body: trimAi(protectStrength?.why_it_matters || protectStrength?.evidence || 'Do not over-study what is already stable; use it as your timing anchor.', 210),
-      },
-      {
-        label: "Today's drill",
-        tone: 'neutral',
-        title: nextDrill?.skill || nextDrill?.question_type || nextDrill?.task || 'Targeted mixed review',
-        body: trimAi(nextDrill?.success_goal || nextDrill?.reason || (nextDrill?.target_count ? `${nextDrill.target_count} focused reps before the next quiz.` : 'Spend 20 minutes on the review queue, then take a short mixed set.'), 210),
-      },
-    ];
+      { label: "Review first", tone: "focus", title: fixFirst?.title || aiData?.student_friendly_summary?.one_thing_to_fix_first, body: fixFirst?.evidence || fixFirst?.how_to_fix || fixFirst?.likely_reason },
+      { label: "Mistake pattern", tone: "miss", title: slipPattern?.pattern_name, body: slipPattern?.evidence || slipPattern?.fix },
+      { label: "Strength", tone: "strong", title: strength?.title || aiData?.student_friendly_summary?.one_thing_to_keep_doing, body: strength?.evidence || strength?.why_it_matters },
+      { label: "Next drill", tone: "neutral", title: nextDrill?.skill || nextDrill?.question_type || nextDrill?.task, body: nextDrill?.success_goal || nextDrill?.reason },
+    ].filter(tile => tile.title || tile.body);
 
     const reviewKind = (q) => {
+      if (!hasAnswer(q)) return 'Unanswered';
       if (!q.isCorrect && isFastMiss(q)) return 'Fast miss';
       if (!q.isCorrect) return 'Missed';
       if (flaggedIds.has(q.id)) return 'Flagged';
       if (isSlow(q)) return 'Slow correct';
       return 'Review';
     };
+    function jumpToQuestion(id) {
+      const target = `qv-question-${id}`;
+      const question = document.getElementById(target);
+      if (question) {
+        question.focus({ preventScroll: true });
+        question.scrollIntoView({ block: 'start' });
+      } else {
+        pendingQuestionJump.current = target;
+        setQuizFilters({ status: 'all', domain: 'all', questionType: 'all', difficulty: 'all' });
+      }
+    }
     const reviewQueue = updatedQuestions
       .map((q, i) => ({ q, originalIndex: i }))
       .filter(({ q }) => priorityIds.has(q.id))
       .sort((a, b) => {
-        const rank = (item) => !item.q.isCorrect ? 0 : flaggedIds.has(item.q.id) ? 1 : isFastMiss(item.q) ? 2 : isSlow(item.q) ? 3 : 4;
-        return rank(a) - rank(b) || a.originalIndex - b.originalIndex;
+        const rank = (q) => hasAnswer(q) && !q.isCorrect ? 0 : flaggedIds.has(q.id) ? 1 : !hasAnswer(q) ? 2 : 3;
+        return rank(a.q) - rank(b.q) || a.originalIndex - b.originalIndex;
       });
+    const visiblePriorities = reviewQueue.slice(0, 4);
 
     // Filtered + sorted question list
     const passesFilters = (q) => {
       const flagged = quizForRender.flaggedQuestions?.includes(q.id);
       if (quizFilters.status === 'review' && !priorityIds.has(q.id)) return false;
       if (quizFilters.status === 'correct' && !q.isCorrect) return false;
-      if (quizFilters.status === 'incorrect' && q.isCorrect) return false;
+      if (quizFilters.status === 'missed' && q.isCorrect) return false;
+      if (quizFilters.status === 'incorrect' && (q.isCorrect || !hasAnswer(q))) return false;
+      if (quizFilters.status === 'unanswered' && hasAnswer(q)) return false;
       if (quizFilters.status === 'flagged' && !flagged) return false;
       if (quizFilters.status === 'slow' && !isSlow(q)) return false;
       if (quizFilters.domain !== 'all' && q.domain !== quizFilters.domain) return false;
@@ -1399,7 +1323,7 @@ const QuizHistory = ({
     });
 
     return (
-      <div className="qv-page" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+      <div className="qv-page study-surface study-results">
 
         <style>{`
           .qh-html-content ul { list-style-type: disc; margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
@@ -1416,13 +1340,6 @@ const QuizHistory = ({
           .qv-spinner { animation: qv-spin 0.7s linear infinite; }
 
           /* Workspace */
-          .qv-workspace { display: grid; grid-template-columns: minmax(0,1fr) 260px; gap: 28px; align-items: start; }
-          .qv-sidebar { position: sticky; top: 0; align-self: start; max-height: calc(100vh - 56px); overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 16px; }
-          .qv-snapshot { display: grid; grid-template-columns: repeat(4, 1fr); }
-          .qv-snapshot > div { padding: 10px 14px 12px; }
-          .qv-snapshot > div + div { border-left: 1px solid var(--line); }
-
-          .qv-skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
 
           /* Filter chips — editorial accent ring, not inverted fill */
           .qv-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color 0.12s, background 0.12s, box-shadow 0.12s; white-space: nowrap; line-height: 1; }
@@ -1441,29 +1358,12 @@ const QuizHistory = ({
           .qv-q[data-status="correct"] .qv-q-meta { opacity: 0.65; }
           .qv-q:hover .qv-copy-btn { opacity: 1; }
 
-          @media (max-width: 1180px) {
-            .qv-workspace { grid-template-columns: 1fr; }
-            .qv-sidebar { position: static; max-height: none; }
-          }
-          @media (max-width: 700px) {
-            .qv-snapshot { grid-template-columns: repeat(2, 1fr); }
-            .qv-snapshot > div:nth-child(2n+1) { border-left: none; }
-            .qv-snapshot > div:nth-child(n+3) { border-top: 1px solid var(--line); }
-            .qv-skills { grid-template-columns: 1fr; }
-          }
 
           .qv-page {
             background: var(--paper);
           }
           .qv-shell { padding: clamp(18px, 2.5vw, 34px) clamp(16px, 3.5vw, 44px) 56px; max-width: 1440px; margin: 0 auto; }
-          .qv-surface { background: var(--paper); border: 1px solid var(--line); box-shadow: 0 22px 55px -42px rgba(11,11,10,0.08); }
-          .qv-hero { display: grid; grid-template-columns: minmax(260px, .86fr) minmax(0, 1.14fr); overflow: hidden; margin-bottom: 24px; }
-          .qv-hero-score { padding: clamp(24px, 3vw, 38px); border-right: 1px solid var(--line); background: var(--paper); }
-          .qv-hero-score__number { font-family: var(--font-display); font-size: clamp(56px, 8vw, 82px); line-height: .9; letter-spacing: -.055em; font-weight: 300; margin: 0; }
-          .qv-hero-meta { display:flex; flex-wrap:wrap; gap: 14px 26px; margin-top: 20px; }
-          .qv-hero-meta p { margin: 0; }
-          .qv-hero-meta span { display:block; font-family: var(--font-ui); font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-          .qv-hero-meta strong { display:block; font-family: var(--font-display); font-size: 28px; line-height: 1; font-weight: 300; color: var(--ink); }
+
           .qv-coach { padding: clamp(22px, 3vw, 34px); }
           .qv-coach-lede { font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 32px); line-height: 1.18; letter-spacing: -.025em; font-weight: 300; margin: 0 0 20px; color: var(--ink); max-width: 800px; }
           .qv-insights { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px 22px; }
@@ -1474,7 +1374,7 @@ const QuizHistory = ({
           .qv-insight p:first-child { font: 600 11px/1 var(--font-ui); color: var(--muted); margin: 0 0 7px; letter-spacing: .04em; }
           .qv-insight h3 { font-family: var(--font-display); font-weight: 400; font-size: 18px; line-height: 1.25; color: var(--ink); margin: 0 0 6px; }
           .qv-insight p:last-child { font-family: var(--font-ui); font-size: 13px; line-height: 1.58; color: var(--ink); margin: 0; }
-          .qv-workspace { grid-template-columns: minmax(0,1fr) 270px; }
+
           .qv-section { padding: clamp(18px, 2.2vw, 28px); margin-bottom: 24px; }
           .qv-section h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.1; letter-spacing: -.025em; color: var(--ink); margin: 0; }
           .qv-section-intro { font-family: var(--font-ui); font-size: 13.5px; color: var(--muted); line-height:1.55; max-width: 62ch; margin: 6px 0 0; }
@@ -1483,11 +1383,7 @@ const QuizHistory = ({
           .qv-queue-card[data-kind='Missed'], .qv-queue-card[data-kind='Fast miss'] { border-left: 3px solid #8C2E1E; }
           .qv-queue-card[data-kind='Flagged'] { border-left: 3px solid var(--accent); }
           .qv-queue-card[data-kind='Slow correct'] { border-left: 3px solid #8A735E; }
-          .qv-skills { gap: 14px; background: transparent; border: none; }
-          .qv-skill { padding: 16px 17px; background: var(--paper); border: 1px solid var(--line); min-height: 136px; }
-          .qv-skill[data-tone='strong'] { background: linear-gradient(145deg, rgba(63,90,42,.08), var(--paper) 68%); }
-          .qv-skill[data-tone='watch'] { background: linear-gradient(145deg, rgba(11,11,10,.04), var(--paper) 68%); }
-          .qv-skill[data-tone='weak'] { background: linear-gradient(145deg, rgba(11,11,10,.05), var(--paper) 68%); border-left: 3px solid #8C2E1E; }
+
           .qv-chip { height:34px; padding:0 13px; border:1px solid var(--line); background:var(--paper); border-radius:999px; font-size:12.5px; }
           .qv-chip[data-active="true"] { border-color:var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background:var(--paper); }
           .qv-q { box-shadow: 0 14px 38px -34px rgba(11,11,10,.08); border-color: var(--line); }
@@ -1496,35 +1392,20 @@ const QuizHistory = ({
           .qv-q[data-status="correct"] { border-left: 4px solid rgba(63,90,42,.25); }
           .qv-note { padding:14px 16px; background:var(--surface-header); border-left:3px solid var(--accent); font:13px/1.65 var(--font-ui); color:var(--ink); }
           .qv-img-frame { border:1px solid var(--line-soft); background:var(--paper); box-shadow:0 16px 34px -26px rgba(0,0,0,.35); overflow:hidden; }
-          .qv-sidebar { top:12px; gap: 12px; }
-          .qv-nav-card { padding:16px 18px; }
-          .qv-nav-card button { color:var(--accent); background:transparent; border:0; padding:7px 0; text-align:left; cursor:pointer; text-decoration: underline; text-underline-offset: 3px; font:500 13px var(--font-ui); }
-          @media (max-width: 1180px) { .qv-workspace { grid-template-columns:1fr; } .qv-sidebar { position:static; max-height:none; display:grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); } }
-          @media (max-width: 900px) { .qv-hero { grid-template-columns:1fr; } .qv-hero-score { border-right:0; border-bottom:1px solid var(--line); } .qv-insights, .qv-skills { grid-template-columns:1fr; } }
+
+
         `}</style>
 
         {/* ── HEADER ──────────────────────────────────────────────── */}
-        <header style={{ background: 'var(--paper)', borderBottom: '1px solid var(--line)', padding: '9px clamp(16px, 3.5vw, 40px)', flexShrink: 0, position: 'relative', zIndex: 20, backdropFilter: 'blur(10px)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', minWidth: 0, flex: '1 1 200px' }}>
-              <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 20, letterSpacing: '-0.015em', margin: 0, color: 'var(--ink)', lineHeight: 1.1 }}>
-                Quiz <em style={{ color: 'var(--accent)' }}>#{getQuizDisplayNumber(quizForRender)}</em>
-              </h1>
-              <span style={{ display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 8px', border: '1px solid var(--line)', background: 'var(--paper)', fontSize: 12, fontFamily: 'var(--font-ui)', fontWeight: 600, color: newScore >= 70 ? '#3F5A2A' : newScore >= 40 ? 'var(--accent)' : '#8C2E1E' }}>
-                {newScore}%
-              </span>
-              <span style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'var(--font-ui)' }}>
-                {formatDate(quizForRender.date)} · {quizForRender.questions.length} questions
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
-              {reviewAnswersDirty ? (
+        <StudyHeader title="Quiz Results"
+          description={`${getSessionTitle(quizForRender)} · ${formatDate(quizForRender.date)}`}
+          actions={<>              {reviewAnswersDirty ? (
                 <>
                   <span style={{ fontSize: 11.5, color: 'var(--muted)', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>Unsaved edits</span>
                   <button
                     type="button"
                     onClick={handleCancelEdit}
-                    className="btn-ghost btn-sm"
+                    className="app-btn-secondary"
                     style={{ height: 32, padding: '0 12px', fontSize: 12.5, border: '1px solid var(--line)', background: 'transparent' }}
                   >
                     Cancel
@@ -1533,7 +1414,7 @@ const QuizHistory = ({
                     type="button"
                     onClick={handleSaveChanges}
                     disabled={isSaving}
-                    className="btn btn-sm"
+                    className="app-btn-primary"
                     style={{ opacity: isSaving ? 0.6 : 1 }}
                   >
                     {isSaving ? 'Saving…' : 'Save changes'}
@@ -1543,44 +1424,94 @@ const QuizHistory = ({
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="btn-ghost btn-sm"
+                  className="app-btn-secondary"
                   style={{ height: 32, padding: '0 12px', fontSize: 12.5, border: '1px solid var(--line)', background: 'transparent' }}
                 >
-                  Back
+                  Back to Quiz History
                 </button>
               )}
-            </div>
-          </div>
-        </header>
+</>} />
 
         {/* ── SCROLLABLE BODY ─────────────────────────────────────── */}
-        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
-          <div className="qv-shell">
+        <div className="study-report-body">
+          <div className="qv-shell" data-long-report={longReport}>
+            <nav className="report-outline" aria-label="Report sections">
 
-            <section id="qv-coach" className="qv-hero qv-surface">
-              <div className="qv-hero-score">
-                <p style={{ font: '600 12px var(--font-ui)', color: 'var(--muted)', letterSpacing: '.04em', margin: '0 0 12px' }}>
-                  {newScore >= 90 ? 'Excellent run' : newScore >= 80 ? 'Strong performance' : newScore >= 70 ? 'Solid work' : 'High-impact review'}
-                </p>
-                <p className="qv-hero-score__number" style={{ color: newScore >= 70 ? '#3F5A2A' : newScore >= 40 ? 'var(--accent)' : '#8C2E1E' }}>
-                  {newScore}<span style={{ fontSize: '.42em', color: 'var(--muted)' }}>%</span>
-                </p>
-                <div className="qv-hero-meta">
-                  <p><span>Correct</span><strong>{statsCorrectAnswers}<small style={{ font: '400 14px var(--font-ui)', color: 'var(--muted)' }}> / {statsTotalQuestions}</small></strong></p>
-                  <p><span>Missed</span><strong style={{ color: missedTotal ? '#8C2E1E' : '#3F5A2A' }}>{missedTotal}</strong></p>
-                  <p><span>Time</span><strong style={{ fontSize: 25 }}>{statsTimeSpent > 0 ? formatTime(statsTimeSpent) : 'No time recorded'}</strong></p>
+              {reportSections.map(([id, label]) => <button type="button" key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ block: 'start' })}>{label}</button>)}
+            </nav>
+            <div className="report-main">
+              <section id="qv-overview" className="report-overview" aria-labelledby="report-accuracy-title">
+                <div className="report-score">
+                  <h2 id="report-accuracy-title">Quiz accuracy</h2>
+                  <strong>{statsTotalQuestions > 0 ? <>{newScore}<span>%</span></> : '\u2014'}</strong>
+                  <p>{statsCorrectAnswers} of {statsTotalQuestions} {statsTotalQuestions === 1 ? 'question' : 'questions'} correct</p>
+                </div>
+                <div className="report-outcomes">
+                  {statsTotalQuestions >= 6 && unansweredTotal != null && <div className="report-distribution" role="img"
+                    aria-label={outcomes.map(({label, count}) => `${count} ${label.toLowerCase()}`).join(', ')}>
+                    {outcomes.filter(outcome => outcome.count > 0).map(({ label, count, tone }) =>
+                      <span key={label} data-tone={tone} style={{ flexGrow: count }} />)}
+                  </div>}
+                  <dl>
+                    {outcomes.map(({ label, count, tone }) => <div key={label}>
+                      <dt><i data-tone={tone} aria-hidden="true" />{label}</dt><dd>{count ?? '\u2014'}</dd>
+                    </div>)}
+                    <div><dt>Time spent</dt><dd>{statsTimeSpent > 0 ? formatTime(statsTimeSpent) : "\u2014"}</dd></div>
+                  </dl>
+                </div>
+              </section>
+
+              <div className="report-decisions" data-long-coaching={coachTiles.length > 2 || String(coachPrimary || '').length > 180}>
+            <section id="qv-review-path" className="qv-section">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
+                <div>
+                  <h2><ClipboardList size={20} aria-hidden="true" />Review priorities</h2>
+
                 </div>
               </div>
-              <div className="qv-coach">
+              {reviewQueue.length === 0 ? (
+                <p style={{ font: '13px/1.55 var(--font-ui)', color: 'var(--muted)', margin: 0 }}>No questions are queued for review.</p>
+              ) : (
+                <div className="qv-queue">
+                  {visiblePriorities.map(({ q, originalIndex }) => {
+                    const kind = reviewKind(q);
+                    const note = missedNoteByQNum[originalIndex + 1];
+                    return (
+                      <article key={q.id} className="qv-queue-card" data-kind={kind}>
+                        <span className="report-question-number">Q{originalIndex + 1}</span>
+                        <div><strong>{q.questionType || q.domain || 'Question'}</strong>
+                          <p>{trimAi(note?.what_to_review || note?.likely_mistake_type || (kind === 'Slow correct' ? 'Correct, with more time spent.' : kind === 'Unanswered' ? 'No answer submitted.' : kind === 'Flagged' ? 'Marked for review.' : 'Incorrect answer.'), 130)}</p>
+                        </div>
+                        <span className="report-reason" data-kind={kind}>{kind}</span>
+                        <button type="button" className="study-icon-button" onClick={() => jumpToQuestion(q.id)} title="Jump to question" aria-label="Jump to question">
+                          <ChevronRight size={17} aria-hidden="true" />
+                        </button>
+                      </article>
+                    );
+                  })}
+                  {reviewQueue.length > visiblePriorities.length && <button type="button" className="app-btn-ghost report-review-all"
+                    onClick={() => {
+                      setQuizFilters({ status: 'review', domain: 'all', questionType: 'all', difficulty: 'all' });
+                      const section = document.getElementById('qv-questions');
+                      section?.focus({ preventScroll: true });
+                      section?.scrollIntoView({ block: 'start' });
+                    }}>Review all {reviewQueue.length} priority questions</button>}
+                </div>
+              )}
+            </section>
+
+            {/* ── 2-COL WORKSPACE ─────────────────────────────────── */}
+              <section id="qv-coach" className="qv-coach qv-section">
+                <h2><BookOpen size={20} aria-hidden="true" />Coaching report</h2>
                 {aiData ? (
                   <>
-                    <p className="qv-coach-lede">{coachPrimary}</p>
+                    {coachPrimary && <p className="qv-coach-lede">{coachPrimary}</p>}
                     <div className="qv-insights">
                       {coachTiles.map((tile) => (
                         <div key={tile.label} className="qv-insight" data-tone={tile.tone}>
                           <p>{tile.label}</p>
-                          <h3>{tile.title}</h3>
-                          <p>{tile.body}</p>
+                          {tile.title && <h3>{tile.title}</h3>}
+                          {tile.body && <p>{tile.body}</p>}
                         </div>
                       ))}
                     </div>
@@ -1591,123 +1522,53 @@ const QuizHistory = ({
                     )}
                   </>
                 ) : aiAnalysisGenerating ? (
-                  <div style={{ padding: '18px 0' }}>
+                  <div className="study-report-loading" role="status">
                     <span className="qv-spinner" style={{ display: 'inline-block', width: 22, height: 22, border: '2px solid var(--line)', borderTopColor: 'var(--accent)', borderRadius: '50%', marginBottom: 12 }} aria-hidden />
-                    <p style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 22, color: 'var(--ink)', margin: '0 0 4px' }}>Building your coaching report…</p>
-                    <p style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--muted)', margin: 0 }}>This is saved when complete.</p>
+                    <p className="report-loading-title">Building your coaching report…</p>
+                    <p>You can continue reviewing your results.</p>
                   </div>
                 ) : (
-                  <div style={{ padding: '10px 0' }}>
-                    {!user?.id ? (
-                      <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0, fontFamily: 'var(--font-ui)' }}>Sign in to generate your coaching report.</p>
-                    ) : (
-                      <>
-                        <p style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 22, color: 'var(--ink)', margin: '0 0 8px' }}>
-                          {aiAnalysisError ? 'There was an error, please try again later.' : 'Coaching report not generated yet.'}
-                        </p>
-                        <button type="button" disabled={aiAnalysisGenerating} onClick={() => runJsonAnalysisForQuiz(quizForRender)} className="btn btn-sm">
-                          {aiAnalysisError ? 'Generate report again' : 'Generate report'}
-                        </button>
-                      </>
-                    )}
+                  <div className="report-coach-state" role={aiAnalysisError ? 'status' : undefined}>
+                    <div>
+                      <p>{!user?.id ? 'Sign in to generate your coaching report.' : aiAnalysisError || 'Your coaching report is ready to generate.'}</p>
+                      {user?.id && <button type="button" onClick={() => runJsonAnalysisForQuiz(quizForRender, { force: Boolean(aiAnalysisError) })}
+                        className="app-btn-secondary">{aiAnalysisError ? 'Retry' : 'Generate report'}</button>}
+                    </div>
                   </div>
                 )}
-              </div>
-            </section>
+              </section>
 
-            <section id="qv-review-path" className="qv-section qv-surface">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
-                <div>
-                  <h2>Review path</h2>
-                  <p className="qv-section-intro">Start with the items most likely to change your next score: misses, flags, rushed errors, and slow wins.</p>
-                </div>
               </div>
-              {reviewQueue.length === 0 ? (
-                <p style={{ font: '13px/1.55 var(--font-ui)', color: 'var(--muted)', margin: 0 }}>Nothing urgent is queued from this quiz. Use the skills map and explanations for light review.</p>
-              ) : (
-                <div className="qv-queue">
-                  {reviewQueue.slice(0, 8).map(({ q, originalIndex }) => {
-                    const kind = reviewKind(q);
-                    const note = missedNoteByQNum[originalIndex + 1];
-                    return (
-                      <article key={q.id} className="qv-queue-card" data-kind={kind}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-                          <strong style={{ font: '700 14px var(--font-ui)', color: 'var(--ink)' }}>Q{originalIndex + 1}</strong>
-                          <span style={{ font: '600 11px var(--font-ui)', color: kind.includes('Miss') ? '#8C2E1E' : kind === 'Flagged' ? 'var(--accent)' : 'var(--muted)' }}>{kind}</span>
-                        </div>
-                        <p style={{ font: '12px/1.45 var(--font-ui)', color: 'var(--muted)', margin: 0 }}>{q.questionType || q.domain || 'Question'}{q.domain ? ` · ${q.domain}` : ''}</p>
-                        <p style={{ font: '13px/1.5 var(--font-ui)', color: 'var(--ink)', margin: 0, flex: 1 }}>{trimAi(note?.what_to_review || note?.likely_mistake_type || (kind === 'Slow correct' ? 'You got this right, but it cost time. Look for a cleaner path.' : 'Review the reasoning and the trap answer.'), 130)}</p>
-                        <button type="button" onClick={() => document.getElementById(`qv-question-${q.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} style={{ border: 0, background: 'transparent', color: 'var(--accent)', padding: 0, textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: '600 12px var(--font-ui)' }}>Jump to question</button>
-                      </article>
-                    );
+
+              <section id="qv-skills" className="qv-section">
+                <h2><ChartNoAxesColumn size={20} aria-hidden="true" />Skills map</h2>
+                <p className="qv-section-intro">Based on the questions you answered in this quiz.</p>
+                <ul className="report-skills" aria-label="Accuracy by skill">
+                  {Array.from(updatedQuestions.reduce((skills, question) => {
+                    const label = question.questionType || question.domain || 'Other';
+                    const tally = skills.get(label) || { correct: 0, attempted: 0 };
+                    if (hasAnswer(question)) { tally.attempted++; if (question.isCorrect) tally.correct++; }
+                    skills.set(label, tally);
+                    return skills;
+                  }, new Map()), ([label, { correct, attempted }]) => {
+                    const accuracy = attempted ? Math.round(correct / attempted * 100) : null;
+                    return <li key={label}>
+                      <div><strong>{label}</strong><p>{attempted ? correct + ' of ' + attempted + ' correct' : 'Not attempted'}</p></div>
+                      {attempted >= 4 && <div className="report-skill-accuracy">
+                        <meter min={0} max={100} value={accuracy} aria-label={label + ' accuracy'} />
+                        <span>{accuracy}%</span>
+                      </div>}
+                    </li>;
                   })}
-                </div>
-              )}
-            </section>
-
-            {/* ── 2-COL WORKSPACE ─────────────────────────────────── */}
-            <div className="qv-workspace">
-
-            {/* ── LEFT COLUMN ─────────────────────────────────────── */}
-            <div style={{ minWidth: 0 }}>
-
-              {/* Skills at a glance — Strong / Watch / Weak */}
-              {(() => {
-                const stats = {};
-                updatedQuestions.forEach(q => {
-                  const k = q.questionType || q.domain || 'Other';
-                  if (!stats[k]) stats[k] = { correct: 0, total: 0 };
-                  stats[k].total++;
-                  if (q.isCorrect) stats[k].correct++;
-                });
-                const entries = Object.entries(stats).map(([name, s]) => ({ name, ...s, pct: Math.round((s.correct / s.total) * 100) }));
-                const strong = entries.filter(e => e.pct >= 90).sort((a, b) => b.total - a.total);
-                const watch  = entries.filter(e => e.pct >= 70 && e.pct < 90).sort((a, b) => a.pct - b.pct);
-                const weak   = entries.filter(e => e.pct < 70).sort((a, b) => a.pct - b.pct);
-                return (
-                  <section id="qv-skills" className="qv-section qv-surface">
-                    <h2>Skills map</h2>
-                    <p className="qv-section-intro">Grouped by what deserves attention, not as a top-heavy data table.</p>
-                    <div className="qv-skills">
-                      {[
-                        { label: 'Strong',  items: strong, color: '#3F5A2A',     desc: '90%+ accuracy' },
-                        { label: 'Watch',   items: watch,  color: 'var(--accent)', desc: '70–89% accuracy' },
-                        { label: 'Weak',    items: weak,   color: '#8C2E1E',     desc: 'Under 70%' },
-                      ].map(g => (
-                        <div key={g.label} className="qv-skill" data-tone={g.label.toLowerCase()} style={{ marginTop: 16 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                            <span style={{ width: 7, height: 7, background: g.color, flexShrink: 0 }} />
-                            <span style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 400, color: g.color }}>{g.label}</span>
-                          </div>
-                          <p style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'var(--font-ui)', margin: '0 0 12px', lineHeight: 1.45 }}>{g.desc}</p>
-                          {g.items.length === 0 ? (
-                            <p style={{ fontSize: 12, color: 'var(--muted-soft)', margin: 0, fontFamily: 'var(--font-ui)', fontStyle: 'italic' }}>None on this quiz</p>
-                          ) : (
-                            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                              {g.items.slice(0, 5).map(it => (
-                                <li key={it.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, fontSize: 12.5, fontFamily: 'var(--font-ui)' }}>
-                                  <span style={{ color: 'var(--ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={it.name}>{it.name}</span>
-                                  <span style={{ color: g.color, fontWeight: 600, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{it.correct}/{it.total}</span>
-                                </li>
-                              ))}
-                              {g.items.length > 5 && (
-                                <li style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'var(--font-ui)' }}>+{g.items.length - 5} more</li>
-                              )}
-                            </ul>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                );
-              })()}
+                </ul>
+              </section>
 
               {/* Question Review */}
-              <section id="qv-questions" className="qv-section qv-surface">
+              <section id="qv-questions" className="qv-section" tabIndex={-1} aria-labelledby="report-question-review-title">
                 <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
                   <div>
-                    <h2>Question review</h2>
-                    <p className="qv-section-intro">Filter by status, domain, and more. Sort puts misses first or keeps quiz order.</p>
+                    <h2 id="report-question-review-title">Question review</h2>
+
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                     <span style={{ fontSize: 11.5, color: 'var(--muted)', fontFamily: 'var(--font-ui)' }}>Sort</span>
@@ -1726,58 +1587,16 @@ const QuizHistory = ({
                   </div>
                 </div>
 
-                {/* Filter chips */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16, alignItems: 'center' }}>
-                  {[
-                    { v: 'review',    l: 'Review first', count: priorityReviewCount },
-                    { v: 'incorrect', l: 'Missed',       count: missedTotal },
-                    { v: 'flagged',   l: 'Flagged',      count: flaggedTotal },
-                    ...(hasTiming ? [{ v: 'slow', l: 'Slow', count: slowCount }] : []),
-                    { v: 'correct',   l: 'Correct',      count: correctCount },
-                    { v: 'all',       l: 'All',          count: updatedQuestions.length },
-                  ].map(opt => (
-                    <button
-                      key={opt.v}
-                      type="button"
-                      className="qv-chip"
-                      data-active={quizFilters.status === opt.v}
-                      onClick={() => setQuizFilters(prev => ({ ...prev, status: opt.v }))}
-                    >
-                      {opt.l}
-                      <span className="qv-chip-count">{opt.count}</span>
-                    </button>
-                  ))}
-                  <select
-                    value={quizFilters.domain}
-                    onChange={(e) => setQuizFilters(prev => ({ ...prev, domain: e.target.value, questionType: 'all' }))}
-                    className="qv-chip"
-                    style={{ appearance: 'none', cursor: 'pointer' }}
-                    data-active={quizFilters.domain !== 'all'}
-                  >
-                    <option value="all">All domains</option>
-                    {[...new Set(updatedQuestions.map(q => q.domain).filter(Boolean))].map(d => <option key={d} value={d}>{d}</option>)}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => setShowQuizFilters(!showQuizFilters)}
-                    title={showQuizFilters ? 'Hide type and difficulty filters' : 'Show type and difficulty filters'}
-                    style={{
-                      height: 26,
-                      padding: '0 8px',
-                      fontSize: 11.5,
-                      border: `1px solid ${showQuizFilters ? 'var(--accent)' : 'var(--line)'}`,
-                      borderRadius: 6,
-                      background: showQuizFilters ? 'var(--paper)' : 'var(--surface-header)',
-                      color: 'var(--ink)',
-                      cursor: 'pointer',
-                      fontFamily: 'var(--font-ui)',
-                      fontWeight: showQuizFilters ? 600 : 500,
-                      boxShadow: showQuizFilters ? 'inset 0 0 0 1px var(--accent)' : 'none',
-                      lineHeight: 1.2,
-                    }}
-                  >
-                    More filters
-                  </button>
+                <div className="report-review-tools">
+                  <div className="study-text-tabs" aria-label="Question outcomes">
+                    {[
+                      ['all', 'All'], ['review', 'Review first'], ['incorrect', 'Incorrect'],
+                      ['unanswered', 'Unanswered'], ['flagged', 'Flagged'], ['correct', 'Correct'],
+                    ].map(([key, label]) => <button key={key} type="button" aria-pressed={quizFilters.status === key}
+                      onClick={() => setQuizFilters(prev => ({ ...prev, status: key }))}>{label}</button>)}
+                  </div>
+                  <button type="button" className="app-btn-secondary" aria-expanded={showQuizFilters} aria-controls="report-filters"
+                    onClick={() => setShowQuizFilters(value => !value)}>Filters</button>
                   {(quizFilters.status !== 'all' || quizFilters.domain !== 'all' || quizFilters.questionType !== 'all' || quizFilters.difficulty !== 'all') && (
                     <button
                       type="button"
@@ -1790,10 +1609,25 @@ const QuizHistory = ({
                 </div>
 
                 {showQuizFilters && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 14, padding: '12px 14px', border: '1px solid var(--line)', background: 'var(--surface-header)' }}>
+                  <div id="report-filters" className="report-extra-filters">
+                    <div className="bank-filter">
+                      <label htmlFor="report-domain">Domain</label>
+                      <select id="report-domain" value={quizFilters.domain} onChange={event => setQuizFilters(prev => ({ ...prev, domain: event.target.value, questionType: 'all' }))}>
+                        <option value="all">All domains</option>
+                        {[...new Set(updatedQuestions.map(question => question.domain).filter(Boolean))].map(domain => <option key={domain}>{domain}</option>)}
+                      </select>
+                    </div>
+                    <div className="bank-filter">
+                      <label htmlFor="report-outcome">Additional views</label>
+                      <select id="report-outcome" value={['missed', 'slow'].includes(quizFilters.status) ? quizFilters.status : 'all'}
+                        onChange={event => setQuizFilters(prev => ({ ...prev, status: event.target.value }))}>
+                        <option value="all">All outcomes</option><option value="missed">Incorrect and unanswered</option>
+                        {hasTiming && <option value="slow">Slow answers</option>}
+                      </select>
+                    </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: 10.5, fontWeight: 500, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 5, fontFamily: 'var(--font-ui)' }}>Question type</label>
-                      <select value={quizFilters.questionType} onChange={(e) => setQuizFilters(prev => ({ ...prev, questionType: e.target.value }))} className="select" style={{ height: 32, fontSize: 12.5, width: '100%' }}>
+                      <label htmlFor="report-skill">Skill</label>
+                      <select id="report-skill" value={quizFilters.questionType} onChange={(e) => setQuizFilters(prev => ({ ...prev, questionType: e.target.value }))} >
                         <option value="all">All</option>
                         {(() => {
                           if (quizFilters.domain !== 'all') {
@@ -1807,8 +1641,8 @@ const QuizHistory = ({
                       </select>
                     </div>
                     <div>
-                      <label style={{ display: 'block', fontSize: 10.5, fontWeight: 500, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 5, fontFamily: 'var(--font-ui)' }}>Difficulty</label>
-                      <select value={quizFilters.difficulty} onChange={(e) => setQuizFilters(prev => ({ ...prev, difficulty: e.target.value }))} className="select" style={{ height: 32, fontSize: 12.5, width: '100%' }}>
+                      <label htmlFor="report-difficulty">Difficulty</label>
+                      <select id="report-difficulty" value={quizFilters.difficulty} onChange={(e) => setQuizFilters(prev => ({ ...prev, difficulty: e.target.value }))} className="select" style={{ height: 32, fontSize: 12.5, width: '100%' }}>
                         <option value="all">All</option>
                         {[...new Set(updatedQuestions.map(q => q.difficulty).filter(Boolean))].map(d => <option key={d} value={d}>{d}</option>)}
                       </select>
@@ -1818,7 +1652,7 @@ const QuizHistory = ({
 
                 {/* Question count */}
                 <p style={{ fontSize: 11.5, color: 'var(--muted)', fontFamily: 'var(--font-ui)', margin: '0 0 12px', fontVariantNumeric: 'tabular-nums' }}>
-                  Showing {visibleQuestions.length} of {updatedQuestions.length} questions
+                  {visibleQuestions.length === updatedQuestions.length ? visibleQuestions.length : visibleQuestions.length + ' of ' + updatedQuestions.length} {updatedQuestions.length === 1 ? 'question' : 'questions'}
                 </p>
 
                 {/* Question cards */}
@@ -1850,12 +1684,14 @@ const QuizHistory = ({
                     const qNum = originalIndex + 1;
                     const aiNote = missedNoteByQNum[qNum];
                     const timeSec = Number(question.timeSpent ?? question.time_spent_seconds) || 0;
+                    const hasExplanation = Boolean(question.explanation || question.explanationImage || toYoutubeWatchUrl(question.explanationVideoUrl));
+                    const hasTutorNote = !isQuestionCorrect && Boolean(aiNote?.what_to_review || aiNote?.next_time_strategy || aiNote?.likely_mistake_type);
                     return (
                       <div
                         key={question.id}
                         id={`qv-question-${question.id}`}
-                        className="qv-card qv-q"
-                        data-status={isQuestionCorrect ? 'correct' : 'missed'}
+                        className="qv-card qv-q" tabIndex={-1}
+                        data-status={!hasAnswer(question) ? 'unanswered' : isQuestionCorrect ? 'correct' : 'missed'}
                         style={{ animationDelay: `${Math.min(displayIdx * 25, 250)}ms` }}
                       >
                         {/* Header row */}
@@ -1891,12 +1727,13 @@ const QuizHistory = ({
                             </button>
                           </div>
                           <span style={{ fontSize: 11, fontWeight: 600, fontFamily: 'var(--font-ui)', color: isQuestionCorrect ? '#3F5A2A' : '#8C2E1E', flexShrink: 0, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
-                            {isQuestionCorrect ? '✓ Correct' : '✗ Missed'}
+                            {!hasAnswer(question) ? 'Unanswered' : isQuestionCorrect ? '✓ Correct' : '✗ Incorrect'}
                           </span>
                         </div>
 
                         {/* Body */}
-                        <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                        <div className="report-question-layout" data-has-detail={hasExplanation || hasTutorNote}>
+                          <div className="report-question-content">
                           {question.passageImage && (
                             <div className="qv-img-frame">
                               <img src={question.passageImage} alt="Passage" style={{ maxHeight: 250, width: '100%', objectFit: 'contain', display: 'block' }} />
@@ -1942,61 +1779,20 @@ const QuizHistory = ({
                               const isCorrectAnswer = choice === correctLetter;
                               const isUserAnswer = choice === currentAnswer;
 
-                              let borderColor = 'var(--line)';
-                              let bg = 'var(--paper)';
-                              let letterBg = 'var(--surface-header)';
-                              let letterColor = 'var(--muted)';
-                              let textColor = 'var(--ink-soft)';
-                              let letterBorder = '1px solid var(--line)';
-
-                              if (isUserAnswer && isCorrectAnswer) {
-                                borderColor = '#3F5A2A';
-                                bg = 'var(--paper)';
-                                letterBg = '#3F5A2A';
-                                letterColor = 'white';
-                                textColor = '#2A4018';
-                                letterBorder = 'none';
-                              } else if (isUserAnswer && !isCorrectAnswer) {
-                                borderColor = '#8C2E1E';
-                                bg = 'var(--paper)';
-                                letterBg = '#8C2E1E';
-                                letterColor = 'white';
-                                textColor = 'var(--ink-soft)';
-                                letterBorder = 'none';
-                              } else if (isCorrectAnswer) {
-                                borderColor = '#3F5A2A';
-                                bg = 'var(--paper)';
-                                letterBg = 'var(--surface-header)';
-                                letterColor = '#3F5A2A';
-                                letterBorder = '1px solid var(--line)';
-                              }
-
                               if (!answerText) return null;
-
-                              return (
-                                <label key={choice} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', border: `1px solid ${borderColor}`, background: bg, cursor: 'pointer' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                                    <input type="radio" name={`question-${question.id}`} value={choice} checked={currentAnswer === choice} onChange={() => handleAnswerChange(question.id, choice)} style={{ display: 'none' }} />
-                                    <span style={{ width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', background: letterBg, color: letterColor, fontSize: 11, fontWeight: 700, flexShrink: 0, fontFamily: 'var(--font-ui)', border: letterBorder }}>{choice}</span>
-                                    <span
-                                      className="qh-html-content"
-                                      style={{ fontSize: 13, color: textColor, fontFamily: 'var(--font-ui)', lineHeight: 1.5 }}
-                                      dangerouslySetInnerHTML={{ __html: sanitizeQuestionHtml(cleanAnswerChoice(answerText)) }}
-                                    />
-                                  </div>
-                                  <div style={{ flexShrink: 0, marginLeft: 8 }}>
-                                    {isUserAnswer && isCorrectAnswer && <span style={{ fontSize: 9.5, fontWeight: 600, color: '#3F5A2A', letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>Your answer · Correct</span>}
-                                    {isUserAnswer && !isCorrectAnswer && <span style={{ fontSize: 9.5, fontWeight: 600, color: '#8C2E1E', letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>Your answer</span>}
-                                    {!isUserAnswer && isCorrectAnswer && <span style={{ fontSize: 9.5, fontWeight: 600, color: '#3F5A2A', letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>Correct</span>}
-                                  </div>
-                                </label>
-                              );
+                              const answerState = isCorrectAnswer ? 'correct-answer' : isUserAnswer ? 'incorrect-answer' : '';
+                              const feedback = isUserAnswer && isCorrectAnswer ? 'Your answer, correct'
+                                : isUserAnswer ? 'Your answer, incorrect' : isCorrectAnswer ? 'Correct answer' : undefined;
+                              return <AnswerOption key={choice} letter={choice} content={cleanedAnswerText} selected={isUserAnswer}
+                                className={answerState} feedback={feedback} groupName={`question-${question.id}`}
+                                onSelect={() => handleAnswerChange(question.id, choice)} />;
                             })}
                           </div>
                           )}
 
-                          {/* "Why this matters" mini-note for missed questions */}
-                          {!isQuestionCorrect && aiNote && (aiNote.what_to_review || aiNote.next_time_strategy || aiNote.likely_mistake_type) && (
+                          </div>
+                          {(hasExplanation || hasTutorNote) && <div className="report-question-details">
+                          {hasTutorNote && (
                             <div className="qv-note">
                               <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: 'var(--accent)', margin: '0 0 8px', fontFamily: 'var(--font-ui)' }}>Tutor note</p>
                               {aiNote.likely_mistake_type && (
@@ -2014,21 +1810,23 @@ const QuizHistory = ({
                           )}
 
                           {/* Explanation */}
-                          {(question.explanation || question.explanationImage || toYoutubeWatchUrl(question.explanationVideoUrl)) && (
-                            <div>
+                          {hasExplanation && (
+                            <div className="report-explanation-panel">
                               <button
+                                type="button"
+                                aria-expanded={expandedExplanations.has(question.id)}
                                 onClick={() => setExpandedExplanations(prev => {
                                   const next = new Set(prev);
                                   if (next.has(question.id)) next.delete(question.id); else next.add(question.id);
                                   return next;
                                 })}
-                                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 13px', background: 'var(--surface-header)', border: '1px solid var(--line)', cursor: 'pointer', textAlign: 'left' }}
+                                className="report-explanation-trigger"
                               >
-                                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--ink)', fontFamily: 'var(--font-ui)' }}>Explanation</span>
+                                <span><BookOpen size={17} aria-hidden="true" />Explanation</span>
                                 <ChevronDown size={15} style={{ color: 'var(--muted)', flexShrink: 0, transform: expandedExplanations.has(question.id) ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                               </button>
                               {expandedExplanations.has(question.id) && (
-                                <div className="qv-note" style={{ marginTop: 12, borderLeftColor: 'var(--line)', background: 'var(--paper)' }}>
+                                <div className="report-explanation">
                                   {question.explanationImage && (
                                     <div className="qv-img-frame" style={{ marginBottom: 12 }}>
                                       <img src={question.explanationImage} alt="Explanation" style={{ maxHeight: 210, width: 'auto', display: 'block', margin: '0 auto', cursor: 'pointer' }} onClick={() => handleImageClick(question.explanationImage, 'Explanation')} />
@@ -2052,6 +1850,7 @@ const QuizHistory = ({
                               )}
                             </div>
                           )}
+                          </div>}
                         </div>
                       </div>
                     );
@@ -2059,42 +1858,7 @@ const QuizHistory = ({
                 </div>
               </section>
 
-            </div>{/* end left column */}
-
-            {/* ── RIGHT SIDEBAR — navigation + queue only (coach lives above) ─ */}
-            <aside className="qv-sidebar">
-
-              <div className="qv-nav-card qv-surface">
-                <p style={{ fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600, color: 'var(--muted)', margin: '0 0 7px', letterSpacing: '.04em' }}>Review queue</p>
-                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 38, letterSpacing: '-0.04em', color: 'var(--ink)', margin: '0 0 6px', lineHeight: 1 }}>
-                  {priorityReviewCount}
-                </p>
-                <p style={{ fontSize: 12, color: 'var(--muted)', fontFamily: 'var(--font-ui)', margin: 0, lineHeight: 1.45 }}>Questions worth reviewing before anything else.</p>
-              </div>
-
-              <div className="qv-nav-card qv-surface">
-                <p style={{ fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600, color: 'var(--muted)', margin: '0 0 8px' }}>Fix first</p>
-                <p style={{ fontSize: 13, color: 'var(--ink)', fontFamily: 'var(--font-ui)', margin: 0, lineHeight: 1.5 }}>{trimAi(coachTiles[0]?.title, 120)}</p>
-              </div>
-
-              <div className="qv-nav-card qv-surface">
-                <p style={{ fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600, color: 'var(--muted)', margin: '0 0 8px' }}>Next action</p>
-                <p style={{ fontSize: 13, color: 'var(--ink)', fontFamily: 'var(--font-ui)', margin: 0, lineHeight: 1.5 }}>{trimAi(coachTiles[3]?.title, 120)}</p>
-              </div>
-
-              <div className="qv-nav-card qv-surface">
-                <p style={{ fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600, color: 'var(--muted)', margin: '0 0 8px' }}>Jump to</p>
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <button type="button" onClick={() => document.getElementById('qv-review-path')?.scrollIntoView({ behavior: 'smooth' })}>Review path</button>
-                  <button type="button" onClick={() => { setQuizFilters(prev => ({ ...prev, status: 'incorrect' })); document.getElementById('qv-questions')?.scrollIntoView({ behavior: 'smooth' }); }}>Missed questions</button>
-                  <button type="button" onClick={() => document.getElementById('qv-skills')?.scrollIntoView({ behavior: 'smooth' })}>Skills map</button>
-                  <button type="button" onClick={() => document.getElementById('qv-questions')?.scrollIntoView({ behavior: 'smooth' })}>Full review</button>
-                </div>
-              </div>
-
-            </aside>{/* end sidebar */}
-
-          </div>{/* end 2-column layout */}
+            </div>
           </div>{/* end content wrapper */}
         </div>{/* end scrollable body */}
       </div>
@@ -2102,7 +1866,7 @@ const QuizHistory = ({
   }
 
   return (
-    <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--paper)' }}>
+    <div className="study-surface study-history relative">
       <div className="relative z-10 h-full overflow-hidden flex flex-col">
       <style>{`
         .qh-html-content ul { list-style-type: disc; margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 0.5rem; }
@@ -2114,24 +1878,12 @@ const QuizHistory = ({
         .qh-html-content u { text-decoration: underline; }
       `}</style>
 
-      {/* Editorial page hero */}
-      <div className="page-hero" style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}>
-        <div>
-          <span className="eyebrow">Progress · Quiz history</span>
-          <h1 className="headline-lg" style={{ marginTop: 8 }}>
-            Every quiz, <em>kept on the record</em>.
-          </h1>
-          <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
-            Review past attempts, resume anything still in progress, and
-            watch your accuracy bend over time.
-          </p>
-        </div>
-      </div>
+      <StudyHeader title="Quiz History" description="Review completed quizzes or resume unfinished sessions." />
 
       {/* Main Content */}
-      <div className="flex-1 overflow-auto">
-        <div className="h-full px-4 sm:px-6 py-5 pb-20 sm:pb-6 overflow-y-auto">
-          <div className="max-w-7xl mx-auto h-full flex flex-col min-h-0">
+      <div>
+        <div className="study-history-scroll">
+          <div className="study-history-inner">
           {(allQuizzesLoading || isInitialLoading) ? (
             <div className="flex-1 flex items-center justify-center">
               <div className="text-center space-y-4">
@@ -2151,141 +1903,88 @@ const QuizHistory = ({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
               </span>
-              <span className="app-empty-state__eyebrow">The ledger is blank</span>
-              <h4>No quiz history <em>yet</em>.</h4>
-              <p>Start your first quiz and every attempt will be recorded here — dates, scores, and all.</p>
+              <h4>No quizzes yet</h4>
+              <p>Completed and unfinished quizzes will appear here.</p>
+              <button type="button" className="app-btn-primary" onClick={() => navigate(routes.selector)}>Open Question Bank</button>
             </div>
           ) : (
-            <div className="space-y-4 sm:space-y-6">
-
-
-              {/* Quizzes by date (mixed in-progress + completed) */}
-              {allQuizzesGrouped.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-3 mb-4" style={{ paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
-                    <span className="app-eyebrow" style={{ color: 'var(--ink)' }}>History</span>
-                    <span className="app-badge">{allQuizzesSorted.length}</span>
-                    <span style={{ flex: 1 }} />
-                    <span className="app-text-muted">Sorted by date</span>
-                  </div>
-                  <div className="space-y-5">
-                    {allQuizzesGrouped.map((group) => (
-                      <div key={`all-${group.date}`}>
-                        <div className="app-ledger-date">
-                          <span>{group.date}</span>
-                          <span style={{ color: 'var(--muted-soft)' }}>
-                            · {group.quizzes.length} quiz{group.quizzes.length !== 1 ? 'zes' : ''}
-                          </span>
-                        </div>
-                        <div className="space-y-2">
-                          {(() => {
-                            const dayInProgress = group.quizzes.filter((q) => q.isInProgress);
-                            const dayCompleted = group.quizzes.filter((q) => !q.isInProgress);
-                            return (
-                              <>
-                                {dayInProgress.length > 0 && (
-                                  <div className="app-eyebrow" style={{ color: 'var(--muted)', padding: '2px 2px 0' }}>
-                                    In Progress
-                                  </div>
-                                )}
-                                {dayInProgress.map((quiz) => (
-                                  <div key={`ip-${String(quiz.id)}`} className="app-quiz-card app-quiz-card--in-progress">
-                                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
-                                      <div className="flex-1 min-w-0">
-                                        <div className="app-quiz-card__meta">
-                                          <span className="app-quiz-card__num">
-                                            Quiz <em>#{getQuizDisplayNumber(quiz)}</em>
-                                          </span>
-                                          <span className="app-text-muted">{formatDate(quiz.lastUpdated || quiz.date)}</span>
-                                          <span className="app-badge app-badge-warning">In Progress</span>
-                                          {getQuizHistoryUserLabel(quiz) && (
-                                            <span className="app-badge" style={{ background: 'var(--surface-header)', color: 'var(--muted)' }}>
-                                              {getQuizHistoryUserLabel(quiz)}
-                                            </span>
-                                          )}
-                                        </div>
-                                        <p className="app-quiz-card__sub" style={{ marginTop: 6 }}>
-                                          {quiz.totalQuestions || quiz.questions?.length || 0} questions · {getQuizAnsweredDisplayCount(quiz)}/{quiz.totalQuestions || quiz.questions?.length || 0} answered
-                                        </p>
-                                        <p className="app-text-muted" style={{ marginTop: 2 }}>
-                                          Last updated {new Date(quiz.lastUpdated || quiz.date).toLocaleString()}
-                                        </p>
-                                      </div>
-                                      <div className="flex gap-2 sm:ml-4 flex-shrink-0">
-                                        <button
-                                          onClick={() => {
-                                            setResumingQuizId(String(quiz?.id ?? ''));
-                                            Promise.resolve()
-                                              .then(() => onResumeQuiz(quiz))
-                                              .catch(() => setResumingQuizId(null));
-                                          }}
-                                          className="app-btn-primary"
-                                          disabled={String(resumingQuizId) === String(quiz?.id ?? '')}
-                                          style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}
-                                        >
-                                          {String(resumingQuizId) === String(quiz?.id ?? '') ? 'Resuming…' : 'Resume'}
-                                        </button>
-                                        <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>Delete</button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                ))}
-
-                                {dayCompleted.length > 0 && (
-                                  <div
-                                    className="app-eyebrow"
-                                    style={{ color: 'var(--muted)', padding: '8px 2px 0', marginTop: dayInProgress.length > 0 ? 2 : 0 }}
-                                  >
-                                    Completed
-                                  </div>
-                                )}
-                                {dayCompleted.map((quiz) => (
-                                  <div key={`comp-${String(quiz.id)}`} className="app-quiz-card app-quiz-card--complete">
-                                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
-                                      <div className="flex-1 min-w-0">
-                                        <div className="app-quiz-card__meta">
-                                          <span className="app-quiz-card__num">
-                                            Quiz <em>#{getQuizDisplayNumber(quiz)}</em>
-                                          </span>
-                                          <span className="app-text-muted">{formatDate(quiz.date)}</span>
-                                          <span className={`app-badge ${
-                                            quiz.score >= 80 ? 'app-badge-success' :
-                                            quiz.score >= 60 ? 'app-badge-warning' : 'app-badge-danger'
-                                          }`}>{quiz.score}%</span>
-                                          {getQuizHistoryUserLabel(quiz) && (
-                                            <span className="app-badge" style={{ background: 'var(--surface-header)', color: 'var(--muted)' }}>
-                                              {getQuizHistoryUserLabel(quiz)}
-                                            </span>
-                                          )}
-                                        </div>
-                                        <p className="app-quiz-card__sub" style={{ marginTop: 6 }}>
-                                          {quiz.totalQuestions || quiz.questions.length} questions ·{' '}
-                                          {(typeof quiz.correctAnswers === 'number'
-                                            ? quiz.correctAnswers
-                                            : quiz.questions.filter(q => {
-                                                const correctAnswer = getCorrectAnswerLetter(q);
-                                                return q.userAnswer === correctAnswer;
-                                              }).length)} correct ·{' '}
-                                          {quiz.timeSpent ? formatTime(quiz.timeSpent) : 'No time recorded'}
-                                        </p>
-                                      </div>
-                                      <div className="flex gap-2 sm:ml-4 flex-shrink-0">
-                                        <button onClick={() => handleViewQuiz(quiz.id)} className="app-btn-secondary" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>View</button>
-                                        <button onClick={() => handleDeleteQuiz(quiz)} className="app-btn-danger" style={{ height: 34, padding: '0 14px', fontSize: 12.5 }}>Delete</button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                ))}
-                              </>
-                            );
-                          })()}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+            <section className="study-session-table" aria-label="Quiz sessions">
+              <div className="study-history-tools">
+                <div className="study-text-tabs" aria-label="Session status">
+                  {[['all', 'All sessions'], ['completed', 'Completed'], ['progress', 'In progress']].map(([value, label]) =>
+                    <button type="button" key={value} aria-pressed={historyStatus === value} onClick={() => setHistoryStatus(value)}>{label}</button>)}
                 </div>
-              )}
-            </div>
+                <div className="history-search-tools">
+                  <label className="history-search"><Search size={16} aria-hidden="true" />
+                    <input type="search" aria-label="Search quiz history" placeholder="Search sessions" value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} />
+                  </label>
+                  <select aria-label="Sort sessions" value={historyOrder} onChange={event => setHistoryOrder(event.target.value)}>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                  </select>
+                </div>
+              </div>
+              <p className="study-session-count" role="status">
+                {matchingSessions.length === allQuizzesSorted.length
+                  ? `${matchingSessions.length} ${matchingSessions.length === 1 ? 'session' : 'sessions'}`
+                  : `${matchingSessions.length} of ${allQuizzesSorted.length} sessions`}
+              </p>
+              {matchingSessions.length ? <table className="history-table" role="table" aria-label="Quiz sessions">
+                <thead role="rowgroup"><tr role="row">
+                  {['Session', 'Performance', 'Activity', 'Actions'].map(label => (
+                    <th scope="col" role="columnheader" key={label}>{label}</th>
+                  ))}
+                </tr></thead>
+                <tbody role="rowgroup">
+                  {matchingSessions.map(quiz => {
+                    const total = Number(quiz.totalQuestions ?? quiz.questions?.length) || 0;
+                    const title = getSessionTitle(quiz);
+                    const inProgress = Boolean(quiz.isInProgress);
+                    const mode = quiz.quizMode || quiz.mode || quiz.metadata?.quizMode;
+                    const type = getQuizHistoryUserLabel(quiz);
+                    const subtitle = type && type !== title ? type : mode === 'testing' ? 'Test' : mode === 'practice' ? 'Practice' : null;
+                    const resuming = String(resumingQuizId) === String(quiz.id);
+                    const date = dateMs(quizDisplayDate(quiz));
+                    const accuracy = quiz.score == null ? null : Number(quiz.score);
+                    const section = quiz.categories?.section;
+                    const secondary = [section, subtitle].filter(Boolean).join(' \u00b7 ');
+                    const progress = getQuizAnsweredDisplayCount(quiz);
+                    return <tr key={quiz.id} role="row">
+                      <th scope="row" role="rowheader" className="study-session-name"><strong>{title}</strong>
+                        {secondary && <small>{secondary}</small>}
+                      </th>
+                      <td role="cell" data-label="Performance">{inProgress ? <>
+                        <strong>{total ? progress + ' of ' + total + ' answered' : 'In progress'}</strong>
+                        {total > 0 && <progress className="history-session-progress" value={Math.min(total, progress)} max={total} aria-label={`${progress} of ${total} answered`} />}
+                      </> : Number.isFinite(accuracy) ? <><strong>{accuracy}%</strong><small>Accuracy</small></> : 'No score recorded'}</td>
+                      <td role="cell" data-label="Activity">
+                        {date > 0 && <time dateTime={new Date(date).toISOString()}>{sessionDateFormatter.format(date)}</time>}
+                        <small>{[total > 0 ? total + (total === 1 ? ' question' : ' questions') : null,
+                          Number(quiz.timeSpent) > 0 ? formatTime(quiz.timeSpent) : null].filter(Boolean).join(' \u00b7 ')}</small>
+                      </td>
+                      <td role="cell" className="study-session-action-cell"><div className="study-session-actions">
+                        {inProgress ? <button type="button" className="app-btn-primary" disabled={resuming} onClick={() => {
+                          setResumingQuizId(String(quiz.id));
+                          Promise.resolve().then(() => onResumeQuiz(quiz)).catch(() => setResumingQuizId(null));
+                        }}>{resuming ? 'Resuming...' : 'Resume'}</button>
+                        : <button type="button" className="app-btn-ghost study-results-link" onClick={() => handleViewQuiz(quiz.id)}>View results</button>}
+                        <details className="study-session-menu" onKeyDown={event => {
+                          if (event.key === 'Escape') {
+                            event.currentTarget.open = false;
+                            event.currentTarget.querySelector('summary').focus();
+                          }
+                        }}>
+                          <summary aria-label={`Actions for ${title}`}><MoreHorizontal size={18} aria-hidden="true" /></summary>
+                          <button type="button" onClick={event => { const menu = event.currentTarget.closest('details'); menu.open = false; menu.querySelector('summary').focus(); handleDeleteQuiz(quiz); }}>Delete quiz</button>
+                        </details>
+                      </div></td>
+                    </tr>;
+                  })}
+                </tbody>
+              </table> : <div className="study-session-empty">
+                No sessions match. <button type="button" className="app-btn-ghost" onClick={() => { setHistoryStatus('all'); setHistoryQuery(''); }}>Clear filters</button>
+              </div>}
+            </section>
           )}
           </div>
         </div>
@@ -2308,28 +2007,16 @@ const QuizHistory = ({
         onClose={handleCloseImageModal}
       />
 
-
-
               {/* Celebration Animation */}
         {showCelebration && <CelebrationAnimation />}
 
       {/* Reset Numbering Confirmation Modal */}
       {showResetConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
-            onClick={cancelResetNumbers}
-            aria-hidden="true"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
-          >
+        <StudyDialog titleId="study-reset-title" onClose={cancelResetNumbers} busy={isResettingNumbers}>
             <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
               <div className="min-w-0">
                 <p className="app-eyebrow text-[10px] text-[var(--muted)]">Quiz history</p>
-                <h3 className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">Reset quiz numbers</h3>
+                <h3 id="study-reset-title" className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">Reset quiz numbers</h3>
               </div>
               <button type="button" onClick={cancelResetNumbers} className="app-btn-ghost h-9 w-9 shrink-0 p-0" aria-label="Close">
                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -2358,73 +2045,29 @@ const QuizHistory = ({
                 {isResettingNumbers ? 'Resetting…' : 'Reset numbers'}
               </button>
             </div>
-          </div>
-        </div>
+        </StudyDialog>
       )}
 
-      {/* Delete Quiz Confirmation Modal */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-[var(--ink)]/35 backdrop-blur-md backdrop-saturate-150"
-            onClick={cancelDeleteQuiz}
-            aria-hidden="true"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="app-modal relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--paper)] shadow-[0_24px_48px_rgba(11,11,10,0.12)]"
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
-              <div className="flex min-w-0 items-start gap-3">
-                <div
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--accent-red,#d83b3b)_35%,var(--line))] bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_9%,var(--paper))] text-[var(--accent-red,#d83b3b)]"
-                  aria-hidden="true"
-                >
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </div>
-                <div className="min-w-0 pt-0.5">
-                  <p className="app-eyebrow text-[10px] text-[var(--muted)]">Quiz history</p>
-                  <h3 className="font-[family-name:var(--font-display)] text-[17px] font-light tracking-tight text-[var(--ink)]">
-                    {showDeleteConfirm.isInProgress ? 'Delete in-progress quiz?' : 'Delete this quiz?'}
-                  </h3>
-                </div>
-              </div>
-              <button type="button" onClick={cancelDeleteQuiz} className="app-btn-ghost h-9 w-9 shrink-0 p-0" aria-label="Close">
-                <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div className="space-y-3 px-6 py-5">
-              <p className="text-[13.5px] leading-relaxed text-[var(--muted)]">
-                {showDeleteConfirm.isInProgress
-                  ? 'All progress on this attempt will be lost.'
-                  : 'This quiz and its recorded answers will be removed from your history.'}
-              </p>
-              
-            </div>
-            <div className="flex gap-3 border-t border-[var(--line)] px-6 py-4">
-              <button type="button" onClick={cancelDeleteQuiz} disabled={isDeletingQuiz} className="app-btn-secondary flex flex-1 justify-center disabled:opacity-50">
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmDeleteQuiz}
-                disabled={isDeletingQuiz}
-                className="flex flex-1 justify-center border border-[var(--accent-red,#d83b3b)] bg-[var(--accent-red,#d83b3b)] px-4 py-2.5 text-[13px] font-medium text-[var(--paper)] transition-colors hover:brightness-95 disabled:opacity-50"
-              >
-                {isDeletingQuiz ? 'Deleting…' : 'Delete quiz'}
-              </button>
-            </div>
+        <StudyDialog titleId="study-delete-title" onClose={cancelDeleteQuiz} busy={isDeletingQuiz} className="study-delete-dialog">
+          <StudyDialogHeader titleId="study-delete-title" title={showDeleteConfirm.isInProgress ? 'Delete in-progress quiz?' : 'Delete quiz?'}
+            onClose={cancelDeleteQuiz} busy={isDeletingQuiz} icon={Trash2} />
+          <div className="study-delete-copy">
+            <p>{showDeleteConfirm.isInProgress
+              ? 'The saved answers and progress for this attempt will be permanently removed.'
+              : 'This quiz and its recorded answers will be permanently removed from your history.'}</p>
           </div>
-        </div>
+          <div className="study-dialog-actions study-modal-footer">
+            <button type="button" onClick={cancelDeleteQuiz} disabled={isDeletingQuiz} data-initial-focus className="app-btn-secondary">Cancel</button>
+            <button type="button" onClick={confirmDeleteQuiz} disabled={isDeletingQuiz} className="app-btn-danger study-delete-button">
+              {isDeletingQuiz ? 'Deleting...' : 'Delete quiz'}
+            </button>
+          </div>
+        </StudyDialog>
       )}
       </div>
     </div>
   );
 };
 
-export default QuizHistory; 
+export default QuizHistory;

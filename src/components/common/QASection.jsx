@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, ArrowUpRight } from "lucide-react";
+import { routes } from "../../app/routes";
 
 /* =============================================================================
    QASection — editorial FAQ spread.
@@ -27,7 +28,7 @@ const FAQS = [
   {
     q: "How does SAT wrong answer logging work?",
     lede:
-      "Every wrong answer becomes a structured row, not a sticky note. You log section, domain, the choice you picked, the correct one — Thinklytics groups them by topic so weakness surfaces on its own.",
+      "Every wrong answer becomes a structured row, not a sticky note. You log section, domain, the choice you picked, the correct one — Pesco groups them by topic so weakness surfaces on its own.",
     points: [
       "Capture in seconds — no spreadsheet gymnastics, no markdown notes.",
       "Tag each entry with elimination, careless, timing, or content gap.",
@@ -68,7 +69,7 @@ const FAQS = [
       "Built from your weakest accuracy buckets and slowest question types.",
       "Recalculated after every quiz, drill, or wrong-log update.",
       "Confidence indicator — recs based on <30 entries are marked 'early'.",
-      "Editable by you and your tutor — Thinklytics never overwrites notes."
+      "Editable by you and your tutor — Pesco never overwrites notes."
     ],
     related: ["Recommendations", "Tutor mode", "Methodology"]
   },
@@ -87,7 +88,7 @@ const FAQS = [
   {
     q: "Can I use this for other standardized tests?",
     lede:
-      "Right now Thinklytics is tuned specifically for the digital SAT — the question taxonomy, the section model, and the recommendations all assume the SAT. ACT, PSAT, and graduate-level support is on the roadmap.",
+      "Right now Pesco is tuned specifically for the digital SAT — the question taxonomy, the section model, and the recommendations all assume the SAT. ACT, PSAT, and graduate-level support is on the roadmap.",
     points: [
       "ACT support — Q3 2026 (closed beta opens earlier).",
       "PSAT 8/9 and 10 — sharing the SAT engine, free for SAT users.",
@@ -104,7 +105,7 @@ const FAQS = [
       "No credit card required to create an account and try the basics.",
       "Upgrade any time; your data carries forward with the same account.",
       "Founding-member pricing stays locked for early supporters.",
-      "Email support@thinklytics.com if you need a classroom or tutor pilot."
+      "See the contact page for support options."
     ],
     related: ["Pricing", "Get started", "Contact"]
   },
@@ -121,7 +122,7 @@ const FAQS = [
     related: ["Practice", "Quiz History", "Wrong Log"]
   },
   {
-    q: "Can I use Thinklytics on my phone?",
+    q: "Can I use Pesco on my phone?",
     lede:
       "Yes — the app is a responsive web experience. Use any modern phone or tablet browser; layouts reflow for narrow screens while keeping the same tools you use on desktop.",
     points: [
@@ -236,10 +237,10 @@ const QASection = () => {
               Ten practical answers — what you get, how the data flows, and what
               we don't do. Still curious?{" "}
               <a
-                href="mailto:support@thinklytics.com"
+                href={routes.contact}
                 className="qa-head__link"
               >
-                Email the team →
+                Contact Pesco →
               </a>
             </p>
             <div className="qa-head__meta">
@@ -292,8 +293,8 @@ const QASection = () => {
               </ol>
               <div className="qa-toc__footer">
                 <span>Need more?</span>
-                <a href="mailto:support@thinklytics.com" className="qa-toc__email">
-                  support@thinklytics.com
+                <a href={routes.contact} className="qa-toc__email">
+                  Contact Pesco
                 </a>
               </div>
             </div>

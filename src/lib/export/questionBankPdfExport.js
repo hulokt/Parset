@@ -1,6 +1,7 @@
 // Question Bank PDF download — built in the browser with pdfmake, no print window or screenshot.
 import pdfMake from 'pdfmake/build/pdfmake';
 import pdfFonts from 'pdfmake/build/vfs_fonts';
+import { brand } from '../../branding/brand';
 import { normalizeToAppQuestion } from '../canonicalQuestion';
 import { resolveMcqCorrectLetter } from '../quiz/mcqAnswerMapping';
 import { getSatQuestionId } from '../catalog/satQuestionId';
@@ -189,7 +190,7 @@ function buildFilename(mode) {
   const date = new Date().toISOString().slice(0, 10);
   const suffix =
     mode === SAT_PDF_EXPORT_MODE.WITH_RATIONALE ? 'with-rationale' : 'questions-only';
-  return `sat-question-bank-export-${suffix}-${date}.pdf`;
+  return `${brand.slug}-sat-question-bank-${suffix}-${date}.pdf`;
 }
 
 export async function downloadSatQuestionBankPdf(questions, options = {}) {
@@ -213,6 +214,7 @@ export async function downloadSatQuestionBankPdf(questions, options = {}) {
   }
 
   const docDefinition = {
+    info: { title: `${brand.name} SAT Question Bank`, creator: brand.name },
     pageSize: 'LETTER',
     pageMargins: [PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN],
     defaultStyle: {

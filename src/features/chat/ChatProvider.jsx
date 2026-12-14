@@ -142,6 +142,7 @@ export default function ChatProvider({ children }) {
   const location = useLocation();
   // Hide chat on quiz routes so the panel does not cover question UI.
   const hideChat = /^\/quiz(\/|$)/.test(location.pathname);
+  const hasWorkspaceChat = /^\/(questionBank|drills|history)(\/|$)/i.test(location.pathname);
 
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
@@ -1235,6 +1236,7 @@ export default function ChatProvider({ children }) {
         : 'Messages';
 
   const value = {
+    unreadTotal,
     openChat: () => {
       setOpen(true);
       setMinimized(false);
@@ -1261,7 +1263,7 @@ export default function ChatProvider({ children }) {
     <ChatContext.Provider value={value}>
       {children}
       <ChatFloatingButton
-        hidden={open && !minimized}
+        hidden={hasWorkspaceChat || (open && !minimized)}
         onClick={() => {
           if (minimized) {
             setMinimized(false);

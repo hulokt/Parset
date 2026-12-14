@@ -11,11 +11,13 @@
     "catalog:fetch-id-map": "node --env-file=.env.local scripts/catalog/fetch-supabase-id-map.mjs",
     "settele:fill-videos": "node --env-file=.env.local scripts/catalog/fill-settele-video-links.mjs",
     "predeploy": "npm run build && npx copyfiles public/CNAME dist/",
-    "deploy": "gh-pages -d dist -b gh-pages",
+    "deploy": "gh-pages -d dist -b gh-pages --dotfiles --nojekyll",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource/barlow-condensed": "^5.3.0",
     "@heroicons/react": "^2.2.0",
     "@supabase/supabase-js": "^2.86.2",
     "ably": "^2.21.0",
@@ -35,7 +37,8 @@
     "react-router-dom": "^7.15.0",
     "react-window": "^1.8.11",
     "sharp": "^0.34.5",
-    "tailwind-merge": "^2.6.0"
+    "tailwind-merge": "^2.6.0",
+    "three": "^0.187.0"
   },
   "optionalDependencies": {
     "chart.js": "^4.4.0",

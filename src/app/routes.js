@@ -5,6 +5,7 @@ export const routes = {
   login: "/login",
   signup: "/signup",
   authCallback: "/auth/callback",
+  forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
   notFoundPage: "/404",
   questions: "/mistakeLog",

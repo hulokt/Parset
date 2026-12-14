@@ -42,7 +42,7 @@ sequenceDiagram
 
 ### 1. HTML shell — `index.html`
 
-- Sets Thinklytics meta tags, fonts (Fraunces/Inter from Google Fonts), PWA manifest link.
+- Sets Pesco meta tags, fonts (Fraunces/Inter from Google Fonts), PWA manifest link.
 - Inline script rewrites GitHub Pages SPA URLs from `?/path` back to `/path` (pairs with `public/404.html`).
 - Loads the Vite module: `/src/app/main.jsx`.
 

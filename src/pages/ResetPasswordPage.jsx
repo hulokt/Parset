@@ -1,314 +1,87 @@
-import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
-import { routes } from '../app/routes';
-import { supabase } from '../lib/supabaseClient';
-import NewtonsCradle from '../components/ui/NewtonsCradle';
-import { validatePasswordAndConfirm, MIN_PASSWORD_LENGTH } from '../lib/passwordValidation';
+﻿import React, { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { routes } from "../app/routes";
+import { supabase } from "../lib/supabaseClient";
+import { MIN_PASSWORD_LENGTH, validateNewPassword, validatePasswordAndConfirm } from "../lib/passwordValidation";
+import { AuthLayout, focusField, FormField, FormMessage } from "../publicSite/AuthLayout";
 
-/* ---------------------------------------------------------------------------
-   Studenti-style password reset page. Same behavior, redesigned shell.
-   --------------------------------------------------------------------------- */
-
-const Spinner = () => (
-  <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24" aria-hidden="true"
-       style={{ color: 'var(--cream)' }}>
-    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
-    <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-  </svg>
-);
-
-const BrandPanel = () => (
-  <aside className="auth-brand">
-    <div className="auth-brand__top">
-      <span className="wordmark wordmark--paper">Thinkly<em>tics</em></span>
-      <span className="eyebrow" style={{ color: 'var(--muted-soft)' }}>Account · Security</span>
-    </div>
-
-    <div className="auth-brand__mid">
-      <span className="eyebrow" style={{ color: 'var(--muted-soft)' }}>Quietly secure</span>
-      <h2>
-        A new <em>key</em>,<br />
-        the same study<br />journal.
-      </h2>
-      <p>
-        Choose a new password to keep your SAT analytics and practice
-        history private. Once it&apos;s set you&apos;ll be back to your
-        dashboard in a click.
-      </p>
-    </div>
-
-    <div className="auth-brand__quote">
-      <blockquote>
-        “Knowing my data was safe made it easy to come back and focus on
-        actually <em>improving my score</em>.”
-      </blockquote>
-      <cite>Jordan M. — 1500, Class of 2025</cite>
-    </div>
-
-    <div className="auth-brand__footer">
-      <Link to={routes.about} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
-        About
-      </Link>
-      <Link to={routes.privacyPolicy} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
-        Privacy
-      </Link>
-      <Link to={routes.terms} target="_blank" rel="noopener noreferrer" title="Opens in a new tab">
-        Terms
-      </Link>
-    </div>
-  </aside>
-);
-
-const ResetPasswordPage = () => {
-  const navigate = useNavigate();
-  const [status, setStatus] = useState('checking'); // checking | ready | submitting | success | error
-  const [error, setError] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+export default function ResetPasswordPage() {
+  const { search, hash } = useLocation();
+  const [phase, setPhase] = useState("checking");
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState("");
+  const busy = useRef(false);
 
   useEffect(() => {
-    const verifyRecoverySession = async () => {
+    let cancelled = false;
+    const urlError = [search, hash.slice(1)].some((part) => {
+      const params = new URLSearchParams(part);
+      return params.has("error") || params.has("error_code");
+    });
+    async function check() {
       try {
-        const { data, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) { setError('Unable to validate reset link. Please try again.'); setStatus('error'); return; }
-        const session = data?.session;
-        if (!session) {
-          setError('This reset link is invalid or has expired. Please request a new password reset email.');
-          setStatus('error'); return;
-        }
-        setStatus('ready');
+        const { data, error } = await supabase.auth.getSession();
+        if (!cancelled) setPhase(!urlError && !error && data?.session ? "ready" : "invalid");
       } catch {
-        setError('Unable to validate reset link. Please try again.');
-        setStatus('error');
+        if (!cancelled) setPhase("invalid");
       }
+    }
+    void check();
+    return () => { cancelled = true; };
+  }, [search, hash]);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy.current || phase !== "ready") return;
+    const passwordError = validateNewPassword(password).message;
+    const invalid = {
+      password: passwordError,
+      confirmation: passwordError ? "" : validatePasswordAndConfirm(password, confirmation).message,
     };
-    void verifyRecoverySession();
-  }, []);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (status !== 'ready') return;
-
-    const validation = validatePasswordAndConfirm(password, confirmPassword);
-    if (!validation.valid) {
-      setError(validation.message);
-      setStatus('ready');
+    setErrors(invalid);
+    setMessage("");
+    if (Object.values(invalid).some(Boolean)) {
+      focusField(event.currentTarget, invalid);
       return;
     }
-
-    setStatus('submitting');
-    setError('');
-
+    busy.current = true;
+    setPhase("submitting");
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) {
-        let message = updateError.message || 'Failed to update password. Please try again.';
-        if (message.includes('Password should be at least')) {
-          message = `Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`;
-        }
-        setError(message);
-        setStatus('ready');
-        return;
-      }
-      setStatus('success');
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      setPhase("success");
+      setPassword("");
+      setConfirmation("");
     } catch {
-      setError('Failed to update password. Please try again.');
-      setStatus('ready');
+      setMessage("We couldn’t update your password. Try again or request a new reset link.");
+      setPhase("ready");
+    } finally {
+      busy.current = false;
     }
-  };
-
-  if (status === 'checking') {
-    return (
-      <div style={{ minHeight: '100vh', background: 'var(--cream)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <NewtonsCradle size="lg" text="Validating reset link..." />
-      </div>
-    );
   }
 
-  const showForm = status === 'ready' || status === 'submitting';
+  if (phase === "checking") return <AuthLayout title="Checking your reset link"><FormMessage>One moment…</FormMessage></AuthLayout>;
+  if (phase === "invalid") return <AuthLayout title="This reset link is unavailable"
+    description="The link may be invalid or expired. Request a new link to continue.">
+    <Link className="ps-button" to={routes.forgotPassword}>Request a new reset link</Link>
+  </AuthLayout>;
+  if (phase === "success") return <AuthLayout title="Password updated" description="Your new password is ready.">
+    <Link className="ps-button" to={routes.login}>Continue</Link>
+  </AuthLayout>;
 
-  return (
-    <div className="auth-grid">
-      <BrandPanel />
-
-      <section className="auth-form">
-        <div className="auth-form__top">
-          <span className="wordmark" aria-hidden="true" style={{ visibility: 'hidden' }}>
-            Thinkly<em>tics</em>
-          </span>
-          <button
-            type="button"
-            onClick={() => navigate(routes.login)}
-            className="btn-ghost btn-sm"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to login
-          </button>
-        </div>
-
-        <div className="auth-form__body">
-          <div className="auth-form__inner">
-            {showForm && (
-              <>
-                <span className="eyebrow">Account · Security</span>
-                <h1>Set a <em>new</em> password.</h1>
-                <p>
-                  Choose something strong to keep your Thinklytics account
-                  safe. You&apos;ll use this to sign in going forward.
-                </p>
-              </>
-            )}
-
-            {status === 'error' && !showForm && (
-              <>
-                <span className="eyebrow">Reset link</span>
-                <h1>Link <em>invalid</em>.</h1>
-                <p>
-                  {error ||
-                    'This reset link is invalid or has expired. Request a new reset email from the login page and try again.'}
-                </p>
-              </>
-            )}
-
-            {status === 'success' && (
-              <>
-                <span className="eyebrow">All set</span>
-                <h1>Password <em>updated</em>.</h1>
-                <p>
-                  Your password has been updated. You can now sign in with
-                  your new password.
-                </p>
-              </>
-            )}
-
-            {showForm && (
-              <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 8 }}>
-                {error && (
-                  <div role="alert" style={{
-                    border: '1px solid var(--accent)',
-                    background: 'rgba(180,95,42,0.06)',
-                    padding: '12px 14px', fontSize: 13, color: 'var(--ink)',
-                    display: 'flex', gap: 10, alignItems: 'flex-start',
-                  }}>
-                    <AlertCircle className="w-4 h-4" style={{ marginTop: 2, color: 'var(--accent)', flexShrink: 0 }} />
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                <div>
-                  <label htmlFor="rp-pw" className="field-label">New password</label>
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      id="rp-pw"
-                      type={showPassword ? 'text' : 'password'}
-                      className="input"
-                      placeholder="Create a strong password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      autoComplete="new-password"
-                      disabled={status === 'submitting'}
-                      style={{ paddingRight: 44 }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((p) => !p)}
-                      tabIndex={-1}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      style={{
-                        position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                        background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--muted)',
-                        padding: 4, display: 'inline-flex',
-                      }}
-                    >
-                      {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
-                    </button>
-                  </div>
-                  <p className="field-help">Must be at least {MIN_PASSWORD_LENGTH} characters.</p>
-                </div>
-
-                <div>
-                  <label htmlFor="rp-pw2" className="field-label">Confirm new password</label>
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      id="rp-pw2"
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      className="input"
-                      placeholder="Re-enter your new password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      autoComplete="new-password"
-                      disabled={status === 'submitting'}
-                      style={{ paddingRight: 44 }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword((p) => !p)}
-                      tabIndex={-1}
-                      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                      style={{
-                        position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-                        background: 'transparent', border: 0, cursor: 'pointer', color: 'var(--muted)',
-                        padding: 4, display: 'inline-flex',
-                      }}
-                    >
-                      {showConfirmPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={status === 'submitting'}
-                  className="btn btn-lg"
-                  style={{ width: '100%', marginTop: 4 }}
-                >
-                  {status === 'submitting' ? (<><Spinner /> Updating password…</>) : 'Update password'}
-                </button>
-              </form>
-            )}
-
-            {status === 'error' && !showForm && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 8 }}>
-                <button type="button" onClick={() => navigate(routes.login)} className="btn btn-lg" style={{ width: '100%' }}>
-                  Back to login
-                </button>
-              </div>
-            )}
-
-            {status === 'success' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 8 }}>
-                <div style={{
-                  border: '1px solid var(--line)',
-                  background: 'var(--paper)',
-                  padding: '14px 16px',
-                  display: 'flex', gap: 12, alignItems: 'flex-start',
-                }}>
-                  <CheckCircle className="w-4 h-4" style={{ marginTop: 2, color: '#2f7a3a', flexShrink: 0 }} />
-                  <div style={{ fontSize: 13, color: 'var(--ink)' }}>
-                    <strong style={{ display: 'block', marginBottom: 2 }}>All set.</strong>
-                    For security, avoid reusing passwords from other sites.
-                  </div>
-                </div>
-                <button type="button" onClick={() => navigate(routes.login)} className="btn btn-lg" style={{ width: '100%' }}>
-                  Go to login
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="auth-form__bottom">
-          <span>Remember your password?</span>
-          <button type="button" onClick={() => navigate(routes.login)} className="btn-ghost btn-sm">
-            Sign in
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-};
-
-export default ResetPasswordPage;
-
+  const pending = phase === "submitting";
+  return <AuthLayout title="Set a new password" description="Choose a new password for your Pesco account.">
+    <form className="ps-auth-form" onSubmit={submit} noValidate aria-busy={pending}>
+      <FormMessage error>{message}</FormMessage>
+      <FormField id="new-password" name="password" label="New password" password autoComplete="new-password" required
+        hint={`Use at least ${MIN_PASSWORD_LENGTH} characters.`} value={password} error={errors.password} disabled={pending}
+        onChange={(event) => { setPassword(event.target.value); setErrors({}); setMessage(""); }} />
+      <FormField id="confirm-password" name="confirmation" label="Confirm new password" password autoComplete="new-password" required
+        value={confirmation} error={errors.confirmation} disabled={pending}
+        onChange={(event) => { setConfirmation(event.target.value); setErrors({}); setMessage(""); }} />
+      <button className="ps-button" type="submit" disabled={pending}>{pending ? "Updating password…" : "Update password"}</button>
+    </form>
+  </AuthLayout>;
+}

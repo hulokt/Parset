@@ -2,13 +2,13 @@
 
 ## Purpose
 
-This chapter records how the Thinklytics (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.
+This chapter records how the Pesco (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.
 
 ## Product identity (verified)
 
 | Claim | Evidence |
 |-------|----------|
-| Public product name is **Thinklytics** | `package.json` `homepage`, `index.html` meta tags, `public/CNAME` |
+| Public product name is **Pesco** | `package.json` `homepage`, `index.html` meta tags, `public/CNAME` |
 | Repository folder name is **SatLog** | Workspace path; auth storage key `satlog-auth` |
 | App is a browser SPA, not Next.js SSR | Vite entry `index.html` → `src/app/main.jsx`; no `next.config` |
 | Production site | https://thinklytics.org (GitHub Pages via `gh-pages`) |

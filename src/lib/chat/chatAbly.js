@@ -123,7 +123,8 @@ export function subscribeNotifications(client, userId, handlers) {
     'new-message',
   ];
   events.forEach((name) => {
-    channel.subscribe(name, (msg) => handlers.onNotification?.(name, msg.data));
+    // Closing the chat can interrupt a subscription while the channel is attaching.
+    channel.subscribe(name, (msg) => handlers.onNotification?.(name, msg.data)).catch(() => {});
   });
   return () => channel.unsubscribe();
 }

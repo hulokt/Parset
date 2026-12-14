@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import VideoExplanationModal from './VideoExplanationModal';
 import { toYoutubeWatchUrl } from '../../lib/youtubeUrl';
 
@@ -14,6 +14,8 @@ export default function VideoExplanationControl({
   buttonClassName = '',
 }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  const close = useCallback(() => setOpen(false), []);
   const raw = explanationVideoUrl ?? '';
   const watchUrl = toYoutubeWatchUrl(raw);
 
@@ -41,6 +43,7 @@ export default function VideoExplanationControl({
   return (
     <div className={className}>
       <button
+        ref={trigger}
         type="button"
         disabled={!enabled}
         onClick={() => enabled && setOpen(true)}
@@ -54,7 +57,7 @@ export default function VideoExplanationControl({
       >
         Video explanation
       </button>
-      <VideoExplanationModal isOpen={open} watchUrl={watchUrl} onClose={() => setOpen(false)} />
+      <VideoExplanationModal isOpen={open} watchUrl={watchUrl} onClose={close} trigger={trigger} />
     </div>
   );
 }

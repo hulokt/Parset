@@ -1,23 +1,23 @@
 {
-  "name": "Thinklytics",
-  "short_name": "Thinklytics",
-  "description": "AI-powered SAT prep that helps students log mistakes, practice smarter, track progress and improve their score with clear analytics.",
+  "name": "Pesco",
+  "short_name": "Pesco",
+  "description": "Practice for the SAT with custom quizzes, review missed questions, and track your progress in Math and Reading & Writing.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#3B82F6",
   "icons": [
     {
-      "src": "./branding/icon-192.png",
+      "src": "./branding/pesco-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./branding/icon-512.png",
+      "src": "./branding/pesco-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
   ]
-} 
+}

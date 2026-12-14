@@ -1,5 +1,6 @@
 // Lazy-loads the Desmos API once and embeds the graphing calculator.
 import { useEffect, useRef, useState } from 'react'
+import { ChartLine } from 'lucide-react'
 
 const DESMOS_SCRIPT = 'https://www.desmos.com/api/v1.9/calculator.js'
 let desmosLoadPromise = null
@@ -75,15 +76,12 @@ export default function DesmosGraphingCalculator() {
         className="flex flex-col items-center justify-center h-full min-h-[200px] px-4 text-center text-sm"
         style={{ color: 'var(--muted)', background: '#f5f5f5' }}
       >
-        <span className="material-icons mb-2 text-3xl" style={{ color: 'var(--muted)' }}>
-          show_chart
-        </span>
+        <ChartLine size={22} className="mb-2" aria-hidden="true" />
         <p className="m-0 font-medium" style={{ color: 'var(--ink)' }}>
           Graphing calculator
         </p>
         <p className="m-0 mt-2 max-w-xs">
-          Graphing requires an approved Desmos API key. Set <code>VITE_DESMOS_API_KEY</code> in your
-          environment. Use the Scientific tab in the meantime.
+          Graphing is unavailable. You can still use the Scientific tab.
         </p>
       </div>
     )

@@ -6,6 +6,7 @@ import NewtonsCradle from '../ui/NewtonsCradle';
 import { getSatQuestionId } from '../../lib/catalog/satQuestionId';
 
 import { resolveMcqCorrectLetter } from '../../lib/quiz/mcqAnswerMapping';
+import { StudyDialog } from '../quiz/StudyUi';
 
 export function getCorrectLetter(question) {
   return resolveMcqCorrectLetter(question) || null;
@@ -20,6 +21,9 @@ export default function QuestionReviewWorkspaceModal({
   title = 'Review workspace',
   titleId = 'question-review-title',
   metaSuffix = '',
+  drawer = false,
+  headerAction,
+  onRetry,
 }) {
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [revealed, setRevealed] = useState(false);
@@ -59,7 +63,7 @@ export default function QuestionReviewWorkspaceModal({
       padding: '11px 13px',
       border: '1px solid var(--line)',
       background: 'var(--paper)',
-      borderRadius: 0,
+      borderRadius: 8,
       cursor: showResults ? 'default' : 'pointer',
       textAlign: 'left',
       width: '100%',
@@ -103,27 +107,17 @@ export default function QuestionReviewWorkspaceModal({
   const metaDisplay = metaSuffix ? `${metaLine}${metaSuffix}` : metaLine;
 
   return (
-    <div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
-      style={{ background: 'rgba(15, 15, 15, 0.48)' }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={titleId}
-      onClick={onClose}
-    >
-      <div
-        className="app-panel w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="app-card-header app-card-header--compact flex items-center justify-between gap-3">
+    <StudyDialog titleId={titleId} onClose={onClose} className={`study-preview${drawer ? ' study-preview-drawer' : ''}`}>
+      <div className="study-preview-frame">
+        <div className="study-preview-header flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <span className="app-card-header__title" id={titleId}>
+            <h2 id={titleId}>
               {title}
-            </span>
+            </h2>
             {metaDisplay && (
               <span
-                className="block mt-1 truncate"
-                style={{ fontSize: 10.5, letterSpacing: '0.04em', color: 'var(--muted-soft)', lineHeight: 1.4 }}
+                className="block mt-1"
+                style={{ fontSize: 13, color: 'var(--muted-soft)', lineHeight: 1.45 }}
               >
                 {metaDisplay}
               </span>
@@ -134,10 +128,17 @@ export default function QuestionReviewWorkspaceModal({
           </button>
         </div>
 
+        {headerAction && <div className="study-preview-actions">{headerAction}</div>}
         <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-4">
           {loading ? (
             <div className="flex justify-center py-10">
               <NewtonsCradle size="md" text="Loading question…" />
+            </div>
+          ) : drawer && !detail ? (
+            <div className="bank-empty" role="status">
+              <h2>Question unavailable</h2>
+              <p>The question details could not load.</p>
+              <button type="button" className="app-btn-secondary" onClick={onRetry}>Try again</button>
             </div>
           ) : (
             <>
@@ -179,6 +180,7 @@ export default function QuestionReviewWorkspaceModal({
                         key={letter}
                         type="button"
                         disabled={showResults}
+                        aria-pressed={selectedAnswer === letter}
                         onClick={() => !showResults && setSelectedAnswer(letter)}
                         style={{
                           ...choiceStyle(letter),
@@ -224,8 +226,9 @@ export default function QuestionReviewWorkspaceModal({
                 <div>
                   <span className="app-label app-label--tight">Student-produced response</span>
                   <p className="app-body mt-1" style={{ fontSize: 13.5, color: 'var(--ink-soft)' }}>
-                    Enter your answer in the quiz view. Correct answer: {correctLetter || q.correctAnswer || '—'}
+                    Enter your answer in the quiz view.{showResults && <> Correct answer: {correctLetter || q.correctAnswer || '—'}</>}
                   </p>
+                  {!showResults && <button type="button" className="app-btn-secondary mt-2" onClick={handleReveal}>Reveal answer</button>}
                 </div>
               )}
 
@@ -306,6 +309,6 @@ export default function QuestionReviewWorkspaceModal({
           )}
         </div>
       </div>
-    </div>
+    </StudyDialog>
   );
 }

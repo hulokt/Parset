@@ -1,124 +1,18 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useIsAdmin } from "../../hooks/useCatalogGlobal";
 import { routes } from "../../app/routes";
+import { brand } from "../../branding/brand";
+import BrandLogo from "../../branding/BrandLogo";
+import { BookOpen as QuestionBankIcon, Target as PracticeDrillsIcon, History as QuizHistoryIcon, ChartNoAxesColumn as AnalyticsIcon, CalendarDays as CalendarIcon, NotebookPen as LogMistakesIcon, RotateCcw as ReviewMistakesIcon, Shield as AdminIcon, FlaskConical as TestLabIcon, Trophy as RankIcon, LogOut as LogoutIcon, Menu as MenuIcon, X as CloseIcon, PanelLeftClose, PanelLeftOpen, ChevronsUpDown, MessageCircle } from "lucide-react";
+import { useChat } from "../../features/chat/ChatProvider";
 import { getPageTopbarTitle } from "../../lib/pageTitles";
 import {
   PROFILE_AVATAR_UPDATED,
 } from "../../lib/profileAvatarStorage";
 import { getProviderAvatarUrl } from "../../lib/syncProviderProfile";
 import ChatAvatar from "../../features/chat/ChatAvatar";
-
-/* ---------------------------------------------------------------------------
-   Studenti-style app shell.
-   - Sticky left sidebar (paper, right border), wordmark, grouped nav with
-     active left rail, compact footer area.
-   - Main column with sticky top bar (search) and the routed page content.
-   - Square corners on every primitive; circular only for avatars.
-   Behavior preserved: navigation hrefs and logout/account/profile callbacks
-   match the previous SidebarLayout API.
-   --------------------------------------------------------------------------- */
-
-/* ---- icons (kept as inline SVG so colour follows currentColor) ---------- */
-
-const QuestionBankIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <rect x="3" y="3" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
-    <rect x="14" y="3" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
-    <rect x="3" y="14" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
-    <rect x="14" y="14" width="7" height="7" stroke="currentColor" strokeWidth="1.4" />
-  </svg>
-);
-const QuizHistoryIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.4" />
-    <path d="M12 7v5l3 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-const AnalyticsIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M3 20h18" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    <path d="M5 20v-6M9 20v-10M13 20v-7M17 20v-12M21 20v-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-  </svg>
-);
-const CalendarIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <rect x="3" y="5" width="18" height="16" stroke="currentColor" strokeWidth="1.4" />
-    <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-const LogMistakesIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M4 4l4 4M8 4L4 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    <path d="M12 6h8M12 10h6M12 14h8M12 18h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-const ReviewMistakesIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M4 19h16M6 16l3-8 4 5 3-4 4 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="9" cy="8" r="2" stroke="currentColor" strokeWidth="1.4" />
-  </svg>
-);
-const DrillsIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <circle cx="12" cy="13" r="8" stroke="currentColor" strokeWidth="1.4" />
-    <path d="M12 9v4l2.5 1.5M12 5V3M16.2 6.8l1.4-1.4M19 13h2M7.8 6.8L6.4 5.4M5 13H3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-const PracticeDrillsIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    {/* target / focus */}
-    <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.4" />
-    <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.4" />
-    <path d="M12 4V2M20 12h2M12 20v2M4 12H2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    <path d="M12 12l5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-const AdminIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M12 3l8 4v6c0 4.4-3.2 8.5-8 10-4.8-1.5-8-5.6-8-10V7l8-4z" stroke="currentColor" strokeWidth="1.4" />
-    <path d="M12 8v4M12 14h.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-  </svg>
-);
-const TestLabIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M9 3v6m0 0l3-3m-3 3L6 6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    <path d="M15 21v-6m0 0l3 3m-3-3l3-3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.4" />
-  </svg>
-);
-const RankIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7-6.3-4.6-6.3 4.6 2.3-7-6-4.6h7.6L12 2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-  </svg>
-);
-const LogoutIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    <path d="M16 17l5-5-5-5M21 12H9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-  </svg>
-);
-const MenuIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
-const CloseIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
-const ChevronLeftIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-const ChevronRightIcon = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path d="M9 18l6-6-6-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
 
 const SIDEBAR_COLLAPSED_KEY = 'satlog:sidebarCollapsed';
 
@@ -156,9 +50,10 @@ function NavLink({ link, active, onClick, collapsed }) {
       onClick={onClick}
       className={`app-nav-link ${active ? 'app-nav-link--active' : ''}`}
       aria-current={active ? 'page' : undefined}
+      aria-label={link.label}
       title={collapsed ? link.label : undefined}
     >
-      <link.icon className="" />
+      <link.icon size={20} strokeWidth={2.15} aria-hidden="true" />
       <span className="app-nav-link__text" style={{ flex: 1 }}>{link.label}</span>
     </button>
   );
@@ -167,7 +62,7 @@ function NavLink({ link, active, onClick, collapsed }) {
 function NavGroup({ label, links, current, onPick, collapsed }) {
   if (!links || links.length === 0) return null;
   return (
-    <div className="app-nav-group">
+    <div className={`app-nav-group${label === "Admin" ? " study-admin-nav" : ""}`}>
       <span className="app-nav-group__label">{label}</span>
       {links.map((link) => (
         <NavLink
@@ -197,26 +92,14 @@ export function SidebarLayout({
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
-  const [userData, setUserData] = useState({ name: 'User', email: '', avatarUrl: null });
-  const [sidebarFitScale, setSidebarFitScale] = useState(1);
-  const sidebarFitRef = useRef(null);
+  const [avatarOverride, setAvatarOverride] = useState(undefined);
+  const sidebarRef = useRef(null);
+  const menuButtonRef = useRef(null);
+  const contentRef = useRef(null);
 
-  const measureSidebarFit = useCallback(() => {
-    const el = sidebarFitRef.current;
-    if (!el || window.innerWidth <= 900) {
-      setSidebarFitScale(1);
-      return;
-    }
-    const available = window.visualViewport?.height ?? window.innerHeight;
-    let scale = 1;
-    for (let pass = 0; pass < 5; pass += 1) {
-      el.style.setProperty('--sidebar-fit-scale', String(scale));
-      const needed = el.scrollHeight;
-      if (needed <= available + 1) break;
-      scale = Math.max(0.42, Math.min(1, scale * (available / needed) * 0.97));
-    }
-    setSidebarFitScale(scale);
-  }, []);
+  useLayoutEffect(() => {
+    contentRef.current?.scrollTo({ top: 0 });
+  }, [location.pathname]);
 
   const toggleSidebarCollapsed = () => {
     setSidebarCollapsed((prev) => {
@@ -230,46 +113,22 @@ export function SidebarLayout({
     });
   };
 
-  useEffect(() => {
-    if (!user) return;
-    const md = user.user_metadata || {};
-    let displayName = 'User';
-    if (md.name && md.name.trim() && !/^new\s+user$/i.test(md.name)) {
-      displayName = md.name.trim();
-    } else {
-      const constructed = [md.first_name || md.given_name || '', md.last_name || md.family_name || '']
-        .filter(Boolean).join(' ').trim();
-      if (constructed) displayName = constructed;
-      else {
-        const fallbacks = [md.full_name, md.preferred_username, md.nickname, md.user_name, md.username, md.display_name]
-          .filter(Boolean);
-        for (const raw of fallbacks) {
-          const n = String(raw).trim();
-          if (n && !/^new\s+user$/i.test(n)) { displayName = n; break; }
-        }
-      }
-    }
-    setUserData((prev) => ({ ...prev, name: displayName, email: user.email || '' }));
-  }, [user]);
-
-  useEffect(() => {
-    if (!user?.id) return undefined;
-    const avatarUrl = profile?.avatarPreviewUrl || getProviderAvatarUrl(user) || null;
-    const displayName =
-      (profile?.display_name && profile.display_name.trim()) || userData.name || 'User';
-    setUserData((prev) => ({
-      ...prev,
-      name: displayName,
-      avatarUrl,
-    }));
-  }, [user?.id, profile?.avatarPreviewUrl, profile?.display_name, profile?.updated_at]);
+  const metadata = user?.user_metadata || {};
+  const providedName = [metadata.first_name || metadata.given_name, metadata.last_name || metadata.family_name].filter(Boolean).join(' ');
+  const displayName = [profile?.display_name, metadata.name, metadata.full_name, metadata.display_name,
+    providedName, metadata.preferred_username, metadata.nickname].find(value =>
+      typeof value === 'string' && value.trim() && !/^(new\s+)?user$/i.test(value.trim())
+    )?.trim() || 'My account';
+  const avatarUrl = avatarOverride !== undefined ? avatarOverride : profile?.avatarPreviewUrl || profile?.avatar_url || getProviderAvatarUrl(user);
+  const accountEmail = user?.email;
+  useEffect(() => { setAvatarOverride(undefined); }, [user?.id, profile?.updated_at]);
 
   useEffect(() => {
     if (!user?.id) return undefined;
     const onAvatarUpdated = (e) => {
       if (e.detail?.userId && e.detail.userId !== user.id) return;
       const avatarUrl = e.detail?.avatarPreviewUrl ?? null;
-      setUserData((prev) => ({ ...prev, avatarUrl: avatarUrl || null }));
+      setAvatarOverride(avatarUrl);
     };
     window.addEventListener(PROFILE_AVATAR_UPDATED, onAvatarUpdated);
     return () => window.removeEventListener(PROFILE_AVATAR_UPDATED, onAvatarUpdated);
@@ -278,21 +137,30 @@ export function SidebarLayout({
   // close mobile drawer on route change
   useEffect(() => { setMobileOpen(false); }, [location.pathname]);
 
-  useLayoutEffect(() => {
-    measureSidebarFit();
-    const el = sidebarFitRef.current;
-    if (!el) return undefined;
-    const ro = new ResizeObserver(() => measureSidebarFit());
-    ro.observe(el);
-    const onViewportChange = () => measureSidebarFit();
-    window.addEventListener('resize', onViewportChange);
-    window.visualViewport?.addEventListener('resize', onViewportChange);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const drawer = sidebarRef.current;
+    const trigger = menuButtonRef.current;
+    drawer.querySelector("button").focus();
+    function handleKeys(event) {
+      if (event.key === "Escape") setMobileOpen(false);
+      if (event.key !== "Tab") return;
+      const buttons = [...drawer.querySelectorAll("button:not(:disabled), summary")].filter(el => el.getClientRects().length);
+      const edge = event.shiftKey ? buttons[0] : buttons.at(-1);
+      if (document.activeElement !== edge) return;
+      event.preventDefault();
+      (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
+    }
+    const desktop = window.matchMedia("(min-width: 901px)");
+    const onResize = () => { if (desktop.matches) setMobileOpen(false); };
+    drawer.addEventListener("keydown", handleKeys);
+    desktop.addEventListener("change", onResize);
     return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', onViewportChange);
-      window.visualViewport?.removeEventListener('resize', onViewportChange);
+      drawer.removeEventListener("keydown", handleKeys);
+      desktop.removeEventListener("change", onResize);
+      if (trigger?.getClientRects().length) trigger.focus({ preventScroll: true });
     };
-  }, [measureSidebarFit, sidebarCollapsed, isAdmin, location.pathname]);
+  }, [mobileOpen]);
 
   const adminLinks = isAdmin ? [
     { label: "Admin Logger",   href: routes.admin,            icon: AdminIcon   },
@@ -311,9 +179,16 @@ export function SidebarLayout({
   };
 
   const pageTopbarTitle = getPageTopbarTitle(location.pathname);
+  const showStudyWordmark = [routes.selector, routes.drills, routes.history].includes(location.pathname)
+    || location.pathname.startsWith(`${routes.history}/`);
+  const studyLocation = location.pathname === routes.selector || location.pathname === routes.drills
+    ? 'Study'
+    : location.pathname === routes.history || location.pathname.startsWith(`${routes.history}/`)
+      ? 'Progress'
+      : null;
 
   return (
-    <div className={`app-shell ${sidebarCollapsed ? 'app-shell--sidebar-collapsed' : ''}`}>
+    <div className={`app-shell pesco-workspace ${sidebarCollapsed ? 'app-shell--sidebar-collapsed' : ''}`}>
       {mobileOpen && (
         <div
           className="app-sidebar__backdrop"
@@ -323,12 +198,13 @@ export function SidebarLayout({
       )}
 
       <nav
-        className={`app-sidebar ${mobileOpen ? 'app-sidebar--open' : ''} ${sidebarCollapsed ? 'app-sidebar--collapsed' : ''}`}
-        style={{ '--sidebar-fit-scale': sidebarFitScale }}
+        id="workspace-navigation" ref={sidebarRef}
+        role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined}
+        className={`app-sidebar ${mobileOpen ? 'app-sidebar--open' : ''} ${sidebarCollapsed && !mobileOpen ? 'app-sidebar--collapsed' : ''}`}
         aria-label="Primary navigation"
       >
         <div className="app-sidebar__mobile-header">
-          <span className="app-sidebar__mobile-header-label">Menu</span>
+          <BrandLogo variant="white" width={108} />
           <button
             type="button"
             className="icon-btn app-sidebar__mobile-close"
@@ -339,133 +215,83 @@ export function SidebarLayout({
           </button>
         </div>
 
-        <div
-          ref={sidebarFitRef}
-          className="app-sidebar__fit"
-          style={{ '--sidebar-fit-scale': sidebarFitScale }}
-        >
+        <div className="app-sidebar__fit">
+          <div className="study-rail-brand">
           <button
             type="button"
             onClick={handleHome}
             className="app-sidebar__brand"
             style={{ background: 'transparent', border: 0, cursor: 'pointer', textAlign: 'left' }}
-            aria-label="Go to home"
+            aria-label={brand.homeLabel}
           >
-            {sidebarCollapsed ? (
-              <span className="app-sidebar__brand-abbrev" aria-hidden="true">T</span>
-            ) : (
-              <>
-                <span className="wordmark">Thinkly<em>tics</em></span>
-                <span className="app-sidebar__brand-mark">Studio</span>
-              </>
-            )}
+            {sidebarCollapsed && !mobileOpen
+              ? <BrandLogo mark width={32} decorative />
+              : <BrandLogo variant="white" width={117} decorative />}
           </button>
+          <button type="button" className="study-rail-toggle" onClick={toggleSidebarCollapsed}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
+            {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+          </button>
+          </div>
 
           <div className="app-sidebar__nav-body">
-            <NavGroup label="Study"    links={STUDY_LINKS}    current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed} />
-            <NavGroup label="Progress" links={PROGRESS_LINKS} current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed} />
-            <NavGroup label="Review"   links={LOGGING_LINKS}  current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed} />
+            <NavGroup label="Study"    links={STUDY_LINKS}    current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed && !mobileOpen} />
+            <NavGroup label="Progress" links={PROGRESS_LINKS} current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed && !mobileOpen} />
+            <NavGroup label="Review"   links={LOGGING_LINKS}  current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed && !mobileOpen} />
             {adminLinks.length > 0 && (
-              <NavGroup label="Admin" links={adminLinks} current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed} />
+              <NavGroup label="Admin" links={adminLinks} current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed && !mobileOpen} />
             )}
           </div>
 
           <div className="app-sidebar__footer">
-          {!sidebarCollapsed && (
-            <span
-              className="app-nav-group__label"
-              style={{ paddingLeft: 10, paddingTop: 2, paddingBottom: 10 }}
-            >
-              Identity
-            </span>
-          )}
-
-          <button
-            type="button"
-            onClick={() => handlePick(routes.profile)}
-            className={`app-nav-link ${location.pathname === routes.profile ? 'app-nav-link--active' : ''}`}
-            title={sidebarCollapsed ? 'My Rank' : undefined}
-          >
-            <RankIcon />
-            <span className="app-nav-link__text" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <span style={{ fontSize: 13.5, lineHeight: 1.15 }}>My Rank</span>
-              <span style={{ fontSize: 10.5, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--muted-soft)' }}>
-                Points &amp; stats
+          {studyLocation && <WorkspaceMessages inSidebar />}
+          <details className="study-account" onKeyDown={(event) => {
+            if (event.key === 'Escape' && event.currentTarget.open) {
+              event.stopPropagation();
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector('summary').focus();
+            }
+          }}>
+            <summary className="study-account-trigger" title="Account menu" aria-label="Account menu">
+              <span className="app-sidebar__profile-avatar" aria-hidden="true">
+                <ChatAvatar profile={{ display_name: displayName, avatar_url: avatarUrl }} size={31} />
               </span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handlePick(routes.accountSection())}
-            className={`app-nav-link ${location.pathname === routes.account || location.pathname.startsWith(`${routes.account}/`) ? 'app-nav-link--active' : ''}`}
-            style={{ alignItems: 'center' }}
-            title={sidebarCollapsed ? userData.name : undefined}
-          >
-            <span className="app-sidebar__profile-avatar" aria-hidden="true">
-              <ChatAvatar
-                profile={{
-                  display_name: userData.name,
-                  avatar_url: profile?.avatar_url || userData.avatarUrl,
-                }}
-                size={30}
-              />
-            </span>
-            <span className="app-nav-link__text" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-              <span style={{
-                fontSize: 13.5, fontWeight: 500, lineHeight: 1.15,
-                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                maxWidth: 170, color: 'var(--paper)',
-              }}>
-                {userData.name}
+              <span className="app-nav-link__text study-account-copy">
+                <strong>{displayName}</strong>
               </span>
-              <span style={{
-                fontSize: 11, letterSpacing: '0.04em', color: 'var(--muted-soft)',
-                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                maxWidth: 170,
-              }}>
-                {userData.email}
-              </span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => { if (onLogout) onLogout(); setMobileOpen(false); }}
-            className="app-nav-link"
-            style={{ color: 'var(--accent)', marginTop: 4 }}
-            title={sidebarCollapsed ? 'Sign out' : undefined}
-          >
-            <LogoutIcon />
-            <span className="app-nav-link__text" style={{ flex: 1 }}>Sign out</span>
-          </button>
+              <ChevronsUpDown className="study-account-chevron" size={15} aria-hidden="true" />
+            </summary>
+            <div className="study-account-actions" onClick={event => {
+              if (event.target.closest('button')) event.currentTarget.parentElement.open = false;
+            }}>
+              {accountEmail && <p className="study-account-email">{accountEmail}</p>}
+              <button type="button" className="app-nav-link" onClick={() => handlePick(routes.accountSection())}>Account settings</button>
+              <button type="button" className="app-nav-link" onClick={() => handlePick(routes.profile)}><RankIcon /> My Rank</button>
+              <button type="button" className="app-nav-link" onClick={() => { onLogout?.(); setMobileOpen(false); }}><LogoutIcon /> Sign out</button>
+            </div>
+          </details>
           </div>
         </div>
       </nav>
 
-      <button
-        type="button"
-        className="app-sidebar__edge-toggle"
-        onClick={toggleSidebarCollapsed}
-        aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-      >
-        {sidebarCollapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
-      </button>
-
-      <main className="app-main">
+      <main className="app-main" inert={mobileOpen ? "" : undefined}>
         {/* Mobile-only top bar: just the menu toggle and the current page
             label. The page-level search field has been removed per the
             redesign brief — every dashboard page already has its own hero,
             so a global search input was redundant and visually noisy. */}
         <header className="app-topbar app-topbar--mobile">
-          {pageTopbarTitle ? (
+          {showStudyWordmark ? (
+            <BrandLogo variant="blue" width={75} />
+          ) : pageTopbarTitle ? (
             <span className="eyebrow app-topbar__title">{pageTopbarTitle}</span>
           ) : (
             <span className="app-topbar__title" aria-hidden="true" />
           )}
+          {studyLocation && <WorkspaceMessages />}
           <button
             type="button"
+            ref={menuButtonRef} aria-controls="workspace-navigation" aria-expanded={mobileOpen}
             className="icon-btn app-topbar__menu-btn"
             onClick={() => setMobileOpen((o) => !o)}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
@@ -474,12 +300,20 @@ export function SidebarLayout({
           </button>
         </header>
 
-        <div className="app-content">
+        <div ref={contentRef} className="app-content">
           {children}
         </div>
       </main>
     </div>
   );
+}
+
+function WorkspaceMessages({ inSidebar = false }) {
+  const { openChat, unreadTotal } = useChat();
+  return <button type="button" className={inSidebar ? "app-nav-link study-messages study-sidebar-messages" : "study-icon-button study-messages"} onClick={openChat}
+    title="Messages" aria-label={unreadTotal ? `Open messages, ${unreadTotal} unread` : 'Open messages'}>
+    <MessageCircle size={17} aria-hidden="true" />{inSidebar && <span className="app-nav-link__text">Messages</span>}{unreadTotal > 0 && <i aria-hidden="true" />}
+  </button>;
 }
 
 /* Compatibility re-exports — some other files import { Logo, LogoIcon }. */
@@ -488,9 +322,9 @@ export const Logo = ({ onHomeClick }) => (
     type="button"
     onClick={onHomeClick}
     style={{ background: 'transparent', border: 0, cursor: 'pointer', padding: 8 }}
-    aria-label="Home"
+    aria-label={brand.homeLabel}
   >
-    <span className="wordmark">Thinkly<em>tics</em></span>
+    <BrandLogo decorative />
   </button>
 );
 export const LogoIcon = Logo;

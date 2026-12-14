@@ -5,10 +5,6 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://thinklytics.org/home</loc>
-    <priority>1.0</priority>
-  </url>
-  <url>
     <loc>https://thinklytics.org/about</loc>
     <priority>0.6</priority>
   </url>

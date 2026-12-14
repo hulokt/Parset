@@ -1,5 +1,6 @@
 // Bluebook-style draggable calculator, graphing tool, and reference sheet modals.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { BookOpen, Calculator, ChartLine, GripHorizontal, Maximize, Minimize, X } from 'lucide-react'
 import DesmosGraphingCalculator from './DesmosGraphingCalculator'
 import SatReferenceSheet from './SatReferenceSheet'
 import ScientificCalculator from './ScientificCalculator'
@@ -114,7 +115,7 @@ function BluebookToolModal({
         width: size.w,
         height: size.h,
         background: '#fff',
-        border: '1px solid #333',
+        border: '1px solid #dcdde1',
       }}
       role="dialog"
       aria-modal="false"
@@ -122,7 +123,7 @@ function BluebookToolModal({
     >
       <div
         className="flex items-center flex-shrink-0 cursor-move select-none"
-        style={{ background: '#1a1a1a', color: '#fff', minHeight: 44 }}
+        style={{ background: '#f7f7f8', color: '#202124', minHeight: 44 }}
         onMouseDown={onHeaderMouseDown}
       >
         {tabs ? (
@@ -134,16 +135,15 @@ function BluebookToolModal({
                   key={tab.id}
                   type="button"
                   onClick={() => onTabChange?.(tab.id)}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-r border-white/10"
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium"
+                  aria-pressed={active}
                   style={{
                     background: active ? '#fff' : 'transparent',
-                    color: active ? '#1a1a1a' : '#fff',
-                    borderBottom: active ? '2px solid #2563eb' : '2px solid transparent',
+                    color: active ? '#2846b8' : '#414653',
+                    borderBottom: active ? '2px solid #2846b8' : '2px solid transparent',
                   }}
                 >
-                  {tab.icon ? (
-                    <span className="material-icons text-base" aria-hidden="true">{tab.icon}</span>
-                  ) : null}
+                  <tab.icon size={16} aria-hidden="true" />
                   {tab.label}
                 </button>
               )
@@ -153,24 +153,24 @@ function BluebookToolModal({
           <span className="px-3 py-2 text-sm font-medium">{title}</span>
         )}
         <div className="flex-1 flex justify-center items-center min-w-[32px]">
-          <span className="material-icons text-white/50 text-lg" aria-hidden="true">drag_indicator</span>
+          <GripHorizontal size={18} aria-hidden="true" />
         </div>
         <div className="flex items-center flex-shrink-0">
           <button
             type="button"
             onClick={toggleExpand}
-            className="p-2 hover:bg-white/10"
+            className="p-2 hover:bg-black/5"
             aria-label={expanded ? 'Restore size' : 'Expand'}
           >
-            <span className="material-icons text-lg">{expanded ? 'close_fullscreen' : 'open_in_full'}</span>
+            {expanded ? <Minimize size={17} aria-hidden="true" /> : <Maximize size={17} aria-hidden="true" />}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 hover:bg-white/10"
+            className="p-2 hover:bg-black/5"
             aria-label={`Close ${title}`}
           >
-            <span className="material-icons text-lg">close</span>
+            <X size={17} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -186,8 +186,8 @@ function BluebookToolModal({
 }
 
 const CALC_TABS = [
-  { id: 'graphing', label: 'Graphing', icon: 'show_chart' },
-  { id: 'scientific', label: 'Scientific', icon: 'calculate' },
+  { id: 'graphing', label: 'Graphing', icon: ChartLine },
+  { id: 'scientific', label: 'Scientific', icon: Calculator },
 ]
 
 export function MathCalculatorModal({ open, onClose, quizSessionKey }) {
@@ -261,7 +261,7 @@ export function MathToolHeaderButtons({ onCalculator, onReference, calculatorOpe
         style={{ color: calculatorOpen ? 'var(--accent)' : 'var(--ink-soft)' }}
         aria-pressed={calculatorOpen}
       >
-        <span className="material-icons mr-1" style={{ fontSize: 18 }}>calculate</span>
+        <Calculator size={17} aria-hidden="true" />
         Calculator
       </button>
       <button
@@ -271,7 +271,7 @@ export function MathToolHeaderButtons({ onCalculator, onReference, calculatorOpe
         style={{ color: referenceOpen ? 'var(--accent)' : 'var(--ink-soft)' }}
         aria-pressed={referenceOpen}
       >
-        <span className="material-icons mr-1" style={{ fontSize: 18 }}>menu_book</span>
+        <BookOpen size={17} aria-hidden="true" />
         Reference
       </button>
     </>

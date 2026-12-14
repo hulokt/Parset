@@ -1,5 +1,6 @@
 // Metadata popup for a catalog or logged question (section, domain, difficulty).
 import React, { useEffect } from 'react';
+import { X } from 'lucide-react';
 import { getSatQuestionId } from '../../lib/catalog/satQuestionId';
 
 const DETAIL_ROWS = [
@@ -72,9 +73,7 @@ export default function QuestionDetailsModal({ question, onClose }) {
             style={{ padding: 4, minWidth: 32, minHeight: 32 }}
             aria-label="Close"
           >
-            <span className="material-icons" style={{ fontSize: 20, color: 'var(--ink-soft)' }}>
-              close
-            </span>
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
         <dl className="m-0 px-4 py-3">

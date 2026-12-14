@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="720" viewBox="0 0 640 720">
+  <defs>
+    <linearGradient id="sky" x2=".8" y2="1">
+      <stop stop-color="#132044"/>
+      <stop offset=".54" stop-color="#344a86"/>
+      <stop offset="1" stop-color="#182348"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1=".06" x2=".9" y1=".15" y2=".86">
+      <stop stop-color="#5b67af"/>
+      <stop offset=".35" stop-color="#9fbae5"/>
+      <stop offset=".59" stop-color="#d2e3f9"/>
+      <stop offset=".77" stop-color="#749bd7"/>
+      <stop offset="1" stop-color="#313b73"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".19" x2=".98" y1=".88" y2=".15">
+      <stop stop-color="#1e2e59"/>
+      <stop offset=".52" stop-color="#445999"/>
+      <stop offset=".78" stop-color="#879ed2"/>
+      <stop offset="1" stop-color="#c6d8f5"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v720H0z"/>
+  <path fill="url(#ribbon)" d="M-90 427C106 499 127 220 335 180c138-27 218 71 380 26v156C509 430 450 282 318 341c-146 65-172 266-408 192z"/>
+  <path fill="url(#fold)" d="M-37 598c188 48 280-212 427-233 106-15 173 44 305 12v216c-126 33-188-119-310-94C257 525 163 722-37 704z"/>
+  <path fill="none" stroke="#d7e9ff" stroke-opacity=".54" d="M-24 454c178 28 207-206 368-241 138-30 217 78 339 24M5 622c169 5 256-218 380-232 118-13 180 71 281 37"/>
+</svg>

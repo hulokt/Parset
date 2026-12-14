@@ -109,7 +109,7 @@ const BASE_ATTR = [
   'cellpadding',
   'cellspacing',
 ]
-const MATH_ATTR = ['alttext', 'display', 'xmlns', 'mathvariant', 'mathsize', 'mathcolor']
+const MATH_ATTR = ['alttext', 'display', 'xmlns', 'mathvariant', 'mathsize', 'mathcolor', 'open', 'close', 'separators', 'stretchy', 'linethickness', 'notation', 'depth']
 const SVG_ATTR = [
   'viewBox',
   'width',
@@ -174,6 +174,28 @@ function unwrapTableFigures(root: HTMLElement): void {
   }
 }
 
+// Chromium supports MathML Core, which uses explicit operators for fences.
+function normalizeMathFences(root: HTMLElement): void {
+  for (const fence of Array.from(root.querySelectorAll('math mfenced'))) {
+    const namespace = 'http://www.w3.org/1998/Math/MathML'
+    const row = document.createElementNS(namespace, 'mrow')
+    const separators = Array.from((fence.getAttribute('separators') ?? ',').replace(/\s/g, ''))
+    const addOperator = (value: string) => {
+      if (!value) return
+      const operator = document.createElementNS(namespace, 'mo')
+      operator.textContent = value
+      row.append(operator)
+    }
+    addOperator(fence.getAttribute('open') ?? '(')
+    Array.from(fence.children).forEach((child, index) => {
+      if (index && separators.length) addOperator(separators[Math.min(index - 1, separators.length - 1)])
+      row.append(child)
+    })
+    addOperator(fence.getAttribute('close') ?? ')')
+    fence.replaceWith(row)
+  }
+}
+
 export function sanitizeQuestionHtml(input: unknown): string {
   if (typeof input !== 'string' || !input) return ''
   const clean = DOMPurify.sanitize(input, {
@@ -184,6 +206,7 @@ export function sanitizeQuestionHtml(input: unknown): string {
   const temp = document.createElement('div')
   temp.innerHTML = clean
   removeHiddenAccessibilityContent(temp)
+  normalizeMathFences(temp)
   unwrapTableFigures(temp)
   // Legacy table attrs from exports fight our styles; strip after sanitize.
   for (const table of Array.from(temp.querySelectorAll('table'))) {

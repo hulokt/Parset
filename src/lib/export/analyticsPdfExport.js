@@ -1,6 +1,7 @@
 // Export analytics dashboard DOM to multi-page A4 PDF via html2canvas.
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
+import { brand } from '../../branding/brand';
 
 /** A4 portrait */
 const W_MM = 210;
@@ -41,6 +42,7 @@ export async function exportAnalyticsPdfFromDom(rootEl, fileName, meta = {}) {
   void meta;
 
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  pdf.setProperties({ title: `${brand.name} Analytics Report`, creator: brand.name });
 
   for (let i = 0; i < pages.length; i++) {
     const el = pages[i];
@@ -67,5 +69,5 @@ export function buildAnalyticsPdfFilename(rangeLabel, date = new Date()) {
   const slug = String(rangeLabel || 'All_Time')
     .replace(/[^a-z0-9]+/gi, '_')
     .replace(/^_+|_+$/g, '');
-  return `Thinklytics_Analytics_Report_${slug}_${day}.pdf`;
+  return `${brand.name}_Analytics_Report_${slug}_${day}.pdf`;
 }

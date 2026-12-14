@@ -2,7 +2,7 @@
 
 ## High-level architecture
 
-Thinklytics is a **static SPA** talking to a **managed Supabase backend**, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.
+Pesco is a **static SPA** talking to a **managed Supabase backend**, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.
 
 ```mermaid
 flowchart LR

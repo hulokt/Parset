@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Mail, MapPin, Twitter, Linkedin, Instagram, Check } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
+import { routes } from '../../app/routes';
+import BrandLogo from '../../branding/BrandLogo';
 
 // ─── Newsletter band ─────────────────────────────────────────────────────────
 const FooterCTA = () => {
@@ -213,9 +215,7 @@ const FooterGrid = () => {
     <div className="grid grid-cols-1 gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1fr] md:gap-16">
       {/* Brand column */}
       <div className="space-y-6">
-        <span className="wordmark" style={{ display: 'inline-block' }}>
-          Thinkly<em style={{ fontStyle: 'italic', color: 'var(--accent)' }}>tics</em>
-        </span>
+        <BrandLogo />
 
         <p
           className="text-[0.95rem] leading-relaxed"
@@ -226,14 +226,14 @@ const FooterGrid = () => {
 
         <div className="space-y-3 pt-2 text-sm">
           <a
-            href="mailto:support@thinklytics.com"
+            href={routes.contact}
             className="group inline-flex items-center gap-3 transition-colors duration-150"
             style={{ color: 'var(--muted)' }}
             onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--ink)'; }}
             onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--muted)'; }}
           >
             <Mail className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} />
-            support@thinklytics.com
+            Contact Pesco
           </a>
           <div className="flex items-center gap-3" style={{ color: 'var(--muted)' }}>
             <MapPin className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} />
@@ -314,7 +314,7 @@ const FooterBottom = () => {
       style={{ borderColor: 'var(--line)' }}
     >
       <p className="text-xs tabular-nums" style={{ color: 'var(--muted-soft)', letterSpacing: '0.04em' }}>
-        © {year} Thinklytics — Built for the digital SAT.
+        © {year} Pesco — Built for the digital SAT.
       </p>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">

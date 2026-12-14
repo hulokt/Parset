@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { routes } from "../../app/routes";
 import "./CookieConsentBanner.css";
 
@@ -116,7 +115,7 @@ export function CookieConsentBanner() {
             <p id="cookie-consent-desc" className="cookie-consent__text">
               We use cookies to keep you signed in, remember preferences, and improve the product. By continuing, you agree
               to our use of cookies as described in our{" "}
-              <Link to={routes.cookies}>Cookie Policy</Link>.
+              <a href={routes.cookies}>Cookie Policy</a>.
             </p>
           </div>
           <div className="cookie-consent__rail">

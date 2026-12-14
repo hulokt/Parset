@@ -1,15 +1,14 @@
 import { routes } from '../app/routes'
-
-const BRAND = 'Thinklytics'
+import { brand } from '../branding/brand'
 
 /** Plain headline for browser tab + mobile top bar (no marketing taglines). */
 function meta(headline, { topbar = headline, document = headline } = {}) {
   const doc =
     document === ''
-      ? BRAND
+      ? brand.name
       : document
-        ? `${BRAND} · ${document}`
-        : BRAND
+        ? `${brand.name} · ${document}`
+        : brand.name
   return { documentTitle: doc, topbarTitle: topbar ?? '' }
 }
 
@@ -22,11 +21,11 @@ const EXACT = {
   [routes.resetPassword]: meta('Set a new password'),
   [routes.authCallback]: meta('Signing in'),
 
-  [routes.selector]: meta('Build a custom quiz'),
-  [routes.drills]: meta('Ten-minute sprints'),
+  [routes.selector]: meta('Question Bank'),
+  [routes.drills]: meta('Practice Drills'),
   [routes.reviewMistakes]: meta('Your miss queue'),
   [routes.questions]: meta('Log a mistake'),
-  [routes.history]: meta('Every quiz, kept on the record'),
+  [routes.history]: meta('Quiz History'),
   [routes.analytics]: meta('Where the line is bending'),
   [routes.calendar]: meta('Plan the week'),
   [routes.quiz]: meta('Quiz'),
@@ -35,7 +34,7 @@ const EXACT = {
   [routes.admin]: meta('Admin logger'),
   [routes.systemTestLab]: meta('Diagnostics, run on the record'),
 
-  [routes.about]: meta('About Thinklytics'),
+  [routes.about]: meta(`About ${brand.name}`),
   [routes.careers]: meta('Careers'),
   [routes.contact]: meta('Contact Us'),
   [routes.privacyPolicy]: meta('Privacy Policy'),
@@ -73,7 +72,7 @@ function matchMeta(pathname) {
     return meta('Quiz')
   }
   if (pathname.startsWith(`${routes.history}/`) && pathname !== routes.history) {
-    return meta('Quiz detail')
+    return meta('Quiz Results')
   }
   if (pathname.startsWith('/coming-soon')) {
     return meta('Coming soon')

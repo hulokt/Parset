@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { computePreviewText } from './previewUtils.mjs'
+import { writeStudyPreviews } from './studyPreviews.mjs'
 import {
   attemptRecoverRow,
   loadBuiltCatalogSources,
@@ -458,6 +459,9 @@ async function main() {
     path.join(OUT, 'previewIndex.ts'),
     `/** Auto-generated catalog preview rows */\nimport type { CatalogPreviewRow } from '../../lib/localCatalogTypes'\n\nexport const catalogPreviewIndex: CatalogPreviewRow[] = ${JSON.stringify(previews, null, 2)} as CatalogPreviewRow[]\n`,
   )
+
+  fs.writeFileSync(path.join(OUT, 'studyPreviewsMath.json'), writeStudyPreviews(Object.values(mathQuestions)), 'utf8')
+  fs.writeFileSync(path.join(OUT, 'studyPreviewsReadingWriting.json'), writeStudyPreviews(Object.values(rwQuestions)), 'utf8')
 
   writeTs(
     path.join(OUT, 'idAliases.ts'),

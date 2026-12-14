@@ -2,7 +2,7 @@
 
 | Term | Meaning in this project |
 |------|-------------------------|
-| Thinklytics | Public product name / domain |
+| Pesco | Public product name / domain |
 | SatLog | Repository / historical internal name; appears in storage keys (`satlog-auth`) and SQL helper names (`satlog_*`) |
 | SPA | Single-page application (Vite + React Router) |
 | Local catalog | Bundled SAT questions under `src/data/catalog` |

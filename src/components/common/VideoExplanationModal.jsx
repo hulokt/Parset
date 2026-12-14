@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Move, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { toYoutubeEmbedUrl } from '../../lib/youtubeUrl';
 
 
 const FLOATING_WIDTH = 300;
 
-const NEUTRAL_ICON = '#8a857c';
+const NEUTRAL_ICON = '#526078';
 
 
 
@@ -31,11 +32,12 @@ const ResetCenterIcon = () => (
 
  */
 
-const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', onClose }) => {
+const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', onClose, trigger }) => {
 
   const embedUrl = watchUrl ? toYoutubeEmbedUrl(watchUrl) : null;
 
   const [viewMode, setViewMode] = useState('centered');
+  const [loaded, setLoaded] = useState(false);
 
   const [floatPos, setFloatPos] = useState({ left: 0, top: 0 });
 
@@ -57,31 +59,14 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
   useEffect(() => {
 
-    if (isOpen) resetToCentered();
+    if (isOpen) {
+      setLoaded(false);
+      resetToCentered();
+    }
 
   }, [isOpen, resetToCentered]);
 
 
-
-  useEffect(() => {
-
-    if (!isOpen) return;
-
-    const id = 'thinklytics-material-icons';
-
-    if (document.getElementById(id)) return;
-
-    const link = document.createElement('link');
-
-    link.id = id;
-
-    link.rel = 'stylesheet';
-
-    link.href = 'https://fonts.googleapis.com/icon?family=Material+Icons';
-
-    document.head.appendChild(link);
-
-  }, [isOpen]);
 
 
 
@@ -91,7 +76,17 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
     const onKey = (e) => {
 
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose?.();
+      }
+      if (e.key !== 'Tab' || viewMode !== 'centered') return;
+      const controls = [...(panelRef.current?.querySelectorAll('button:not(:disabled), iframe') || [])];
+      if (!controls.length) return;
+      if (!controls.includes(document.activeElement) || document.activeElement === (e.shiftKey ? controls[0] : controls.at(-1))) {
+        e.preventDefault();
+        (e.shiftKey ? controls.at(-1) : controls[0]).focus();
+      }
 
     };
 
@@ -114,6 +109,13 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
     };
 
   }, [isOpen, onClose, viewMode]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = trigger?.current || document.activeElement;
+    panelRef.current?.querySelector('[aria-label="Close video"]')?.focus();
+    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+  }, [isOpen, trigger]);
 
 
 
@@ -203,7 +205,7 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
 
 
-  if (!isOpen || !embedUrl) return null;
+  if (!isOpen) return null;
 
 
 
@@ -231,7 +233,7 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
       }
 
-    : { position: 'relative', width: '100%', maxWidth: 'min(42rem, 100%)' };
+    : { position: 'relative', width: '100%', maxWidth: 'min(48rem, 100%, calc((100dvh - 98px) * 16 / 9))' };
 
 
 
@@ -256,11 +258,11 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
   return createPortal(
     <div
 
-      className={`fixed inset-0 z-[100] ${isCentered ? 'flex items-center justify-center p-4 sm:p-6' : ''}`}
+      className={`study-surface study-video fixed inset-0 z-[210] ${isCentered ? 'flex items-center justify-center p-4 sm:p-6' : ''}`}
 
       style={{
 
-        background: isCentered ? 'rgba(22, 18, 14, 0.72)' : 'transparent',
+        background: isCentered ? 'rgba(32, 33, 36, 0.43)' : 'transparent',
 
         pointerEvents: isCentered ? 'auto' : 'none',
 
@@ -270,7 +272,7 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
       role="dialog"
 
-      aria-modal="true"
+      aria-modal={isCentered || undefined}
 
       aria-label={title}
 
@@ -280,7 +282,7 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
         ref={panelRef}
 
-        className={`video-explanation-panel overflow-hidden shadow-2xl ${isFloating ? 'rounded-xl' : 'rounded-2xl'}`}
+        className="video-explanation-panel overflow-hidden"
 
         style={{
 
@@ -322,27 +324,22 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
             }}
 
-            aria-label="Drag to move"
+            aria-label="Float video or drag to move"
 
             title="Drag to move"
 
             onPointerDown={handleDragStart}
+            onClick={(event) => {
+              if (event.detail !== 0 || isFloating) return;
+              const rect = panelRef.current?.getBoundingClientRect();
+              if (!rect) return;
+              setFloatPos({ left: Math.max(8, Math.min(rect.left, window.innerWidth - FLOATING_WIDTH - 8)), top: rect.top });
+              setViewMode('floating');
+            }}
 
           >
 
-            <span
-
-              className="material-icons video-explanation-panel__icon"
-
-              style={{ fontSize: 17, color: NEUTRAL_ICON }}
-
-              aria-hidden="true"
-
-            >
-
-              open_with
-
-            </span>
+            <Move size={16} className="video-explanation-panel__icon" aria-hidden="true" />
 
           </button>
 
@@ -396,19 +393,7 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
             >
 
-              <span
-
-                className="material-icons video-explanation-panel__icon"
-
-                style={{ fontSize: 17, color: NEUTRAL_ICON }}
-
-                aria-hidden="true"
-
-              >
-
-                close
-
-              </span>
+              <X size={16} className="video-explanation-panel__icon" aria-hidden="true" />
 
             </button>
 
@@ -418,12 +403,14 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
         <div
 
-          className="w-full bg-black"
+          className="study-video-frame"
 
-          style={{ aspectRatio: isFloating ? '16 / 10' : '16 / 9' }}
+          style={{ aspectRatio: '16 / 9' }}
 
         >
 
+          {embedUrl ? <>
+          {!loaded && <span role="status">Loading video…</span>}
           <iframe
 
             title={title}
@@ -432,18 +419,20 @@ const VideoExplanationModal = ({ isOpen, watchUrl, title = 'Video explanation', 
 
             className="h-full w-full border-0"
 
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
+            onLoad={() => setLoaded(true)}
 
             allowFullScreen
 
           />
+          </> : <span role="status">This video is unavailable.</span>}
 
         </div>
 
       </div>
 
     </div>,
-    document.body,
+    trigger?.current?.closest('dialog[open]') || document.body,
   );
 };
 

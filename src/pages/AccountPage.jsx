@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../app/routes';
+import { brand } from '../branding/brand';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { supabase } from '../lib/supabaseClient';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
@@ -619,7 +620,7 @@ const AccountPage = () => {
                       value={settingsDraft.name}
                       onChange={(e) => setSettingsDraft((d) => ({ ...d, name: e.target.value }))}
                       className="app-input w-full"
-                      placeholder="Your name as shown in Thinklytics"
+                      placeholder="Your name as shown in Pesco"
                     />
                   </div>
                   <div className="mb-4">
@@ -681,7 +682,7 @@ const AccountPage = () => {
                   Messages
                 </h2>
                 <p className="mt-1 mb-6 text-[13px] text-[var(--muted)]">
-                  Privacy, notifications, and presence for Thinklytics chat.
+                  Privacy, notifications, and presence for Pesco chat.
                 </p>
                 <AccountChatSettings />
               </div>
@@ -856,7 +857,7 @@ const AccountPage = () => {
                               user_stats: statsData || null,
                             };
 
-                            const filename = `thinklytics_export_${new Date()
+                            const filename = `${brand.slug}_export_${new Date()
                               .toISOString()
                               .slice(0, 10)}.json`;
                             downloadJson(filename, JSON.stringify(payload, null, 2));
@@ -911,7 +912,7 @@ const AccountPage = () => {
                             const url = URL.createObjectURL(blob);
                             const a = document.createElement('a');
                             a.href = url;
-                            a.download = `thinklytics_questions_${new Date()
+                            a.download = `${brand.slug}_questions_${new Date()
                               .toISOString()
                               .slice(0, 10)}.csv`;
                             document.body.appendChild(a);
@@ -940,7 +941,7 @@ const AccountPage = () => {
                               email: user.email,
                             });
                             const analytics = { statsOverview: rankStats ?? {} };
-                            const filename = `thinklytics_analytics_${new Date()
+                            const filename = `${brand.slug}_analytics_${new Date()
                               .toISOString()
                               .slice(0, 10)}.json`;
                             downloadJson(filename, JSON.stringify(analytics, null, 2));
@@ -1036,4 +1037,4 @@ const AccountPage = () => {
   );
 };
 
-export default AccountPage; 
+export default AccountPage;

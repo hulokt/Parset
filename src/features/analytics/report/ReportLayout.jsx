@@ -1,4 +1,5 @@
 import React from 'react';
+import { brand } from '../../../branding/brand';
 import { pdfPageStyle, PDF_LAYOUT, PDF_PAGE } from './pdfConstants';
 
 /** Standard inner page: content + absolute footer. */
@@ -39,7 +40,7 @@ export function defaultReportFooter({ pageIndex, totalPages, generatedAt }) {
         paddingTop: 6,
       }}
     >
-      <span style={{ fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase' }}>Thinklytics</span>
+      <span style={{ fontWeight: 700, letterSpacing: '0.14em' }}>{brand.name}</span>
       <span style={{ flexShrink: 0 }}>
         Page {pageIndex} of {totalPages}
       </span>

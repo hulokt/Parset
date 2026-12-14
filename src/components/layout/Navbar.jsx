@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { routes } from "../../app/routes";
+import { brand } from "../../branding/brand";
+import BrandLogo from "../../branding/BrandLogo";
 
 const navItems = [
   { label: "Home", href: "#home", sectionId: null, scrollToTop: true },
@@ -123,11 +125,9 @@ export default function Navbar({ onGetStarted, onLogin, nonSticky = false }) {
               onClick={handleLogoClick}
               className="flex items-center"
               style={{ background: "transparent", border: 0, cursor: "pointer", padding: 0 }}
-              aria-label="Thinklytics — Home"
+              aria-label={brand.homeLabel}
             >
-              <span className="wordmark">
-                Thinkly<em>tics</em>
-              </span>
+              <BrandLogo variant={nonSticky ? "white" : "black"} decorative />
             </button>
 
             {/* Desktop nav — shown >= 900px */}
