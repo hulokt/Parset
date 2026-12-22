@@ -1,0 +1,1 @@
+import{c as r,j as o,C as s}from"./system-BBrh_RSg.js";import{H as i}from"./Homepage-CsfsNTsV.js";import{r as n}from"./index-BorCpplp.js";function e(t){window.location.assign(t)}function a(){return o.jsxs(o.Fragment,{children:[o.jsx(s,{}),o.jsx(i,{onGetStarted:()=>e(n.signup),onLogin:()=>e(n.login)})]})}r(document.getElementById("root")).render(o.jsx(a,{}));
