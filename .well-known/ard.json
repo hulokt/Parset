@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:parset.org:docs:sat-practice",
+      "displayName": "Parset public study guide",
+      "type": "text/plain",
+      "url": "https://parset.org/llms.txt",
+      "description": "A guide to Parset public pages for SAT practice, review, and progress tracking.",
+      "representativeQueries": [
+        "Where can I try a sample SAT question?",
+        "What SAT practice and progress tracking features does Parset offer?"
+      ]
+    }
+  ]
+}

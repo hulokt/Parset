@@ -2,69 +2,52 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/branding/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/branding/favicon-16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/branding/apple-touch-icon.png" />
-    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/branding/parset-favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/branding/parset-icon-180.png" />
+    <link rel="manifest" href="/manifest.json" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Thinklytics is an AI-powered SAT prep platform that helps students log mistakes, practice smarter, track progress and improve their score with clear analytics."
+      content="Practice for the SAT with custom quizzes, review missed questions, and track your progress in Math and Reading &amp; Writing."
     />
-    <link rel="canonical" href="https://thinklytics.org/" />
+    <link rel="canonical" href="https://parset.org/" />
+    <meta name="application-name" content="Parset" />
+    <meta name="apple-mobile-web-app-title" content="Parset" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://thinklytics.org/" />
-    <meta property="og:title" content="Thinklytics" />
+    <meta property="og:site_name" content="Parset" />
+    <meta property="og:url" content="https://parset.org/" />
+    <meta property="og:title" content="Parset | SAT Practice, Review, and Progress Tracking" />
     <meta
       property="og:description"
-      content="Thinklytics is an AI-powered SAT prep platform that helps students log mistakes, practice smarter, track progress and improve their score with clear analytics."
+      content="Practice for the SAT with custom quizzes, review missed questions, and track your progress in Math and Reading &amp; Writing."
     />
-    <meta property="og:image" content="https://thinklytics.org/images/anlyEx-960.webp" />
+    <meta property="og:image" content="https://parset.org/branding/parset-social.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Blue Parset logo on a white background" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Thinklytics" />
+    <meta name="twitter:title" content="Parset | SAT Practice, Review, and Progress Tracking" />
     <meta
       name="twitter:description"
-      content="Thinklytics is an AI-powered SAT prep platform that helps students log mistakes, practice smarter, track progress and improve their score with clear analytics."
+      content="Practice for the SAT with custom quizzes, review missed questions, and track your progress in Math and Reading &amp; Writing."
     />
-    <meta name="twitter:image" content="https://thinklytics.org/images/anlyEx-960.webp" />
-    <meta name="theme-color" content="#FCFCFB" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="" />
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href="https://fonts.gstatic.com/s/fraunces/v38/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href="https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2"
-      crossorigin
-    />
-    <style>
-      @font-face {
-        font-family: "Fraunces";
-        font-style: normal;
-        font-weight: 300 600;
-        font-display: swap;
-        src: url("https://fonts.gstatic.com/s/fraunces/v38/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeP2Xz5c.woff2") format("woff2");
-        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      }
-      @font-face {
-        font-family: "Inter";
-        font-style: normal;
-        font-weight: 400 600;
-        font-display: swap;
-        src: url("https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2") format("woff2");
-        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-      }
-    </style>
+    <meta name="twitter:image" content="https://parset.org/branding/parset-social.png" />
+    <meta name="twitter:image:alt" content="Blue Parset logo on a white background" />
+    <meta name="theme-color" content="#fcfcfb" />
+    <script>
+      // Choose light or dark before anything is painted. app/theme.js keeps it up to date. The homepage is always light.
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("parset:theme") ?? localStorage.getItem("pesco:theme"); } catch (error) { /* storage may be blocked */ }
+        var home = /^\/(?:home\/?)?$/.test(location.pathname) && location.search.slice(0, 2) !== "?/";
+        var dark = !home && (saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches));
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+    <style>html { background: #fff; } html[data-theme="dark"] { background: #12151c; }</style>
     <script>
       // Decode GitHub Pages SPA query format "?/<path>&..." back to a real path
-      // When 404.html redirects, it creates URLs like: https://thinklytics.org/?/questions
+      // A deep link from 404.html arrives as /?/questions, for example.
       // l.search would be "?/questions", so we check for "?/" at position 0
       (function(){
         var l = window.location;
@@ -75,32 +58,40 @@
           var path = parts.shift();
           var qs = parts.length ? ('?' + parts.join('&').replace(/~and~/g,'&')) : '';
           var newUrl = l.protocol + '//' + l.host + '/' + path + qs + l.hash;
-          console.error('[SPA_REDIRECT] Decoded path from:', l.search, 'to:', '/' + path);
           window.history.replaceState(null, '', newUrl);
         }
       })();
     </script>
-    <link
-      rel="preload"
-      as="style"
-      onload="this.onload=null;this.rel='stylesheet'"
-      href="https://fonts.googleapis.com/css2?display=swap&amp;family=Inter:wght@400;500;600&amp;family=Fraunces:opsz,wght,ital@9..144,300..600,0;9..144,300..600,1&amp;family=Noto+Sans:wght@400;500;700"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?display=swap&amp;family=Inter:wght@400;500;600&amp;family=Fraunces:opsz,wght,ital@9..144,300..600,0;9..144,300..600,1&amp;family=Noto+Sans:wght@400;500;700"
-      />
-    </noscript>
-    <title>Thinklytics</title>
-    
-    <script type="module" crossorigin src="/assets/index-BwPjTe_h.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/react-vendor-Czfb-4rQ.js">
-    <link rel="modulepreload" crossorigin href="/assets/supabase-yIsHBuee.js">
-    <link rel="modulepreload" crossorigin href="/assets/ui-icons-Ca_79YAn.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-Dos4e2Hq.css">
+
+    <script>
+      // Match the hero picture sources so Chrome can request the image before React mounts.
+      if (/^\/(?:home\/?)?$/.test(location.pathname)) {
+        const mobile = matchMedia("(max-width: 700px)").matches;
+        const widths = mobile ? [480, 960] : [1280, 1920, 2560];
+        const preload = document.createElement("link");
+        preload.rel = "preload";
+        preload.as = "image";
+        preload.type = "image/avif";
+        preload.imageSrcset = widths.map(width => "/images/homepage/hero-library-" + (mobile ? "mobile-" : "") + width + ".avif " + width + "w").join(", ");
+        preload.imageSizes = "100vw";
+        preload.fetchPriority = "high";
+        document.head.append(preload);
+      }
+    </script>
+    <link rel="ard" href="/.well-known/ard.json" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Parset",
+        "url": "https://parset.org/"
+      }
+    </script>
+    <title>Parset | SAT Practice, Review, and Progress Tracking</title>
+
+    <script type="module" crossorigin src="/assets/index-DisMkh99.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"></div>
   </body>
-</html> 
+</html>

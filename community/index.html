@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/branding/parset-favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/branding/parset-icon-180.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="application-name" content="Parset" />
+    <meta name="apple-mobile-web-app-title" content="Parset" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Parset" />
+    <meta property="og:image" content="https://parset.org/branding/parset-social.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Blue Parset logo on a white background" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://parset.org/branding/parset-social.png" />
+    <meta name="twitter:image:alt" content="Blue Parset logo on a white background" />
+    <meta name="theme-color" content="#fcfcfb" />
+    <script>
+      // Choose light or dark before anything is painted. app/theme.js keeps it up to date. The homepage is always light.
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("parset:theme") ?? localStorage.getItem("pesco:theme"); } catch (error) { /* storage may be blocked */ }
+        var home = /^\/(?:home\/?)?$/.test(location.pathname) && location.search.slice(0, 2) !== "?/";
+        var dark = !home && (saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches));
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+    <style>html { background: #fff; } html[data-theme="dark"] { background: #12151c; }</style>
+    <script>
+      // Decode GitHub Pages SPA query format "?/<path>&..." back to a real path
+      // A deep link from 404.html arrives as /?/questions, for example.
+      // l.search would be "?/questions", so we check for "?/" at position 0
+      (function(){
+        var l = window.location;
+        // Check if the search starts with "?/" (encoded path from 404.html)
+        if (l.search && l.search.substring(0, 2) === '?/') {
+          var rest = l.search.slice(2); // strip "?/"
+          var parts = rest.split('&');
+          var path = parts.shift();
+          var qs = parts.length ? ('?' + parts.join('&').replace(/~and~/g,'&')) : '';
+          var newUrl = l.protocol + '//' + l.host + '/' + path + qs + l.hash;
+          window.history.replaceState(null, '', newUrl);
+        }
+      })();
+    </script>
+
+    <script>
+      // Match the hero picture sources so Chrome can request the image before React mounts.
+      if (/^\/(?:home\/?)?$/.test(location.pathname)) {
+        const mobile = matchMedia("(max-width: 700px)").matches;
+        const widths = mobile ? [480, 960] : [1280, 1920, 2560];
+        const preload = document.createElement("link");
+        preload.rel = "preload";
+        preload.as = "image";
+        preload.type = "image/avif";
+        preload.imageSrcset = widths.map(width => "/images/homepage/hero-library-" + (mobile ? "mobile-" : "") + width + ".avif " + width + "w").join(", ");
+        preload.imageSizes = "100vw";
+        preload.fetchPriority = "high";
+        document.head.append(preload);
+      }
+    </script>
+    <link rel="ard" href="/.well-known/ard.json" />
+
+    <script type="module" crossorigin src="/assets/index-DisMkh99.js"></script>
+      <title>Community | Parset</title>
+    <meta name="description" content="Find public Parset study and help resources." />
+    <link rel="canonical" href="https://parset.org/community/" />
+    <meta property="og:url" content="https://parset.org/community/" />
+    <meta property="og:title" content="Community | Parset" />
+    <meta property="og:description" content="Find public Parset study and help resources." />
+    <meta name="twitter:title" content="Community | Parset" />
+    <meta name="twitter:description" content="Find public Parset study and help resources." />
+    <meta name="robots" content="noindex, follow" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript><main><h1>Community</h1><p>Find public Parset study and help resources.</p><p><a href="/">Parset home</a> · <a href="/help/">Help center</a></p></main></noscript>
+  </body>
+</html>
