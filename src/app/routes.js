@@ -20,6 +20,7 @@ export const routes = {
   historyById: (quizId) => `/history/${quizId}`,
   analytics: "/analytics",
   calendar: "/calendar",
+  messages: "/messages",
   profile: "/myRank",
   account: "/account",
   accountSection: (section = "preferences") => `/account/${section}`,

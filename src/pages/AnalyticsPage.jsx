@@ -1,2050 +1,240 @@
-// Performance analytics dashboard and PDF export (graded attempts from completed quizzes).
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { Bar, Line, Doughnut } from 'react-chartjs-2';
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, PointElement, LineElement, ArcElement, Filler } from 'chart.js';
-import CountUp from '../components/ui/CountUp';
-import { DownloadPdfIcon } from '../components/icons/DownloadPdfIcon';
-import InfoTooltip from '../components/ui/tooltip';
-import { MATH_DOMAINS, READING_WRITING_DOMAINS } from '../lib/constants/satDomains';
-import { formatStudyTimeDisplay, sortSectionPerformanceEntries, inferQuestionTypeBucket } from '../features/analytics/analyticsSnapshot';
-import { useAnalyticsDashboard } from '../features/analytics/useAnalyticsDashboard';
-import AnalyticsReportDocument from '../features/analytics/report/AnalyticsReportDocument';
-import { buildAnalyticsPdfFilename, exportAnalyticsPdfFromDom } from '../lib/export/analyticsPdfExport';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowDown, ArrowUp, CircleHelp, SlidersHorizontal } from '../components/ui/icons';
+import { routes } from '../app/routes';
 import { useAuth } from '../contexts/AuthContext';
-import { buildAnalyticsAIInput, hashAnalyticsAiInput } from '../features/analytics/analyticsReportAIInput';
-import { fetchAnalyticsReportAnalysis } from '../lib/analyticsReportAnalysisApi';
-/*
-  Analytics (2026) — aggregation lives in `features/analytics/analyticsSnapshot.js`
-  (graded attempts from completed quizzes only; library counts are labeled separately).
-*/
+import { ActivityGrid, ChartCard, CountUp, OutcomeLegend, PaceLegend, PaceRange, StackedOutcomeBars, TimeDonut, ZoneTrack, ZoneTrackList } from '../components/charts';
+import SessionRow, { SessionList } from '../components/quiz/SessionRow';
+import { Button, Chip, Disclosure, EmptyState, Field, IconButton, Input, ProgressBar, SegmentedControl, Skeleton } from '../components/ui/controls';
+import { Dialog, Popover, Select } from '../components/ui/overlays';
+import InsightSections from '../features/analytics/InsightSections';
+import AnalyticsPdfDownload from '../features/analytics/AnalyticsPdfDownload';
+import {
+  aggregateActivity, DIFFICULTIES, groupRows, makeDayKey, outcomePeriods, previousRange, rangeFigures, SAT_PACE,
+  shiftDay, streaks, studyTime, summarizeOutcomes, timeByDifficulty, weakestSkills,
+} from '../features/analytics/studyPerformance';
+import { canonicalDomain, usePerformanceRows } from '../features/analytics/usePerformanceRows';
+import { describeQuiz } from '../features/quiz/quizDisplay';
+import { drillLink } from '../features/quiz/drillLink';
+import { MATH_DOMAINS, READING_WRITING_DOMAINS } from '../lib/constants/satDomains';
+import { getAllCatalogPreviews, getCatalogPreview } from '../lib/localCatalog';
+import '../styles/pages/analytics.css';
 
-/** Set to true to call the edge function and show the AI block on the PDF cover. */
-const REPORT_AI_ANALYSIS_ENABLED = true;
+const RANGES = [{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: 'all', label: 'All' }, { value: 'custom', label: 'Custom' }];
+const SECTIONS = [['Reading & Writing', Object.values(READING_WRITING_DOMAINS)], ['Math', Object.values(MATH_DOMAINS)]];
+const SOURCES = [{ value: 'catalog', label: 'Official practice' }, { value: 'user', label: 'Logged questions' }, { value: 'unknown', label: 'Unclassified practice' }];
+const SESSION_TYPES = { practice: 'Practice', drill: 'Practice drill', testing: 'Timed test' };
+const NO_FILTERS = { section: '', domain: '', skill: '', difficulty: '', session_type: '', source: 'catalog' };
 
-// Register Chart.js components
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  PointElement,
-  LineElement,
-  ArcElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler
-);
+const plural = (count, word) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`;
+const typeLabel = type => SESSION_TYPES[type] || type;
+const formatDay = (key, options) => new Date(`${key}T12:00:00Z`).toLocaleDateString(undefined, { ...options, timeZone: 'UTC' });
 
-const AnalyticsPage = ({
-  questions: questionsProp,
-  questionAnswers,
-  completedQuizzes,
-  inProgressQuizzes,
-  allQuizzes,
-  allQuizzesLoading,
-  reportUser,
-}) => {
-  const reportHostRef = useRef(null);
-  const reportAnalysisCacheRef = useRef({ hash: '', text: '', generatedAt: '', model: '' });
-  const pdfExportInFlightRef = useRef(false);
-  const [pdfPhase, setPdfPhase] = useState('idle');
-  const [renderReport, setRenderReport] = useState(false);
-  const [pdfAiForExport, setPdfAiForExport] = useState(null);
-  const { session } = useAuth();
+const catalog = getAllCatalogPreviews().map(row => ({ ...row, domain: canonicalDomain(row.domain) }));
+const catalogIds = new Map(catalog.flatMap(row => [[String(row.id).toLowerCase(), row.id], ...(row.questionBankItemId ? [[String(row.questionBankItemId).toLowerCase(), row.id]] : [])]));
+const catalogId = key => catalogIds.get(String(key).toLowerCase()) ?? getCatalogPreview(String(key))?.id;
 
-  const pdfExportBusy = pdfPhase === 'analytics' || pdfPhase === 'ai' || pdfPhase === 'pdf';
+function Figure({ label, value, format, change, loading }) {
+  return <div className="figure"><dt>{label}</dt>
+    <dd>{loading ? <Skeleton width={112} height={40} /> : <CountUp value={value} format={format} />}</dd>
+    <p>{loading ? <Skeleton width={144} height={14} /> : change ? <>
+      {change.direction !== 0 && (change.direction > 0 ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />)}<span data-tone={change.tone}>{change.text}</span> {change.period}
+    </> : 'No earlier practice to compare'}</p></div>;
+}
 
-  // Data is provided by the app shell so switching pages doesn't refetch.
-  const isInitialLoading = Boolean(allQuizzesLoading && !completedQuizzes);
-  const questions = useMemo(
-    () => (Array.isArray(questionsProp) ? questionsProp : []),
-    [questionsProp],
-  );
+function compare(now, before, { period, unit = value => Math.abs(value).toLocaleString(), graded = false }) {
+  if (now == null || before == null) return null;
+  const difference = Math.round(now - before);
+  if (!difference) return { direction: 0, text: 'Same', period: `as ${period}` };
+  return { direction: difference, tone: graded ? (difference > 0 ? 'good' : 'bad') : undefined, text: unit(Math.abs(difference)), period: `${difference > 0 ? 'more' : 'less'} than ${period}` };
+}
 
-  // Time-range selector: "all" | "last7" only
-  const [timeRange, setTimeRange] = useState('all');
+function Filters({ rows, value, onChange, count }) {
+  const names = key => [...new Set(rows.filter(row => row.source === value.source
+    && (key === 'section' || !value.section || row.section === value.section)
+    && (key !== 'skill' || !value.domain || row.domain === value.domain)).map(row => row[key]).filter(Boolean))].sort();
+  const options = (all, values, label = item => item) => [{ value: '', label: all }, ...values.map(item => ({ value: item, label: label(item) }))];
+  const set = (key, next) => onChange({ ...value, [key]: next, ...(key === 'source' || key === 'section' ? { domain: '', skill: '' } : key === 'domain' ? { skill: '' } : {}) });
+  return <Popover label="Filters" className="analytics-filters" trigger={<Button icon={SlidersHorizontal}>Filters{count > 0 && ` (${count})`}</Button>}>
+    {[['source', 'Source', SOURCES], ['section', 'Section', options('Both sections', SECTIONS.map(([name]) => name))], ['domain', 'Topic', options('All topics', names('domain'))], ['skill', 'Skill', options('All skills', names('skill'))],
+      ['difficulty', 'Difficulty', options('All levels', DIFFICULTIES)], ['session_type', 'Session type', options('All sessions', names('session_type'), typeLabel)]].map(([key, label, items]) =>
+      <div className="ps-field" key={key}><span aria-hidden="true">{label}</span><Select block label={label} value={value[key]} options={items} onChange={next => set(key, next)} /></div>)}
+    {count > 0 && <Button variant="ghost" onClick={() => onChange(NO_FILTERS)}>Reset filters</Button>}
+  </Popover>;
+}
 
-  const allCompletedQuizzesArray = Array.isArray(completedQuizzes) ? completedQuizzes : [];
-  const allInProgressQuizzesArray = Array.isArray(inProgressQuizzes) ? inProgressQuizzes : [];
-
-  const questionsArray = useMemo(() => {
-    const rawQuestions = Array.isArray(questions) ? questions : [];
-    const normalize = (value) => (value ?? '').toString().trim().toLowerCase();
-    const isWordsInContext = (value) => normalize(value) === 'words in context';
-    return rawQuestions.filter((q) => {
-      const section = normalize(q.section);
-      const domain = normalize(q.domain);
-      const type = normalize(q.questionType);
-      if (section === 'math' && (isWordsInContext(domain) || isWordsInContext(type))) {
-        return false;
-      }
-      return true;
-    });
-  }, [questions]);
-  const questionAnswersObj = questionAnswers && typeof questionAnswers === 'object' ? questionAnswers : {};
-
-  const { snapshot, analytics } = useAnalyticsDashboard({
-    questions: questionsProp,
-    questionAnswers,
-    completedQuizzes,
-    inProgressQuizzes,
-    timeRange,
-  });
-
-  // PDF export: optional AI summary via edge function, then render off-screen report DOM.
-  const handleExportAnalyticsPdf = useCallback(async () => {
-    if (pdfExportInFlightRef.current) return;
-    pdfExportInFlightRef.current = true;
-    const generatedIso = new Date().toISOString();
-    const studentPublic = {
-      displayName: reportUser?.displayName || reportUser?.name,
-      memberSince: reportUser?.memberSince,
-    };
-    const aiInput = buildAnalyticsAIInput(snapshot, studentPublic, generatedIso);
-    const inputHash = hashAnalyticsAiInput(aiInput);
-
-    let analysisText = '';
-    let analysisFailed = true;
-
-    setPdfPhase('analytics');
-
-    if (REPORT_AI_ANALYSIS_ENABLED) {
-      const cache = reportAnalysisCacheRef.current;
-      if (cache.hash === inputHash && cache.text) {
-        analysisText = cache.text;
-        analysisFailed = false;
-      } else {
-        setPdfPhase('ai');
-        const token = session?.access_token;
-        if (!token) {
-          analysisFailed = true;
-        } else {
-          try {
-            const res = await fetchAnalyticsReportAnalysis({
-              accessToken: token,
-              analyticsAiInput: aiInput,
-            });
-            analysisText = res.analysis;
-            analysisFailed = false;
-            reportAnalysisCacheRef.current = {
-              hash: inputHash,
-              text: analysisText,
-              generatedAt: res.generatedAt,
-              model: res.model ?? '',
-            };
-          } catch {
-            analysisFailed = true;
-          }
-        }
-      }
-    } else {
-      analysisText = '';
-      analysisFailed = false;
-    }
-
-    setPdfAiForExport({ text: analysisText, failed: analysisFailed });
-    setPdfPhase('pdf');
-    setRenderReport(true);
-
-    try {
-      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-      let host = null;
-      for (let i = 0; i < 50; i++) {
-        await wait(50);
-        host = reportHostRef.current;
-        if (host?.querySelector('.analytics-pdf-page')) break;
-      }
-      if (!host) throw new Error('Report host not ready');
-      const name = buildAnalyticsPdfFilename(snapshot.range?.label);
-      await exportAnalyticsPdfFromDom(host, name, { snapshot });
-      setPdfPhase('downloaded');
-      window.setTimeout(() => setPdfPhase('idle'), 2200);
-    } catch {
-      alert('Could not generate the PDF. Please try again.');
-      setPdfPhase('idle');
-    } finally {
-      pdfExportInFlightRef.current = false;
-      setRenderReport(false);
-      setPdfAiForExport(null);
-    }
-  }, [snapshot, reportUser, session?.access_token]);
-
-  /* Editorial chart palette — single-accent ink/bronze system so the
-     charts stop reading as generic SaaS rainbows and start feeling like
-     part of the Studenti product. */
-  const EDITORIAL_INK = 'rgba(17, 17, 17, 1)';
-  const EDITORIAL_INK_FILL = 'rgba(17, 17, 17, 0.85)';
-  const EDITORIAL_ACCENT = 'rgba(180, 95, 42, 1)';
-  const EDITORIAL_ACCENT_FILL = 'rgba(180, 95, 42, 0.78)';
-  const EDITORIAL_PAPER = 'rgba(255, 255, 255, 1)';
-
-  /** One scale for every accuracy-based control: bar chart, section detail, activity tiles. */
-  const PERF = { strong: '#3F5A2A', build: '#B45F2A', weak: '#8C2E1E' };
-  const accuracyBarColor = (pct) => {
-    if (pct >= 80) return PERF.strong;
-    if (pct >= 60) return PERF.build;
-    return PERF.weak;
+function SectionPanel({ name, domains, rows, loading }) {
+  const byDomain = groupRows(rows, row => row.domain);
+  const names = [...new Set([...domains, ...byDomain.keys()])].filter(domain => domain !== 'Unclassified' || byDomain.get(domain));
+  const track = (label, group) => {
+    const stats = summarizeOutcomes(group);
+    return { name: label, value: stats.accuracy, sub: group.length ? plural(stats.answered, 'attempt') : 'Not practised' };
   };
-  const accuracyBarFill = (pct) => {
-    if (pct >= 80) return 'rgba(63, 90, 42, 0.9)';
-    if (pct >= 60) return 'rgba(180, 95, 42, 0.85)';
-    return 'rgba(140, 46, 30, 0.82)';
-  };
+  return <section className="section-panel" aria-label={name}><h3 className="ps-h3">{name}</h3>
+    <ZoneTrackList loading={loading} rows={4} items={names.map(domain => {
+      const group = byDomain.get(domain) ?? [];
+      return { ...track(domain, group), children: [...groupRows(group.filter(row => row.skill), row => row.skill)].map(([skill, list]) => track(skill, list)).sort((a, b) => (a.value ?? 101) - (b.value ?? 101)) };
+    })} />
+    <div className="section-panel__time"><TimeDonut loading={loading} {...timeByDifficulty(rows)} /></div>
+  </section>;
+}
 
-  const sectionChartData = useMemo(() => {
-    const labels = Object.keys(analytics.sectionStats);
-    const values = Object.values(analytics.sectionStats);
-    const data = values.map((stat) =>
-      stat.attempted > 0 ? Math.round((stat.correct / stat.attempted) * 100) : 0
-    );
-    return {
-      labels,
-      datasets: [
-        {
-          label: 'Accuracy %',
-          data,
-          backgroundColor: data.map(accuracyBarFill),
-          borderColor: data.map(accuracyBarColor),
-          borderWidth: 1,
-          borderRadius: 0,
-          borderSkipped: false,
-          hoverBackgroundColor: data.map((d) => accuracyBarFill(d)),
-        },
-      ],
-    };
-  }, [analytics.sectionStats]);
+function PaceCard({ rows, dayKey, from, to, loading, only }) {
+  const timed = name => rows.filter(row => row.section === name && row.active_seconds != null).length;
+  const [choice, setChoice] = useState(null);
+  const section = only || choice || (timed('Math') > timed('Reading & Writing') ? 'Math' : 'Reading & Writing');
+  const periods = outcomePeriods(rows.filter(row => row.section === section), dayKey, from, to, 8);
+  const median = summarizePace(rows, section);
+  const target = SAT_PACE[section];
+  return <ChartCard title="See how you pace" caption={loading ? 'Your time per question beside SAT pace.' : median == null ? 'Timed answers will appear beside SAT pace.'
+    : `You usually take ${studyTime(median)} per question. SAT pace is ${studyTime(target)}.`}>
+    {!only && <SegmentedControl size="sm" label="Section" className="pace-switch" value={section} onChange={setChoice} options={[{ value: 'Reading & Writing', label: 'Reading & Writing' }, { value: 'Math', label: 'Math' }]} />}
+    <PaceRange periods={periods} target={target} loading={loading} />
+    <div className="chart-legend"><PaceLegend target={target} /></div>
+  </ChartCard>;
+}
+function summarizePace(rows, section) {
+  const values = rows.filter(row => row.section === section && row.active_seconds != null).map(row => Number(row.active_seconds)).sort((a, b) => a - b);
+  if (!values.length) return null;
+  const middle = (values.length - 1) / 2;
+  return (values[Math.floor(middle)] + values[Math.ceil(middle)]) / 2;
+}
 
-  const progressChartData = {
-    labels: analytics.recentQuizzes.map(quiz => `Quiz ${quiz.quiz}`),
-    datasets: [
-      {
-        label: 'Score %',
-        data: analytics.recentQuizzes.map(quiz => quiz.score),
-        borderColor: EDITORIAL_ACCENT,
-        backgroundColor: 'rgba(11, 11, 10, 0.06)',
-        tension: 0.35,
-        fill: true,
-        pointBackgroundColor: EDITORIAL_ACCENT,
-        pointBorderColor: EDITORIAL_PAPER,
-        pointBorderWidth: 2,
-        pointRadius: 4,
-        pointHoverRadius: 6,
-        pointHoverBackgroundColor: EDITORIAL_ACCENT,
-        pointHoverBorderColor: EDITORIAL_PAPER,
-        pointHoverBorderWidth: 2,
-        borderWidth: 2,
-      },
-    ],
-  };
+function NextPractice({ rows }) {
+  const skills = weakestSkills(rows);
+  if (!skills.length) return null;
+  return <section className="ps-section"><div className="ps-section__head"><h2 className="ps-h2">What to practise next</h2></div>
+    <ul className="next-list">{skills.map(item => <li key={item.section + item.skill}>
+      <ZoneTrack name={item.skill} sub={`${item.domain}, ${plural(item.graded, 'attempt')}`} value={item.accuracy} />
+      <Button as={Link} to={drillLink(item)} aria-label={`Practise ${item.skill}`}>Practise</Button>
+    </li>)}</ul></section>;
+}
 
-  const difficultyChartData = {
-    labels: Object.keys(analytics.difficultyStats),
-    datasets: [
-      {
-        data: (() => {
-          const totalQuestions = Object.values(analytics.difficultyStats).reduce((sum, stat) => sum + stat.total, 0);
-          return Object.values(analytics.difficultyStats).map(stat =>
-            totalQuestions > 0 ? Math.round((stat.total / totalQuestions) * 100) : 0
-          );
-        })(),
-        backgroundColor: [
-          'rgba(63, 90, 42, 0.88)',
-          'rgba(180, 95, 42, 0.84)',
-          'rgba(140, 46, 30, 0.8)',
-        ],
-        borderColor: [PERF.strong, PERF.build, PERF.weak],
-        borderWidth: 2,
-      },
-    ],
-  };
+function RecentSessions({ sessions, quizzes }) {
+  const byId = useMemo(() => new Map((quizzes ?? []).flatMap(quiz => [[String(quiz.id), quiz], [String(quiz.relationalId ?? quiz.id), quiz]])), [quizzes]);
+  if (!sessions.length) return null;
+  return <section className="ps-section"><div className="ps-section__head"><h2 className="ps-h2">Recent sessions</h2><Link className="ps-link" to={routes.history}>Quiz History</Link></div>
+    <SessionList label="Recent sessions">{sessions.slice(0, 5).map(session => {
+      const row = session.rows[0], quiz = byId.get(String(session.id)) ?? byId.get(String(row.legacy_id));
+      const name = describeQuiz(quiz ?? { quizTitle: row.session_title, quizNumber: row.quiz_number }, session.rows);
+      return <SessionRow key={session.id} to={routes.historyById(row.legacy_id || session.id)} date={formatDay(session.day, { month: 'short', day: 'numeric' })} weekday={formatDay(session.day, { weekday: 'short' })}
+        {...name} mode={quiz?.quizMode === 'testing' ? 'Timed test' : typeLabel(row.session_type)} correct={session.correct} incorrect={session.incorrect} unanswered={session.unanswered + session.ungraded}
+        score={session.score} total={session.total} seconds={session.full ? row.session_seconds : null} />;
+    })}</SessionList></section>;
+}
 
-  /* Domain charts: attempted vs correct from completed quizzes only. */
-  const colorPalette = [
-    { bg: 'rgba(60, 58, 52, 0.35)', border: 'rgba(11, 11, 10, 0.45)', hover: 'rgba(60, 58, 52, 0.5)' },
-    { bg: 'rgba(60, 58, 52, 0.3)', border: 'rgba(11, 11, 10, 0.4)', hover: 'rgba(60, 58, 52, 0.45)' },
-    { bg: 'rgba(60, 58, 52, 0.25)', border: 'rgba(11, 11, 10, 0.35)', hover: 'rgba(60, 58, 52, 0.4)' },
-    { bg: 'rgba(60, 58, 52, 0.2)', border: 'rgba(11, 11, 10, 0.3)', hover: 'rgba(60, 58, 52, 0.35)' },
-    { bg: 'rgba(60, 58, 52, 0.35)', border: 'rgba(11, 11, 10, 0.45)', hover: 'rgba(60, 58, 52, 0.5)' },
-    { bg: 'rgba(60, 58, 52, 0.3)', border: 'rgba(11, 11, 10, 0.4)', hover: 'rgba(60, 58, 52, 0.45)' },
-    { bg: 'rgba(60, 58, 52, 0.25)', border: 'rgba(11, 11, 10, 0.35)', hover: 'rgba(60, 58, 52, 0.4)' },
-    { bg: 'rgba(60, 58, 52, 0.2)', border: 'rgba(11, 11, 10, 0.3)', hover: 'rgba(60, 58, 52, 0.35)' },
-  ];
+function Coverage({ rows, filters }) {
+  const attempted = useMemo(() => new Set(rows.filter(row => row.outcome !== 'unanswered').map(row => catalogId(row.question_key)).filter(Boolean)), [rows]);
+  return <div className="coverage">{SECTIONS.filter(([name]) => !filters.section || filters.section === name).map(([section]) => <div key={section}><h4>{section}</h4>
+    <ul className="coverage__list">{[...groupRows(catalog.filter(row => row.section === section), row => row.domain)].map(([domain, items]) => {
+      const done = items.filter(item => attempted.has(item.id)).length;
+      return <li key={domain}><span>{domain}</span><ProgressBar label={`${domain} questions tried`} value={done} max={items.length} /><span className="ps-num">{done} of {items.length}</span></li>;
+    })}</ul></div>)}</div>;
+}
 
-  const createDomainPerformanceBarData = (statsMap) => {
-    const entries = Object.entries(statsMap || {})
-      .filter(([, s]) => (s.attempted || 0) > 0)
-      .sort((a, b) => (b[1].attempted || 0) - (a[1].attempted || 0))
-      .slice(0, 8);
-    const labels = entries.map(([k]) => k);
-    const dataArr = entries.map(([, v]) => v);
-    return {
-      labels,
-      datasets: [
-        {
-          label: 'Attempted',
-          data: dataArr.map((s) => s.attempted || 0),
-          backgroundColor: dataArr.map((_, index) => colorPalette[index % colorPalette.length].bg),
-          borderColor: EDITORIAL_INK,
-          borderWidth: 1,
-          borderRadius: 0,
-          borderSkipped: false,
-          hoverBackgroundColor: dataArr.map((_, index) => colorPalette[index % colorPalette.length].hover),
-        },
-        {
-          label: 'Correct',
-          data: dataArr.map((s) => s.correct || 0),
-          backgroundColor: 'rgba(63, 90, 42, 0.55)',
-          borderColor: PERF.strong,
-          borderWidth: 1,
-          borderRadius: 0,
-          borderSkipped: false,
-        },
-      ],
-    };
-  };
+function TypeTable({ rows }) {
+  return <div className="ps-table-wrap"><table className="ps-table"><thead><tr><th scope="col">Session type</th><th scope="col" data-num="">Answered</th><th scope="col" data-num="">Accuracy</th><th scope="col" data-num="">Completed</th></tr></thead>
+    <tbody>{[...groupRows(rows, row => row.session_type)].map(([type, list]) => {
+      const stats = summarizeOutcomes(list);
+      return <tr key={type}><td>{typeLabel(type)}</td><td data-num="">{stats.answered}</td><td data-num="">{stats.accuracy == null ? '—' : `${stats.accuracy}%`}</td><td data-num="">{stats.completion}%</td></tr>;
+    })}</tbody></table></div>;
+}
 
-  // Split stats by section
-  const mathDomainSet = new Set(Object.values(MATH_DOMAINS));
-  const rwDomainSet = new Set(Object.values(READING_WRITING_DOMAINS));
-  const domainStatsMath = Object.fromEntries(
-    Object.entries(analytics.domainStats || {}).filter(([d]) => mathDomainSet.has(d)),
-  );
-  const domainStatsRW = Object.fromEntries(
-    Object.entries(analytics.domainStats || {}).filter(([d]) => rwDomainSet.has(d)),
-  );
+const DEFINITIONS = [
+  ['Accuracy', 'Correct answers out of the answers you gave. Blank questions do not count against it.'],
+  ['Session score', 'Correct answers out of every question in the session, including blanks.'],
+  ['Questions', 'Every answer you submitted. Practising the same question again counts again.'],
+  ['Study time', 'The full length of each finished session. When a filter covers part of a session, only the time on those questions counts.'],
+  ['Changes', 'The same number of days just before the range you picked. For All, the last 30 days against the 30 days before.'],
+  ['SAT pace', '71 seconds per Reading & Writing question and 95 per Math question, from the length of the digital SAT.'],
+  ['Skills on the move', 'The first half of your answers in a skill against the second half. A skill needs ten answers to appear.'],
+  ['Practice and the real test', 'College Board publishes roughly how much of each section every topic takes up. Real tests vary by a few questions.'],
+  ['Pacing bars', 'The bar covers the middle half of your times. The dot is the time you usually take.'],
+];
 
-  const questionTypeStatsMath = Object.fromEntries(
-    Object.entries(analytics.questionTypeStats || {}).filter(
-      ([t, st]) => inferQuestionTypeBucket(t, st) === 'math',
-    ),
-  );
-  const questionTypeStatsRW = Object.fromEntries(
-    Object.entries(analytics.questionTypeStats || {}).filter(
-      ([t, st]) => inferQuestionTypeBucket(t, st) === 'rw',
-    ),
-  );
+export default function AnalyticsPage(props) {
+  const { user, profile } = useAuth();
+  const { rows, loading, error, refresh } = usePerformanceRows(user?.id);
+  const [range, setRange] = useState('all');
+  const [custom, setCustom] = useState({ from: '', to: '' });
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const zone = profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const dayKey = useMemo(() => makeDayKey(zone), [zone]);
+  const today = dayKey(new Date());
 
-  const domainOccurrenceDataMath = createDomainPerformanceBarData(domainStatsMath);
-  const domainOccurrenceDataRW = createDomainPerformanceBarData(domainStatsRW);
+  const scoped = useMemo(() => rows.filter(row => Object.entries(filters).every(([key, value]) => !value || row[key] === value)), [rows, filters]);
+  const fullCounts = useMemo(() => new Map([...groupRows(rows, row => row.quiz_id)].map(([id, list]) => [id, list.length])), [rows]);
+  const start = range === 'custom' ? custom.from : range === 'all' ? '' : shiftDay(today, 1 - Number(range));
+  const to = range === 'custom' && custom.to ? custom.to : today;
+  const now = useMemo(() => rangeFigures(scoped, dayKey, start, to, fullCounts), [scoped, dayKey, start, to, fullCounts]);
+  const from = start || [...now.days.keys()].sort()[0] || shiftDay(to, -76);
 
-  const chartUiFont = '"Inter", "Noto Sans", system-ui, sans-serif';
-  const chartMuted = '#6C6A60';
-  const chartGrid = 'rgba(11, 11, 10, 0.07)';
+  // "All" has nothing before it, so its change line describes the most recent month.
+  const [recent, before] = useMemo(() => {
+    const current = range === 'all' ? { from: shiftDay(today, -29), to: today } : { from: start, to };
+    const earlier = previousRange(current.from, current.to);
+    const past = earlier && rangeFigures(scoped, dayKey, earlier.from, earlier.to, fullCounts);
+    return [range === 'all' ? rangeFigures(scoped, dayKey, current.from, current.to, fullCounts) : now, past?.stats.answered ? past : null];
+  }, [range, scoped, dayKey, start, to, today, fullCounts, now]);
+  const against = { period: range === 'all' ? 'the month before' : range === 'custom' ? 'the period before' : `the ${range} days before` };
+  const change = (pick, options) => before && compare(pick(recent), pick(before), { ...against, ...options });
 
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: {
-      intersect: false,
-      mode: 'index',
-    },
-    animation: {
-      duration: 2000,
-      easing: 'easeInOutQuart',
-    },
-    plugins: {
-      legend: {
-        position: 'top',
-        align: 'start',
-        labels: {
-          color: chartMuted,
-          font: {
-            size: 12,
-            family: chartUiFont,
-            weight: '500'
-          },
-          padding: 18,
-          usePointStyle: true,
-          pointStyle: 'rect',
-          boxWidth: 10,
-          boxHeight: 10
-        }
-      },
-      tooltip: {
-        backgroundColor: 'rgba(11, 11, 10, 0.94)',
-        titleColor: '#FFFFFF',
-        bodyColor: '#F1F1EC',
-        borderColor: 'rgba(217, 212, 196, 0.35)',
-        borderWidth: 1,
-        cornerRadius: 0,
-        padding: 14,
-        displayColors: true,
-        titleFont: {
-          size: 13,
-          weight: '600',
-          family: chartUiFont,
-        },
-        bodyFont: {
-          size: 12.5,
-          family: chartUiFont,
-        },
-        caretPadding: 10,
-        caretSize: 6,
-        titleMarginBottom: 8,
-        bodySpacing: 6,
-        usePointStyle: true,
-        callbacks: {
-          title: function(context) {
-            return context[0].label;
-          },
-          label: function(context) {
-            return `${context.dataset.label}: ${context.parsed.y}${context.dataset.label.includes('%') ? '%' : ''}`;
-          }
-        }
-      }
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        max: 100,
-        grid: {
-          color: chartGrid,
-          lineWidth: 1,
-          drawBorder: false
-        },
-        ticks: {
-          color: chartMuted,
-          font: {
-            size: 11.5,
-            family: chartUiFont,
-          },
-          padding: 10,
-          callback: function(value) {
-            return value + '%';
-          }
-        },
-        border: {
-          display: false
-        }
-      },
-      x: {
-        grid: {
-          display: false,
-          drawBorder: false
-        },
-        ticks: {
-          color: chartMuted,
-          font: {
-            size: 11.5,
-            family: chartUiFont,
-          },
-          padding: 10,
-          maxRotation: 45,
-          minRotation: 0
-        },
-        border: {
-          display: false
-        }
-      }
-    }
-  };
+  const allDays = useMemo(() => aggregateActivity(scoped, dayKey), [scoped, dayKey]);
+  const streak = streaks(allDays, today);
+  const periods = useMemo(() => outcomePeriods(now.rows, dayKey, from, to), [now, dayKey, from, to]);
+  const active = Object.keys(NO_FILTERS).filter(key => filters[key] !== NO_FILTERS[key]);
+  const shownSections = SECTIONS.filter(([name]) => !filters.section || filters.section === name);
+  const none = !loading && !scoped.length;
 
-  const lineChartOptions = {
-    ...chartOptions,
-    elements: {
-      point: {
-        radius: 5,
-        hoverRadius: 7,
-        backgroundColor: EDITORIAL_ACCENT,
-        borderColor: EDITORIAL_PAPER,
-        borderWidth: 2
-      },
-      line: {
-        tension: 0.35
-      }
-    }
-  };
-
-  // Specialized options for occurrence charts
-  const occurrenceChartOptions = {
-    ...chartOptions,
-    scales: {
-      y: {
-        beginAtZero: true,
-        grid: {
-          color: chartGrid,
-          lineWidth: 1,
-          drawBorder: false
-        },
-        ticks: {
-          color: chartMuted,
-          font: {
-            size: 11.5,
-            family: chartUiFont,
-          },
-          padding: 10,
-          callback: function(value) {
-            return value; // No percentage for count data
-          }
-        },
-        border: {
-          display: false
-        }
-      },
-      x: {
-        grid: {
-          display: false,
-          drawBorder: false
-        },
-        ticks: {
-          color: chartMuted,
-          font: {
-            size: 11,
-            family: chartUiFont,
-          },
-          padding: 10,
-          maxRotation: 45,
-          minRotation: 0,
-          callback: function(value) {
-            // Truncate long labels
-            const label = this.getLabelForValue(value);
-            if (label && label.length > 15) {
-              return label.substring(0, 12) + '...';
-            }
-            return label;
-          }
-        },
-        border: {
-          display: false
-        }
-      }
-    },
-    plugins: {
-      ...chartOptions.plugins,
-      tooltip: {
-        ...chartOptions.plugins.tooltip,
-        maxWidth: 300,
-        callbacks: {
-          title: function(context) {
-            return context[0].label;
-          },
-          label: function(context) {
-            return `${context.dataset.label}: ${context.parsed.y} questions`;
-          }
-        }
-      }
-    }
-  };
-
-  const doughnutOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    interaction: {
-      intersect: false,
-    },
-    animation: {
-      animateRotate: true,
-      animateScale: true,
-      duration: 2000,
-      easing: 'easeInOutQuart',
-    },
-    plugins: {
-      legend: {
-        position: 'bottom',
-        align: 'center',
-        labels: {
-          color: chartMuted,
-          font: {
-            size: 12,
-            family: chartUiFont,
-            weight: '500'
-          },
-          padding: 16,
-          usePointStyle: true,
-          pointStyle: 'circle',
-          boxWidth: 9,
-          boxHeight: 9
-        }
-      },
-      tooltip: {
-        backgroundColor: 'rgba(11, 11, 10, 0.94)',
-        titleColor: '#FFFFFF',
-        bodyColor: '#F1F1EC',
-        borderColor: 'rgba(217, 212, 196, 0.35)',
-        borderWidth: 1,
-        cornerRadius: 0,
-        padding: 14,
-        displayColors: true,
-        titleFont: {
-          size: 13,
-          weight: '600',
-          family: chartUiFont,
-        },
-        bodyFont: {
-          size: 12.5,
-          family: chartUiFont,
-        },
-        caretPadding: 10,
-        caretSize: 6,
-        titleMarginBottom: 8,
-        bodySpacing: 6,
-        usePointStyle: true,
-        callbacks: {
-          label: function(context) {
-            return context.label + ': ' + context.parsed + '%';
-          }
-        }
-      }
-    },
-    cutout: '62%',
-    elements: {
-      arc: {
-        borderWidth: 2,
-        borderColor: '#FFFFFF',
-        hoverBorderWidth: 3,
-        hoverBorderColor: '#FFFFFF'
-      }
-    }
-  };
-
-  // ── Skeleton loading: neutral warm grays only (no performance / brand colors)
-  const SKEL_GROUPED_CLUSTERS = [
-    [86, 70],
-    [74, 58],
-    [68, 52],
-    [80, 64],
-  ];
-  const SKEL_NEU = {
-    area: 'rgba(11, 11, 10, 0.05)',
-    line: 'rgba(11, 11, 10, 0.22)',
-    point: 'rgba(11, 11, 10, 0.12)',
-    pointRing: 'rgba(11, 11, 10, 0.2)',
-  };
-
-  const SkelLegendThreeTiers = () => (
-    <div
-      className="app-chart-card__legend analytics-skel-legend"
-      style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}
-      aria-hidden="true"
-    >
-      {[72, 88, 76].map((w, i) => (
-        <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <span className="skel" style={{ width: 10, height: 10, flexShrink: 0 }} />
-          <span className="skel skel--line-xs" style={{ width: w, maxWidth: '38%' }} />
-        </span>
-      ))}
-    </div>
-  );
-
-  const SkelLegendPair = () => (
-    <div
-      className="app-chart-card__legend analytics-skel-legend"
-      style={{ borderTop: '1px solid var(--line)' }}
-      aria-hidden="true"
-    >
-      {[68, 64].map((w, i) => (
-        <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <span className="skel" style={{ width: 10, height: 10, flexShrink: 0 }} />
-          <span className="skel skel--line-xs" style={{ width: w, maxWidth: '36%' }} />
-        </span>
-      ))}
-    </div>
-  );
-
-  const SkelChartSection = () => (
-    <div className="analytics-skel analytics-skel--stacked" aria-hidden="true">
-      <div className="analytics-skel__top-key">
-        <span className="skel" style={{ width: 10, height: 10, flexShrink: 0 }} />
-        <span className="skel skel--line-xs" style={{ width: 56, maxWidth: '40%' }} />
+  return <div className="ps-page analytics">
+    <header className="ps-header"><h1 className="ps-title">Analytics</h1>
+      <div className="ps-header__actions">
+        <SegmentedControl label="Date range" options={RANGES} value={range} onChange={setRange} />
+        <Filters rows={rows} value={filters} onChange={setFilters} count={active.length} />
+        <AnalyticsPdfDownload rows={rows} timeZone={zone} today={today} reportUser={props.reportUser} quizzes={props.allQuizzes} loading={loading} />
+        <IconButton label="How this is calculated" icon={CircleHelp} onClick={() => setHelpOpen(true)} />
       </div>
-      <div className="analytics-skel__chart-inner">
-        <div className="analytics-skel__grid-bg" />
-        <div className="analytics-skel__bars-row analytics-skel__bars-row--pair">
-          <div className="analytics-skel__bar-slot">
-            <span className="skel analytics-skel__bar-skel analytics-skel__bar-skel--section-a" />
-          </div>
-          <div className="analytics-skel__bar-slot">
-            <span className="skel analytics-skel__bar-skel analytics-skel__bar-skel--section-b" />
-          </div>
-        </div>
-        <div className="analytics-skel__x-axis">
-          <span className="skel skel--line-xs analytics-skel__x-tick" />
-          <span className="skel skel--line-xs analytics-skel__x-tick" />
+    </header>
+    {(active.length > 0 || range === 'custom') && <div className="analytics-scope">
+      {range === 'custom' && <><Field label="From"><Input type="date" value={custom.from} max={custom.to || today} onChange={event => setCustom({ ...custom, from: event.target.value })} /></Field>
+        <Field label="Until"><Input type="date" value={custom.to} min={custom.from || undefined} max={today} onChange={event => setCustom({ ...custom, to: event.target.value })} /></Field></>}
+      {active.map(key => <Chip key={key} onRemove={() => setFilters({ ...filters, [key]: NO_FILTERS[key], ...(key === 'section' ? { domain: '', skill: '' } : key === 'domain' ? { skill: '' } : {}) })}>
+        {key === 'source' ? SOURCES.find(item => item.value === filters.source).label : key === 'session_type' ? typeLabel(filters[key]) : filters[key]}</Chip>)}
+    </div>}
+
+    {error ? <EmptyState title="Your practice could not be loaded" actions={<Button variant="primary" onClick={refresh}>Try again</Button>}>Check your connection. Nothing you have done is lost.</EmptyState> : <>
+      <dl className="figures">
+        <Figure loading={loading} label="Accuracy" value={now.stats.accuracy} format={value => `${Math.round(value)}%`} change={change(item => item.stats.accuracy, { graded: true, unit: value => `${value} ${value === 1 ? 'point' : 'points'}` })} />
+        <Figure loading={loading} label="Questions" value={now.stats.answered} format={value => Math.round(value).toLocaleString()} change={change(item => item.stats.answered)} />
+        <Figure loading={loading} label="Sessions" value={now.sessions.length} format={value => Math.round(value).toLocaleString()} change={change(item => item.sessions.length)} />
+        <Figure loading={loading} label="Study time" value={now.time} format={value => value ? studyTime(value) : '0m'} change={change(item => item.time, { unit: studyTime })} />
+      </dl>
+      <div className="analytics-grid">
+        <ChartCard title="Know exactly where you stand" caption="Your answers over time, accuracy by topic, and time by difficulty. Open a topic to see its skills.">
+          <StackedOutcomeBars periods={periods} loading={loading} emptyText={rows.length ? 'No practice matches this range and these filters.' : 'Finish a quiz to see your answers here.'} />
+          <div className="chart-legend"><OutcomeLegend /></div>
+          <div className="section-panels" data-single={shownSections.length === 1 || undefined}>{shownSections.map(([name, domains]) => <SectionPanel key={name} name={name} domains={domains} loading={loading} rows={now.rows.filter(row => row.section === name)} />)}</div>
+        </ChartCard>
+        <div className="analytics-side">
+          <PaceCard rows={now.rows} dayKey={dayKey} from={from} to={to} loading={loading} only={filters.section} />
+          <ChartCard title={streak.current > 1 ? `${streak.current} days in a row` : 'Track your daily activity'} className="activity-card"
+            caption={streak.longest > 1 ? `Your longest run is ${streak.longest} days. You have practised on ${plural(streak.active, 'day')}.` : 'See how daily practice adds up over time.'}>
+            <ActivityGrid days={allDays} today={today} loading={loading} />
+          </ChartCard>
         </div>
       </div>
-    </div>
-  );
-
-  const SkelChartLine = () => (
-    <div className="analytics-skel analytics-skel--line analytics-skel--stacked" aria-hidden="true">
-      <div className="analytics-skel__top-key">
-        <span className="skel" style={{ width: 10, height: 10, flexShrink: 0 }} />
-        <span className="skel skel--line-xs" style={{ width: 52, maxWidth: '36%' }} />
-      </div>
-      <div className="analytics-skel__chart-inner">
-        <div className="analytics-skel__grid-bg" />
-        <div className="analytics-skel__plot">
-          <svg
-            width="100%"
-            height="100%"
-            viewBox="0 0 400 168"
-            preserveAspectRatio="none"
-            style={{ display: 'block' }}
-          >
-            <path
-              fill={SKEL_NEU.area}
-              d="M0,125 L40,108 L80,115 L120,98 L160,102 L200,88 L240,92 L280,78 L320,82 L360,72 L400,68 L400,168 L0,168 Z"
-            />
-            <polyline
-              fill="none"
-              stroke={SKEL_NEU.line}
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              points="0,125 40,108 80,115 120,98 160,102 200,88 240,92 280,78 320,82 360,72 400,68"
-            />
-            {[
-              [0, 125],
-              [40, 108],
-              [80, 115],
-              [120, 98],
-              [160, 102],
-              [200, 88],
-              [240, 92],
-              [280, 78],
-              [320, 82],
-              [360, 72],
-              [400, 68],
-            ].map(([x, y], i) => (
-              <circle
-                key={i}
-                cx={x}
-                cy={y}
-                r="4"
-                fill={SKEL_NEU.point}
-                stroke={SKEL_NEU.pointRing}
-                strokeWidth="1.5"
-              />
-            ))}
-          </svg>
-        </div>
-        <div className="analytics-skel__x-axis">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <span key={i} className="skel skel--line-xs analytics-skel__x-tick" />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-
-  const SkelChartGrouped = () => (
-    <div className="analytics-skel analytics-skel--grouped analytics-skel--stacked" aria-hidden="true">
-      <div className="analytics-skel__top-key analytics-skel__top-key--pair">
-        <div className="analytics-skel__top-key-item">
-          <span className="skel" style={{ width: 10, height: 10 }} />
-          <span className="skel skel--line-xs" style={{ width: 56 }} />
-        </div>
-        <div className="analytics-skel__top-key-item">
-          <span className="skel" style={{ width: 10, height: 10 }} />
-          <span className="skel skel--line-xs" style={{ width: 48 }} />
-        </div>
-      </div>
-      <div className="analytics-skel__chart-inner">
-        <div className="analytics-skel__grid-bg" />
-        <div className="analytics-skel__bars-row analytics-skel__bars-row--grouped">
-          {SKEL_GROUPED_CLUSTERS.map(([hAttempted, hCorrect], i) => (
-            <div key={i} className="analytics-skel__cluster">
-              <span
-                className="analytics-skel__cluster-fill"
-                style={{ height: `${hAttempted}%` }}
-              />
-              <span
-                className="analytics-skel__cluster-fill analytics-skel__cluster-fill--muted"
-                style={{ height: `${hCorrect}%` }}
-              />
-            </div>
-          ))}
-        </div>
-        <div
-          className="analytics-skel__x-axis"
-          style={{ gap: '4%', flexWrap: 'wrap', rowGap: 6 }}
-        >
-          {Array.from({ length: 4 }).map((_, i) => (
-            <span
-              key={i}
-              className="skel skel--line-xs"
-              style={{ width: 44, flex: '1 1 18%', maxWidth: '24%' }}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-
-  const SkelLines = ({ rows = 4 }) => (
-    <div className="space-y-3" aria-hidden="true">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div
-          key={i}
-          className="flex items-center gap-3"
-          style={{
-            padding: 10,
-            border: '1px solid var(--line)',
-            background: 'var(--paper)',
-          }}
-        >
-          <span className="skel skel--square" style={{ width: 26, height: 26 }} />
-          <span className="skel skel--line-md" />
-          <span className="skel skel--line-xs" style={{ marginLeft: 'auto', width: 32 }} />
-        </div>
-      ))}
-    </div>
-  );
-
-  const SkelBars = ({ rows = 3 }) => (
-    <div className="space-y-4" aria-hidden="true">
-      {Array.from({ length: rows }).map((_, i) => (
-        <div
-          key={i}
-          style={{
-            padding: 14,
-            border: '1px solid var(--line)',
-            background: 'var(--paper)',
-          }}
-        >
-          <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
-            <span className="skel skel--line-sm" style={{ width: '28%' }} />
-            <span className="skel skel--line-xs" style={{ width: '10%' }} />
-          </div>
-          <span className="skel skel--bar" />
-          <div className="flex items-center justify-between" style={{ marginTop: 10 }}>
-            <span className="skel skel--line-xs" style={{ width: '22%' }} />
-            <span className="skel skel--line-xs" style={{ width: '22%' }} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
-  const SkelQuizTiles = () => (
-    <div className="space-y-3" aria-hidden="true">
-      {[0, 1, 2, 3].map((row) => (
-        <div
-          key={row}
-          className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2"
-        >
-          {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="text-center">
-              <span
-                className="skel"
-                style={{ width: '70%', height: 9, margin: '0 auto 6px' }}
-              />
-              <span
-                className="skel skel-tile"
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  aspectRatio: 'auto',
-                  height: '2.5rem',
-                }}
-              />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-
-  const SkelMetricTiles = () => (
-    <div className="grid grid-cols-2 grid-rows-2 gap-3 sm:gap-4 flex-1" aria-hidden="true">
-      {[0, 1, 2, 3].map((i) => (
-        <div
-          key={i}
-          style={{
-            padding: '20px 18px',
-            border: '1px solid var(--line)',
-            background: 'var(--paper)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-          }}
-        >
-          <span className="skel skel--square" style={{ width: 40, height: 40 }} />
-          <span className="skel skel--title" style={{ width: '55%', height: 20 }} />
-          <span className="skel skel--line-xs" style={{ width: '40%' }} />
-        </div>
-      ))}
-    </div>
-  );
-
-  // Editorial empty-state helpers (no garbage emoji). Each accepts a small
-  // 18×18 stroke icon and a caption. Used wherever we previously had a
-  // "📚 / 📈 / 🏷️ / 🔧 / 📊" block.
-  const EmptyState = ({ icon, title, hint }) => (
-    <div className="app-empty-state" style={{ padding: '24px 16px' }}>
-      <span className="app-empty-glyph">{icon}</span>
-      <p style={{ color: 'var(--ink)', fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 15, margin: 0 }}>
-        {title}
-      </p>
-      {hint && (
-        <p style={{ color: 'var(--muted)', fontSize: 12, margin: '4px 0 0', maxWidth: '36ch' }}>
-          {hint}
-        </p>
-      )}
-    </div>
-  );
-
-  // Minimal icon set (stroke, editorial). Kept inline so each empty state
-  // can pick the right glyph without dragging in a whole icon library.
-  const IconChart = (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 19h16M6 15l4-6 4 4 4-8" />
-    </svg>
-  );
-  const IconBars = (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 20V10m6 10V4m6 16v-7m6 7V8" />
-    </svg>
-  );
-  const IconTag = (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M20 12l-8 8-8-8V4h8l8 8z" />
-      <circle cx="9" cy="9" r="1.2" />
-    </svg>
-  );
-  const IconGauge = (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 14a8 8 0 0 1 16 0M12 14l4-4" />
-    </svg>
-  );
-  const IconBook = (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5zM4 5v14" />
-    </svg>
-  );
-  const IconList = (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h10" />
-    </svg>
-  );
-
-  return (
-    <>
-    <div
-      className="relative h-full overflow-hidden flex flex-col"
-      style={{
-        backgroundColor: 'var(--paper)',
-      }}
-    >
-      <div
-        className="pointer-events-none absolute inset-0 z-0 opacity-[0.5]"
-        aria-hidden
-        style={{
-          backgroundImage: `linear-gradient(180deg, rgba(11, 11, 10, 0.03) 0%, transparent 32%),
-            repeating-linear-gradient(
-              0deg,
-              transparent,
-              transparent 23px,
-              rgba(11, 11, 10, 0.02) 23px,
-              rgba(11, 11, 10, 0.02) 24px
-            )`,
-        }}
-      />
-
-      {/* Editorial page hero — two direct children so .page-hero flex + space-between splits title vs controls */}
-      <div
-        className="page-hero page-hero--split flex-shrink-0 relative z-10"
-        style={{
-          margin: 0,
-          padding: 'var(--shell-pad-y) var(--shell-pad-x)',
-          background: 'var(--paper)',
-        }}
-      >
-          <div className="min-w-0 flex-1">
-            <span className="eyebrow">Progress · Official practice analytics</span>
-            <h1 className="headline-lg">
-              Where the line is <em>bending</em>.
-            </h1>
-            <p>
-              The story your practice tells, in numbers.
-              {timeRange !== 'all' && (
-                <span style={{ marginLeft: 8, color: 'var(--accent)' }}>({snapshot.range?.label})</span>
-              )}
-            </p>
-            <p className="app-text-muted" style={{ marginTop: 8, fontSize: 13, lineHeight: 1.45, maxWidth: 520 }}>
-              Official practice only. Logged mistake reviews are kept separate. Quiz History shows all
-              quizzes; Analytics counts official Question Bank practice only.
-            </p>
-          </div>
-          <div className="flex w-full shrink-0 flex-wrap items-center justify-start gap-3 sm:w-auto sm:justify-end">
-            <span className="app-eyebrow shrink-0" style={{ color: 'var(--muted)' }}>
-              Range
-            </span>
-            <div
-              className="flex h-[34px] shrink-0 items-stretch"
-              style={{
-                border: '1px solid var(--line)',
-                background: 'var(--paper)',
-                padding: 3,
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setTimeRange('all')}
-                className={timeRange === 'all' ? 'app-tab-active' : 'app-tab'}
-                style={{
-                  padding: '0 14px',
-                  height: '100%',
-                  fontSize: 11.5,
-                  letterSpacing: '0.12em',
-                  textTransform: 'uppercase',
-                  borderRadius: 0,
-                  border: 0,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                }}
-              >
-                All time
-              </button>
-              <button
-                type="button"
-                onClick={() => setTimeRange('last7')}
-                className={timeRange === 'last7' ? 'app-tab-active' : 'app-tab'}
-                style={{
-                  padding: '0 12px',
-                  height: '100%',
-                  fontSize: 11.5,
-                  letterSpacing: '0.12em',
-                  textTransform: 'uppercase',
-                  borderRadius: 0,
-                  border: 0,
-                  borderLeft: '1px solid var(--line)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                }}
-              >
-                Last 7 days
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleExportAnalyticsPdf()}
-              disabled={pdfExportBusy}
-              className="app-btn-secondary inline-flex shrink-0 items-center gap-2"
-              style={{
-                height: 34,
-                minHeight: 34,
-                padding: '0 14px',
-                fontSize: 12,
-                opacity: pdfExportBusy ? 0.75 : 1,
-              }}
-            >
-              <DownloadPdfIcon size={15} />
-              {pdfPhase === 'analytics'
-                ? 'Preparing analytics...'
-                : pdfPhase === 'ai'
-                  ? 'Writing AI analysis...'
-                  : pdfPhase === 'pdf'
-                    ? 'Building PDF...'
-                    : pdfPhase === 'downloaded'
-                      ? 'Downloaded'
-                      : 'Download report'}
-            </button>
-          </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="flex-1 overflow-auto relative z-10">
-        <div className="w-full px-3 sm:px-6 py-4 sm:py-6 pb-20 sm:pb-6">
-          <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6">
-      
-          {/* Summary metrics — wired to .stat-value / .stat-label in index.css */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6 sm:mb-8">
-            <div className="app-stat-card min-w-0">
-              <div className="stat-value" style={{ display: 'flex', alignItems: 'baseline', gap: 3, flexWrap: 'wrap' }}>
-                <CountUp from={0} to={analytics.uniqueQuestionsAttempted ?? analytics.gradedAttempts ?? 0} duration={0.8} />
-                {(analytics.libraryQuestionCount ?? 0) > 0 && (
-                  <span style={{ fontSize: '0.42em', color: 'var(--muted)', fontWeight: 400 }}>
-                    / {analytics.libraryQuestionCount}
-                  </span>
-                )}
-              </div>
-              <div className="stat-label">Questions practiced</div>
-              <p className="app-text-muted" style={{ marginTop: 6, fontSize: 11, lineHeight: 1.4 }}>
-                Unique official questions, latest result
-              </p>
-            </div>
-            <div className="app-stat-card min-w-0">
-              <div className="stat-value">
-                <CountUp from={0} to={analytics.totalQuizzes} duration={0.8} delay={0.1} />
-              </div>
-              <div className="stat-label">Practice sessions</div>
-              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                Quiz sessions started or completed
-              </p>
-            </div>
-            <div className="app-stat-card min-w-0">
-              <div className="stat-value">
-                <CountUp from={0} to={analytics.completedQuizzes} duration={0.8} delay={0.15} />
-              </div>
-              <div className="stat-label">Completed</div>
-              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                Finished practice quizzes
-              </p>
-            </div>
-            <div className="app-stat-card min-w-0">
-              <div className="stat-value">
-                <CountUp from={0} to={analytics.averageScore} duration={0.8} delay={0.2} />
-                <span style={{ fontSize: '0.5em', color: 'var(--muted)', marginLeft: 3, fontWeight: 400 }}>%</span>
-              </div>
-              <div className="stat-label">Average score</div>
-              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                Across completed official practice
-              </p>
-            </div>
-            <div className="app-stat-card min-w-0">
-              <div className="stat-value" style={{ fontFamily: 'var(--font-display)', fontWeight: 300 }}>
-                {formatStudyTimeDisplay(analytics.totalStudyTime)}
-              </div>
-              <div className="stat-label">Study time</div>
-              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                From completed quizzes
-              </p>
-            </div>
-            <div className="app-stat-card min-w-0">
-              <div className="stat-value">
-                <CountUp from={0} to={analytics.hiddenLibraryCount ?? 0} duration={0.8} delay={0.3} />
-              </div>
-              <div className="stat-label">Hidden · library</div>
-              <p className="app-text-muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}>
-                Drafts &amp; snoozed, not performance
-              </p>
-            </div>
-          </div>
-
-          {/* Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
-            <div className="app-chart-card">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Accuracy</div>
-                  <h3 className="app-chart-card__title">Performance by section</h3>
-                </div>
-                <InfoTooltip
-                  title="Section performance"
-                  text="Shows your accuracy across official practice questions by SAT section."
-                />
-              </div>
-              <div className="app-chart-card__body" style={{ minHeight: 240 }}>
-                <div className="h-56 sm:h-60 relative">
-                  {Object.keys(analytics.sectionStats).length > 0 ? (
-                    <Bar data={sectionChartData} options={chartOptions} />
-                  ) : isInitialLoading ? (
-                    <SkelChartSection />
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <EmptyState
-                        icon={IconBook}
-                        title="No section data yet"
-                        hint="Complete a quiz to see how you perform by section."
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-              {isInitialLoading && Object.keys(analytics.sectionStats).length === 0 ? (
-                <SkelLegendThreeTiers />
-              ) : (
-                <div className="app-chart-card__legend" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
-                  <span>
-                    <span className="dot" style={{ background: PERF.strong }} /> Strong · 80%+ 
-                  </span>
-                  <span>
-                    <span className="dot dot--accent" style={{ background: PERF.build }} /> Building · 60–79% 
-                  </span>
-                  <span>
-                    <span className="dot" style={{ background: PERF.weak }} /> Priority · under 60% 
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="app-chart-card">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Trend</div>
-                  <h3 className="app-chart-card__title">Quiz progress</h3>
-                </div>
-                <InfoTooltip
-                  title="Quiz progress"
-                  text="Shows your recent completed quiz scores in order."
-                />
-              </div>
-              <div className="app-chart-card__body" style={{ minHeight: 240 }}>
-                <div className="h-56 sm:h-60 relative">
-                  {analytics.recentQuizzes.length > 0 ? (
-                    <Line data={progressChartData} options={lineChartOptions} />
-                  ) : isInitialLoading ? (
-                    <SkelChartLine />
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <EmptyState
-                        icon={IconChart}
-                        title="No progress yet"
-                        hint="Your score trend appears after a few completed quizzes."
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Domain charts — graded attempts vs correct (completed quizzes) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
-            <div className="app-chart-card">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Math · domains</div>
-                  <h3 className="app-chart-card__title">Domain performance</h3>
-                </div>
-                <InfoTooltip
-                  title="Domain performance"
-                  text="Shows which skill areas you practiced and how many you answered correctly."
-                />
-              </div>
-              <div className="app-chart-card__body">
-                <div className="h-56 sm:h-60 relative">
-                  {Object.keys(domainStatsMath).length > 0 ? (
-                    <Bar data={domainOccurrenceDataMath} options={occurrenceChartOptions} />
-                  ) : isInitialLoading ? (
-                    <SkelChartGrouped />
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <EmptyState
-                        icon={IconTag}
-                        title="No math domain data"
-                        hint="Answer math questions to build out this distribution."
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-              {isInitialLoading && Object.keys(domainStatsMath).length === 0 ? (
-                <SkelLegendPair />
-              ) : (
-                <div className="app-chart-card__legend" style={{ borderTop: '1px solid var(--line)' }}>
-                  <span><span className="dot" /> Attempted</span>
-                  <span><span className="dot" style={{ background: PERF.strong }} /> Correct</span>
-                </div>
-              )}
-            </div>
-
-            <div className="app-chart-card">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Reading &amp; Writing · domains</div>
-                  <h3 className="app-chart-card__title">Domain performance</h3>
-                </div>
-                <InfoTooltip
-                  title="Domain performance"
-                  text="Shows which skill areas you practiced and how many you answered correctly."
-                />
-              </div>
-              <div className="app-chart-card__body">
-                <div className="h-56 sm:h-60 relative">
-                  {Object.keys(domainStatsRW).length > 0 ? (
-                    <Bar data={domainOccurrenceDataRW} options={occurrenceChartOptions} />
-                  ) : isInitialLoading ? (
-                    <SkelChartGrouped />
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <EmptyState
-                        icon={IconTag}
-                        title="No reading & writing data"
-                        hint="Answer R&W questions to build out this distribution."
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-              {isInitialLoading && Object.keys(domainStatsRW).length === 0 ? (
-                <SkelLegendPair />
-              ) : (
-                <div className="app-chart-card__legend" style={{ borderTop: '1px solid var(--line)' }}>
-                  <span><span className="dot" /> Attempted</span>
-                  <span><span className="dot" style={{ background: PERF.strong }} /> Correct</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Question type leaders — graded attempts in completed quizzes */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6">
-            <div className="app-chart-card">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Math · top types</div>
-                  <h3 className="app-chart-card__title">Question type performance</h3>
-                </div>
-                <InfoTooltip
-                  title="Question type performance"
-                  text="Shows the SAT question types you have practiced most."
-                />
-              </div>
-              <div className="app-chart-card__body">
-                <div className="space-y-2.5">
-                  {Object.keys(questionTypeStatsMath).length > 0 ? (
-                    Object.entries(questionTypeStatsMath)
-                      .filter(([, stats]) => (stats.attempted || 0) >= 1)
-                      .sort(([, a], [, b]) => (b.attempted || 0) - (a.attempted || 0))
-                      .slice(0, 5)
-                      .map(([type, stats], index) => (
-                        <div
-                          key={type}
-                          className="analytics-type-row"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 12,
-                            padding: '12px 14px',
-                            background: 'var(--paper)',
-                            border: '1px solid var(--line)',
-                            borderLeft: '3px solid var(--accent)',
-                            transition: 'background 150ms ease, border-color 150ms ease',
-                          }}
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span
-                              className="analytics-type-row__rank"
-                              style={{
-                                flex: '0 0 auto',
-                                width: 28,
-                                height: 28,
-                                borderRadius: 999,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                background: 'var(--surface-header)',
-                                border: '1px solid var(--line)',
-                                fontFamily: 'var(--font-ui)',
-                                fontSize: 12,
-                                fontWeight: 600,
-                                color: 'var(--ink)',
-                              }}
-                            >
-                              {index + 1}
-                            </span>
-                            <p
-                              className="truncate"
-                              title={type}
-                              style={{
-                                margin: 0,
-                                fontSize: 13.5,
-                                color: 'var(--ink)',
-                                fontWeight: 500,
-                                letterSpacing: '-0.01em',
-                              }}
-                            >
-                              {type}
-                            </p>
-                          </div>
-                          <span
-                            className="analytics-type-row__count"
-                            style={{
-                              flex: '0 0 auto',
-                              textAlign: 'right',
-                              fontFamily: 'var(--font-ui)',
-                              fontSize: 13,
-                              fontWeight: 500,
-                              color: 'var(--ink)',
-                              letterSpacing: '-0.01em',
-                            }}
-                          >
-                            {stats.correct}/{stats.attempted}
-                            <span style={{ color: 'var(--muted)', marginLeft: 6, fontSize: 12 }}>
-                              (
-                              {stats.attempted > 0
-                                ? Math.round((stats.correct / stats.attempted) * 100)
-                                : 0}
-                              %)
-                            </span>
-                          </span>
-                        </div>
-                      ))
-                  ) : isInitialLoading ? (
-                    <SkelLines rows={5} />
-                  ) : (
-                    <EmptyState
-                      icon={IconList}
-                      title="No math question types yet"
-                      hint="Add math questions to see their distribution."
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="app-chart-card">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Reading &amp; Writing · top types</div>
-                  <h3 className="app-chart-card__title">Question type performance</h3>
-                </div>
-                <InfoTooltip
-                  title="Question type performance"
-                  text="Shows the SAT question types you have practiced most."
-                />
-              </div>
-              <div className="app-chart-card__body">
-                <div className="space-y-2.5">
-                  {Object.keys(questionTypeStatsRW).length > 0 ? (
-                    Object.entries(questionTypeStatsRW)
-                      .filter(([, stats]) => (stats.attempted || 0) >= 1)
-                      .sort(([, a], [, b]) => (b.attempted || 0) - (a.attempted || 0))
-                      .slice(0, 5)
-                      .map(([type, stats], index) => (
-                        <div
-                          key={type}
-                          className="analytics-type-row"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 12,
-                            padding: '12px 14px',
-                            background: 'var(--paper)',
-                            border: '1px solid var(--line)',
-                            borderLeft: '3px solid rgba(63, 90, 42, 0.4)',
-                            transition: 'background 150ms ease, border-color 150ms ease',
-                          }}
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span
-                              className="analytics-type-row__rank"
-                              style={{
-                                flex: '0 0 auto',
-                                width: 28,
-                                height: 28,
-                                borderRadius: 999,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                background: 'var(--surface-header)',
-                                border: '1px solid var(--line)',
-                                fontFamily: 'var(--font-ui)',
-                                fontSize: 12,
-                                fontWeight: 600,
-                                color: 'var(--ink)',
-                              }}
-                            >
-                              {index + 1}
-                            </span>
-                            <p
-                              className="truncate"
-                              title={type}
-                              style={{
-                                margin: 0,
-                                fontSize: 13.5,
-                                color: 'var(--ink)',
-                                fontWeight: 500,
-                                letterSpacing: '-0.01em',
-                              }}
-                            >
-                              {type}
-                            </p>
-                          </div>
-                          <span
-                            className="analytics-type-row__count"
-                            style={{
-                              flex: '0 0 auto',
-                              textAlign: 'right',
-                              fontFamily: 'var(--font-ui)',
-                              fontSize: 13,
-                              fontWeight: 500,
-                              color: 'var(--ink)',
-                              letterSpacing: '-0.01em',
-                            }}
-                          >
-                            {stats.correct}/{stats.attempted}
-                            <span style={{ color: 'var(--muted)', marginLeft: 6, fontSize: 12 }}>
-                              (
-                              {stats.attempted > 0
-                                ? Math.round((stats.correct / stats.attempted) * 100)
-                                : 0}
-                              %)
-                            </span>
-                          </span>
-                        </div>
-                      ))
-                  ) : isInitialLoading ? (
-                    <SkelLines rows={5} />
-                  ) : (
-                    <EmptyState
-                      icon={IconList}
-                      title="No R&W question types yet"
-                      hint="Add reading & writing questions to see their distribution."
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-
-
-          {/* Difficulty + section detail */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-6">
-            <div className="app-chart-card">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Completed quizzes</div>
-                  <h3 className="app-chart-card__title">Difficulty distribution</h3>
-                </div>
-                <InfoTooltip
-                  title="Difficulty distribution"
-                  text="Shows how your completed practice is split by difficulty."
-                />
-              </div>
-              <div className="app-chart-card__body">
-                <div className="h-52 relative flex items-center justify-center">
-                  {Object.values(analytics.difficultyStats).some(stat => stat.total > 0) ? (
-                    <Doughnut data={difficultyChartData} options={doughnutOptions} />
-                  ) : isInitialLoading ? (
-                    <div
-                      className="mx-auto"
-                      style={{
-                        width: 140,
-                        height: 140,
-                        borderRadius: 999,
-                        border: '12px solid var(--line-soft)',
-                        background: 'var(--paper)',
-                      }}
-                      aria-hidden="true"
-                    >
-                      <span
-                        className="skel"
-                        style={{
-                          display: 'block',
-                          width: '100%',
-                          height: '100%',
-                          borderRadius: 999,
-                        }}
-                      />
-                    </div>
-                  ) : (
-                    <EmptyState
-                      icon={IconGauge}
-                      title="No difficulty data yet"
-                      hint="Complete quizzes to see accuracy by difficulty."
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-2 app-chart-card app-card--accent">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Quizzes</div>
-                  <h3 className="app-chart-card__title">Section performance</h3>
-                </div>
-                <InfoTooltip
-                  title="Section performance"
-                  text="Shows your accuracy across official practice questions by SAT section."
-                />
-              </div>
-              <div className="app-chart-card__body">
-                <div className="grid grid-cols-1 gap-3 sm:gap-4">
-                  {Object.entries(analytics.sectionStats).length > 0 ? (
-                    sortSectionPerformanceEntries(Object.entries(analytics.sectionStats)).map(([section, stats]) => {
-                      const sectionAccuracy =
-                        stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0;
-                      const barTone = accuracyBarColor(sectionAccuracy);
-                      return (
-                        <div
-                          key={section}
-                          style={{
-                            padding: '14px 16px',
-                            background: 'var(--paper)',
-                            border: '1px solid var(--line)',
-                            boxShadow: '0 1px 0 rgba(255,255,255,0.5) inset',
-                          }}
-                        >
-                          <div className="flex items-start justify-between gap-3 mb-3">
-                            <span
-                              style={{
-                                fontFamily: 'var(--font-ui)',
-                                fontSize: 12.5,
-                                fontWeight: 600,
-                                letterSpacing: '0.12em',
-                                textTransform: 'uppercase',
-                                color: 'var(--muted)',
-                              }}
-                            >
-                              {section}
-                            </span>
-                            <span
-                              style={{
-                                fontFamily: 'var(--font-display)',
-                                fontSize: 26,
-                                fontWeight: 300,
-                                color: barTone,
-                                letterSpacing: '-0.02em',
-                                lineHeight: 1,
-                              }}
-                            >
-                              {sectionAccuracy}
-                              <span style={{ fontSize: 14, color: 'var(--muted)', marginLeft: 2 }}>%</span>
-                            </span>
-                          </div>
-                          <div
-                            style={{
-                              position: 'relative',
-                              width: '100%',
-                              height: 9,
-                              background: 'var(--surface-header)',
-                              border: '1px solid var(--line)',
-                              overflow: 'hidden',
-                              marginBottom: 10,
-                            }}
-                          >
-                            <div
-                              style={{
-                                width: `${sectionAccuracy}%`,
-                                height: '100%',
-                                background: barTone,
-                                transition: 'width 900ms cubic-bezier(0.22, 1, 0.36, 1)',
-                              }}
-                            />
-                          </div>
-                          <div
-                            className="flex justify-between gap-2"
-                            style={{
-                              color: 'var(--muted)',
-                              fontSize: 12,
-                              letterSpacing: '0.02em',
-                              fontFamily: 'var(--font-ui)',
-                            }}
-                          >
-                            <span>{stats.correct} correct</span>
-                            <span>{stats.attempted} attempted</span>
-                          </div>
-                        </div>
-                      );
-                    })
-                  ) : isInitialLoading ? (
-                    <div className="w-full">
-                      <SkelBars rows={3} />
-                    </div>
-                  ) : (
-                    <div className="w-full flex justify-center py-4">
-                      <EmptyState
-                        icon={IconBook}
-                        title="No section data yet"
-                        hint="Complete quizzes to see your section accuracy."
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Section Performance Cards */}
-          <div className="bg-white rounded-xl shadow-lg border border-gray-200 p-4 sm:p-6 transition-all duration-300 relative overflow-hidden mb-6 sm:mb-8 hidden">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-400 via-purple-500 to-pink-500"></div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-3 h-3 bg-gradient-to-r from-indigo-400 to-purple-500 rounded-full shadow-sm"></div>
-              <h3 className="text-lg font-semibold text-gray-900">Section Performance</h3>
-              <InfoTooltip
-                content={
-                  <div>
-                    <div className="font-semibold mb-2">Section Performance Breakdown:</div>
-                    <ul className="space-y-1 text-xs">
-                      <li>• <strong>Reading:</strong> Comprehension and analysis skills</li>
-                      <li>• <strong>Writing:</strong> Grammar, style, and expression</li>
-                      <li>• <strong>Math:</strong> Problem-solving and calculations</li>
-                      <li>• <strong>Progress bars</strong> show accuracy percentage</li>
-                    </ul>
-                  </div>
-                }
-              />
-            </div>
-            <div className="space-y-4">
-              {Object.entries(analytics.sectionStats).length > 0 ? (
-                Object.entries(analytics.sectionStats).map(([section, stats]) => {
-                  const sectionAccuracy = stats.attempted > 0 ? Math.round((stats.correct / stats.attempted) * 100) : 0;
-                  const getSectionColor = (section) => {
-                    switch(section.toLowerCase()) {
-                      case 'reading': return 'from-green-500 to-emerald-600';
-                      case 'writing': return 'from-blue-500 to-cyan-600';
-                      case 'math': return 'from-purple-500 to-violet-600';
-                      default: return 'from-indigo-500 to-blue-600';
-                    }
-                  };
-                  return (
-                    <div key={section} className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-xl p-3 sm:p-4 border border-gray-200 hover:shadow-md transition-all duration-200">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2">
-                        <span className="text-sm font-semibold text-gray-900">{section}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg font-bold text-gray-900">{sectionAccuracy}%</span>
-                          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                        </div>
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-3 mb-2 overflow-hidden">
-                        <div
-                          className={`bg-gradient-to-r ${getSectionColor(section)} h-3 rounded-full transition-all duration-1000 ease-out shadow-sm relative`}
-                          style={{ width: `${sectionAccuracy}%` }}
-                        >
-                          <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
-                        </div>
-                      </div>
-                      <div className="flex flex-col sm:flex-row sm:justify-between text-xs text-gray-600 gap-1">
-                        <span className="font-medium">{stats.correct} correct answers</span>
-                        <span className="font-medium">{stats.attempted} attempted questions</span>
-                      </div>
-                    </div>
-                  );
-                })
-              ) : (
-                <div className="text-center py-8 text-gray-500">
-                  <div className="w-16 h-16 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                    <div className="text-2xl">📚</div>
-                  </div>
-                  <p className="text-sm font-semibold text-gray-700 mb-1">No section data available</p>
-                  <p className="text-xs text-gray-600">Complete quizzes to see section performance</p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
-            <div className="app-chart-card flex flex-col">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Last ten</div>
-                  <h3 className="app-chart-card__title">Recent quizzes</h3>
-                </div>
-                <InfoTooltip
-                  title="Recent quizzes"
-                  text="Shows your latest completed quiz scores."
-                />
-              </div>
-              <div className="app-chart-card__body space-y-4 flex-1 flex flex-col" style={{ paddingBottom: 18 }}>
-                {analytics.recentQuizzes.length > 0 ? (
-                  (() => {
-                    const displayQuizzes = [...analytics.recentQuizzes].reverse();
-                    // Editorial palette — no black tiles. Each score bucket
-                    // gets a studied on-brand surface with cream numerals.
-                    const quizColor = (score) => {
-                      if (score >= 80) return { bg: '#3F5A2A', fg: 'var(--paper)' };
-                      if (score >= 60) return { bg: 'var(--accent)', fg: 'var(--paper)' };
-                      return { bg: '#8C2E1E', fg: 'var(--paper)' };
-                    };
-                    const rows = [0, 7, 14, 21];
-                    return (
-                      <div className="space-y-3 flex-1 flex flex-col justify-around">
-                        {rows.map((start, rowIdx) => (
-                          <div
-                            key={`row-${rowIdx}`}
-                            className="grid grid-cols-4 sm:grid-cols-7 gap-1 sm:gap-2"
-                          >
-                            {displayQuizzes.slice(start, start + 7).map((quiz, i) => {
-                              const c = quizColor(quiz.score);
-                              return (
-                                <div key={`q-${start}-${i}`} className="text-center">
-                                  <div
-                                    style={{
-                                      fontFamily: 'var(--font-ui)',
-                                      fontSize: 10.5,
-                                      fontWeight: 500,
-                                      letterSpacing: '0.1em',
-                                      textTransform: 'uppercase',
-                                      color: 'var(--muted)',
-                                      marginBottom: 4,
-                                    }}
-                                  >
-                                    Q{quiz.quiz}
-                                  </div>
-                                  <div
-                                    style={{
-                                      minHeight: '2.65rem',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      background: c.bg,
-                                      color: c.fg,
-                                      border: '1px solid rgba(250, 250, 247, 0.25)',
-                                      fontFamily: 'var(--font-display)',
-                                      fontWeight: 400,
-                                      fontSize: 15,
-                                      letterSpacing: '-0.02em',
-                                    }}
-                                  >
-                                    {quiz.score}%
-                                  </div>
-                                </div>
-                              );
-                            })}
-                            {Array.from(
-                              {
-                                length: Math.max(
-                                  0,
-                                  7 - Math.min(Math.max(0, displayQuizzes.length - start), 7),
-                                ),
-                              },
-                              (_, i) => (
-                                <div key={`empty-${rowIdx}-${i}`} className="text-center">
-                                  <div
-                                    style={{
-                                      fontSize: 10.5,
-                                      color: 'var(--muted-soft)',
-                                      marginBottom: 4,
-                                    }}
-                                  >
-                                    —
-                                  </div>
-                                  <div
-                                    style={{
-                                      height: '2.5rem',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      background: 'var(--surface-header)',
-                                      color: 'var(--muted-soft)',
-                                      border: '1px solid var(--line)',
-                                      fontSize: 12,
-                                    }}
-                                  >
-                                    —
-                                  </div>
-                                </div>
-                              ),
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })()
-                ) : isInitialLoading ? (
-                  <SkelQuizTiles />
-                ) : (
-                  <div className="flex items-center justify-center flex-1 py-6">
-                    <EmptyState
-                      icon={IconBars}
-                      title="No quiz activity yet"
-                      hint="Completed quizzes land here, colour-coded by score."
-                    />
-                  </div>
-                )}
-                <div
-                  className="flex justify-between items-center mt-auto"
-                  style={{
-                    paddingTop: 14,
-                    borderTop: '1px solid var(--line)',
-                    color: 'var(--muted)',
-                    fontSize: 11,
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  <span>Poor (0–59%)</span>
-                  <div className="flex" style={{ gap: 6 }}>
-                    <span
-                      style={{
-                        width: 10,
-                        height: 10,
-                        background: '#8C2E1E',
-                        display: 'inline-block',
-                      }}
-                    />
-                    <span
-                      style={{
-                        width: 10,
-                        height: 10,
-                        background: 'var(--accent)',
-                        display: 'inline-block',
-                      }}
-                    />
-                    <span
-                      style={{
-                        width: 10,
-                        height: 10,
-                        background: '#3F5A2A',
-                        display: 'inline-block',
-                      }}
-                    />
-                  </div>
-                  <span>Excellent (80%+)</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="app-chart-card app-card--accent flex flex-col">
-              <div className="app-chart-card__header">
-                <div className="min-w-0">
-                  <div className="app-chart-card__sub">Signals</div>
-                  <h3 className="app-chart-card__title">Key metrics</h3>
-                </div>
-                <InfoTooltip
-                  title="Key metrics"
-                  text="Summarizes trend, study time, accuracy and practiced skill areas."
-                />
-              </div>
-              <div className="app-chart-card__body flex-1 flex flex-col justify-center">
-              {isInitialLoading && analytics.completedQuizzes === 0 && analytics.gradedAttempts === 0 ? (
-                <SkelMetricTiles />
-              ) : (
-                (() => {
-                  const metricTile = (iconPath, value, label) => (
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        textAlign: 'center',
-                        padding: '16px 12px',
-                        background: 'var(--paper)',
-                        border: '1px solid var(--line)',
-                        boxShadow: '0 1px 0 rgba(255,255,255,0.5) inset',
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: 40,
-                          height: 40,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          background: 'var(--surface-header)',
-                          color: 'var(--accent)',
-                          border: '1px solid var(--line)',
-                          marginBottom: 10,
-                        }}
-                      >
-                        <svg
-                          width="19"
-                          height="19"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={1.5}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          viewBox="0 0 24 24"
-                        >
-                          {iconPath}
-                        </svg>
-                      </div>
-                      <div
-                        style={{
-                          fontFamily: 'var(--font-display)',
-                          fontWeight: 300,
-                          fontSize: 28,
-                          letterSpacing: '-0.02em',
-                          color: 'var(--ink)',
-                          lineHeight: 1.05,
-                        }}
-                      >
-                        {value}
-                      </div>
-                      <div
-                        style={{
-                          fontFamily: 'var(--font-ui)',
-                          fontSize: 10.5,
-                          fontWeight: 500,
-                          letterSpacing: '0.14em',
-                          textTransform: 'uppercase',
-                          color: 'var(--muted)',
-                          marginTop: 8,
-                        }}
-                      >
-                        {label}
-                      </div>
-                    </div>
-                  );
-
-                  const scoreTrend = (() => {
-                    if (analytics.recentQuizzes.length === 0) return '0%';
-                    const recent = analytics.recentQuizzes.slice(-3);
-                    const recentAvg = Math.round(
-                      recent.reduce((s, q) => s + q.score, 0) / recent.length,
-                    );
-                    let comparison;
-                    if (analytics.recentQuizzes.length <= 3) {
-                      comparison = analytics.recentQuizzes[0]?.score || 0;
-                    } else {
-                      const older = analytics.recentQuizzes.slice(0, -3);
-                      comparison = older.length > 0
-                        ? Math.round(older.reduce((s, q) => s + q.score, 0) / older.length)
-                        : analytics.averageScore;
-                    }
-                    const trend = recentAvg - comparison;
-                    return trend > 0 ? `+${trend}%` : `${trend}%`;
-                  })();
-
-                  return (
-                    <div className="grid grid-cols-2 grid-rows-2 gap-3 sm:gap-4 flex-1">
-                      {metricTile(
-                        <path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />,
-                        scoreTrend,
-                        'Score Trend',
-                      )}
-                      {metricTile(
-                        <>
-                          <circle cx="12" cy="12" r="9" />
-                          <path d="M12 8v4l3 2" />
-                        </>,
-                        formatStudyTimeDisplay(analytics.totalStudyTime),
-                        'Study time',
-                      )}
-                      {metricTile(
-                        <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />,
-                        `${analytics.overallAccuracyPct}%`,
-                        'Overall accuracy',
-                      )}
-                      {metricTile(
-                        <>
-                          <path d="M20 12l-8 8-8-8V4h8l8 8z" />
-                          <circle cx="9" cy="9" r="1.2" />
-                        </>,
-                        analytics.totalDomains,
-                        'Domains',
-                      )}
-                    </div>
-                  );
-                })()
-              )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    </div>
-    {renderReport
-      ? createPortal(
-          <div
-            ref={reportHostRef}
-            style={{
-              position: 'fixed',
-              left: -16000,
-              top: 0,
-              width: '794px',
-              pointerEvents: 'none',
-              zIndex: 60,
-              background: 'var(--paper)',
-            }}
-            aria-hidden
-          >
-            <AnalyticsReportDocument
-              snapshot={snapshot}
-              reportUser={reportUser}
-              aiAnalysisText={pdfAiForExport?.text}
-              aiAnalysisFailed={Boolean(pdfAiForExport?.failed)}
-              aiAnalysisDisabled={!REPORT_AI_ANALYSIS_ENABLED}
-            />
-          </div>,
-          document.body,
-        )
-      : null}
-  </>
-  );
-};
-
-export default AnalyticsPage; 
+      {none && !rows.length && <EmptyState title="Your progress starts with one quiz" actions={<Button as={Link} variant="primary" to={routes.drills}>Start a drill</Button>}>Ten questions are enough to see your first results here.</EmptyState>}
+      {!loading && <><NextPractice rows={now.rows} />
+        {now.rows.length > 0 && <InsightSections rows={now.rows} sessions={now.sessions} periods={periods} timeZone={zone} section={filters.section} />}
+        <RecentSessions sessions={now.sessions} quizzes={props.allQuizzes} />
+        {now.rows.length > 0 && <Disclosure title="More detail" className="ps-section"><div className="more-detail">
+          {filters.source === 'catalog' && <section><h3 className="ps-h3">Question Bank questions tried</h3><Coverage rows={now.rows} filters={filters} /></section>}
+          <section><h3 className="ps-h3">Results by session type</h3><TypeTable rows={now.rows} /></section>
+        </div></Disclosure>}</>}
+    </>}
+    <Dialog open={helpOpen} onOpenChange={setHelpOpen} title="How this is calculated" width={560}>
+      <dl className="definitions">{DEFINITIONS.map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}</dl>
+    </Dialog>
+  </div>;
+}

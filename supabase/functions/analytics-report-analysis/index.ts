@@ -1,3 +1,5 @@
+import { getGroqModel, groqFailureStage, requestGroqCompletion } from "../_shared/groq.ts";
+import { webOrigin } from "../_shared/webOrigin.js";
 /**
  * Generates a short analytics narrative from pre-aggregated report JSON.
  * Authenticated users only; calls Groq with a fixed system prompt.
@@ -5,19 +7,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
-  THINKLYTICS_ANALYTICS_REPORT_AI_SYSTEM,
+  PARSET_ANALYTICS_REPORT_AI_SYSTEM,
   buildAnalyticsReportUserPrompt,
 } from "./prompt.ts";
 
 const CORS_ALLOWLIST = new Set<string>([
-  "https://thinklytics.org",
+  webOrigin,
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ]);
 
 function corsHeadersFor(req: Request): Record<string, string> {
   const origin = req.headers.get("Origin") ?? "";
-  const allowOrigin = CORS_ALLOWLIST.has(origin) ? origin : "https://thinklytics.org";
+  const allowOrigin = CORS_ALLOWLIST.has(origin) ? origin : webOrigin;
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Vary": "Origin",
@@ -27,8 +29,6 @@ function corsHeadersFor(req: Request): Record<string, string> {
 }
 
 /** Keep in sync with `supabase/functions/quiz-ai-analysis/index.ts`. */
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
@@ -43,11 +43,19 @@ function stripMarkdownish(s: string): string {
 }
 
 function clampWords(text: string, maxWords: number): string {
-  const t = text.trim().replace(/\s+/g, " ");
-  if (!t) return "";
-  const words = t.split(" ");
-  if (words.length <= maxWords) return t;
-  return words.slice(0, maxWords).join(" ");
+  const paragraphs = text.split(/\n\s*\n/).map(part => part.trim().replace(/\s+/g, " ")).filter(Boolean);
+  const kept: string[] = [];
+  let left = maxWords;
+  for (const paragraph of paragraphs) {
+    if (left <= 0) break;
+    const words = paragraph.split(" ");
+    if (words.length <= left) { kept.push(paragraph); left -= words.length; continue; }
+    // End on a whole sentence so the printed report never stops mid-thought.
+    const cut = words.slice(0, left).join(" "), end = Math.max(cut.lastIndexOf(". "), cut.endsWith(".") ? cut.length - 1 : -1);
+    if (end > 0) kept.push(cut.slice(0, end + 1));
+    break;
+  }
+  return kept.join("\n\n");
 }
 
 Deno.serve(async (req: Request) => {
@@ -143,32 +151,24 @@ Deno.serve(async (req: Request) => {
     const userContent = buildAnalyticsReportUserPrompt(payloadJson);
 
     // Groq uses the server API key, not the user's session token.
-    const groqRes = await fetch(GROQ_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${groqKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: MODEL,
+    const model = getGroqModel();
+    const groqRes = await requestGroqCompletion(groqKey, {
+        model,
         messages: [
-          { role: "system", content: THINKLYTICS_ANALYTICS_REPORT_AI_SYSTEM },
+          { role: "system", content: PARSET_ANALYTICS_REPORT_AI_SYSTEM },
           { role: "user", content: userContent },
         ],
         temperature: 0.2,
-        max_tokens: 560,
-      }),
+        max_completion_tokens: 3000,
+        reasoning_effort: "low",
     });
 
     if (!groqRes.ok) {
-      const errText = await groqRes.text();
-      console.error("analytics-report-analysis Groq error", groqRes.status, errText);
+      console.error("analytics-report-analysis Groq error", groqRes.status);
       return new Response(
         JSON.stringify({
           error: "AI analysis failed",
-          stage: "groq_request",
-          provider_status: groqRes.status,
-          provider_message: errText.slice(0, 400),
+          stage: groqFailureStage(groqRes.status),
         }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
@@ -177,7 +177,7 @@ Deno.serve(async (req: Request) => {
     const groqJson = await groqRes.json();
     let raw = String(groqJson?.choices?.[0]?.message?.content ?? "").trim();
     raw = stripMarkdownish(raw);
-    const analysis = clampWords(raw, 260);
+    const analysis = clampWords(raw, 560);
     const generatedAt = new Date().toISOString();
 
     if (!analysis) {
@@ -194,17 +194,16 @@ Deno.serve(async (req: Request) => {
       JSON.stringify({
         analysis,
         generatedAt,
-        model: MODEL,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
-    console.error("analytics-report-analysis unexpected", e);
+    console.error("analytics-report-analysis request failed", e instanceof Error ? e.name : "unexpected");
     const corsHeaders = corsHeadersFor(req);
     return new Response(
       JSON.stringify({
-        error: e instanceof Error ? e.message : "Server error",
-        stage: "unexpected",
+        error: "Analytics coaching is unavailable",
+        stage: e instanceof Error && e.name === "TimeoutError" ? "provider_timeout" : "unexpected",
       }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );

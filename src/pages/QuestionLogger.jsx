@@ -12,7 +12,6 @@ import {
 } from '../lib/constants/satDomains';
 import AnimatedList from '../components/common/AnimatedList';
 import { useAuth } from '../contexts/AuthContext';
-import { useDarkMode } from '../contexts/DarkModeContext';
 import { awardPoints, POINTS_CONFIG } from '../lib/userPoints';
 import PointsAnimation from '../components/common/PointsAnimation';
 import { formatRelativeTime, stripHtmlTags } from '../lib/utils';
@@ -23,6 +22,8 @@ import {
 import ImageModal from '../components/common/ImageModal';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import RichNotesEditor from '../components/ui/RichNotesEditor';
+import { X } from '../components/ui/icons';
+import { Button, ProgressBar } from '../components/ui/controls';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { sanitizeHtml } from '../lib/sanitizeHtml';
 import { parseAnswerChoicesPaste } from '../lib/parseAnswerChoicesPaste';
@@ -177,7 +178,6 @@ const QuestionLogger = ({
   };
 
   const { user } = useAuth();
-  const { isDarkMode } = useDarkMode();
   const { soundEnabled } = useSoundSettings();
   const [pointsAnimation, setPointsAnimation] = useState({ show: false, points: 0, action: '' });
   const [addEditAudio, setAddEditAudio] = useState(null);
@@ -963,7 +963,7 @@ const QuestionLogger = ({
         {enableCopyId && (
           <button
             onClick={(e) => handleCopyId(question.id, e)}
-            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-2 p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-2 p-1 rounded hover:bg-[var(--ps-well)] text-[var(--ps-text-3)] hover:text-[var(--ps-text-2)] "
             title="Copy Question ID"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2290,55 +2290,28 @@ const QuestionLogger = ({
 
   return (
     <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--paper)' }}>
-      <div className="relative z-10 h-full flex flex-col overflow-hidden">
-      {/* Editorial page hero */}
-      <div className="page-hero" style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}>
-        <div>
-          <span className="eyebrow">
-            {isImportMode ? 'Study · Importing questions' : (editingId ? 'Study · Edit question' : 'Study · Log mistakes')}
-          </span>
-          <h1 className="headline-lg" style={{ marginTop: 8 }}>
-            {headerTitleOverride
-              ? headerTitleOverride
-              : (isImportMode
-                  ? <>Import in <em>progress</em>.</>
-                  : editingId ? <>Edit <em>question</em>.</> : <>Log a <em>mistake</em>.</>)}
-          </h1>
-          <p style={{ color: 'var(--muted)', marginTop: 10, maxWidth: '52ch' }}>
-            {headerSubtitleOverride
-              ? headerSubtitleOverride
-              : (isImportMode
-                  ? `Question ${currentQuestionIndex + 1} of ${importProgress.total} — ${importProgress.completed} completed.`
-                  : editingId ? 'Update the question details below.' : 'Add a new question to your bank — every entry sharpens future analytics.')}
-          </p>
-          {isImportMode && (
-            <div style={{ marginTop: 14, height: 4, background: 'var(--line-soft)' }}>
-              <div style={{ height: '100%', background: 'var(--ink)', width: `${((currentQuestionIndex + 1) / importProgress.total) * 100}%`, transition: 'width 250ms ease' }} />
-            </div>
-          )}
+      <div className="study-surface relative z-10 h-full flex flex-col overflow-hidden">
+      <header className="ps-header ps-header--bar">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="ps-title">{headerTitleOverride || (isImportMode ? 'Import questions' : editingId ? 'Edit question' : 'Log a mistake')}</h1>
+          {(headerSubtitleOverride || isImportMode) && <p className="ps-small">{headerSubtitleOverride || `Question ${currentQuestionIndex + 1} of ${importProgress.total}, ${importProgress.completed} completed`}</p>}
+          {isImportMode && <ProgressBar label="Import progress" value={currentQuestionIndex + 1} max={importProgress.total || 1} />}
         </div>
-          {isImportMode && (
-            <div className="page-hero__actions">
-              <button onClick={handleCancelImport} className="btn-ghost btn-sm" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-                Cancel import
-              </button>
-            </div>
-          )}
-      </div>
+        {isImportMode && <Button icon={X} onClick={handleCancelImport}>Cancel import</Button>}
+      </header>
 
       {/* CSV Modal */}
       {showCsvModal && (
         <div className="app-modal-overlay">
           <div className="app-modal max-w-lg">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-              <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Paste CSV to Import Questions</h3>
+            <div className="px-6 py-4 border-b border-[var(--ps-line)] ">
+              <h3 className="text-[15px] font-semibold text-[var(--ps-ink)] ">Paste CSV to Import Questions</h3>
             </div>
             <div className="p-6 space-y-3">
-              <p className="text-[13px] text-slate-600 dark:text-slate-400">
-                <span className="font-medium text-slate-700 dark:text-slate-300">Complete:</span> Section, Domain, Type, Passage, Question, A, B, C, D, Correct, Explanation, Difficulty
+              <p className="text-[13px] text-[var(--ps-text-2)] ">
+                <span className="font-medium text-[var(--ps-text-2)] ">Complete:</span> Section, Domain, Type, Passage, Question, A, B, C, D, Correct, Explanation, Difficulty
               </p>
-              <p className="text-[13px] text-slate-500 dark:text-slate-500">
+              <p className="text-[13px] text-[var(--ps-text-3)] ">
                 <span className="font-medium">Drafts (3 fields only):</span> Section, Domain, Question Type
               </p>
               <textarea
@@ -2349,12 +2322,12 @@ const QuestionLogger = ({
                 placeholder="Paste CSV rows here…"
               />
               {csvError && (
-                <div className="text-[12px] text-red-600 bg-red-50 dark:bg-red-900/20 p-3 rounded-lg border border-red-200 dark:border-red-800 whitespace-pre-line">
+                <div className="text-[12px] text-red-600 bg-red-50 p-3 rounded-lg border border-red-200 whitespace-pre-line">
                   {csvError}
                 </div>
               )}
             </div>
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
+            <div className="px-6 py-4 border-t border-[var(--ps-line)] flex justify-end gap-2">
               <button onClick={() => setShowCsvModal(false)} className="app-btn-secondary">Cancel</button>
               <button onClick={handleMultiQuestionCsvImport} className="app-btn-primary">Import Questions</button>
             </div>
@@ -2366,8 +2339,8 @@ const QuestionLogger = ({
       {showImportWarning && (
         <div className="app-modal-overlay">
           <div className="app-modal max-w-md text-center p-8">
-            <p className="text-[15px] font-semibold text-slate-900 dark:text-white mb-2">Import in Progress</p>
-            <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-5">
+            <p className="text-[15px] font-semibold text-[var(--ps-ink)] mb-2">Import in Progress</p>
+            <p className="text-[13px] text-[var(--ps-text-3)] mb-5">
               Finish importing before editing existing questions.
             </p>
             <button onClick={() => setShowImportWarning(false)} className="app-btn-primary">
@@ -2381,16 +2354,16 @@ const QuestionLogger = ({
       {showCancelImportConfirm && (
         <div className="app-modal-overlay">
           <div className="app-modal max-w-md">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-              <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Cancel Import?</h3>
+            <div className="px-6 py-4 border-b border-[var(--ps-line)] ">
+              <h3 className="text-[15px] font-semibold text-[var(--ps-ink)] ">Cancel Import?</h3>
             </div>
             <div className="p-6">
-              <p className="text-[13px] text-slate-600 dark:text-slate-400 mb-2">
+              <p className="text-[13px] text-[var(--ps-text-2)] mb-2">
                 {importProgress.completed} questions reviewed will be discarded and not added to your question bank.
               </p>
-              <p className="text-[12px] text-red-500 dark:text-red-400">This action cannot be undone.</p>
+              <p className="text-[12px] text-[var(--ps-incorrect-text)] ">This action cannot be undone.</p>
             </div>
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex justify-end gap-2">
+            <div className="px-6 py-4 border-t border-[var(--ps-line)] flex justify-end gap-2">
               <button
                 onClick={() => setShowCancelImportConfirm(false)}
                 className="app-btn-secondary"
@@ -2409,9 +2382,9 @@ const QuestionLogger = ({
       {showExportModal && (
         <div className="app-modal-overlay">
           <div className="app-modal max-w-md">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700">
-              <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white">Export Questions</h3>
-              <p className="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5">
+            <div className="px-6 py-4 border-b border-[var(--ps-line)] ">
+              <h3 className="text-[15px] font-semibold text-[var(--ps-ink)] ">Export Questions</h3>
+              <p className="text-[12px] text-[var(--ps-text-3)] mt-0.5">
                 {filteredQuestions.filter(q => !q.hidden).length} visible questions · hidden questions excluded
               </p>
             </div>
@@ -2436,7 +2409,7 @@ const QuestionLogger = ({
                 )}
               </button>
             </div>
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex justify-end">
+            <div className="px-6 py-4 border-t border-[var(--ps-line)] flex justify-end">
               <button onClick={() => setShowExportModal(false)} className="app-btn-ghost">Close</button>
             </div>
           </div>
@@ -2468,6 +2441,7 @@ const QuestionLogger = ({
                   style={{
                     border: '1px solid var(--line)',
                     background: 'var(--paper)',
+                    borderRadius: 10,
                     padding: 3,
                   }}
                 >
@@ -2484,15 +2458,15 @@ const QuestionLogger = ({
                           textAlign: 'center',
                           padding: '10px 14px',
                           fontSize: 12.5,
-                          letterSpacing: '0.04em',
-                          borderRadius: 0,
+                          
+                          borderRadius: 8,
                           border: 'none',
                           cursor: 'pointer',
                           fontFamily: 'var(--font-ui)',
                           fontWeight: active ? 600 : 500,
                           color: 'var(--ink)',
-                          background: active ? '#F0F0ED' : '#FFFFFF',
-                          boxShadow: active ? 'inset 0 -2px 0 var(--accent)' : 'none',
+                          background: active ? 'var(--ps-well)' : 'transparent',
+                          
                           transition: 'background 0.15s ease, box-shadow 0.15s ease',
                         }}
                       >
@@ -2509,11 +2483,11 @@ const QuestionLogger = ({
               {/* Domain and Question Type Row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                 <div className="flex flex-col">
-                  <label className="app-label mb-1.5 block">Domain <span className="text-red-500">*</span></label>
+                  <label className="app-label mb-1.5 block">Domain <span className="text-[var(--ps-incorrect-text)]">*</span></label>
                   <select
                     value={formData.domain}
                     onChange={(e) => handleInputChange('domain', e.target.value)}
-                    className={`app-select w-full ${validationErrors.domain ? 'border-red-500 bg-[#ffffff]' : ''}`}
+                    className={`app-select w-full ${validationErrors.domain ? 'border-[var(--ps-incorrect)] bg-[var(--ps-surface)]' : ''}`}
                   >
                     <option value="">Select Domain</option>
                     {getDomainOptions(formData.section).map((domain) => (
@@ -2523,11 +2497,11 @@ const QuestionLogger = ({
                 </div>
 
                 <div className="flex flex-col">
-                  <label className="app-label mb-1.5 block">Question Type <span className="text-red-500">*</span></label>
+                  <label className="app-label mb-1.5 block">Question Type <span className="text-[var(--ps-incorrect-text)]">*</span></label>
                   <select
                     value={formData.questionType}
                     onChange={(e) => handleInputChange('questionType', e.target.value)}
-                    className={`app-select w-full ${validationErrors.questionType ? 'border-red-500 bg-[#ffffff]' : ''}`}
+                    className={`app-select w-full ${validationErrors.questionType ? 'border-[var(--ps-incorrect)] bg-[var(--ps-surface)]' : ''}`}
                   >
                     <option value="">Select Question Type</option>
                     {(formData.domain
@@ -2542,18 +2516,18 @@ const QuestionLogger = ({
 
               {/* Passage Text */}
               <div>
-                <label className="app-label mb-1 block">Passage Text <span className="text-red-500">*</span></label>
+                <label className="app-label mb-1 block">Passage Text <span className="text-[var(--ps-incorrect-text)]">*</span></label>
                 {formData.passageImage && (
-                  <div className="mb-3 rounded-none border border-[var(--line)] bg-[#ffffff] p-3">
+                  <div className="mb-3 rounded-[12px] border border-[var(--line)] bg-[var(--ps-surface)] p-3">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Passage Image</span>
-                      <button type="button" onClick={handleRemovePassageImage} className="text-[11px] text-red-600 hover:underline">Remove</button>
+                      <span className="text-[12px] font-medium text-[var(--ps-text-3)] ">Passage Image</span>
+                      <button type="button" onClick={handleRemovePassageImage} className="text-[12px] text-red-600 hover:underline">Remove</button>
                     </div>
-                    <img src={formData.passageImage} alt="Passage" className="max-h-48 w-auto rounded-lg border border-slate-200 dark:border-slate-600 cursor-pointer hover:opacity-90" onClick={() => handleImageClick(formData.passageImage, 'Passage')} />
+                    <img src={formData.passageImage} alt="Passage" className="max-h-48 w-auto rounded-lg border border-[var(--ps-line)] cursor-pointer hover:opacity-90" onClick={() => handleImageClick(formData.passageImage, 'Passage')} />
                   </div>
                 )}
                 <div
-                  className={`overflow-hidden rounded-none border ${validationErrors.passageText ? 'border-red-500' : 'border-[var(--line)]'} bg-[#ffffff]`}
+                  className={`overflow-hidden rounded-[12px] border ${validationErrors.passageText ? 'border-[var(--ps-incorrect)]' : 'border-[var(--line)]'} bg-[var(--ps-surface)]`}
                 >
                   <RichNotesEditor
                     variant="logger"
@@ -2563,12 +2537,12 @@ const QuestionLogger = ({
                     placeholder={formData.passageImage ? 'Add text to accompany the image above…' : 'Enter the reading passage or paste a picture…'}
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Tip: Paste images (Ctrl+V) to add visual content.</p>
+                <p className="text-[12px] text-[var(--ps-text-3)] mt-1">Tip: Paste images (Ctrl+V) to add visual content.</p>
               </div>
 
               {/* Question Text */}
               <div>
-                <label className="app-label mb-1 block">Question <span className="text-red-500">*</span></label>
+                <label className="app-label mb-1 block">Question <span className="text-[var(--ps-incorrect-text)]">*</span></label>
                 <textarea
                   value={formData.questionText}
                   onChange={(e) => handleInputChange('questionText', e.target.value)}
@@ -2577,23 +2551,23 @@ const QuestionLogger = ({
                   }}
                   placeholder="Enter the specific question being asked…"
                   rows={2}
-                  className={`app-textarea ${validationErrors.questionText ? 'border-red-400' : ''}`}
+                  className={`app-textarea ${validationErrors.questionText ? 'border-[var(--ps-incorrect)]' : ''}`}
                 />
               </div>
 
               {/* Answer Choices */}
               <div>
-                <label className="app-label mb-2 block">Answer Choices <span className="text-red-500">*</span></label>
+                <label className="app-label mb-2 block">Answer Choices <span className="text-[var(--ps-incorrect-text)]">*</span></label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {ANSWER_CHOICES.map((choice) => (
                     <div key={choice} className="relative">
                       <div
-                        className={`rounded-none border p-3.5 transition-colors ${
+                        className={`rounded-[12px] border p-3.5 transition-colors ${
                           validationErrors[`answerChoice_${choice}`]
-                            ? 'border-red-500 bg-[#ffffff]'
+                            ? 'border-[var(--ps-incorrect)] bg-[var(--ps-surface)]'
                             : formData.correctAnswer === choice
-                              ? 'border-[var(--line)] bg-[#ffffff] border-l-[3px] border-l-[var(--accent)]'
-                              : 'border-[var(--line)] bg-[#ffffff] hover:border-[var(--ink-soft)]'
+                              ? 'border-[var(--accent)] bg-[var(--ps-surface)]'
+                              : 'border-[var(--line)] bg-[var(--ps-surface)] hover:border-[var(--ink-soft)]'
                         }`}
                       >
                         <div className="flex items-center mb-1.5">
@@ -2612,7 +2586,7 @@ const QuestionLogger = ({
                           >
                             Choice {choice}{' '}
                             {formData.correctAnswer === choice && (
-                              <span className="text-[11px] font-semibold text-[var(--accent)]">(Correct)</span>
+                              <span className="text-[12px] font-semibold text-[var(--accent)]">(Correct)</span>
                             )}
                           </label>
                         </div>
@@ -2622,7 +2596,7 @@ const QuestionLogger = ({
                           onChange={(e) => handleAnswerChoiceChange(choice, e.target.value)}
                           onPaste={handleAnswerChoicesPaste}
                           placeholder={`Enter answer choice ${choice}...`}
-                          className={`app-input ${validationErrors[`answerChoice_${choice}`] ? 'border-red-400 focus:ring-red-500 focus:border-red-400' : ''}`}
+                          className={`app-input ${validationErrors[`answerChoice_${choice}`] ? 'border-[var(--ps-incorrect)] focus:ring-red-500 focus:border-[var(--ps-incorrect)]' : ''}`}
                         />
                       </div>
                     </div>
@@ -2634,14 +2608,14 @@ const QuestionLogger = ({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 {/* Explanation */}
                 <div>
-                  <label className="app-label">Explanation <span className="font-normal text-slate-400">(optional)</span></label>
+                  <label className="app-label">Explanation <span className="font-normal text-[var(--ps-text-3)]">(optional)</span></label>
                   {formData.explanationImage && (
-                    <div className="mb-2 rounded-none border border-[var(--line)] bg-[#ffffff] p-3">
+                    <div className="mb-2 rounded-[12px] border border-[var(--line)] bg-[var(--ps-surface)] p-3">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Explanation Image</span>
-                        <button type="button" onClick={handleRemoveExplanationImage} className="text-[11px] text-red-500 hover:text-red-700">Remove</button>
+                        <span className="text-[12px] font-medium text-[var(--ps-text-3)] ">Explanation Image</span>
+                        <button type="button" onClick={handleRemoveExplanationImage} className="text-[12px] text-[var(--ps-incorrect-text)] hover:text-red-700">Remove</button>
                       </div>
-                      <img src={formData.explanationImage} alt="Explanation" className="max-h-40 w-auto rounded border border-slate-200 dark:border-slate-600 cursor-pointer hover:opacity-90" onClick={() => handleImageClick(formData.explanationImage, 'Explanation')} />
+                      <img src={formData.explanationImage} alt="Explanation" className="max-h-40 w-auto rounded border border-[var(--ps-line)] cursor-pointer hover:opacity-90" onClick={() => handleImageClick(formData.explanationImage, 'Explanation')} />
                     </div>
                   )}
                   <textarea
@@ -2660,7 +2634,7 @@ const QuestionLogger = ({
                     <>
                       <div>
                         <label className="app-label mb-1 block">
-                          Question bank item ID <span className="text-red-500">*</span>
+                          Question bank item ID <span className="text-[var(--ps-incorrect-text)]">*</span>
                         </label>
                         <input
                           type="text"
@@ -2671,12 +2645,12 @@ const QuestionLogger = ({
                           }}
                           placeholder="Official SAT / Bluebook item id"
                           autoComplete="off"
-                          className={`app-input w-full ${validationErrors.questionBankItemId ? 'border-red-400 focus:ring-red-500 focus:border-red-400' : ''}`}
+                          className={`app-input w-full ${validationErrors.questionBankItemId ? 'border-[var(--ps-incorrect)] focus:ring-red-500 focus:border-[var(--ps-incorrect)]' : ''}`}
                         />
                       </div>
                       <div>
                         <label className="app-label mb-1 block">
-                          Explanation video URL <span className="font-normal text-slate-400">(optional)</span>
+                          Explanation video URL <span className="font-normal text-[var(--ps-text-3)]">(optional)</span>
                         </label>
                         <input
                           type="url"
@@ -2738,7 +2712,7 @@ const QuestionLogger = ({
               </div>
 
               {/* Submit Button */}
-              <div className="px-4 py-3.5 border-t border-slate-200 dark:border-slate-700/60 flex-shrink-0">
+              <div className="px-4 py-3.5 border-t border-[var(--ps-line)] flex-shrink-0">
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-2">
                 {/* Left side - Cancel button when editing or Skip button in import mode */}
                 {editingId && (
@@ -2812,12 +2786,12 @@ const QuestionLogger = ({
           </div>
 
           {/* Questions List Section */}
-          <div className="app-panel flex min-h-[400px] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[#ffffff] md:min-h-[500px] lg:h-full">
-            <div className="flex-shrink-0 border-b border-[var(--line)] bg-[#ffffff] px-4 py-3.5">
+          <div className="app-panel flex min-h-[400px] flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--ps-surface)] md:min-h-[500px] lg:h-full">
+            <div className="flex-shrink-0 border-b border-[var(--line)] bg-[var(--ps-surface)] px-4 py-3.5">
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
-                    <h2 className="text-[14px] font-semibold text-[var(--ink)]">Wrong Log</h2>
+                    <h2 className="text-[14px] font-semibold text-[var(--ink)]">Your logged questions</h2>
                     <div className="mt-0.5 flex items-center gap-2">
                       <span className="text-[12px] text-[var(--muted)]">
                         {isImportMode ? 'Import in progress' : (() => {
@@ -2838,7 +2812,7 @@ const QuestionLogger = ({
                     <button
                       onClick={handleBulkSelectionToggle}
                       disabled={isImportMode}
-                      className={`app-btn-secondary h-8 text-[12px] px-3 ${bulkSelectionMode ? 'border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400' : ''} ${isImportMode ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      className={`app-btn-secondary h-8 text-[12px] px-3 ${bulkSelectionMode ? 'border-[var(--ps-brand-line)] text-[var(--ps-brand)] ' : ''} ${isImportMode ? 'opacity-50 cursor-not-allowed' : ''}`}
                     >
                       {bulkSelectionMode ? 'Exit Selection' : 'Select Multiple'}
                     </button>
@@ -2847,22 +2821,22 @@ const QuestionLogger = ({
                 
                 {/* Bulk Selection Controls Row */}
                 {!isImportMode && bulkSelectionMode && filteredQuestions.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
-                    <span className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                  <div className="flex flex-wrap items-center gap-2 p-3 bg-[var(--ps-brand-soft)] rounded-lg border border-[var(--ps-brand-line)] ">
+                    <span className="text-sm font-medium text-[var(--ps-brand)] ">
                       Bulk Selection Mode
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         onClick={handleSelectAll}
-                        className="app-btn-secondary h-7 text-[11px] px-2"
+                        className="app-btn-secondary h-7 text-[12px] px-2"
                       >
                         Select All
                       </button>
-                      <button onClick={handleSelectNone} className="app-btn-ghost h-7 text-[11px] px-2">
+                      <button onClick={handleSelectNone} className="app-btn-ghost h-7 text-[12px] px-2">
                         Clear
                       </button>
                       {selectedQuestions.size > 0 && (
-                        <button onClick={handleBulkDelete} className="app-btn-danger h-7 text-[11px] px-2">
+                        <button onClick={handleBulkDelete} className="app-btn-danger h-7 text-[12px] px-2">
                           Delete ({selectedQuestions.size})
                         </button>
                       )}
@@ -2886,11 +2860,11 @@ const QuestionLogger = ({
                         placeholder="Search questions…"
                         className="app-input h-8 pl-8 text-[12px]"
                       />
-                      <svg className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="h-3.5 w-3.5 text-[var(--ps-text-3)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                       </svg>
                       {searchTerm && (
-                        <button onClick={() => onSearchChange('')} className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600">
+                        <button onClick={() => onSearchChange('')} className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-[var(--ps-text-3)] hover:text-[var(--ps-text-2)]">
                           <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
                       )}
@@ -2901,7 +2875,7 @@ const QuestionLogger = ({
             </div>
 
             {/* Questions List */}
-            <div className="flex-1 bg-[#ffffff] p-3 lg:overflow-hidden">
+            <div className="flex-1 bg-[var(--ps-surface)] p-3 lg:overflow-hidden">
               {loading ? (
                 <div className="text-center py-8">
                   <NewtonsCradle size="lg" text="Loading questions…" className="mx-auto" />
@@ -2915,13 +2889,13 @@ const QuestionLogger = ({
                 </div>
               ) : filteredQuestions.length === 0 ? (
                 <div className="app-empty-state py-12">
-                  <div className="w-10 h-10 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <div className="w-10 h-10 bg-[var(--ps-well)] rounded-full flex items-center justify-center mx-auto mb-3">
+                    <svg className="w-5 h-5 text-[var(--ps-text-3)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                   </div>
-                  <p className="text-[14px] font-medium text-slate-700 dark:text-slate-300 mb-1">No questions found</p>
-                  <p className="text-[13px] text-slate-500 dark:text-slate-400 mb-4">Create your first question using the form or import from CSV.</p>
+                  <p className="text-[14px] font-medium text-[var(--ps-text-2)] mb-1">No questions found</p>
+                  <p className="text-[13px] text-[var(--ps-text-3)] mb-4">Create your first question using the form or import from CSV.</p>
                   <div className="flex items-center justify-center gap-2">
                     <button
                       onClick={() => setShowCsvModal(true)}
@@ -2949,10 +2923,10 @@ const QuestionLogger = ({
                     renderItem={renderQuestionItem}
                   />
                   {isImportMode && (
-                    <div className="absolute inset-0 bg-white/90 dark:bg-slate-900/90 flex items-center justify-center rounded-xl z-10">
-                      <div className="text-center bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
-                        <p className="text-[13px] font-medium text-slate-900 dark:text-white mb-1">Import in Progress</p>
-                        <p className="text-[12px] text-slate-500 dark:text-slate-400">Question bank editing disabled</p>
+                    <div className="absolute inset-0 bg-[color-mix(in_srgb,var(--ps-surface)_90%,transparent)] flex items-center justify-center rounded-xl z-10">
+                      <div className="text-center bg-[var(--ps-raised)] p-4 rounded-xl shadow-sm border border-[var(--ps-line)] ">
+                        <p className="text-[13px] font-medium text-[var(--ps-ink)] mb-1">Import in Progress</p>
+                        <p className="text-[12px] text-[var(--ps-text-3)] ">Question bank editing disabled</p>
                       </div>
                     </div>
                   )}
@@ -2961,8 +2935,8 @@ const QuestionLogger = ({
             </div>
 
             {filteredQuestions.length > 0 && (
-              <div className="flex flex-shrink-0 items-center justify-between gap-3 border-t border-[var(--line)] bg-[#fafafa] px-4 py-3">
-                <span className="text-[11px] text-[var(--muted)]">
+              <div className="flex flex-shrink-0 items-center justify-between gap-3 border-t border-[var(--line)] bg-[var(--ps-hover)] px-4 py-3">
+                <span className="text-[12px] text-[var(--muted)]">
                   {bulkSelectionMode ? `${selectedQuestions.size} selected` : 'Click to edit'}
                 </span>
                 {!bulkSelectionMode && !editingId && !isImportMode && (
@@ -2970,7 +2944,7 @@ const QuestionLogger = ({
                     <button
                       type="button"
                       onClick={() => setShowActionsMenu(!showActionsMenu)}
-                      className="inline-flex h-9 min-h-[32px] min-w-[32px] w-9 items-center justify-center rounded-md border border-[var(--line)] bg-[#ffffff] text-[var(--ink)] shadow-sm transition-colors hover:border-[var(--ink-soft)] hover:bg-[#F3F3F1]"
+                      className="inline-flex h-9 min-h-[32px] min-w-[32px] w-9 items-center justify-center rounded-md border border-[var(--line)] bg-[var(--ps-surface)] text-[var(--ink)] shadow-sm transition-colors hover:border-[var(--ink-soft)] hover:bg-[var(--ps-hover)]"
                       title="More actions"
                       aria-expanded={showActionsMenu}
                       aria-haspopup="menu"
@@ -2982,17 +2956,17 @@ const QuestionLogger = ({
                       </svg>
                     </button>
                     {showActionsMenu && (
-                      <div className="absolute bottom-full right-0 mb-1 w-44 rounded-none border border-[var(--line)] bg-[#ffffff] py-1 shadow-[0_8px_24px_rgba(11,11,10,0.08)] z-50">
+                      <div className="absolute bottom-full right-0 mb-1 w-44 rounded-[12px] border border-[var(--line)] bg-[var(--ps-surface)] py-1 shadow-[0_8px_24px_rgba(11,11,10,0.08)] z-50">
                         <button
                           onClick={() => { setShowCsvModal(true); setCsvInput(''); setCsvError(''); setShowActionsMenu(false); }}
-                          className="w-full px-3 py-2 text-left text-[12px] text-[var(--ink)] hover:bg-[#fafafa] flex items-center gap-2"
+                          className="w-full px-3 py-2 text-left text-[12px] text-[var(--ink)] hover:bg-[var(--ps-hover)] flex items-center gap-2"
                         >
                           <svg className="w-3.5 h-3.5 text-[var(--muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
                           Paste CSV
                         </button>
                         <button
                           onClick={() => { handleCleanupDuplicates(); setShowActionsMenu(false); }}
-                          className="w-full px-3 py-2 text-left text-[12px] text-[var(--ink)] hover:bg-[#fafafa] flex items-center gap-2"
+                          className="w-full px-3 py-2 text-left text-[12px] text-[var(--ink)] hover:bg-[var(--ps-hover)] flex items-center gap-2"
                         >
                           <svg className="w-3.5 h-3.5 text-[var(--muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                           Clean Duplicates
@@ -3000,7 +2974,7 @@ const QuestionLogger = ({
                         <div className="border-t border-[var(--line)] my-1" />
                         <button
                           onClick={() => { handleDeleteAllQuestions(); setShowActionsMenu(false); }}
-                          className="w-full px-3 py-2 text-left text-[12px] text-[var(--accent-red,#d83b3b)] hover:bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_6%,#ffffff)] flex items-center gap-2"
+                          className="w-full px-3 py-2 text-left text-[12px] text-[var(--accent-red,#d83b3b)] hover:bg-[color-mix(in_srgb,var(--accent-red,#d83b3b)_6%,var(--ps-surface))] flex items-center gap-2"
                         >
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                           Delete All

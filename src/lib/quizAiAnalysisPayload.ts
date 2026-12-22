@@ -3,10 +3,10 @@
  * Only catalog-origin rows with resolvable stem text are included.
  */
 
-const STEM_CLIP = 400
-const STIMULUS_CLIP = 400
-const RATIONALE_CLIP = 400
-const CHOICE_CLIP = 120
+const STEM_CLIP = 500
+const STIMULUS_CLIP = 900
+const RATIONALE_CLIP = 2000
+const CHOICE_CLIP = 260
 
 export type CompactAiAnswerOption = {
   id: string

@@ -12,6 +12,11 @@ test('keeps equations and identifies diagrams without embedding them', () => {
   expect(preview.html).toBe('Given <math alttext="x squared"><msup><mi>x</mi><mn>2</mn></msup></math> = 9. What is <math><mi>x</mi></math>?')
 })
 
+test('keeps the line for a blank and drops the spoken word', () => {
+  const preview = createStudyPreview({ passageText: '<p>She was <span aria-hidden="true">______</span><span class="sr-only">blank</span>, but left.</p>', questionText: '' })
+  expect(preview.html).toBe('She was ______, but left.')
+})
+
 test('starts a reading excerpt at the beginning of its passage', () => {
   const preview = createStudyPreview({
     passageText: '<p>Dr. J. Doe studied <em>Spinosaurus aegyptiacus</em>. Her findings were published in 2020.</p>',

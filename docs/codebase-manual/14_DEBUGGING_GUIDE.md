@@ -36,7 +36,7 @@ Symptoms are grounded in this codebase’s architecture.
 |--|--|
 | **Layer** | Auth callback |
 | **Files** | `AuthCallback` in `App.jsx`; Supabase redirect URL allowlist |
-| **Causes** | Redirect URL not allowlisted; code already consumed; github.io vs thinklytics.org mismatch |
+| **Causes** | Redirect URL not allowlisted; code already consumed; mismatch between the `github.io` origin and the hostname in `public/CNAME` |
 | **Sequence** | Read query `error`/`error_description` → fix dashboard redirect list → retry |
 | **Confirm** | Lands on `/questionBank` with session |
 

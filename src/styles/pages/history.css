@@ -1,0 +1,12 @@
+.history-loading { display: grid; gap: 16px; }
+.history-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 32px; }
+.history-bar__tools { display: flex; gap: 8px; }
+.history-bar__tools .ps-search { width: 260px; }
+
+.history-month { margin-bottom: 32px; }
+.history-month > h2 { margin: 0 0 4px; font: 500 14px/20px var(--ps-font); color: var(--ps-text-3); }
+
+@media (max-width: 720px) {
+  .history-bar__tools { width: 100%; }
+  .history-bar__tools .ps-search { flex: 1; width: auto; }
+}

@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "../components/ui/icons";
 import { Link, useLocation } from "react-router-dom";
 import { routes } from "../app/routes";
 import { PageHeader, PublicLayout, ActionLink, Breadcrumbs, ArticleLayout, Accordion } from "./PublicLayout";
@@ -44,7 +44,7 @@ function Practice() {
         <div><h2>Review after you finish</h2><p>Open Quiz History to revisit your answers and the explanations available for the questions you attempted.</p></div>
       </section>
       <aside className="ps-context"><h2>Official full-length practice</h2>
-        <p>Pesco offers custom quizzes. College Board provides official full-length digital SAT practice through its own resources.</p>
+        <p>Parset offers custom quizzes. College Board provides official full-length digital SAT practice through its own resources.</p>
         <a href={officialPractice}>Find official SAT practice <span aria-hidden="true">↗</span></a>
       </aside>
     </div>
@@ -77,7 +77,7 @@ function StudyPlans() {
 
 function Pricing() {
   return <>
-    <PageHeader title="Pricing" description="Pesco offers a free account for SAT practice, mistake review, and progress tracking." />
+    <PageHeader title="Pricing" description="Parset offers a free account for SAT practice, mistake review, and progress tracking." />
     <div className="ps-split ps-section">
       <section className="ps-context ps-copy"><h2>Free account</h2><p className="ps-price"><strong>$0</strong> to get started</p>
         <ul><li>Question Bank and custom quizzes</li><li>Mistake Log and Mistake Review</li><li>Quiz History and Analytics</li><li>Calendar scheduling and study notes</li></ul>
@@ -95,10 +95,10 @@ function Pricing() {
 
 function About() {
   return <>
-    <PageHeader title="About Pesco" description="Pesco brings SAT question practice, mistake review, and progress tracking into one workspace." />
+    <PageHeader title="About Parset" description="Parset brings SAT question practice, mistake review, and progress tracking into one workspace." />
     <div className="ps-split ps-section">
       <div className="ps-copy ps-lined">
-        <section><h2>Why it exists</h2><p>After a practice session, it can be hard to remember which questions were difficult and why. Pesco gives students a place to revisit those questions and see which skills need more attention.</p></section>
+        <section><h2>Why it exists</h2><p>After a practice session, it can be hard to remember which questions were difficult and why. Parset gives students a place to revisit those questions and see which skills need more attention.</p></section>
         <section><h2>How students use it</h2><p>Build a quiz from the Question Bank, record mistakes, and use Analytics to compare results across practice sessions. Schedule follow-up practice when you have time for it.</p></section>
       </div>
       <aside className="ps-context"><h2>Try a study workflow</h2><p>See how a question goes from the Question Bank to review after a quiz.</p>
@@ -111,7 +111,7 @@ function Blog() {
   return <>
     <PageHeader title="Blog" />
     <section className="ps-context"><h2>No articles published yet</h2>
-      <p>For step-by-step help with Pesco, browse the tutorials.</p>
+      <p>For step-by-step help with Parset, browse the tutorials.</p>
       <div className="ps-actions"><ActionLink to={routes.tutorials}>Browse tutorials</ActionLink></div>
     </section>
   </>;
@@ -127,7 +127,7 @@ function Tutorials({ slug }) {
   const matches = Object.entries(tutorials).filter(([id, guide]) =>
     (!topic || guide.topic === topic) && matchSearch([...tutorialInfo[id], guide.topic, guide.sections.flat(2)].join(" "), query));
   return <>
-    <PageHeader title="Pesco tutorials" description="Follow step-by-step instructions for practice, review, progress tracking, and study planning." />
+    <PageHeader title="Parset tutorials" description="Follow step-by-step instructions for practice, review, progress tracking, and study planning." />
     <div className="ps-filter">
       <div className="ps-field"><label htmlFor="tutorial-search">Search tutorials</label>
         <input id="tutorial-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
@@ -174,7 +174,7 @@ function Help() {
         {!matches.length && <p className="ps-message" role="status">No help topics match that search.</p>}
       </div>
       <aside className="ps-context"><h2>Account and support</h2>
-        <a href={routes.forgotPassword}>Reset your password</a><Link to={routes.tutorials}>Browse tutorials</Link><Link to={routes.contact}>Contact Pesco</Link>
+        <a href={routes.forgotPassword}>Reset your password</a><Link to={routes.tutorials}>Browse tutorials</Link><Link to={routes.contact}>Contact Parset</Link>
       </aside>
     </div>
   </>;
@@ -182,7 +182,7 @@ function Help() {
 
 function Contact() {
   return <>
-    <PageHeader title="Contact Pesco" description="Find help with sign-in and your study tools." compact />
+    <PageHeader title="Contact Parset" description="Find help with sign-in and your study tools." compact />
     <div className="ps-split">
       <section className="ps-context"><h2>Support</h2>
         <p>A verified support inbox is pending. In the meantime, browse the help center for common questions.</p>
@@ -190,27 +190,27 @@ function Contact() {
       </section>
       <section className="ps-copy ps-lined">
         <div><h3>Sign-in and passwords</h3><p><a href={routes.forgotPassword}>Request a password reset link</a> or <Link to={routes.help}>check the help center</Link>.</p></div>
-        <div><h3>Privacy requests</h3><p>Review the <Link to={routes.privacyPolicy}>privacy policy</Link> for information about your data and available account controls.</p></div>
+        <div><h3>Privacy requests</h3><p>A verified privacy inbox is pending. Review the <Link to={routes.privacyPolicy}>privacy policy</Link> for information about your data and available account controls.</p></div>
       </section>
     </div>
   </>;
 }
 
 function Missing() {
-  return <PageHeader title="Page not found" description="This address doesn’t match a page on Pesco.">
+  return <PageHeader title="Page not found" description="This address doesn’t match a page on Parset.">
     <a className="ps-button" href={routes.home}>Back to home</a><ActionLink to={routes.help} secondary>Help center</ActionLink>
   </PageHeader>;
 }
 
 const utilityPages = {
   [routes.status]: ["Public monitoring is currently unavailable.", "If you’re having trouble with a quiz or your account, check Help for troubleshooting or contact support.", [["Help center", routes.help], ["Contact support", routes.contact]]],
-  [routes.dashboard]: ["Find the right page for your next study task.", "Use your Pesco account to open the tools below.", [["Question Bank", routes.selector], ["Quiz History", routes.history], ["Analytics", routes.analytics], ["Calendar", routes.calendar]]],
-  [routes.mobile]: ["Practice in your mobile browser.", "Sign in on your phone to open Pesco and continue your study sessions.", [["Sign in", routes.login], ["Practice options", routes.practiceTests]]],
-  [routes.gdpr]: ["For questions or requests about your data, consult the Privacy policy.", "The policy lists the privacy contact and describes how to submit a request.", [["Read the privacy policy", routes.privacyPolicy], ["Contact Pesco", routes.contact]]],
-  [routes.careers]: ["There are no job openings listed here.", "", [["About Pesco", routes.about]]],
-  [routes.press]: ["Pesco provides tools for SAT practice, mistake review, and progress tracking.", "", [["About Pesco", routes.about], ["Contact Pesco", routes.contact]]],
+  [routes.dashboard]: ["Find the right page for your next study task.", "Use your Parset account to open the tools below.", [["Question Bank", routes.selector], ["Quiz History", routes.history], ["Analytics", routes.analytics], ["Calendar", routes.calendar]]],
+  [routes.mobile]: ["Practice in your mobile browser.", "Sign in on your phone to open Parset and continue your study sessions.", [["Sign in", routes.login], ["Practice options", routes.practiceTests]]],
+  [routes.gdpr]: ["For questions or requests about your data, consult the Privacy policy.", "The policy lists the privacy contact and describes how to submit a request.", [["Read the privacy policy", routes.privacyPolicy], ["Contact Parset", routes.contact]]],
+  [routes.careers]: ["There are no job openings listed here.", "", [["About Parset", routes.about]]],
+  [routes.press]: ["Parset provides tools for SAT practice, mistake review, and progress tracking.", "", [["About Parset", routes.about], ["Contact Parset", routes.contact]]],
   [routes.community]: ["Explore the available study resources.", "", [["Tutorials", routes.tutorials], ["Help center", routes.help]]],
-  [routes.apiDocs]: ["Public API documentation is currently unavailable.", "", [["Help center", routes.help], ["Contact Pesco", routes.contact]]],
+  [routes.apiDocs]: ["Public API documentation is currently unavailable.", "", [["Help center", routes.help], ["Contact Parset", routes.contact]]],
 };
 
 const specialPages = {

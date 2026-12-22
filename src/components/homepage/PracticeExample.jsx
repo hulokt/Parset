@@ -1,103 +1,83 @@
-import React, { useRef, useState } from "react";
-import { ArrowRight, Check, RotateCcw } from "lucide-react";
-import { HomeReveal } from "./HomeEffects";
+import { useEffect, useRef, useState } from 'react';
+import { Bookmark, Check, ChevronDown, Pause, Pencil, Play, Undo2, X } from '../ui/icons';
+import { clock } from '../charts/chartUtils';
+import { FocusText } from './HomeEffects';
 
-const example = {
-  subject: "The campus library recently",
-  verb: "extended",
-  openingEnd: "its opening hours,",
-  ending: "students more time to study.",
-  prompt: "Which choice completes the text so that it conforms to the conventions of Standard English?",
-  choices: { A: "giving", B: "gives", C: "gave", D: "give" },
-  answer: "A",
-  reasoning: "“Giving” starts a participial phrase that describes the result of extending the library’s hours.",
-};
-const opening = `${example.subject} ${example.verb} ${example.openingEnd}`;
+const QUESTIONS = [
+  { section: 'Reading & Writing', passage: 'The campus library recently extended its opening hours, ______ students more time to study.', prompt: 'Which choice completes the text so that it conforms to the conventions of Standard English?', choices: ['giving', 'gives', 'gave', 'give'], answer: 'A', why: '“Giving” starts a participial phrase that describes the result of extending the library’s hours. The other choices would add a second verb without a subject or a conjunction.' },
+  { section: 'Math', prompt: 'If 3x + 7 = 22, what is the value of 6x − 4?', choices: ['5', '15', '26', '30'], answer: 'C', why: 'Subtracting 7 from both sides gives 3x = 15. Doubling both sides gives 6x = 30, so 6x − 4 = 26.' },
+  { section: 'Reading & Writing', passage: 'Many desert plants store water in thick stems and lose very little of it through their leaves. ______ they can survive for months without rain.', prompt: 'Which choice completes the text with the most logical transition?', choices: ['For example,', 'As a result,', 'However,', 'Similarly,'], answer: 'B', why: 'Surviving without rain is a consequence of storing water and losing little of it, so the sentence needs a transition that shows a result.' },
+];
+const LETTERS = ['A', 'B', 'C', 'D'], EMPTY = { chosen: null, struck: [], checked: null, flagged: false, shown: false, marked: [] };
 
+/** The app's own test screen, with three original questions. */
 export default function PracticeExample() {
-  const [selected, setSelected] = useState(null);
-  const [submitted, setSubmitted] = useState(false);
-  const firstChoice = useRef(null);
-  const correct = selected === example.answer;
+  const [at, setAt] = useState(0), [answers, setAnswers] = useState(() => QUESTIONS.map(() => EMPTY));
+  const [seconds, setSeconds] = useState(0), [seen, setSeen] = useState(false), [paused, setPaused] = useState(false), [hidden, setHidden] = useState(false);
+  const [crossing, setCrossing] = useState(false), [marking, setMarking] = useState(false), [list, setList] = useState(false);
+  const screen = useRef(null), navigator = useRef(null);
+  const question = QUESTIONS[at], state = answers[at], solved = state.checked === question.answer;
+  const change = patch => setAnswers(all => all.map((item, index) => index === at ? { ...item, ...patch } : item));
 
-  function checkAnswer(event) {
-    event.preventDefault();
-    if (selected && !submitted) setSubmitted(true);
-  }
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting), { threshold: .4 });
+    observer.observe(screen.current);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!seen || paused) return undefined;
+    const timer = setInterval(() => setSeconds(value => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, [seen, paused]);
+  useEffect(() => {
+    if (!list) return undefined;
+    const close = event => { if (event.type === 'keydown' ? event.key === 'Escape' : !navigator.current.contains(event.target)) setList(false); };
+    document.addEventListener('pointerdown', close); document.addEventListener('keydown', close);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
+  }, [list]);
 
-  function reset() {
-    setSelected(null);
-    setSubmitted(false);
-    requestAnimationFrame(() => firstChoice.current?.focus());
-  }
+  const go = index => { setAt(index); setList(false); };
+  const strike = letter => change({ struck: state.struck.includes(letter) ? state.struck.filter(item => item !== letter) : [...state.struck, letter], ...(state.chosen === letter && { chosen: null, checked: null }) });
+  const mark = event => {
+    if (!marking) return;
+    const picked = window.getSelection(), words = [...event.currentTarget.querySelectorAll('[data-word]')];
+    const chosen = picked.isCollapsed ? [event.target.closest('[data-word]')].filter(Boolean) : words.filter(word => picked.containsNode(word, true));
+    const ids = chosen.map(word => Number(word.dataset.word)), on = ids.some(id => !state.marked.includes(id));
+    picked.removeAllRanges();
+    if (ids.length) change({ marked: on ? [...new Set([...state.marked, ...ids])] : state.marked.filter(id => !ids.includes(id)) });
+  };
 
-  return (
-    <section className="v6-practice v7-practice v4-light" aria-labelledby="practice-title">
-      <div className="ti-wrap">
-        <HomeReveal className="v7-practice-header">
-          <h2 id="practice-title">Try an SAT-style question</h2>
-          <p className="v6-practice-topic">Reading &amp; Writing <span>·</span> Standard English Conventions</p>
-        </HomeReveal>
-        <HomeReveal className="v6-practice-grid">
-          <div className="v6-practice-main">
-            <p className="v6-practice-passage">{opening} <span aria-hidden="true">_____</span><span className="v5-sr">blank</span> {example.ending}</p>
-            <form onSubmit={checkAnswer}>
-              <fieldset disabled={submitted}>
-                <legend>{example.prompt}</legend>
-                <div className="v6-choices">
-                  {Object.entries(example.choices).map(([letter, choice], index) => {
-                    const state = submitted && letter === example.answer ? "correct"
-                      : submitted && letter === selected ? "incorrect"
-                      : letter === selected ? "selected" : "default";
-                    return (
-                      <label className="v6-choice" key={letter} data-answer-state={state}>
-                        <input type="radio" name="sample-answer" value={letter} checked={letter === selected}
-                          ref={index === 0 ? firstChoice : undefined} onChange={() => setSelected(letter)} />
-                        <span className="v6-choice-letter">{letter}</span>
-                        <span>{choice}</span>
-                        {state === "correct" && <small><Check size={14} aria-hidden="true" /> {correct ? "Your answer · Correct" : "Correct answer"}</small>}
-                        {state === "incorrect" && <small>Your choice</small>}
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-              <div className="v6-practice-actions">
-                <button type={submitted ? "button" : "submit"} className={submitted ? "v6-try-again" : "v6-check-answer"}
-                  aria-controls="v6-feedback practice-reasoning" disabled={!selected} onClick={submitted ? reset : undefined}>
-                  {submitted ? <>Try again <RotateCcw size={17} aria-hidden="true" /></> : <>Check answer <ArrowRight size={17} aria-hidden="true" /></>}
-                </button>
-                <p className="v9-practice-result" id="v6-feedback" role="status" aria-atomic="true" data-correct={correct}>
-                  {submitted && (correct ? "Correct. A, giving." : "Incorrect. The correct answer is A, giving.")}
-                </p>
-              </div>
-            </form>
-          </div>
-          <aside className="ti-sentence-analysis" aria-labelledby="practice-analysis-title" data-checked={submitted}>
-            <h3 id="practice-analysis-title">Read the sentence in parts</h3>
-            <dl className="ti-sentence-parts">
-              <div>
-                <dt>Main clause</dt>
-                <dd>{example.subject} <em>{example.verb}</em> {example.openingEnd}</dd>
-              </div>
-              <div>
-                <dt>{submitted ? "Participial phrase" : "After the comma"}</dt>
-                <dd>
-                  {submitted ? <mark key="solution">{example.choices[example.answer]}</mark> : <span className="ti-sentence-blank"><span className="v5-sr">Blank</span></span>}
-                  {" "}{example.ending}
-                </dd>
-              </div>
-            </dl>
-            <div id="practice-reasoning" className="ti-sentence-reasoning">
-              {submitted ? <div key="answer">
-                <h4>Answer explanation</h4>
-                <p>{example.reasoning}</p>
-                {!correct && <p>“{example.choices[selected]}” would introduce a second main verb without a subject or a conjunction.</p>}
-              </div> : <p><strong>Extended</strong> is already the main verb. What job do the words after the comma need to do?</p>}
-            </div>
-          </aside>
-        </HomeReveal>
+  return <section className="home-section home-try" id="try-question" aria-labelledby="try-title"><div className="home-wrap">
+    <FocusText id="try-title" text="Try an SAT-style question" />
+    <form className="exam" ref={screen} onSubmit={event => { event.preventDefault(); if (state.chosen) change({ checked: state.chosen, shown: state.chosen === question.answer }); }}>
+      <header className="exam__head">
+        <div><h3>Practice quiz</h3><span>{question.section}</span></div>
+        <div className="exam__timer"><span role="timer" aria-label="Time spent" data-hidden={hidden || undefined}>{clock(seconds)}</span>
+          <div><button type="button" aria-label={paused ? 'Resume timer' : 'Pause timer'} onClick={() => setPaused(!paused)}>{paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}</button><button type="button" aria-label={hidden ? 'Show timer' : 'Hide timer'} onClick={() => setHidden(!hidden)}>{hidden ? 'Show' : 'Hide'}</button></div></div>
+        <div className="exam__tools">{question.passage && <button type="button" aria-pressed={marking} onClick={() => setMarking(!marking)}><Pencil aria-hidden="true" />Highlight</button>}</div>
+      </header>
+      <div className="exam__body" data-single={!question.passage || undefined} key={at}>
+        {question.passage && <div className="exam__passage"><small>Passage</small><p data-marking={marking || undefined} onPointerUp={mark}>{question.passage.split(' ').map((word, index) => <span key={index} data-word={index} data-marked={state.marked.includes(index) || undefined}>{word === '______' ? <><span aria-hidden="true">______</span><span className="ps-sr">blank</span></> : word}{' '}</span>)}</p></div>}
+        <div className="exam__question">
+          <div className="exam__bar"><b>{at + 1}</b><button type="button" aria-pressed={state.flagged} onClick={() => change({ flagged: !state.flagged })}><Bookmark weight={state.flagged ? 'fill' : 'regular'} aria-hidden="true" />Mark for Review</button>
+            <button type="button" className="exam__cross" aria-pressed={crossing} aria-label="Eliminate answers" title="Eliminate answers" onClick={() => setCrossing(!crossing)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m9 15 3-7 3 7m-5-2h4M3 17 21 7" /></svg></button></div>
+          <fieldset disabled={solved}><legend>{question.prompt}</legend>{question.choices.map((text, index) => {
+            const letter = LETTERS[index], result = state.checked === letter ? letter === question.answer ? 'correct' : 'incorrect' : undefined, out = state.struck.includes(letter);
+            return <div className="exam__row" key={letter}><label data-state={result} data-out={out || undefined}>
+              <input type="radio" className="ps-sr" name={`sample-${at}`} value={letter} checked={state.chosen === letter} onChange={() => change({ chosen: letter, checked: null, struck: state.struck.filter(item => item !== letter) })} />
+              <i aria-hidden="true">{result === 'correct' ? <Check /> : result === 'incorrect' ? <X /> : letter}</i><span>{text}</span></label>
+              {crossing && <button type="button" aria-pressed={out} aria-label={`${out ? 'Restore' : 'Eliminate'} option ${letter}`} onClick={() => strike(letter)}>{out ? <Undo2 aria-hidden="true" /> : <s aria-hidden="true">{letter}</s>}</button>}</div>;
+          })}</fieldset>
+          <div className="exam__check">{!solved && <button type="submit" className="exam__solid" disabled={!state.chosen || state.checked === state.chosen}>Check Answer</button>}{state.checked && !state.shown && <button type="button" onClick={() => change({ shown: true })}>Show explanation</button>}</div>
+          <p className="ps-sr" role="status">{state.checked && (solved ? 'Correct' : 'Incorrect')}</p>
+          {state.shown && <div className="exam__why"><h4>Explanation</h4><p>{question.why}</p></div>}
+        </div>
       </div>
-    </section>
-  );
+      <footer className="exam__foot"><span>Practice mode</span>
+        <div ref={navigator}><button type="button" className="exam__solid" aria-expanded={list} aria-controls="exam-list" onClick={() => setList(!list)}>{at + 1} of {QUESTIONS.length}<ChevronDown aria-hidden="true" /></button>
+          {list && <div id="exam-list">{answers.map((item, index) => <button type="button" key={index} aria-current={index === at ? 'step' : undefined} data-done={item.chosen ? '' : undefined} aria-label={`Question ${index + 1}${item.flagged ? ', marked for review' : ''}`} onClick={() => go(index)}>{index + 1}{item.flagged && <Bookmark weight="fill" aria-hidden="true" />}</button>)}</div>}</div>
+        <div><button type="button" className="exam__quiet" disabled={at === 0} onClick={() => go(at - 1)}>Previous</button><button type="button" className="exam__solid" disabled={at === QUESTIONS.length - 1} onClick={() => go(at + 1)}>Next</button></div>
+      </footer>
+    </form>
+  </div></section>;
 }

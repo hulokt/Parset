@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>Thinklytics Codebase Onboarding Manual</title>
+<title>Parset Codebase Onboarding Manual</title>
 <style>
   @page { size: letter; margin: 0.75in; }
   @media print {
@@ -10,6 +10,7 @@
     a[href]::after { content: " (" attr(href) ")"; font-size: 0.85em; color: #333; }
     thead { display: table-header-group; }
     tr, pre, table { page-break-inside: avoid; }
+    h1 + table { page-break-inside: auto; }
   }
   body {
     font-family: Georgia, "Times New Roman", serif;
@@ -63,9 +64,9 @@
 </style>
 </head>
 <body>
-<h1>Thinklytics Codebase Onboarding Manual</h1>
+<h1>Parset Codebase Onboarding Manual</h1>
 
-<p><strong>Product:</strong> Thinklytics (repository: SatLog)  </p>
+<p><strong>Product:</strong> Parset (repository: SatLog)</p>
 <p><strong>Generation date:</strong> 2026-07-12  </p>
 <p><strong>Git commit:</strong> <code>1856096f07796206abffd95c440148055fe25aca</code>  </p>
 <p><strong>Documentation scope:</strong> Full repository + read-only Supabase inspection; documentation files only under docs/codebase-manual/  </p>
@@ -84,11 +85,11 @@
 
 <h2>Purpose</h2>
 
-<p>This chapter records how the Thinklytics (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.</p>
+<p>This chapter records how the Parset (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.</p>
 
 <h2>Product identity (verified)</h2>
 
-<table><thead><tr><th>Claim</th><th>Evidence</th></tr></thead><tbody><tr><td>Public product name is <strong>Thinklytics</strong></td><td><code>package.json</code> <code>homepage</code>, <code>index.html</code> meta tags, <code>public/CNAME</code></td></tr><tr><td>Repository folder name is <strong>SatLog</strong></td><td>Workspace path; auth storage key <code>satlog-auth</code></td></tr><tr><td>App is a browser SPA, not Next.js SSR</td><td>Vite entry <code>index.html</code> → <code>src/app/main.jsx</code>; no <code>next.config</code></td></tr><tr><td>Production site</td><td>https://thinklytics.org (GitHub Pages via <code>gh-pages</code>)</td></tr></tbody></table>
+<table><thead><tr><th>Claim</th><th>Evidence</th></tr></thead><tbody><tr><td>Public product name is <strong>Parset</strong></td><td><code>src/branding/brand.js</code>, <code>public/manifest.json</code>, <code>index.html</code> meta tags</td></tr><tr><td>Repository folder name is <strong>SatLog</strong></td><td>Workspace path; auth storage key <code>satlog-auth</code></td></tr><tr><td>App is a browser SPA, not Next.js SSR</td><td>Vite entry <code>index.html</code> → <code>src/app/main.jsx</code>; no <code>next.config</code></td></tr><tr><td>Production site</td><td>GitHub Pages uses the hostname in <code>public/CNAME</code>. The app and Edge Functions share <code>webOrigin</code> from <code>supabase/functions/_shared/webOrigin.js</code>.</td></tr></tbody></table>
 <h2>Repository areas that need inspection</h2>
 
 <table><thead><tr><th>Area</th><th>Path</th><th>Why</th></tr></thead><tbody><tr><td>App bootstrap</td><td><code>index.html</code>, <code>src/app/</code></td><td>Startup, routing, providers</td></tr><tr><td>Pages</td><td><code>src/pages/</code></td><td>User-facing screens</td></tr><tr><td>Features</td><td><code>src/features/</code></td><td>Quiz, analytics, chat, system-test-lab</td></tr><tr><td>Data access</td><td><code>src/hooks/</code>, <code>src/lib/</code></td><td>Supabase clients, caches, mappers</td></tr><tr><td>Local catalog</td><td><code>src/data/catalog/</code></td><td>Bundled SAT question bank</td></tr><tr><td>Edge functions</td><td><code>supabase/functions/</code></td><td>Server-side chat, AI, Ably tokens</td></tr><tr><td>Local infra</td><td><code>infra/</code></td><td>Docker Supabase stack for local dev</td></tr><tr><td>Catalog tooling</td><td><code>scripts/catalog/</code></td><td>Build/enrich local catalog</td></tr><tr><td>Static assets</td><td><code>public/</code></td><td>SPA hosting helpers, branding</td></tr><tr><td>Build config</td><td><code>vite.config.js</code>, <code>package.json</code>, Tailwind/PostCSS</td><td>Build and deploy</td></tr><tr><td>Agent skills</td><td><code>.agents/skills/</code></td><td>Cursor/Supabase guidance (not runtime)</td></tr><tr><td>Informal notes</td><td><code>Notes.txt</code></td><td>Product backlog only — not architecture truth</td></tr></tbody></table>
@@ -176,7 +177,7 @@
 <p><strong>Why:</strong> Files copied into <code>dist/</code> root for GitHub Pages.</p>
 
 <p><strong>Important files:</strong></p>
-<ul><li><code>CNAME</code> — <code>thinklytics.org</code></li><li><code>404.html</code> — SPA fallback redirect trick for client routes</li><li><code>auth-callback-redirect.html</code> — OAuth helper</li><li><code>manifest.json</code> — PWA-ish metadata</li><li><code>_headers</code> — cache/security headers (host-dependent)</li><li><code>branding/</code>, <code>images/</code> — logos and marketing images</li></ul>
+<ul><li><code>CNAME</code> — custom hostname for GitHub Pages</li><li><code>404.html</code> — SPA fallback redirect trick for client routes</li><li><code>auth-callback-redirect.html</code> — OAuth helper</li><li><code>manifest.json</code> — PWA-ish metadata</li><li><code>_headers</code> — cache/security headers (host-dependent)</li><li><code>branding/</code>, <code>images/</code> — logos and marketing images</li></ul>
 <p><strong>Do not change casually:</strong> <code>404.html</code> and the matching decode script in <code>index.html</code> (SPA deep links break without them).</p>
 
 <h3><code>supabase/</code> — Edge functions only (current, incomplete vs remote)</h3>
@@ -282,7 +283,7 @@
 <table><thead><tr><th>Tech</th><th>Why</th><th>Essential?</th></tr></thead><tbody><tr><td>npm / package-lock</td><td>Dependency lock</td><td>Yes</td></tr><tr><td>Vite build + terser</td><td>Production bundle; strips <code>console.log</code></td><td>Yes</td></tr><tr><td>gh-pages</td><td>Deploy <code>dist/</code> to <code>gh-pages</code> branch</td><td>Production deploy path</td></tr><tr><td>copyfiles</td><td>Copy <code>CNAME</code> into <code>dist</code> on predeploy</td><td>Deploy</td></tr><tr><td>Docker Compose</td><td>Local Supabase stack</td><td>Optional local backend</td></tr></tbody></table>
 <h2>Hosting and domains</h2>
 
-<table><thead><tr><th>Piece</th><th>Evidence</th></tr></thead><tbody><tr><td>GitHub Pages</td><td><code>deploy</code> script, SPA <code>404.html</code> trick</td></tr><tr><td>Custom domain</td><td><code>public/CNAME</code> → thinklytics.org</td></tr><tr><td>No Vercel/Netlify app configs found</td><td>—</td></tr></tbody></table>
+<table><thead><tr><th>Piece</th><th>Evidence</th></tr></thead><tbody><tr><td>GitHub Pages</td><td><code>deploy</code> script, SPA <code>404.html</code> trick</td></tr><tr><td>Custom domain</td><td><code>public/CNAME</code> → hostname of the <code>homepage</code> URL in <code>package.json</code></td></tr><tr><td>No Vercel/Netlify app configs found</td><td>—</td></tr></tbody></table>
 <h2>State management</h2>
 
 <p><strong>Not used:</strong> Redux, Zustand, Jotai, Recoil, React Query, SWR.</p>
@@ -353,7 +354,7 @@
   participant Supa as SupabaseAuth
   participant Router as ReactRouter
 
-  Browser-&gt;&gt;IndexHTML: Load thinklytics.org or localhost
+  Browser-&gt;&gt;IndexHTML: Load the production site or localhost
   IndexHTML-&gt;&gt;IndexHTML: Decode GH Pages ?/path if present
   IndexHTML-&gt;&gt;Main: Module /src/app/main.jsx
   Main-&gt;&gt;Main: Import CSS tokens
@@ -371,7 +372,7 @@
 
 <h3>1. HTML shell — <code>index.html</code></h3>
 
-<ul><li>Sets Thinklytics meta tags, fonts (Fraunces/Inter from Google Fonts), PWA manifest link.</li><li>Inline script rewrites GitHub Pages SPA URLs from <code>?/path</code> back to <code>/path</code> (pairs with <code>public/404.html</code>).</li><li>Loads the Vite module: <code>/src/app/main.jsx</code>.</li></ul>
+<ul><li>Uses Parset metadata from <code>src/branding/brand.js</code> and links to the web app manifest.</li><li>Inline script rewrites GitHub Pages SPA URLs from <code>?/path</code> back to <code>/path</code> (pairs with <code>public/404.html</code>).</li><li>Loads the Vite module: <code>/src/app/main.jsx</code>.</li></ul>
 <h3>2. Module entry — <code>src/app/main.jsx</code></h3>
 
 <p>Symbol: default mount via <code>ReactDOM.createRoot(document.getElementById('root'))</code>.</p>
@@ -440,7 +441,7 @@
 
 <h2>High-level architecture</h2>
 
-<p>Thinklytics is a <strong>static SPA</strong> talking to a <strong>managed Supabase backend</strong>, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.</p>
+<p>Parset is a <strong>static SPA</strong> talking to a <strong>managed Supabase backend</strong>, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.</p>
 
 <pre><code>flowchart LR
   User[Student_Browser]
@@ -540,7 +541,7 @@
 
 <h2>Local vs production topology</h2>
 
-<table><thead><tr><th>Concern</th><th>Production</th><th>Local optional</th></tr></thead><tbody><tr><td>SPA host</td><td>GitHub Pages</td><td><code>vite</code> / <code>vite preview</code></td></tr><tr><td>Supabase</td><td>Hosted project</td><td><code>infra/docker-compose.yml</code></td></tr><tr><td>Edge functions</td><td>Deployed to Supabase</td><td>Local functions service in compose</td></tr><tr><td>Domain</td><td>thinklytics.org</td><td>localhost</td></tr></tbody></table>
+<table><thead><tr><th>Concern</th><th>Production</th><th>Local optional</th></tr></thead><tbody><tr><td>SPA host</td><td>GitHub Pages</td><td><code>vite</code> / <code>vite preview</code></td></tr><tr><td>Supabase</td><td>Hosted project</td><td><code>infra/docker-compose.yml</code></td></tr><tr><td>Edge functions</td><td>Deployed to Supabase</td><td>Local functions service in compose</td></tr><tr><td>Domain</td><td>Hostname in <code>public/CNAME</code></td><td>localhost</td></tr></tbody></table>
 <h2>What this architecture is not</h2>
 
 <ul><li>Not a Next.js / SSR app</li><li>Not a separate Express/Nest API (marketing API docs are fictional)</li><li>Not Redux-centric</li><li>Not offline-first for quizzes (local catalog is bundled; user data needs network)</li></ul>
@@ -1071,14 +1072,14 @@
 <table><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody><tr><td>Purpose</td><td>LLM for quiz AI analysis and analytics report narrative</td></tr><tr><td>Config</td><td><code>GROQ_API_KEY</code> on edge functions</td></tr><tr><td>Files</td><td><code>quiz-ai-analysis</code>, <code>analytics-report-analysis</code>; client fetch wrappers</td></tr><tr><td>Data sent</td><td>Structured quiz/analytics payloads + prompts</td></tr><tr><td>Data received</td><td>JSON analysis text</td></tr><tr><td>Unavailable</td><td>Features show errors; core quiz taking still works</td></tr><tr><td>Package</td><td><code>groq-sdk</code> in dependencies (edge also uses HTTP/SDK patterns)</td></tr></tbody></table>
 <h2>4. GitHub Pages + GitHub</h2>
 
-<table><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody><tr><td>Purpose</td><td>Host static SPA at thinklytics.org</td></tr><tr><td>Config</td><td><code>gh-pages</code> npm package; <code>public/CNAME</code></td></tr><tr><td>Files</td><td><code>package.json</code> deploy scripts; <code>404.html</code> SPA trick</td></tr><tr><td>Unavailable</td><td>Site down; backend may still be up</td></tr><tr><td>Security</td><td>Only <code>dist/</code> published — ensure secrets not bundled (Vite only embeds <code>VITE_*</code>)</td></tr></tbody></table>
+<table><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody><tr><td>Purpose</td><td>Host the Parset web app on the custom domain</td></tr><tr><td>Config</td><td><code>gh-pages</code> npm package; <code>public/CNAME</code></td></tr><tr><td>Files</td><td><code>package.json</code> deploy scripts; <code>404.html</code> SPA trick</td></tr><tr><td>Unavailable</td><td>Site down; backend may still be up</td></tr><tr><td>Security</td><td>Only <code>dist/</code> published — ensure secrets not bundled (Vite only embeds <code>VITE_*</code>)</td></tr></tbody></table>
 <h2>5. Google Fonts CDN</h2>
 
 <p>Loaded in <code>index.html</code> (Fraunces, Inter). Offline/print docs should not depend on them for the HTML manual (manual uses system fonts).</p>
 
 <h2>6. Google OAuth (via Supabase)</h2>
 
-<p>Configured in Supabase Auth providers. Client only calls <code>signInWithOAuth</code>. Redirect URLs must allow <code>https://thinklytics.org/auth/callback</code> and local dev callbacks.</p>
+<p>The client calls <code>signInWithOAuth</code> for Google sign-in. In Supabase Auth, allow the full production callback URL formed by appending <code>/auth/callback</code> to <code>webOrigin</code> in <code>supabase/functions/_shared/webOrigin.js</code>. Keep the local development callbacks in the allowlist.</p>
 
 <h2>7. Desmos</h2>
 
@@ -1172,7 +1173,7 @@ npm run settele:fill-videos
 npm run deploy      # gh-pages -d dist -b gh-pages
 </code></pre>
 
-<table><thead><tr><th>Step</th><th>Detail</th></tr></thead><tbody><tr><td>Host</td><td>GitHub Pages branch <code>gh-pages</code></td></tr><tr><td>Domain</td><td><code>public/CNAME</code> → thinklytics.org</td></tr><tr><td>SPA routes</td><td><code>404.html</code> + <code>index.html</code> decode script</td></tr><tr><td>Edge functions</td><td><strong>Not</strong> deployed by <code>npm run deploy</code> — deploy via Supabase CLI/dashboard separately</td></tr></tbody></table>
+<table><thead><tr><th>Step</th><th>Detail</th></tr></thead><tbody><tr><td>Host</td><td>GitHub Pages branch <code>gh-pages</code></td></tr><tr><td>Domain</td><td>Match the hostname in <code>public/CNAME</code> to the origin in <code>supabase/functions/_shared/webOrigin.js</code> and the <code>homepage</code> URL in <code>package.json</code>.</td></tr><tr><td>SPA routes</td><td><code>404.html</code> + <code>index.html</code> decode script</td></tr><tr><td>Edge functions</td><td><strong>Not</strong> deployed by <code>npm run deploy</code> — deploy via Supabase CLI/dashboard separately</td></tr></tbody></table>
 <h2>Preview / production environments</h2>
 
 <table><thead><tr><th>Env</th><th>SPA</th><th>Backend</th></tr></thead><tbody><tr><td>Local</td><td><code>vite</code></td><td><code>.env.local</code> target</td></tr><tr><td>Production</td><td>GitHub Pages</td><td>Hosted Supabase</td></tr></tbody></table>
@@ -1183,7 +1184,7 @@ npm run deploy      # gh-pages -d dist -b gh-pages
 <ul><li>SPA: revert <code>gh-pages</code> branch / redeploy previous commit’s <code>dist</code>.</li><li>Edge: redeploy previous function version in Supabase.</li><li>DB: migrate down only with explicit ops process — <strong>no automated rollback documented in-repo</strong>.</li></ul>
 <h2>Verification after deployment</h2>
 
-<ol><li>Load https://thinklytics.org/home</li><li>Deep-link a protected path while logged out → login redirect (SPA fallback works)</li><li>Login → <code>/questionBank</code> loads catalog</li><li>Create tiny quiz → appears in <code>/history</code></li><li>If chat/AI changed: send message / run analysis</li><li>Confirm edge function versions in Supabase match intended release</li></ol>
+<ol><li>Open <code>/home</code> on the production origin defined by <code>webOrigin</code>.</li><li>Deep-link a protected path while logged out → login redirect (SPA fallback works)</li><li>Login → <code>/questionBank</code> loads catalog</li><li>Create tiny quiz → appears in <code>/history</code></li><li>If chat/AI changed: send message / run analysis</li><li>Confirm edge function versions in Supabase match intended release</li></ol>
 <h2>Missing from repo (documented honestly)</h2>
 
 <ul><li>CI workflows (folder empty)</li><li><code>.env.example</code></li><li>Unit test suite</li><li>Automated edge deploy script in npm</li></ul>
@@ -1210,7 +1211,7 @@ npm run deploy      # gh-pages -d dist -b gh-pages
 
 <h3>3. OAuth returns error on <code>/auth/callback</code></h3>
 
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Layer</strong></td><td>Auth callback</td></tr><tr><td><strong>Files</strong></td><td><code>AuthCallback</code> in <code>App.jsx</code>; Supabase redirect URL allowlist</td></tr><tr><td><strong>Causes</strong></td><td>Redirect URL not allowlisted; code already consumed; github.io vs thinklytics.org mismatch</td></tr><tr><td><strong>Sequence</strong></td><td>Read query <code>error</code>/<code>error_description</code> → fix dashboard redirect list → retry</td></tr><tr><td><strong>Confirm</strong></td><td>Lands on <code>/questionBank</code> with session</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Layer</strong></td><td>Auth callback</td></tr><tr><td><strong>Files</strong></td><td><code>AuthCallback</code> in <code>App.jsx</code>; Supabase redirect URL allowlist</td></tr><tr><td><strong>Causes</strong></td><td>Redirect URL not allowlisted; code already consumed; mismatch between the <code>github.io</code> origin and the hostname in <code>public/CNAME</code></td></tr><tr><td><strong>Sequence</strong></td><td>Read query <code>error</code>/<code>error_description</code> → fix dashboard redirect list → retry</td></tr><tr><td><strong>Confirm</strong></td><td>Lands on <code>/questionBank</code> with session</td></tr></tbody></table>
 <hr/>
 
 <h3>4. Question bank shows far fewer questions than expected</h3>
@@ -1285,7 +1286,7 @@ npm run deploy      # gh-pages -d dist -b gh-pages
 <p><strong>Walkthrough:</strong> Read <code>package.json</code>, <code>index.html</code>, tree in chapter 2. Open <code>src/app/routes.js</code>.  </p>
 <p><strong>Important files:</strong> <code>README</code> in docs, <code>02_REPOSITORY_INVENTORY.md</code>.  </p>
 <p><strong>Data flow:</strong> None yet.  </p>
-<p><strong>Misunderstanding:</strong> Repo name SatLog ≠ product branding Thinklytics.  </p>
+<p><strong>Misunderstanding:</strong> Repo name SatLog ≠ product branding Parset.</p>
 <p><strong>Check:</strong> What command starts local UI? (<code>npm run dev</code>)  </p>
 <p><strong>Exercise:</strong> List five protected routes from <code>routes.js</code>.</p>
 
@@ -1504,7 +1505,7 @@ npm run deploy      # gh-pages -d dist -b gh-pages
 
 <h1>Chapter 18 — Glossary</h1>
 
-<table><thead><tr><th>Term</th><th>Meaning in this project</th></tr></thead><tbody><tr><td>Thinklytics</td><td>Public product name / domain</td></tr><tr><td>SatLog</td><td>Repository / historical internal name; appears in storage keys (<code>satlog-auth</code>) and SQL helper names (<code>satlog_*</code>)</td></tr><tr><td>SPA</td><td>Single-page application (Vite + React Router)</td></tr><tr><td>Local catalog</td><td>Bundled SAT questions under <code>src/data/catalog</code></td></tr><tr><td>Remote catalog</td><td>Postgres table <code>catalog_questions</code></td></tr><tr><td>Catalog meta</td><td>Singleton <code>catalog_meta</code> versioning row</td></tr><tr><td>Catalog version</td><td>Integer in local bundle (<code>CATALOG_VERSION</code>) and sometimes on quiz_questions</td></tr><tr><td>SAT ID / question id</td><td>Text identifier for a question; may be aliased via <code>idAliases</code></td></tr><tr><td>Preview</td><td>Short text for list UI; DB generated column <code>preview_text</code> or local preview index</td></tr><tr><td>MCQ</td><td>Multiple-choice question</td></tr><tr><td>SPR</td><td>Student-produced response (math free-response), graded via <code>sprAnswerGrading.ts</code></td></tr><tr><td>Mistake log</td><td>Personal questions in <code>user_questions</code> / <code>/mistakeLog</code></td></tr><tr><td>Question bank</td><td><code>/questionBank</code> browsing local catalog</td></tr><tr><td>Quiz</td><td>Row in <code>quizzes</code> with child questions/responses</td></tr><tr><td>Quiz number</td><td>Per-user integer from <code>get_next_quiz_number</code> / <code>user_quiz_counters</code></td></tr><tr><td>Snapshot</td><td><code>question_snapshot</code> JSON frozen on a quiz question row</td></tr><tr><td>Question source</td><td><code>user</code> \</td><td><code>catalog</code> \</td><td><code>snapshot</code> \</td><td><code>unknown</code></td></tr><tr><td>AI analysis</td><td>Groq-produced JSON stored in <code>quizzes.ai_analysis_json</code></td></tr><tr><td>Rank / points</td><td>Gamification via <code>user_stats</code> and <code>awardPoints</code></td></tr><tr><td>Admin</td><td>User listed in <code>admins</code></td></tr><tr><td>Protected route</td><td>React gate requiring login</td></tr><tr><td>RLS</td><td>Postgres row-level security</td></tr><tr><td>Edge function</td><td>Deno function under <code>supabase/functions</code></td></tr><tr><td>chat-api</td><td>Multiplexed POST edge API for chat actions</td></tr><tr><td>Ably token</td><td>Short-lived auth for Ably realtime</td></tr><tr><td>PKCE</td><td>Auth code flow used by supabase-js client</td></tr><tr><td>satlog-auth</td><td>localStorage/session persistence key for Supabase auth</td></tr><tr><td>System Test Lab</td><td>Admin in-app live test runner</td></tr><tr><td>gh-pages</td><td>Deploy branch/tool for GitHub Pages</td></tr><tr><td>Bluebook</td><td>Flag <code>is_bluebook</code> on catalog questions (official digital SAT association)</td></tr><tr><td>Settele</td><td>External video explanation source used by catalog scripts</td></tr><tr><td>DEFINER</td><td>SECURITY DEFINER Postgres function (runs with owner privileges)</td></tr><tr><td>Signed URL</td><td>Time-limited Storage download/upload URL</td></tr><tr><td>Revision bump</td><td>Client counter that invalidates dependent caches</td></tr><tr><td>Legacy quiz id</td><td>Old string id kept for migration compatibility</td></tr><tr><td>Newton’s Cradle</td><td>Loading spinner component</td></tr><tr><td>Coming soon page</td><td>Placeholder route <code>/coming-soon/:slug</code></td></tr></tbody></table>
+<table><thead><tr><th>Term</th><th>Meaning in this project</th></tr></thead><tbody><tr><td>Parset</td><td>Public product name defined in <code>src/branding/brand.js</code></td></tr><tr><td>SatLog</td><td>Repository / historical internal name; appears in storage keys (<code>satlog-auth</code>) and SQL helper names (<code>satlog_*</code>)</td></tr><tr><td>SPA</td><td>Single-page application (Vite + React Router)</td></tr><tr><td>Local catalog</td><td>Bundled SAT questions under <code>src/data/catalog</code></td></tr><tr><td>Remote catalog</td><td>Postgres table <code>catalog_questions</code></td></tr><tr><td>Catalog meta</td><td>Singleton <code>catalog_meta</code> versioning row</td></tr><tr><td>Catalog version</td><td>Integer in local bundle (<code>CATALOG_VERSION</code>) and sometimes on quiz_questions</td></tr><tr><td>SAT ID / question id</td><td>Text identifier for a question; may be aliased via <code>idAliases</code></td></tr><tr><td>Preview</td><td>Short text for list UI; DB generated column <code>preview_text</code> or local preview index</td></tr><tr><td>MCQ</td><td>Multiple-choice question</td></tr><tr><td>SPR</td><td>Student-produced response (math free-response), graded via <code>sprAnswerGrading.ts</code></td></tr><tr><td>Mistake log</td><td>Personal questions in <code>user_questions</code> / <code>/mistakeLog</code></td></tr><tr><td>Question bank</td><td><code>/questionBank</code> browsing local catalog</td></tr><tr><td>Quiz</td><td>Row in <code>quizzes</code> with child questions/responses</td></tr><tr><td>Quiz number</td><td>Per-user integer from <code>get_next_quiz_number</code> / <code>user_quiz_counters</code></td></tr><tr><td>Snapshot</td><td><code>question_snapshot</code> JSON frozen on a quiz question row</td></tr><tr><td>Question source</td><td><code>user</code>, <code>catalog</code>, <code>snapshot</code>, <code>unknown</code></td></tr><tr><td>AI analysis</td><td>Groq-produced JSON stored in <code>quizzes.ai_analysis_json</code></td></tr><tr><td>Rank / points</td><td>Gamification via <code>user_stats</code> and <code>awardPoints</code></td></tr><tr><td>Admin</td><td>User listed in <code>admins</code></td></tr><tr><td>Protected route</td><td>React gate requiring login</td></tr><tr><td>RLS</td><td>Postgres row-level security</td></tr><tr><td>Edge function</td><td>Deno function under <code>supabase/functions</code></td></tr><tr><td>chat-api</td><td>Multiplexed POST edge API for chat actions</td></tr><tr><td>Ably token</td><td>Short-lived auth for Ably realtime</td></tr><tr><td>PKCE</td><td>Auth code flow used by supabase-js client</td></tr><tr><td>satlog-auth</td><td>localStorage/session persistence key for Supabase auth</td></tr><tr><td>System Test Lab</td><td>Admin in-app live test runner</td></tr><tr><td>gh-pages</td><td>Deploy branch/tool for GitHub Pages</td></tr><tr><td>Bluebook</td><td>Flag <code>is_bluebook</code> on catalog questions (official digital SAT association)</td></tr><tr><td>Settele</td><td>External video explanation source used by catalog scripts</td></tr><tr><td>DEFINER</td><td>SECURITY DEFINER Postgres function (runs with owner privileges)</td></tr><tr><td>Signed URL</td><td>Time-limited Storage download/upload URL</td></tr><tr><td>Revision bump</td><td>Client counter that invalidates dependent caches</td></tr><tr><td>Legacy quiz id</td><td>Old string id kept for migration compatibility</td></tr><tr><td>Newton’s Cradle</td><td>Loading spinner component</td></tr><tr><td>Coming soon page</td><td>Placeholder route <code>/coming-soon/:slug</code></td></tr></tbody></table>
 
 <div class="page-break"></div>
 

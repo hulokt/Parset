@@ -10,6 +10,8 @@ import {
   putQuestionDetailCached,
   setPreviewCacheUser,
 } from '../lib/questionDataCache'
+import { clearPerformanceRows } from '../features/analytics/usePerformanceRows'
+import { clearCalendarEvents } from './useRelationalData'
 import { clearQuizDetailCacheOnLogout, setQuizDetailCacheUser } from '../lib/quizDetailCache'
 import { clearQuestionBankSummaryCache } from '../lib/questionBankSummaryCache'
 import { clearReviewMistakesCaches } from '../lib/reviewMistakesCache'
@@ -202,6 +204,8 @@ export function useUserQuestions(options?: UseUserQuestionsOptions): UseUserQues
     if (!userId) {
       clearQuestionDataCachesOnLogout()
       clearQuizDetailCacheOnLogout()
+      clearCalendarEvents()
+      clearPerformanceRows()
       clearQuestionBankSummaryCache()
       clearReviewMistakesCaches()
       userQuestionsSharedCache.userId = null

@@ -90,7 +90,7 @@ export default function ScientificCalculator() {
     <div className="scientific-calculator flex flex-col h-full min-h-0 select-none">
       <div
         className="rounded px-3 py-2 text-right font-mono text-lg min-h-[48px] break-all flex-shrink-0 mb-2"
-        style={{ background: '#fff', color: '#111', border: '1px solid #ccc' }}
+        style={{ background: 'var(--ps-surface)', color: 'var(--ps-ink)', border: '1px solid var(--ps-line-strong)' }}
         aria-live="polite"
       >
         {display}
@@ -104,10 +104,10 @@ export default function ScientificCalculator() {
             className="min-h-[36px] rounded text-xs font-medium border"
             style={
               key === 'Enter' || key === '='
-                ? { background: '#2563eb', color: '#fff', borderColor: '#2563eb', gridColumn: key === 'Enter' ? 'span 1' : undefined }
+                ? { background: 'var(--ps-brand-fill)', color: '#fff', borderColor: 'var(--ps-brand-fill)', gridColumn: key === 'Enter' ? 'span 1' : undefined }
                 : ['C', '⌫', '±', 'MS', 'MR', 'MC', 'RAD'].includes(key)
-                  ? { background: '#e8e8e8', color: '#333', borderColor: '#ccc' }
-                  : { background: '#fff', color: '#111', borderColor: '#ccc' }
+                  ? { background: 'var(--ps-well)', color: 'var(--ps-ink)', borderColor: 'var(--ps-line-strong)' }
+                  : { background: 'var(--ps-surface)', color: 'var(--ps-ink)', borderColor: 'var(--ps-line-strong)' }
             }
           >
             {key}

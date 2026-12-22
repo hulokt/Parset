@@ -96,7 +96,7 @@ npm run deploy      # gh-pages -d dist -b gh-pages
 | Step | Detail |
 |------|--------|
 | Host | GitHub Pages branch `gh-pages` |
-| Domain | `public/CNAME` → thinklytics.org |
+| Domain | Match the hostname in `public/CNAME` to the origin in `supabase/functions/_shared/webOrigin.js` and the `homepage` URL in `package.json`. |
 | SPA routes | `404.html` + `index.html` decode script |
 | Edge functions | **Not** deployed by `npm run deploy` — deploy via Supabase CLI/dashboard separately |
 
@@ -117,7 +117,7 @@ No Vercel/Netlify project configs found.
 
 ## Verification after deployment
 
-1. Load https://thinklytics.org/home
+1. Open `/home` on the production origin defined by `webOrigin`.
 2. Deep-link a protected path while logged out → login redirect (SPA fallback works)
 3. Login → `/questionBank` loads catalog
 4. Create tiny quiz → appears in `/history`

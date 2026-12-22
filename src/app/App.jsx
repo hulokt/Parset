@@ -12,11 +12,10 @@ import {
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import ChatProvider from '../features/chat/ChatProvider';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
-import { DarkModeProvider } from '../contexts/DarkModeContext';
 import { UndoProvider, useUndo } from '../contexts/UndoContext';
 import { SoundSettingsProvider } from '../contexts/SoundSettingsContext';
 import UndoToast from '../components/ui/UndoToast';
-import { useCalendarEvents, useQuestionAnswers, useQuestionBankAnswerSummary } from '../hooks/useUserData';
+import { useCalendarEvents, useQuestionBankAnswerSummary } from '../hooks/useUserData';
 import { useUserQuestions } from '../hooks/useUserQuestions';
 import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
@@ -105,7 +104,6 @@ function App() {
     <Router basename={basename}>
       <PageTitleSync />
       <AuthProvider>
-        <DarkModeProvider>
           <SoundSettingsProvider>
             <UndoProvider>
               <Suspense fallback={<div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-slate-900"><NewtonsCradle size="lg" text="Loading..." /></div>}>
@@ -113,7 +111,6 @@ function App() {
               </Suspense>
             </UndoProvider>
           </SoundSettingsProvider>
-        </DarkModeProvider>
       </AuthProvider>
     </Router>
   );
@@ -460,8 +457,8 @@ function AppContent() {
     Boolean(user) &&
     (
       location.pathname === routes.selector ||
-      location.pathname === routes.analytics ||
       location.pathname === routes.reviewMistakes ||
+      location.pathname === routes.analytics ||
       location.pathname === routes.drills
     );
 
@@ -479,8 +476,9 @@ function AppContent() {
     (
       location.pathname === routes.history ||
       location.pathname.startsWith(`${routes.history}/`) ||
-      location.pathname === routes.analytics ||
-      location.pathname === routes.calendar
+      location.pathname === routes.drills ||
+      location.pathname === routes.calendar ||
+      location.pathname === routes.analytics
     );
 
   const needsQuizData = needsActiveQuizData || needsFullQuizData;
@@ -493,6 +491,7 @@ function AppContent() {
     (
       location.pathname === routes.selector ||
       location.pathname === routes.reviewMistakes ||
+      location.pathname === routes.analytics ||
       location.pathname === routes.drills
     );
 
@@ -581,13 +580,6 @@ function AppContent() {
     catalogMode: 'preview',
   });
 
-  // Analytics-only graded response history. Quiz History list/detail uses `quizzes` + `ensureQuizDetail`.
-  const needsAnalyticsResponsesData =
-    isAuthedArea && location.pathname === routes.analytics;
-
-  const { data: questionAnswers } = useQuestionAnswers({
-    enabled: needsAnalyticsResponsesData,
-  });
 
   // Use the optimized questions data directly
   const questionsArray = Array.isArray(questions) ? questions : [];
@@ -605,7 +597,7 @@ function AppContent() {
     const savedResumeId = getSavedResumeQuizId();
 
     // Only attempt auto-resume if we are on the public home page (fresh load) or root
-    const atHome = location.pathname === routes.home || location.pathname === '/';
+    const atHome = [routes.root, routes.home, `${routes.home}/`].includes(location.pathname);
 
     if (user && savedResumeId && atHome) {
       const existing = findQuizByRouteId(savedResumeId);
@@ -696,32 +688,12 @@ function AppContent() {
   };
 
   const handleLogout = async () => {
-    try {
-  
-      
-      // Clear local state first
-      setCurrentQuiz(null);
-      setIsResumingQuiz(false);
-      setResumingQuizData(null);
-      
-      const { error } = await signOut();
-      
-      if (error) {
-
-      }
-      
-      // Navigate to home after logout is complete
-      navigateWithScroll(routes.home);
-      
-
-    } catch (error) {
-
-      // Clear local state regardless of error
-      setCurrentQuiz(null);
-      setIsResumingQuiz(false);
-      setResumingQuizData(null);
-      navigateWithScroll(routes.home);
-    }
+    setCurrentQuiz(null);
+    setIsResumingQuiz(false);
+    setResumingQuizData(null);
+    try { await signOut(); } catch { /* the local session is cleared either way */ }
+    // A full page load, so the public homepage starts without the app's styles or the login redirect.
+    window.location.replace(routes.home);
   };
 
   const handleAddQuestion = async (newQuestion) => {
@@ -952,7 +924,7 @@ function AppContent() {
     try {
       if (!event || !quizManager) return;
 
-      const eventQuizNumber = event.quizNumber ?? event.metadata?.quizNumber;
+      const sessionKey = event.linkedQuizId ?? event.quizId;
 
       if (event.status === 'planned') {
         const plannedDate = event.plannedDate || event.metadata?.plannedDate;
@@ -965,15 +937,12 @@ function AppContent() {
           }
         }
 
-        if (!event.quizId) {
+        if (!sessionKey) {
           alert('This scheduled quiz is not linked to a quiz record. Please recreate it from the Question Bank.');
           return;
         }
 
-        const loaded = await loadQuizDetailForStart(quizManager, event.quizId, {
-          force: true,
-          quizNumber: eventQuizNumber,
-        });
+        const loaded = await loadQuizDetailForStart(quizManager, sessionKey, { force: true });
         if (!loaded.ok || !loaded.record) {
           alert(QUIZ_MISSING_QUESTIONS_MESSAGE);
           return;
@@ -983,11 +952,8 @@ function AppContent() {
         const inProgressQuiz = {
           ...plannedRecord,
           status: QUIZ_STATUS.IN_PROGRESS,
-          startTime:
-            plannedRecord.startTime && plannedRecord.startTime !== 'No date'
-              ? plannedRecord.startTime
-              : new Date().toISOString(),
-          plannedDate: plannedDate || plannedRecord.plannedDate || null,
+          startTime: new Date().toISOString(),
+          plannedDate: event.startAt || plannedDate || plannedRecord.plannedDate || null,
           lastUpdated: new Date().toISOString(),
         };
 
@@ -1016,15 +982,12 @@ function AppContent() {
       }
 
       if (event.status === 'in-progress') {
-        if (!event.quizId) {
+        if (!sessionKey) {
           alert(QUIZ_MISSING_QUESTIONS_MESSAGE);
           return;
         }
 
-        const loaded = await loadQuizDetailForStart(quizManager, event.quizId, {
-          force: true,
-          quizNumber: eventQuizNumber,
-        });
+        const loaded = await loadQuizDetailForStart(quizManager, sessionKey, { force: true });
         if (!loaded.ok || !loaded.record) {
           alert(QUIZ_MISSING_QUESTIONS_MESSAGE);
           return;
@@ -1040,8 +1003,7 @@ function AppContent() {
 
       const adHocQuestions = event.questions || [];
       if (adHocQuestions.length > 0) {
-        const adHocQuiz = quizManager.createNewQuiz(adHocQuestions);
-        await quizManager.addQuiz(adHocQuiz);
+        const adHocQuiz = await quizManager.addQuiz(quizManager.createNewQuiz(adHocQuestions));
         setCurrentQuiz(adHocQuiz.questions);
         setIsResumingQuiz(true);
         setResumingQuizData(adHocQuiz);
@@ -1061,9 +1023,7 @@ function AppContent() {
     inflight.quizId = quizId;
 
     try {
-      const loaded = await loadQuizDetailForStart(quizManager, quizData?.id, {
-        quizNumber: quizData?.quizNumber,
-      });
+      const loaded = await loadQuizDetailForStart(quizManager, quizData?.relationalId ?? quizData?.id);
       if (!loaded.ok || !loaded.record) {
         alert(QUIZ_MISSING_QUESTIONS_MESSAGE);
         return;
@@ -1293,7 +1253,9 @@ function AppContent() {
                       <DrillsPage
                         questions={catalogList}
                         questionBankAnswerSummary={questionBankAnswerSummary ?? {}}
+                        quizzes={allQuizzes}
                         onStartDrill={handleStartDrill}
+                        onResume={handleResumeQuiz}
                       />
                     </Suspense>
                   );
@@ -1358,62 +1320,20 @@ function AppContent() {
               onProfileClick={() => navigateWithScroll(routes.profile)}
               onHomeClick={handleLogoClick}
             >
-              {(catalogLoading && (!catalog || catalog.length === 0)) ? (
-                <div className="flex items-center justify-center h-full min-h-0">
-                  <NewtonsCradle size="lg" text="Loading..." />
-                </div>
-              ) : (
-                (() => {
-                  const catalogList = Array.isArray(catalog) ? catalog : [];
-
-                  const catalogQuestionsAttempted = catalogList.filter((catalogQuestion) => {
-                    if (!questionAnswers || !questionAnswers[catalogQuestion.id]) {
-                      return false;
-                    }
-                    const answers = questionAnswers[catalogQuestion.id];
-                    if (!Array.isArray(answers) || answers.length === 0) {
-                      return false;
-                    }
-                    return answers.some(
-                      (answer) => answer && (answer.isCorrect === true || answer.isCorrect === false),
-                    );
-                  });
-                  const reportDisplayName =
-                    (typeof user?.user_metadata?.full_name === 'string' &&
-                      user.user_metadata.full_name.trim()) ||
-                    (typeof user?.user_metadata?.name === 'string' && user.user_metadata.name.trim()) ||
-                    '';
-                  const reportEmail = typeof user?.email === 'string' ? user.email.trim() : undefined;
-                  const reportMemberSince = user?.created_at
-                    ? new Date(user.created_at).toLocaleDateString(undefined, {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric',
-                      })
-                    : undefined;
-                  return (
-                    <AnalyticsPage
-                      questions={catalogQuestionsAttempted}
-                      questionAnswers={questionAnswers}
-                      completedQuizzes={completedQuizzes}
-                      inProgressQuizzes={inProgressQuizzes}
-                      allQuizzes={allQuizzes}
-                      allQuizzesLoading={allQuizzesLoading}
-                      reportUser={
-                        reportDisplayName || reportEmail || reportMemberSince
-                          ? {
-                              displayName: reportDisplayName || undefined,
-                              name: reportDisplayName || undefined,
-                              email: reportEmail,
-                              memberSince: reportMemberSince,
-                            }
-                          : undefined
-                      }
-                    />
-                  );
-                })()
-              )}
+              <AnalyticsPage
+                allQuizzes={allQuizzes}
+                reportUser={{
+                  name: user?.user_metadata?.full_name?.trim() || undefined,
+                  memberSince: user?.created_at ? new Date(user.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : undefined,
+                }}
+              />
             </SidebarLayout>
+          </ProtectedRoute>
+        } />
+
+        <Route path={routes.messages} element={
+          <ProtectedRoute>
+            <SidebarLayout onLogout={handleLogout} onHomeClick={handleLogoClick} />
           </ProtectedRoute>
         } />
 
@@ -1428,12 +1348,14 @@ function AppContent() {
               onHomeClick={handleLogoClick}
             >
               <CalendarPage
+                key={user?.id}
                 onStartQuiz={handleStartQuizFromCalendar}
                 calendarEvents={calendarEvents}
                 upsertCalendarEvents={upsertCalendarEvents}
                 upsertCalendarEvent={upsertCalendarEvent}
                 deleteCalendarEvent={deleteCalendarEvent}
                 quizManager={quizManager}
+                allQuizzes={allQuizzes}
                 completedQuizzes={completedQuizzes}
                 inProgressQuizzes={inProgressQuizzes}
                 allQuizzesLoading={allQuizzesLoading}

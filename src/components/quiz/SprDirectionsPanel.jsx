@@ -10,7 +10,7 @@ export default function SprDirectionsPanel({ compact = false }) {
     <div
       className="spr-directions-panel"
       style={{
-        color: '#1a1a1a',
+        color: 'var(--ps-ink)',
         fontFamily: 'var(--font-display), "Times New Roman", Times, serif',
         fontSize,
         lineHeight: 1.55,
@@ -18,14 +18,14 @@ export default function SprDirectionsPanel({ compact = false }) {
     >
       <h2
         className="m-0 mb-4 font-bold"
-        style={{ fontSize: titleSize, color: '#1a1a1a', lineHeight: 1.3 }}
+        style={{ fontSize: titleSize, color: 'var(--ps-ink)', lineHeight: 1.3 }}
       >
         Student-produced response directions
       </h2>
 
       <ul
         className="m-0 pl-5 space-y-2.5"
-        style={{ listStyleType: 'disc', color: '#1a1a1a' }}
+        style={{ listStyleType: 'disc', color: 'var(--ps-ink)' }}
       >
         <li>
           If you find <strong>more than one correct answer</strong>, enter only one answer.
@@ -54,7 +54,7 @@ export default function SprDirectionsPanel({ compact = false }) {
       <div className="mt-5">
         <p
           className="m-0 mb-2 font-bold text-center"
-          style={{ fontSize: titleSize, color: '#1a1a1a' }}
+          style={{ fontSize: titleSize, color: 'var(--ps-ink)' }}
         >
           Examples
         </p>
@@ -64,26 +64,26 @@ export default function SprDirectionsPanel({ compact = false }) {
             style={{
               fontSize: tableSize,
               fontFamily: 'ui-monospace, "Courier New", monospace',
-              color: '#1a1a1a',
+              color: 'var(--ps-ink)',
             }}
           >
             <thead>
               <tr>
                 <th
                   className="font-bold text-left py-1.5 px-2"
-                  style={{ border: '1px solid #1a1a1a' }}
+                  style={{ border: '1px solid var(--ps-ink)' }}
                 >
                   Answer
                 </th>
                 <th
                   className="font-bold text-left py-1.5 px-2"
-                  style={{ border: '1px solid #1a1a1a' }}
+                  style={{ border: '1px solid var(--ps-ink)' }}
                 >
                   Acceptable ways to enter answer
                 </th>
                 <th
                   className="font-bold text-left py-1.5 px-2"
-                  style={{ border: '1px solid #1a1a1a' }}
+                  style={{ border: '1px solid var(--ps-ink)' }}
                 >
                   Unacceptable: will NOT receive credit
                 </th>
@@ -91,27 +91,27 @@ export default function SprDirectionsPanel({ compact = false }) {
             </thead>
             <tbody>
               <tr>
-                <td className="align-top py-2 px-2" style={{ border: '1px solid #1a1a1a' }}>
+                <td className="align-top py-2 px-2" style={{ border: '1px solid var(--ps-ink)' }}>
                   3.5
                 </td>
-                <td className="align-top py-2 px-2" style={{ border: '1px solid #1a1a1a' }}>
+                <td className="align-top py-2 px-2" style={{ border: '1px solid var(--ps-ink)' }}>
                   3.5
                   <br />
                   3.50
                   <br />
                   7/2
                 </td>
-                <td className="align-top py-2 px-2" style={{ border: '1px solid #1a1a1a' }}>
+                <td className="align-top py-2 px-2" style={{ border: '1px solid var(--ps-ink)' }}>
                   31/2
                   <br />
                   3 1/2
                 </td>
               </tr>
               <tr>
-                <td className="align-top py-2 px-2" style={{ border: '1px solid #1a1a1a' }}>
+                <td className="align-top py-2 px-2" style={{ border: '1px solid var(--ps-ink)' }}>
                   ⅔
                 </td>
-                <td className="align-top py-2 px-2" style={{ border: '1px solid #1a1a1a' }}>
+                <td className="align-top py-2 px-2" style={{ border: '1px solid var(--ps-ink)' }}>
                   2/3
                   <br />
                   .6666
@@ -122,7 +122,7 @@ export default function SprDirectionsPanel({ compact = false }) {
                   <br />
                   0.667
                 </td>
-                <td className="align-top py-2 px-2" style={{ border: '1px solid #1a1a1a' }}>
+                <td className="align-top py-2 px-2" style={{ border: '1px solid var(--ps-ink)' }}>
                   0.66
                   <br />
                   .66
@@ -133,17 +133,17 @@ export default function SprDirectionsPanel({ compact = false }) {
                 </td>
               </tr>
               <tr>
-                <td className="align-top py-2 px-2" style={{ border: '1px solid #1a1a1a' }}>
+                <td className="align-top py-2 px-2" style={{ border: '1px solid var(--ps-ink)' }}>
                   −⅓
                 </td>
-                <td className="align-top py-2 px-2" style={{ border: '1px solid #1a1a1a' }}>
+                <td className="align-top py-2 px-2" style={{ border: '1px solid var(--ps-ink)' }}>
                   -1/3
                   <br />
                   -.3333
                   <br />
                   -0.333
                 </td>
-                <td className="align-top py-2 px-2" style={{ border: '1px solid #1a1a1a' }}>
+                <td className="align-top py-2 px-2" style={{ border: '1px solid var(--ps-ink)' }}>
                   -.33
                   <br />
                   -0.33

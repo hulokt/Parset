@@ -39,16 +39,16 @@ export default function ForgotPasswordPage() {
     }
   }
 
-  return <AuthLayout title="Reset your password" description={sent ? undefined : "Enter the email address you use for Pesco."}>
+  return <AuthLayout title="Reset your password" description={sent ? undefined : "Enter the email address you use for Parset."}>
     {sent ? <FormMessage>If the address is eligible, a reset link will arrive by email. Check your inbox and spam folder.</FormMessage>
-      : <form className="ps-auth-form" onSubmit={submit} noValidate aria-busy={pending}>
+      : <form className="auth-form" onSubmit={submit} noValidate aria-busy={pending}>
         <FormMessage error>{message}</FormMessage>
         <FormField id="recovery-email" name="email" type="email" label="Email address" value={email} error={invalid}
           required disabled={pending} autoComplete="username" autoCapitalize="none" onChange={(event) => {
             setEmail(event.target.value); setInvalid(""); setMessage("");
           }} />
-        <button className="ps-button" type="submit" disabled={pending}>{pending ? "Sending…" : "Send reset link"}</button>
+        <button className="auth-button" type="submit" disabled={pending}>{pending ? "Sending…" : "Send reset link"}</button>
       </form>}
-    <p className="ps-auth-switch"><Link to={routes.login}>Return to sign in</Link></p>
+    <p className="auth-links"><Link to={routes.login}>Return to sign in</Link></p>
   </AuthLayout>;
 }

@@ -1,138 +1,65 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
-import StarBorder from "./vendor/StarBorder";
-
-export const Grainient = lazy(() => import("./vendor/Grainient"));
-export const Orb = lazy(() => import("./vendor/Orb"));
+import { Component, Suspense, useEffect, useRef, useState } from 'react';
+import { ArrowRight } from '../ui/icons';
 
 let canRender;
 export function supportsGraphics() {
   if (canRender === undefined) {
-    const canvas = document.createElement("canvas");
-    const context = canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false });
+    const context = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: false });
     canRender = Boolean(context);
-    context?.getExtension("WEBGL_lose_context")?.loseContext();
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
   }
   return canRender;
 }
 
+/** True while the element is near the screen and the visitor has not asked for less motion. */
 export function useVisualStage({ desktop = false } = {}) {
   const ref = useRef(null);
   const [active, setActive] = useState(false);
   useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const query = window.matchMedia(`${desktop ? "(min-width: 760px) and " : ""}(prefers-reduced-motion: no-preference)`);
+    if (!ref.current || typeof IntersectionObserver === 'undefined') return undefined;
+    const query = window.matchMedia(`${desktop ? '(min-width: 760px) and ' : ''}(prefers-reduced-motion: no-preference)`);
     let near = false;
     const update = () => setActive(near && query.matches && supportsGraphics());
-    const observer = new IntersectionObserver(([entry]) => {
-      near = entry.isIntersecting;
-      update();
-    }, { rootMargin: "120px 0px" });
-    observer.observe(node);
-    query.addEventListener("change", update);
-    return () => {
-      observer.disconnect();
-      query.removeEventListener("change", update);
-    };
+    const observer = new IntersectionObserver(([entry]) => { near = entry.isIntersecting; update(); }, { rootMargin: '120px 0px' });
+    observer.observe(ref.current);
+    query.addEventListener('change', update);
+    return () => { observer.disconnect(); query.removeEventListener('change', update); };
   }, [desktop]);
   return [ref, active];
 }
 
-class EffectBoundary extends React.Component {
+/** A picture that is allowed to fail: the page keeps its still version. */
+export class Effect extends Component {
   state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
-  }
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : <Suspense fallback={null}>{this.props.children}</Suspense>; }
 }
 
-export function Effect({ children, fallback = null }) {
-  return <EffectBoundary fallback={fallback}><Suspense fallback={fallback}>{children}</Suspense></EffectBoundary>;
-}
-
-export function HomeReveal({ children, className = "", effect = "fade" }) {
+/** Plays once when the element scrolls in. Content stays visible if the observer never runs. */
+export function useEntered(threshold = .15) {
   const ref = useRef(null);
-  const [entered, setEntered] = useState(false);
-
+  const [entered, setEntered] = useState(() => typeof IntersectionObserver === 'undefined');
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      setEntered(true);
-    }, { threshold: 0.14 });
+    if (entered || !ref.current) return undefined;
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting || entry.boundingClientRect.top < 0) { observer.disconnect(); setEntered(true); } }, { threshold });
     observer.observe(ref.current);
     return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div ref={ref} className={`v8-scroll-reveal ${className}`} data-entered={entered} data-effect={effect}>{children}</div>
-  );
+  }, [entered, threshold]);
+  return [ref, entered];
 }
 
-function followActionPointer(event, horizontalRange, verticalRange) {
-  if (event.pointerType !== "mouse") return null;
-  const button = event.currentTarget;
-  const { left, top, width, height } = button.getBoundingClientRect();
-  const x = Math.min(1, Math.max(0, (event.clientX - left) / width));
-  const y = Math.min(1, Math.max(0, (event.clientY - top) / height));
-  button.style.setProperty("--cta-x", (x - 0.5) * horizontalRange + "px");
-  button.style.setProperty("--cta-y", (y - 0.5) * verticalRange + "px");
-  return { x, y };
+export function Reveal({ as: Tag = 'div', effect = 'rise', delay = 0, className = '', style, children, ...props }) {
+  const [ref, entered] = useEntered();
+  return <Tag ref={ref} className={`reveal ${className}`} data-effect={effect} data-entered={entered} style={{ '--delay': `${delay}ms`, ...style }} {...props}>{children}</Tag>;
 }
 
-function resetActionPosition(event) {
-  const style = event.currentTarget.style;
-  style.removeProperty("--cta-x");
-  style.removeProperty("--cta-y");
+/** Each word comes into focus in turn. Screen readers get the plain sentence. */
+export function FocusText({ as: Tag = 'h2', text, delay = 0, step = 70, ...props }) {
+  const [ref, entered] = useEntered(.4);
+  return <Tag ref={ref} className="focus-text" data-entered={entered} {...props}><span className="ps-sr">{text}</span><span aria-hidden="true">{text.split(' ').map((word, index) => <span key={index} className="focus-text__word" style={{ '--delay': `${delay + index * step}ms` }}>{word}{' '}</span>)}</span></Tag>;
 }
 
-export function PrimaryAction({ children, onClick }) {
-  return (
-    <StarBorder className="v3-action v3-action-hero" onClick={onClick}
-      onPointerMove={(event) => followActionPointer(event, 6, 4)}
-      onPointerLeave={resetActionPosition} onPointerCancel={resetActionPosition}
-      radius={10} thickness={1.5} duration={4.2} trailLength={0.2}
-      color="#86a8ff" trailColor="#6684da" glow={0.28} hover="brighten" stars={1}
-      theme="light" backgroundColor="#f8faff" textColor="#202d48" borderColor="#c7d5ed">
-      <span className="ti-hero-action-content">
-        <ArrowUpRight className="ti-hero-action-arrow ti-hero-action-arrow-leading" aria-hidden="true" />
-        <span className="ti-hero-action-label">{children}</span>
-        <ArrowUpRight className="ti-hero-action-arrow ti-hero-action-arrow-trailing" aria-hidden="true" />
-      </span>
-    </StarBorder>
-  );
+/** The arrow leaves on the right as a second one arrives from the left. */
+export function HomeButton({ children, className = '', ...props }) {
+  return <button type="button" className={`home-btn home-btn--arrow ${className}`} {...props}><span>{children}</span><span className="home-btn__arrow" aria-hidden="true"><ArrowRight weight="bold" /><ArrowRight weight="bold" /></span></button>;
 }
-
-export function DirectionArrow() {
-  return <span className="v4-arrow" aria-hidden="true">
-    <ArrowUpRight className="v4-arrow-out" />
-    <ArrowUpRight className="v4-arrow-in" />
-  </span>;
-}
-
-export function NeutralAction({ children, onClick, variant }) {
-  const magnetic = variant === "nav";
-
-  function follow(event) {
-    const position = followActionPointer(event, 9, 6);
-    if (!position) return;
-    const style = event.currentTarget.style;
-    style.setProperty("--cta-light-x", position.x * 100 + "%");
-    style.setProperty("--cta-light-y", position.y * 100 + "%");
-  }
-
-  return (
-    <button type="button" className={`v4-action v4-action-${variant}`} onClick={onClick}
-      onPointerMove={magnetic ? follow : undefined} onPointerLeave={magnetic ? resetActionPosition : undefined}
-      onPointerCancel={magnetic ? resetActionPosition : undefined}>
-      {magnetic ? <span className="v6-cta-surface">{children}<DirectionArrow /></span> : <>{children}<DirectionArrow /></>}
-    </button>
-  );
-}
-

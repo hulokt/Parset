@@ -2,16 +2,16 @@
 
 ## Purpose
 
-This chapter records how the Pesco (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.
+This chapter records how the Parset (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.
 
 ## Product identity (verified)
 
 | Claim | Evidence |
 |-------|----------|
-| Public product name is **Pesco** | `package.json` `homepage`, `index.html` meta tags, `public/CNAME` |
+| Public product name is **Parset** | `src/branding/brand.js`, `public/manifest.json`, `index.html` meta tags |
 | Repository folder name is **SatLog** | Workspace path; auth storage key `satlog-auth` |
 | App is a browser SPA, not Next.js SSR | Vite entry `index.html` → `src/app/main.jsx`; no `next.config` |
-| Production site | https://thinklytics.org (GitHub Pages via `gh-pages`) |
+| Production site | GitHub Pages uses the hostname in `public/CNAME`. The app and Edge Functions share `webOrigin` from `supabase/functions/_shared/webOrigin.js`. |
 
 ## Repository areas that need inspection
 

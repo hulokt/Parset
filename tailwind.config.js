@@ -20,13 +20,11 @@ export default {
         aurora: "aurora 60s linear infinite",
       },
       fontFamily: {
-        // UI / body
-        'inter': ['Inter', 'Noto Sans', 'sans-serif'],
-        'sans':  ['Inter', 'Noto Sans', 'system-ui', 'sans-serif'],
-        // Editorial display
-        'fraunces': ['Fraunces', 'Times New Roman', 'Georgia', 'serif'],
-        'display':  ['Fraunces', 'Times New Roman', 'Georgia', 'serif'],
-        'serif':    ['Fraunces', 'Times New Roman', 'Georgia', 'serif'],
+        'inter': ['Parset Workspace', 'system-ui', 'sans-serif'],
+        'sans': ['Parset Workspace', 'system-ui', 'sans-serif'],
+        'fraunces': ['Parset Workspace', 'system-ui', 'sans-serif'],
+        'display': ['Parset Workspace', 'system-ui', 'sans-serif'],
+        'serif': ['Georgia', 'Times New Roman', 'serif'],
       },
       letterSpacing: {
         'eyebrow': '0.14em',

@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, useLocation, useNavigationType } from "react-router-dom";
+import "../styles/system.css";
 import PublicContent from "../publicSite/PublicContent";
 import { CookieConsentBanner } from "../components/common/CookieConsentBanner";
 import PageTitleSync from "./PageTitleSync";

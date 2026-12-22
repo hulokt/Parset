@@ -28,7 +28,6 @@ export default defineConfig(({ mode }) => ({
       '@supabase/supabase-js'
     ],
     exclude: [
-      'jspdf',
       'chart.js'
     ]
   },

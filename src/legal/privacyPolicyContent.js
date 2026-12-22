@@ -2,24 +2,32 @@
  * Privacy Policy — rendered only on /privacy-policy
  */
 
-export const PRIVACY_LAST_UPDATED = 'May 10, 2026';
+export const PRIVACY_LAST_UPDATED = 'December 16, 2026';
 
-/** @typedef {{ type?: 'p'|'ul'|'h4', text?: string, items?: string[] }} PrivacyBlock */
+/** @typedef {{ type?: 'p'|'ul'|'h4'|'contact', text?: string, items?: string[] }} PrivacyBlock */
 
 /** @type {{ title: string, blocks: PrivacyBlock[] }[]} */
 export const PRIVACY_SECTIONS = [
+  {
+    title: 'Optional Google Calendar connection',
+    blocks: [
+      { type: 'p', text: 'If you connect Google Calendar, Parset uses the permissions you grant to list calendars, display events for the dates you view, and create or edit events when you explicitly choose a Google destination. You can limit which calendars are displayed or show busy blocks instead of event titles.' },
+      { type: 'p', text: 'Parset keeps encrypted Google credentials on its servers and stores your calendar preferences and the identifiers needed to update synchronized study events. Google event details and daily Parset notes are kept separate. Parset does not use Google Calendar data for advertising, model training, or AI coaching.' },
+      { type: 'p', text: 'Disconnecting removes the saved connection and synchronization links from Parset and attempts to revoke Google access. Events already created in Google Calendar remain there. You can also remove access through your Google Account settings.' },
+    ],
+  },
   {
     title: '1. Introduction',
     blocks: [
       {
         type: 'p',
         text:
-          'This Privacy Policy explains how Pesco collects, uses, stores, shares and protects information when you use our website, software, dashboards, quiz tools, analytics, AI features, video explanation features and related services.',
+          'This Privacy Policy explains how Parset collects, uses, stores, shares and protects information when you use our website, software, dashboards, quiz tools, analytics, AI features, video explanation features and related services.',
       },
       {
         type: 'p',
         text:
-          'By using Pesco, you agree to the collection and use of information described in this Privacy Policy. If you do not agree, do not use the service.',
+          'By using Parset, you agree to the collection and use of information described in this Privacy Policy. If you do not agree, do not use the service.',
       },
     ],
   },
@@ -29,17 +37,17 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco is a free SAT preparation and study platform. It helps users log questions, practice with quizzes, review explanations, track performance and view study analytics.',
+          'Parset is a free SAT preparation and study platform. It helps users log questions, practice with quizzes, review explanations, track performance and view study analytics.',
       },
-      { type: 'p', text: 'Contact email: privacy@thinklytics.com' },
+      { type: 'contact', text: 'Check the status of the Parset privacy inbox' },
       { type: 'p', text: 'Location: Florida, United States' },
     ],
   },
   {
     title: '3. Age requirements',
     blocks: [
-      { type: 'p', text: 'Pesco is not intended for children under 13.' },
-      { type: 'p', text: 'If you are under 13, you may not create an account or use Pesco.' },
+      { type: 'p', text: 'Parset is not intended for children under 13.' },
+      { type: 'p', text: 'If you are under 13, you may not create an account or use Parset.' },
       {
         type: 'p',
         text:
@@ -48,12 +56,12 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'If you are a parent or guardian and believe a child under 13 provided personal information to Pesco, contact us at privacy@thinklytics.com.',
+          'If you are a parent or guardian and believe a child under 13 provided personal information to Parset, contact us about your privacy concern.',
       },
       {
         type: 'p',
         text:
-          'If you are under 18, you should use Pesco only with permission from a parent or legal guardian.',
+          'If you are under 18, you should use Parset only with permission from a parent or legal guardian.',
       },
     ],
   },
@@ -101,7 +109,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'We may collect content you upload, paste, type or generate inside Pesco, including passages, images, answer choices, explanations and other study material.',
+          'We may collect content you upload, paste, type or generate inside Parset, including passages, images, answer choices, explanations and other study material.',
       },
       {
         type: 'p',
@@ -112,7 +120,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'If Pesco uses AI features, we may process prompts, quiz data, answers, explanations, performance data and related context to generate study insights, explanations, recommendations or analytics.',
+          'If Parset uses AI features, we may process prompts, quiz data, answers, explanations, performance data and related context to generate study insights, explanations, recommendations or analytics.',
       },
       {
         type: 'p',
@@ -158,7 +166,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'You can control cookies through your browser settings, but some parts of Pesco may not work correctly if cookies are disabled.',
+          'You can control cookies through your browser settings, but some parts of Parset may not work correctly if cookies are disabled.',
       },
     ],
   },
@@ -172,7 +180,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'ul',
         items: [
-          'Provide and operate Pesco.',
+          'Provide and operate Parset.',
           'Create and manage accounts.',
           'Save your questions, quizzes, results and analytics.',
           'Generate practice quizzes.',
@@ -204,7 +212,7 @@ export const PRIVACY_SECTIONS = [
         items: [
           'Providing the service you requested.',
           'Your consent.',
-          'Our legitimate interests in operating, securing and improving Pesco.',
+          'Our legitimate interests in operating, securing and improving Parset.',
           'Compliance with legal obligations.',
           'Protection of rights, safety and security.',
         ],
@@ -223,7 +231,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'We may share information with service providers that help us operate Pesco, such as:',
+          'We may share information with service providers that help us operate Parset, such as:',
       },
       {
         type: 'ul',
@@ -247,12 +255,12 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco may show links, previews or embedded players for third-party video explanations, including YouTube.',
+          'Parset may show links, previews or embedded players for third-party video explanations, including YouTube.',
       },
       {
         type: 'p',
         text:
-          'When you click or watch a third-party video, the third-party provider may collect information under its own privacy policy. Pesco does not control those third-party privacy practices.',
+          'When you click or watch a third-party video, the third-party provider may collect information under its own privacy policy. Parset does not control those third-party privacy practices.',
       },
       { type: 'h4', text: '7.3 Legal and safety reasons' },
       {
@@ -265,7 +273,7 @@ export const PRIVACY_SECTIONS = [
           'Comply with law, legal process or government requests.',
           'Enforce our Terms of Service.',
           'Investigate abuse or security issues.',
-          'Protect the rights, safety or property of Pesco, users or others.',
+          'Protect the rights, safety or property of Parset, users or others.',
           'Prevent fraud, spam or harmful activity.',
         ],
       },
@@ -273,7 +281,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'If Pesco is involved in a merger, acquisition, financing, reorganization, sale of assets or similar transaction, information may be transferred as part of that transaction.',
+          'If Parset is involved in a merger, acquisition, financing, reorganization, sale of assets or similar transaction, information may be transferred as part of that transaction.',
       },
     ],
   },
@@ -283,7 +291,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'If Pesco uses external AI providers, your prompts, quiz data, question content, explanations and performance context may be sent to those providers to generate results.',
+          'If Parset uses external AI providers, your prompts, quiz data, question content, explanations and performance context may be sent to those providers to generate results.',
       },
       {
         type: 'p',
@@ -303,7 +311,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'We keep personal information for as long as reasonably needed to provide Pesco, maintain your account, show your quiz history, comply with legal obligations, resolve disputes, enforce agreements and protect the service.',
+          'We keep personal information for as long as reasonably needed to provide Parset, maintain your account, show your quiz history, comply with legal obligations, resolve disputes, enforce agreements and protect the service.',
       },
       {
         type: 'p',
@@ -360,7 +368,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'To make a request, contact us at privacy@thinklytics.com. We may need to verify your identity before fulfilling the request.',
+          'To make a request, contact Parset. We may need to verify your identity before fulfilling the request.',
       },
     ],
   },
@@ -370,7 +378,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'You may request account deletion by contacting privacy@thinklytics.com or using any account deletion feature available in Pesco.',
+          'You may request account deletion by contacting us or using any account deletion feature available in Parset.',
       },
       {
         type: 'p',
@@ -410,7 +418,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'We may use analytics tools to understand how users interact with Pesco, improve features and fix issues.',
+          'We may use analytics tools to understand how users interact with Parset, improve features and fix issues.',
       },
       {
         type: 'p',
@@ -464,7 +472,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'To exercise California privacy rights, contact us at privacy@thinklytics.com.',
+          'To exercise California privacy rights, contact Parset.',
       },
     ],
   },
@@ -474,7 +482,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco is operated from the United States. If you access Pesco from outside the United States, your information may be processed and stored in the United States or other countries where our service providers operate.',
+          'Parset is operated from the United States. If you access Parset from outside the United States, your information may be processed and stored in the United States or other countries where our service providers operate.',
       },
       {
         type: 'p',
@@ -489,12 +497,12 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco is primarily intended for individual student use unless we enter into a separate written agreement with a school, teacher or organization.',
+          'Parset is primarily intended for individual student use unless we enter into a separate written agreement with a school, teacher or organization.',
       },
       {
         type: 'p',
         text:
-          'If a school, teacher or organization asks students to use Pesco, that organization is responsible for making sure it has any notices, permissions or consents required by law.',
+          'If a school, teacher or organization asks students to use Parset, that organization is responsible for making sure it has any notices, permissions or consents required by law.',
       },
     ],
   },
@@ -504,11 +512,11 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco is not designed to collect sensitive personal information such as Social Security numbers, government ID numbers, financial account numbers, medical records or precise location.',
+          'Parset is not designed to collect sensitive personal information such as Social Security numbers, government ID numbers, financial account numbers, medical records or precise location.',
       },
       {
         type: 'p',
-        text: 'Do not upload sensitive personal information into Pesco.',
+        text: 'Do not upload sensitive personal information into Parset.',
       },
     ],
   },
@@ -518,7 +526,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'Your questions, answers, explanations, quizzes and analytics are generally intended for your own account unless Pesco provides a sharing feature or you choose to share information.',
+          'Your questions, answers, explanations, quizzes and analytics are generally intended for your own account unless Parset provides a sharing feature or you choose to share information.',
       },
       {
         type: 'p',
@@ -533,7 +541,7 @@ export const PRIVACY_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco may contain links to third-party websites, videos or services. We are not responsible for the privacy practices, content or security of third-party services.',
+          'Parset may contain links to third-party websites, videos or services. We are not responsible for the privacy practices, content or security of third-party services.',
       },
       {
         type: 'p',
@@ -560,13 +568,7 @@ export const PRIVACY_SECTIONS = [
   {
     title: '22. Contact us',
     blocks: [
-      {
-        type: 'p',
-        text:
-          'If you have questions, requests or concerns about this Privacy Policy, contact us at:',
-      },
-      { type: 'p', text: 'Pesco' },
-      { type: 'p', text: 'Email: privacy@thinklytics.com' },
+      { type: 'contact', text: 'Check contact options for Parset privacy questions and requests' },
       { type: 'p', text: 'Location: Florida, United States' },
     ],
   },

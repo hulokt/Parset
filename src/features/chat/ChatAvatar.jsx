@@ -27,7 +27,7 @@ export default function ChatAvatar({ profile, size = 40, online, isGroup = false
     <div className="chat-avatar-wrap">
       <div
         className={`chat-avatar ${online ? 'online' : ''}${showImage ? '' : ' chat-avatar--initials'}`}
-        style={{ width: px, height: px, fontSize: px < 36 ? 11 : 13 }}
+        style={{ width: px, height: px, fontSize: px < 36 ? 12 : 13 }}
       >
         {showImage ? (
           <img

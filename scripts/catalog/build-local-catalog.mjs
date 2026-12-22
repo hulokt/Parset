@@ -5,7 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { computePreviewText } from './previewUtils.mjs'
+import { computePreviewText } from '../../src/lib/previewCore.js'
 import { writeStudyPreviews } from './studyPreviews.mjs'
 import {
   attemptRecoverRow,

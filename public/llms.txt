@@ -1,15 +1,15 @@
-# Pesco
+# Parset
 
-> Pesco is an SAT practice site for building custom quizzes, reviewing missed questions, and tracking study progress.
+> Parset is an SAT practice site for building custom quizzes, reviewing missed questions, and tracking study progress.
 
 ## Public pages
 
-- [Homepage](https://thinklytics.org/): See the study tools, try a sample SAT question, and explore example performance data.
-- [Features](https://thinklytics.org/features): Browse the tools for practice, review, analytics, and planning.
-- [Pricing](https://thinklytics.org/pricing): See available plans and what they include.
-- [About](https://thinklytics.org/about): Learn about Pesco.
-- [Contact](https://thinklytics.org/contact): Find support options for Pesco.
+- [Homepage](https://parset.org/): See the study tools, try a sample SAT question, and explore example performance data.
+- [Features](https://parset.org/features): Browse the tools for practice, review, analytics, and planning.
+- [Pricing](https://parset.org/pricing): See available plans and what they include.
+- [About](https://parset.org/about): Learn about Parset.
+- [Contact](https://parset.org/contact): Find support options for Parset.
 
 ## Optional
 
-- [Sitemap](https://thinklytics.org/sitemap.xml): Public page URLs.
+- [Sitemap](https://parset.org/sitemap.xml): Public page URLs.

@@ -5,7 +5,7 @@
 
 export const TERMS_LAST_UPDATED = 'May 10, 2026';
 
-/** @typedef {{ type?: 'p'|'ul'|'ol', text?: string, items?: string[] }} LegalBlock */
+/** @typedef {{ type?: 'p'|'ul'|'ol'|'contact', text?: string, items?: string[] }} LegalBlock */
 
 /** @type {{ title: string, blocks: LegalBlock[] }[]} */
 export const TERMS_SECTIONS = [
@@ -15,32 +15,32 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'These Terms of Service govern your access to and use of Pesco, including our website, software, dashboards, quiz tools, question logging tools, analytics, AI features, video explanation features and related services.',
+          'These Terms of Service govern your access to and use of Parset, including our website, software, dashboards, quiz tools, question logging tools, analytics, AI features, video explanation features and related services.',
       },
       {
         type: 'p',
         text:
-          'By creating an account, visiting the website or using any part of Pesco, you agree to these Terms. If you are under 18, you confirm that your parent or legal guardian has reviewed and agreed to these Terms with you. If you do not agree, you may not use Pesco.',
+          'By creating an account, visiting the website or using any part of Parset, you agree to these Terms. If you are under 18, you confirm that your parent or legal guardian has reviewed and agreed to these Terms with you. If you do not agree, you may not use Parset.',
       },
       {
         type: 'p',
         text:
-          'We may update these Terms from time to time. If we make material changes, we may notify you by email, through the service or by posting an updated version. Your continued use of Pesco after the updated Terms take effect means you accept the updated Terms.',
+          'We may update these Terms from time to time. If we make material changes, we may notify you by email, through the service or by posting an updated version. Your continued use of Parset after the updated Terms take effect means you accept the updated Terms.',
       },
     ],
   },
   {
-    title: '2. Description of Pesco',
+    title: '2. Description of Parset',
     blocks: [
       {
         type: 'p',
         text:
-          'Pesco is a free SAT preparation and study platform. It may include question logging, practice quizzes, performance analytics, AI-powered study insights, dashboards, review tools, explanations and links or embedded access to third-party educational videos.',
+          'Parset is a free SAT preparation and study platform. It may include question logging, practice quizzes, performance analytics, AI-powered study insights, dashboards, review tools, explanations and links or embedded access to third-party educational videos.',
       },
       {
         type: 'p',
         text:
-          'Pesco is a study tool. It is not an official SAT product, tutoring service, school, testing agency, admissions service or guaranteed score-improvement program.',
+          'Parset is a study tool. It is not an official SAT product, tutoring service, school, testing agency, admissions service or guaranteed score-improvement program.',
       },
     ],
   },
@@ -50,28 +50,28 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco is independent and is not affiliated with, endorsed by, sponsored by or approved by College Board or any SAT administrator. SAT is a trademark owned by its respective owner. Any reference to SAT or College Board materials is for identification, study organization and educational reference only.',
+          'Parset is independent and is not affiliated with, endorsed by, sponsored by or approved by College Board or any SAT administrator. SAT is a trademark owned by its respective owner. Any reference to SAT or College Board materials is for identification, study organization and educational reference only.',
       },
       {
         type: 'p',
         text:
-          'You are responsible for making sure that any content you upload, copy, store or use inside Pesco is content you have the right to use.',
+          'You are responsible for making sure that any content you upload, copy, store or use inside Parset is content you have the right to use.',
       },
     ],
   },
   {
     title: '4. Eligibility',
     blocks: [
-      { type: 'p', text: 'You must be at least 13 years old to use Pesco.' },
+      { type: 'p', text: 'You must be at least 13 years old to use Parset.' },
       {
         type: 'p',
         text:
-          'If you are under 18, you may use Pesco only with permission from your parent or legal guardian. Your parent or legal guardian is responsible for your use of the service.',
+          'If you are under 18, you may use Parset only with permission from your parent or legal guardian. Your parent or legal guardian is responsible for your use of the service.',
       },
       {
         type: 'p',
         text:
-          'You may not use Pesco if you are legally barred from using the service or if we previously suspended or terminated your account.',
+          'You may not use Parset if you are legally barred from using the service or if we previously suspended or terminated your account.',
       },
     ],
   },
@@ -101,7 +101,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco is currently provided for free. We may add, remove, limit, suspend, discontinue or change any feature at any time.',
+          'Parset is currently provided for free. We may add, remove, limit, suspend, discontinue or change any feature at any time.',
       },
       {
         type: 'p',
@@ -116,17 +116,17 @@ export const TERMS_SECTIONS = [
     ],
   },
   {
-    title: '7. License to use Pesco',
+    title: '7. License to use Parset',
     blocks: [
       {
         type: 'p',
         text:
-          'Subject to these Terms, we give you a limited, personal, non-exclusive, non-transferable, revocable license to use Pesco for your own lawful educational and study purposes.',
+          'Subject to these Terms, we give you a limited, personal, non-exclusive, non-transferable, revocable license to use Parset for your own lawful educational and study purposes.',
       },
       {
         type: 'p',
         text:
-          'You may not copy, sell, rent, sublicense, exploit, reverse engineer, scrape, overload or misuse Pesco except where we clearly allow it in writing.',
+          'You may not copy, sell, rent, sublicense, exploit, reverse engineer, scrape, overload or misuse Parset except where we clearly allow it in writing.',
       },
     ],
   },
@@ -136,17 +136,17 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'You may be able to add, upload, paste, store or generate content in Pesco, including questions, answer choices, explanations, notes, images, quiz data or other study material.',
+          'You may be able to add, upload, paste, store or generate content in Parset, including questions, answer choices, explanations, notes, images, quiz data or other study material.',
       },
       {
         type: 'p',
         text:
-          'You keep ownership of content you own. By submitting content to Pesco, you give us a worldwide, non-exclusive, royalty-free license to host, store, display, process, reproduce, modify for formatting, analyze and use that content as needed to operate, secure, improve and provide the service.',
+          'You keep ownership of content you own. By submitting content to Parset, you give us a worldwide, non-exclusive, royalty-free license to host, store, display, process, reproduce, modify for formatting, analyze and use that content as needed to operate, secure, improve and provide the service.',
       },
       {
         type: 'p',
         text:
-          'You confirm that you have the legal right to upload and use any content you add to Pesco. You may not upload content that infringes copyright, violates privacy rights, violates school rules, violates testing rules or breaks any law.',
+          'You confirm that you have the legal right to upload and use any content you add to Parset. You may not upload content that infringes copyright, violates privacy rights, violates school rules, violates testing rules or breaks any law.',
       },
       {
         type: 'p',
@@ -162,18 +162,18 @@ export const TERMS_SECTIONS = [
       {
         type: 'ul',
         items: [
-          'Use Pesco for unlawful, harmful, abusive or fraudulent purposes.',
+          'Use Parset for unlawful, harmful, abusive or fraudulent purposes.',
           'Upload, store or share content that infringes intellectual property rights or violates another person’s privacy.',
           'Attempt to access accounts, data, systems, APIs or servers without permission.',
-          'Interfere with, disrupt, overload or damage Pesco.',
+          'Interfere with, disrupt, overload or damage Parset.',
           'Use bots, scrapers, automation or bulk tools without permission.',
           'Bypass rate limits, security controls, authentication, paywalls or access restrictions.',
-          'Reverse engineer, decompile or attempt to extract source code from Pesco.',
-          'Use Pesco to cheat on live exams, submit answers during an active test or violate testing rules.',
+          'Reverse engineer, decompile or attempt to extract source code from Parset.',
+          'Use Parset to cheat on live exams, submit answers during an active test or violate testing rules.',
           'Misrepresent your identity or create accounts using false information.',
           'Upload malware, malicious code or harmful files.',
           'Use the service to harass, threaten, abuse or target another person.',
-          'Copy, resell or commercially exploit Pesco content or features without written permission.',
+          'Copy, resell or commercially exploit Parset content or features without written permission.',
         ],
       },
     ],
@@ -184,17 +184,17 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco may allow users to organize or study SAT-related material. You are responsible for making sure your use of any question, passage, image, answer choice, explanation or other content is lawful.',
+          'Parset may allow users to organize or study SAT-related material. You are responsible for making sure your use of any question, passage, image, answer choice, explanation or other content is lawful.',
       },
       {
         type: 'p',
         text:
-          'Pesco does not claim ownership of third-party questions, videos, trademarks or educational materials. Third-party content belongs to its respective owners.',
+          'Parset does not claim ownership of third-party questions, videos, trademarks or educational materials. Third-party content belongs to its respective owners.',
       },
       {
         type: 'p',
         text:
-          'If you believe content on Pesco violates your rights, contact us at support@thinklytics.com with enough information for us to review the issue.',
+          'If you believe content on Parset violates your rights, contact Parset support with enough information for us to review the issue.',
       },
     ],
   },
@@ -204,7 +204,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco may show links, previews or embedded players for third-party video explanations, including YouTube videos or other external resources.',
+          'Parset may show links, previews or embedded players for third-party video explanations, including YouTube videos or other external resources.',
       },
       {
         type: 'p',
@@ -228,7 +228,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco may use AI features to generate explanations, study insights, quiz recommendations, performance summaries or other outputs.',
+          'Parset may use AI features to generate explanations, study insights, quiz recommendations, performance summaries or other outputs.',
       },
       {
         type: 'p',
@@ -238,7 +238,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco does not guarantee that AI outputs will be correct or suitable for your specific academic needs. You are responsible for how you use AI-generated content.',
+          'Parset does not guarantee that AI outputs will be correct or suitable for your specific academic needs. You are responsible for how you use AI-generated content.',
       },
       {
         type: 'p',
@@ -252,7 +252,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco is provided for educational and study purposes only. It does not provide official SAT scoring, official College Board guidance, school counseling, admissions advice, legal advice, financial advice or professional tutoring guarantees.',
+          'Parset is provided for educational and study purposes only. It does not provide official SAT scoring, official College Board guidance, school counseling, admissions advice, legal advice, financial advice or professional tutoring guarantees.',
       },
       {
         type: 'p',
@@ -267,7 +267,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco does not guarantee any SAT score, grade, admission result, scholarship, academic improvement or other outcome.',
+          'Parset does not guarantee any SAT score, grade, admission result, scholarship, academic improvement or other outcome.',
       },
       {
         type: 'p',
@@ -282,12 +282,12 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco, including its design, software, code, branding, layout, features, dashboards, analytics structure and original content, is owned by Pesco or its licensors.',
+          'Parset, including its design, software, code, branding, layout, features, dashboards, analytics structure and original content, is owned by Parset or its licensors.',
       },
       {
         type: 'p',
         text:
-          'You may not copy, reproduce, distribute, modify, create derivative works from, publicly display, sell or exploit any part of Pesco unless we give written permission.',
+          'You may not copy, reproduce, distribute, modify, create derivative works from, publicly display, sell or exploit any part of Parset unless we give written permission.',
       },
       {
         type: 'p',
@@ -302,7 +302,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'If you send us ideas, suggestions, bug reports, feature requests or other feedback, you allow us to use that feedback without restriction or compensation to you. We may use feedback to improve Pesco, develop features or fix issues.',
+          'If you send us ideas, suggestions, bug reports, feature requests or other feedback, you allow us to use that feedback without restriction or compensation to you. We may use feedback to improve Parset, develop features or fix issues.',
       },
     ],
   },
@@ -312,7 +312,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Your use of Pesco is also governed by our Privacy Policy. Please review it carefully. By using Pesco, you agree that we may collect, use and process information as described in the Privacy Policy.',
+          'Your use of Parset is also governed by our Privacy Policy. Please review it carefully. By using Parset, you agree that we may collect, use and process information as described in the Privacy Policy.',
       },
     ],
   },
@@ -322,12 +322,12 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'We try to protect Pesco and user data, but no online service is perfectly secure. You are responsible for using a strong password, keeping your login information private and signing out on shared devices.',
+          'We try to protect Parset and user data, but no online service is perfectly secure. You are responsible for using a strong password, keeping your login information private and signing out on shared devices.',
       },
       {
         type: 'p',
         text:
-          'You may not test, scan, attack or probe the security of Pesco without written permission.',
+          'You may not test, scan, attack or probe the security of Parset without written permission.',
       },
     ],
   },
@@ -337,7 +337,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'We may suspend, restrict or terminate your account at any time if we believe you violated these Terms, created legal risk, harmed other users, abused the service, overloaded our systems or used Pesco in a way we consider unsafe or improper.',
+          'We may suspend, restrict or terminate your account at any time if we believe you violated these Terms, created legal risk, harmed other users, abused the service, overloaded our systems or used Parset in a way we consider unsafe or improper.',
       },
       {
         type: 'p',
@@ -347,7 +347,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'You may stop using Pesco at any time. You may request account deletion by contacting us at support@thinklytics.com.',
+          'You may stop using Parset at any time. You may request account deletion by contacting Parset support.',
       },
     ],
   },
@@ -377,7 +377,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'We do not guarantee that Pesco will always be available, uninterrupted, secure or error-free.',
+          'We do not guarantee that Parset will always be available, uninterrupted, secure or error-free.',
       },
       {
         type: 'p',
@@ -397,7 +397,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Pesco may rely on third-party providers for hosting, authentication, databases, analytics, AI processing, email delivery, video playback or other functionality.',
+          'Parset may rely on third-party providers for hosting, authentication, databases, analytics, AI processing, email delivery, video playback or other functionality.',
       },
       {
         type: 'p',
@@ -411,7 +411,7 @@ export const TERMS_SECTIONS = [
     blocks: [
       {
         type: 'p',
-        text: 'Pesco is provided on an as-is and as-available basis.',
+        text: 'Parset is provided on an as-is and as-available basis.',
       },
       {
         type: 'p',
@@ -421,7 +421,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'We do not warrant that Pesco will meet your expectations, that errors will be fixed, that content will be accurate or that the service will be free from harmful components.',
+          'We do not warrant that Parset will meet your expectations, that errors will be fixed, that content will be accurate or that the service will be free from harmful components.',
       },
     ],
   },
@@ -431,7 +431,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'To the fullest extent allowed by law, Pesco and its owners, operators, developers, affiliates, service providers and licensors will not be liable for indirect, incidental, special, consequential, exemplary or punitive damages.',
+          'To the fullest extent allowed by law, Parset and its owners, operators, developers, affiliates, service providers and licensors will not be liable for indirect, incidental, special, consequential, exemplary or punitive damages.',
       },
       {
         type: 'p',
@@ -441,7 +441,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'To the fullest extent allowed by law, our total liability for any claim related to Pesco will not exceed the greater of 100 dollars or the amount you paid to Pesco in the 12 months before the claim. Because Pesco is currently free, this limitation may apply as 100 dollars.',
+          'To the fullest extent allowed by law, our total liability for any claim related to Parset will not exceed the greater of 100 dollars or the amount you paid to Parset in the 12 months before the claim. Because Parset is currently free, this limitation may apply as 100 dollars.',
       },
       {
         type: 'p',
@@ -456,12 +456,12 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'To the fullest extent allowed by law, you agree to defend, indemnify and hold harmless Pesco and its owners, operators, developers, affiliates, service providers and licensors from claims, damages, losses, liabilities, costs and expenses arising from:',
+          'To the fullest extent allowed by law, you agree to defend, indemnify and hold harmless Parset and its owners, operators, developers, affiliates, service providers and licensors from claims, damages, losses, liabilities, costs and expenses arising from:',
       },
       {
         type: 'ul',
         items: [
-          'Your use of Pesco.',
+          'Your use of Parset.',
           'Your violation of these Terms.',
           'Your user content.',
           'Your infringement of another person’s rights.',
@@ -482,7 +482,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'If you believe content on Pesco infringes your copyright, contact us at support@thinklytics.com and include:',
+          'If you believe content on Parset infringes your copyright, contact Parset support and include:',
       },
       {
         type: 'ul',
@@ -518,7 +518,7 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'Before filing a claim, you agree to first contact us at support@thinklytics.com and try to resolve the dispute informally. You must include your name, account email, a description of the issue and what you want us to do.',
+          'Before filing a claim, you agree to first contact Parset support and try to resolve the dispute informally. You must include your name, account email, a description of the issue and what you want us to do.',
       },
       {
         type: 'p',
@@ -528,12 +528,12 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'To the fullest extent allowed by law, you and Pesco agree that claims must be brought individually and not as part of a class action, collective action or representative action.',
+          'To the fullest extent allowed by law, you and Parset agree that claims must be brought individually and not as part of a class action, collective action or representative action.',
       },
       {
         type: 'p',
         text:
-          'If you want to include a binding arbitration clause, class action waiver or jury trial waiver, have a lawyer review that section before posting it, especially because Pesco may be used by minors.',
+          'If you want to include a binding arbitration clause, class action waiver or jury trial waiver, have a lawyer review that section before posting it, especially because Parset may be used by minors.',
       },
     ],
   },
@@ -573,19 +573,14 @@ export const TERMS_SECTIONS = [
       {
         type: 'p',
         text:
-          'These Terms, together with the Privacy Policy and any other rules we post for specific features, make up the entire agreement between you and Pesco regarding your use of the service.',
+          'These Terms, together with the Privacy Policy and any other rules we post for specific features, make up the entire agreement between you and Parset regarding your use of the service.',
       },
     ],
   },
   {
     title: '33. Contact',
     blocks: [
-      {
-        type: 'p',
-        text: 'If you have questions about these Terms, contact us at:',
-      },
-      { type: 'p', text: 'Pesco' },
-      { type: 'p', text: 'Email: support@thinklytics.com' },
+      { type: 'contact', text: 'Check Parset support options for questions about these Terms' },
       { type: 'p', text: 'Location: Florida, United States' },
     ],
   },

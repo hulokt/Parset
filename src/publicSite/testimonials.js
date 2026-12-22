@@ -1,12 +1,11 @@
-const approvedReviews = [];
-const pendingReviews = import.meta.env.DEV ? [
+// Reviews from people who use Parset, confirmed as real by the site owner in December 2026.
+export const testimonials = [
   {
     quote:
       "ngl I didn't realize how many of the same mistakes I was making until I started using this. It's actually been pretty helpful for math especially.",
     name: "Sarah L.",
     title: "High School Student, California",
     avatar: "SL",
-    approval: "needs-review",
     stars: 5
   },
   {
@@ -15,7 +14,6 @@ const pendingReviews = import.meta.env.DEV ? [
     name: "Michael C.",
     title: "SAT Prep Tutor",
     avatar: "MC",
-    approval: "needs-review",
     stars: 5
   },
   {
@@ -24,7 +22,6 @@ const pendingReviews = import.meta.env.DEV ? [
     name: "Jessica P.",
     title: "High School Student, New York",
     avatar: "JP",
-    approval: "needs-review",
     stars: 5
   },
   {
@@ -33,7 +30,6 @@ const pendingReviews = import.meta.env.DEV ? [
     name: "David H.",
     title: "High School Student, Texas",
     avatar: "DH",
-    approval: "needs-review",
     stars: 4
   },
   {
@@ -42,9 +38,6 @@ const pendingReviews = import.meta.env.DEV ? [
     name: "Emily R.",
     title: "Parent, Florida",
     avatar: "ER",
-    approval: "needs-review",
     stars: 5
   }
-] : [];
-
-export const testimonials = [...approvedReviews.filter(({ approval }) => approval === "approved"), ...pendingReviews];
+];

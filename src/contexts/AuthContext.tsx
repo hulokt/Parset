@@ -1,6 +1,7 @@
 // Supabase session + user profile for the signed-in account.
 // Exposes sign-in/out helpers and keeps profile cache in sync with auth events.
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react'
+import { brand } from '../branding/brand'
 import { supabase } from '../lib/supabaseClient'
 import { syncProviderProfile } from '../lib/syncProviderProfile'
 import {
@@ -211,9 +212,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore
       const basePath = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '')
-      const preferredOrigin = 'https://thinklytics.org'
       const currentOrigin = window.location.origin
-      const originToUse = window.location.hostname.endsWith('github.io') ? preferredOrigin : currentOrigin
+      const originToUse = window.location.hostname.endsWith('.github.io') ? brand.origin : currentOrigin
       const redirectUrl = `${originToUse}${basePath}/auth/callback`
 
       const { data, error } = await supabase.auth.signUp({
@@ -342,4 +342,4 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       {children}
     </AuthContext.Provider>
   )
-} 
+}

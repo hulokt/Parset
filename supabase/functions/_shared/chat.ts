@@ -4,9 +4,10 @@
  */
 import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import Ably from "https://esm.sh/ably@2.6.0";
+import { webOrigin } from "./webOrigin.js";
 
 export const CORS_ALLOWLIST = new Set<string>([
-  "https://thinklytics.org",
+  webOrigin,
   "http://localhost:5173",
   "http://localhost:5174",
   "http://127.0.0.1:5173",
@@ -35,7 +36,7 @@ export function handleCorsPreflightIfNeeded(
 
 export function corsHeadersFor(req: Request): Record<string, string> {
   const origin = req.headers.get("Origin") ?? "";
-  const allowOrigin = isAllowedOrigin(origin) ? origin : "https://thinklytics.org";
+  const allowOrigin = isAllowedOrigin(origin) ? origin : webOrigin;
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Vary": "Origin",

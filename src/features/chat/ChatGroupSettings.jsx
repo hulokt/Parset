@@ -133,7 +133,7 @@ export default function ChatGroupSettings({
                   }}
                 />
               </label>
-              <p className="text-[10px] text-[var(--chat-muted)] m-0">WebP, max 32 KB</p>
+              <p className="text-[12px] text-[var(--chat-muted)] m-0">WebP, max 32 KB</p>
             </div>
           </div>
         )}
@@ -198,7 +198,7 @@ export default function ChatGroupSettings({
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium m-0">{c.label || profileLabel(c)}</p>
                       <p className="text-xs text-[var(--chat-muted)] m-0">{c.email || '—'}</p>
-                      <p className="text-[10px] text-[var(--chat-muted)]">{st.label}</p>
+                      <p className="text-[12px] text-[var(--chat-muted)]">{st.label}</p>
                     </div>
                     {st.canInvite && (
                       <button
@@ -236,7 +236,7 @@ export default function ChatGroupSettings({
               <div className="flex-1 min-w-0 text-left">
                 <p className="text-sm font-medium m-0">{profileLabel(p, currentUserId)}</p>
                 <p className="text-xs text-[var(--chat-muted)] m-0">{p?.email}</p>
-                <p className="text-[10px] text-[var(--chat-muted)] capitalize">{m.role}</p>
+                <p className="text-[12px] text-[var(--chat-muted)] capitalize">{m.role}</p>
               </div>
             </button>
             {isOwner && m.user_id !== currentUserId && m.role === 'member' && (

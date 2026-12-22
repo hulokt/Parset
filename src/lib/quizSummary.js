@@ -1,3 +1,4 @@
+import { questionOutcome, summarizeOutcomes } from '../features/analytics/studyPerformance';
 /**
  * Shared quiz row summary fields derived from in-memory quiz runtime state.
  * Used by Save & Exit, Complete, and cache patches so counts stay consistent.
@@ -57,7 +58,8 @@ export function buildQuizSummaryFromRuntimeState(quizState, opts = {}) {
       ? quizState.totalQuestions
       : questions.length;
   const answeredCount = countAnsweredQuestions(quizState?.userAnswers, questions);
-  const correctCount = questions.filter((q) => q?.isCorrect === true).length;
+  const outcomes = summarizeOutcomes(questions, questionOutcome);
+  const correctCount = outcomes.correct;
   const elapsed =
     opts.elapsedSeconds != null
       ? Math.max(0, Math.round(Number(opts.elapsedSeconds)))
@@ -75,8 +77,8 @@ export function buildQuizSummaryFromRuntimeState(quizState, opts = {}) {
     timeSpent: elapsed,
     lastUpdated: now,
     score:
-      quizState?.status === 'completed' && totalQuestions > 0
-        ? Math.round((correctCount / totalQuestions) * 100)
+      quizState?.status === 'completed' && questions.length === totalQuestions && totalQuestions > 0
+        ? outcomes.score
         : quizState?.score ?? null,
   };
 }

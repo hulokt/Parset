@@ -1,19 +1,19 @@
 {
   "specVersion": "1.0",
   "host": {
-    "displayName": "Pesco",
-    "documentationUrl": "https://thinklytics.org/llms.txt"
+    "displayName": "Parset",
+    "documentationUrl": "https://parset.org/llms.txt"
   },
   "entries": [
     {
-      "identifier": "urn:air:thinklytics.org:catalog:public-resources",
-      "displayName": "Pesco public resource catalog",
+      "identifier": "urn:air:parset.org:catalog:public-resources",
+      "displayName": "Parset public resource catalog",
       "type": "application/ai-catalog+json",
-      "url": "https://thinklytics.org/.well-known/ard.json",
+      "url": "https://parset.org/.well-known/ard.json",
       "description": "A catalog of public resources for SAT practice, review, and progress tracking.",
       "representativeQueries": [
         "Where can I try a sample SAT question?",
-        "What SAT practice and progress tracking features does Pesco offer?"
+        "What SAT practice and progress tracking features does Parset offer?"
       ]
     }
   ]

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { routes } from "../app/routes";
 import { useAuth } from "../contexts/AuthContext";
@@ -12,7 +12,24 @@ export default function AccountForm({ signup = false, submit }) {
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  // Email first, then the rest. Both steps are one form, so password managers still see the pair.
+  const [step, setStep] = useState("email");
+  const form = useRef(null);
   const busy = useRef(false);
+  const moved = useRef(false);
+
+  useEffect(() => {
+    if (!moved.current) return;
+    form.current?.elements.namedItem(step === "email" ? "email" : signup ? "firstName" : "password")?.focus();
+  }, [step, signup]);
+
+  function goTo(next) {
+    moved.current = true;
+    setErrors({});
+    setMessage("");
+    if (next === "email") setValues((current) => ({ ...current, password: "" }));
+    setStep(next);
+  }
 
   function field(name) {
     return {
@@ -32,6 +49,12 @@ export default function AccountForm({ signup = false, submit }) {
     const firstName = values.firstName.trim();
     const lastName = values.lastName.trim();
     const email = values.email.trim();
+    if (step === "email") {
+      const error = emailError(email);
+      if (error) { setErrors({ email: error }); focusField(event.currentTarget, { email: error }); }
+      else goTo("details");
+      return;
+    }
     const invalid = signup ? {
       firstName: firstName ? "" : "Enter your first name.",
       lastName: lastName ? "" : "Enter your last name.",
@@ -82,43 +105,40 @@ export default function AccountForm({ signup = false, submit }) {
     }
   }
 
-  const visualHeading = signup ? "Start preparing for your SAT." : undefined;
 
   if (confirmation) return <AuthLayout title="Check your email" description="Follow the confirmation link to finish creating your account."
-    visualHeading={visualHeading}>
+    >
     <FormMessage>{confirmation}</FormMessage>
-    <div className="ps-actions">
-      <Link className="ps-button" to={routes.login}>Go to sign in</Link>
-      <button type="button" className="ps-button ps-button--secondary" onClick={() => setConfirmation("")}>Use a different email</button>
+    <div className="auth-actions">
+      <Link className="auth-button" to={routes.login}>Go to sign in</Link>
+      <button type="button" className="auth-button auth-button--outline" onClick={() => { setConfirmation(""); goTo("email"); }}>Use a different email</button>
     </div>
-    <p className="ps-auth-switch">Check your spam folder if the email hasn’t arrived. <Link to={routes.contact}>Contact support</Link></p>
+    <p className="auth-links">Check your spam folder if the email hasn’t arrived. <Link to={routes.contact}>Contact support</Link></p>
   </AuthLayout>;
 
-  return <AuthLayout title={signup ? "Create your account" : "Welcome back"}
-    description={signup ? "Start preparing for the SAT with Pesco." : "Sign in to your Pesco account."}
-    visualHeading={visualHeading}>
-    <GoogleButton signup={signup} pending={pending === "google"} disabled={!!pending} onClick={google} />
-    <div className="ps-divider">or use your email</div>
-    <form className="ps-auth-form" onSubmit={handleSubmit} noValidate aria-busy={pending === "email"}>
+  const details = step === "details";
+  return <AuthLayout title={signup ? "Create your account" : "Welcome back"}>
+    {!details && <><GoogleButton pending={pending === "google"} disabled={!!pending} onClick={google} /><div className="auth-divider">or</div></>}
+    <form ref={form} className="auth-form" onSubmit={handleSubmit} noValidate aria-busy={pending === "email"}>
       <FormMessage error>{message}</FormMessage>
-      {signup && <div className="ps-field-group">
-        <FormField {...field("firstName")} label="First name" autoComplete="given-name" />
-        <FormField {...field("lastName")} label="Last name" autoComplete="family-name" />
+      <FormField {...field("email")} label="Email address" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} readOnly={details}
+        action={details && <button type="button" className="auth-field__action" disabled={!!pending} onClick={() => goTo("email")}>Edit<span className="ps-sr"> email address</span></button>} />
+      {details && <div className="auth-form__step">
+        {signup && <div className="auth-form__pair">
+          <FormField {...field("firstName")} label="First name" autoComplete="given-name" />
+          <FormField {...field("lastName")} label="Last name" autoComplete="family-name" />
+        </div>}
+        <FormField {...field("password")} label="Password" password autoComplete={signup ? "new-password" : "current-password"}
+          hint={signup ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : undefined} />
       </div>}
-      <FormField {...field("email")} label="Email address" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} />
-      <FormField {...field("password")} label="Password" password autoComplete={signup ? "new-password" : "current-password"}
-        hint={signup ? `Use at least ${MIN_PASSWORD_LENGTH} characters.` : undefined} />
-      {!signup && <div className="ps-field-options">
-        <Link to={routes.forgotPassword} state={{ email: values.email }}>Forgot password?</Link>
-      </div>}
-      <button type="submit" className="ps-button" disabled={!!pending}>
-        {pending === "email" ? (signup ? "Creating your account…" : "Signing in…") : signup ? "Create account" : "Sign in"}
+      <button type="submit" className="auth-button" disabled={!!pending}>
+        {pending === "email" ? (signup ? "Creating your account…" : "Signing in…") : !details ? "Continue" : signup ? "Create account" : "Sign in"}
       </button>
-      {signup && <p className="ps-auth-legal">By creating an account, you agree to the <Link to={routes.terms} target="_blank" rel="noopener noreferrer">Terms of service</Link> and acknowledge the <Link to={routes.privacyPolicy} target="_blank" rel="noopener noreferrer">Privacy policy</Link>.</p>}
     </form>
-    <p className="ps-auth-switch">
-      {signup ? <>Already have an account? <Link to={routes.login}>Sign in</Link></>
-        : <>New to Pesco? <Link to={routes.signup}>Create an account</Link></>}
+    {signup && <p className="auth-note">By creating an account, you agree to the <Link to={routes.terms} target="_blank" rel="noopener noreferrer">Terms of service</Link> and acknowledge the <Link to={routes.privacyPolicy} target="_blank" rel="noopener noreferrer">Privacy policy</Link>.</p>}
+    <p className="auth-links">
+      {signup ? <span>Already have an account? <Link to={routes.login}>Sign in</Link></span>
+        : <><Link to={routes.forgotPassword} state={{ email: values.email }}>Forgot password?</Link><span>New to Parset? <Link to={routes.signup}>Create an account</Link></span></>}
     </p>
   </AuthLayout>;
 }

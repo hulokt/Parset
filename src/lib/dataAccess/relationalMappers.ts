@@ -95,6 +95,8 @@ export function restoreQuestionReviewState(question: any, response: any, checked
   return {
     ...question,
     userAnswer: selectedAnswer,
+    answeredAt: response?.answered_at ?? question?.answeredAt ?? null,
+    timeSpent: response?.time_spent_seconds ?? question?.timeSpent ?? question?.time_spent_seconds ?? null,
     isCorrect: typeof response?.is_correct === 'boolean' ? response.is_correct : question?.isCorrect ?? null,
     hasCheckedAnswer: isChecked,
     showExplanation: explanationShown,

@@ -1,6 +1,6 @@
 {
-  "name": "Pesco",
-  "short_name": "Pesco",
+  "name": "Parset",
+  "short_name": "Parset",
   "description": "Practice for the SAT with custom quizzes, review missed questions, and track your progress in Math and Reading & Writing.",
   "start_url": "./",
   "display": "standalone",
@@ -8,13 +8,13 @@
   "theme_color": "#3B82F6",
   "icons": [
     {
-      "src": "./branding/pesco-icon-192.png",
+      "src": "./branding/parset-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./branding/pesco-icon-512.png",
+      "src": "./branding/parset-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

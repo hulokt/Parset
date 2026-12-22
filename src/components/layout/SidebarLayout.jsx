@@ -1,332 +1,179 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
-import { useIsAdmin } from "../../hooks/useCatalogGlobal";
-import { routes } from "../../app/routes";
-import { brand } from "../../branding/brand";
-import BrandLogo from "../../branding/BrandLogo";
-import { BookOpen as QuestionBankIcon, Target as PracticeDrillsIcon, History as QuizHistoryIcon, ChartNoAxesColumn as AnalyticsIcon, CalendarDays as CalendarIcon, NotebookPen as LogMistakesIcon, RotateCcw as ReviewMistakesIcon, Shield as AdminIcon, FlaskConical as TestLabIcon, Trophy as RankIcon, LogOut as LogoutIcon, Menu as MenuIcon, X as CloseIcon, PanelLeftClose, PanelLeftOpen, ChevronsUpDown, MessageCircle } from "lucide-react";
-import { useChat } from "../../features/chat/ChatProvider";
-import { getPageTopbarTitle } from "../../lib/pageTitles";
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import {
-  PROFILE_AVATAR_UPDATED,
-} from "../../lib/profileAvatarStorage";
-import { getProviderAvatarUrl } from "../../lib/syncProviderProfile";
-import ChatAvatar from "../../features/chat/ChatAvatar";
+  Calendar, ChartColumn, ChevronsUpDown, CircleHelp, Exam, FlaskConical, Library, LogOut, Menu as MenuIcon, MessageCircle,
+  NotePencil, PanelLeftClose, PanelLeftOpen, Repeat, Settings, ShieldCheck, Trophy, X, Zap,
+} from '../ui/icons';
+import { routes } from '../../app/routes';
+import { brand } from '../../branding/brand';
+import BrandLogo from '../../branding/BrandLogo';
+import { useAuth } from '../../contexts/AuthContext';
+import ChatAvatar from '../../features/chat/ChatAvatar';
+import { useChat } from '../../features/chat/ChatProvider';
+import { useIsAdmin } from '../../hooks/useCatalogGlobal';
+import { PROFILE_AVATAR_UPDATED } from '../../lib/profileAvatarStorage';
+import { getProviderAvatarUrl } from '../../lib/syncProviderProfile';
+import { IconButton } from '../ui/controls';
+import ThemeSwitch from '../ui/ThemeSwitch';
+import { Menu, MenuItem, MenuSeparator, Tooltip } from '../ui/overlays';
 
 const SIDEBAR_COLLAPSED_KEY = 'satlog:sidebarCollapsed';
 
 function readSidebarCollapsed() {
-  try {
-    return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
-  } catch {
-    return false;
-  }
+  try { return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1'; } catch { return false; }
 }
 
-/* ---- sidebar nav definitions -------------------------------------------- */
-
-const STUDY_LINKS = [
-  { label: "Question Bank", href: routes.selector,  icon: QuestionBankIcon },
-  { label: "Practice Drills", href: routes.drills, icon: PracticeDrillsIcon },
+const GROUPS = [
+  { name: 'Practice', links: [
+    { label: 'Question Bank', href: routes.selector, icon: Library },
+    { label: 'Practice Drills', href: routes.drills, icon: Zap },
+  ] },
+  { name: 'Mistakes', links: [
+    { label: 'Review Mistakes', href: routes.reviewMistakes, icon: Repeat },
+    { label: 'Log Mistakes', href: routes.questions, icon: NotePencil },
+  ] },
+  { name: 'Progress', links: [
+    { label: 'Quiz History', href: routes.history, icon: Exam },
+    { label: 'Analytics', href: routes.analytics, icon: ChartColumn },
+    { label: 'Calendar', href: routes.calendar, icon: Calendar },
+  ] },
 ];
-const PROGRESS_LINKS = [
-  { label: "Quiz History", href: routes.history,   icon: QuizHistoryIcon },
-  { label: "Analytics",    href: routes.analytics, icon: AnalyticsIcon   },
-  { label: "Calendar",     href: routes.calendar,  icon: CalendarIcon    },
-];
+const ADMIN_GROUP = { name: 'Admin', links: [
+  { label: 'Admin Logger', href: routes.admin, icon: ShieldCheck },
+  { label: 'System Test Lab', href: routes.systemTestLab, icon: FlaskConical },
+] };
 
-const LOGGING_LINKS = [
-  { label: "Review Mistakes", href: routes.reviewMistakes, icon: ReviewMistakesIcon },
-  { label: "Log Mistakes", href: routes.questions, icon: LogMistakesIcon },
-];
-
-/* ---- helpers ------------------------------------------------------------ */
-
-function NavLink({ link, active, onClick, collapsed }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`app-nav-link ${active ? 'app-nav-link--active' : ''}`}
-      aria-current={active ? 'page' : undefined}
-      aria-label={link.label}
-      title={collapsed ? link.label : undefined}
-    >
-      <link.icon size={20} strokeWidth={2.15} aria-hidden="true" />
-      <span className="app-nav-link__text" style={{ flex: 1 }}>{link.label}</span>
-    </button>
-  );
+function RailLink({ label, icon: Icon, active, collapsed, count, ...props }) {
+  const reduceMotion = useReducedMotion();
+  return <Tooltip label={label} side="right" disabled={!collapsed}>
+    <Link className="rail-link" aria-current={active ? 'page' : undefined} aria-label={count ? `${label}, ${count} unread` : label} {...props}>
+      {active && <motion.span className="rail-link__pill" layoutId={reduceMotion ? undefined : 'rail-active'} transition={{ type: 'spring', stiffness: 420, damping: 36 }} aria-hidden="true" />}
+      <span className="rail-link__icon"><Icon weight={active ? 'fill' : 'regular'} aria-hidden="true" /></span><span className="rail-link__text">{label}</span>
+      {count > 0 && <span className="rail-link__count" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+    </Link>
+  </Tooltip>;
 }
 
-function NavGroup({ label, links, current, onPick, collapsed }) {
-  if (!links || links.length === 0) return null;
-  return (
-    <div className={`app-nav-group${label === "Admin" ? " study-admin-nav" : ""}`}>
-      <span className="app-nav-group__label">{label}</span>
-      {links.map((link) => (
-        <NavLink
-          key={link.href}
-          link={link}
-          active={current === link.href || (link.href !== '/' && current.startsWith(`${link.href}/`))}
-          onClick={() => onPick(link.href)}
-          collapsed={collapsed}
-        />
-      ))}
-    </div>
-  );
+function AccountMenu({ user, name, avatarUrl, collapsed, onPick, onLogout }) {
+  const person = { display_name: name, avatar_url: avatarUrl };
+  return <Menu align="start" side="top" className="account-menu"
+    trigger={<button type="button" className="rail-account" aria-label="Account menu">
+      <ChatAvatar profile={person} size={38} />{!collapsed && <><span className="rail-account__name">{name}</span><ChevronsUpDown aria-hidden="true" /></>}
+    </button>}
+    header={<div className="account-menu__head"><ChatAvatar profile={person} size={36} /><div><strong>{name}</strong>{user?.email && <span title={user.email}>{user.email}</span>}</div></div>}>
+    <MenuSeparator />
+    <MenuItem icon={Settings} onSelect={() => onPick(routes.accountSection())}>Account settings</MenuItem>
+    <MenuItem icon={Trophy} onSelect={() => onPick(routes.profile)}>My rank</MenuItem>
+    <MenuItem icon={CircleHelp} onSelect={() => onPick(routes.help)}>Help</MenuItem>
+    <MenuSeparator />
+    <div className="account-menu__theme"><span>Appearance</span><ThemeSwitch size="sm" compact /></div>
+    <MenuSeparator />
+    <MenuItem icon={LogOut} onSelect={onLogout}>Sign out</MenuItem>
+  </Menu>;
 }
 
-/* ---- main shell --------------------------------------------------------- */
+function useProfileAvatar(user, profile) {
+  const [override, setOverride] = useState(undefined);
+  useEffect(() => { setOverride(undefined); }, [user?.id, profile?.updated_at]);
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    const onUpdate = event => {
+      if (event.detail?.userId && event.detail.userId !== user.id) return;
+      setOverride(event.detail?.avatarPreviewUrl ?? null);
+    };
+    window.addEventListener(PROFILE_AVATAR_UPDATED, onUpdate);
+    return () => window.removeEventListener(PROFILE_AVATAR_UPDATED, onUpdate);
+  }, [user?.id]);
+  return override !== undefined ? override : profile?.avatarPreviewUrl || profile?.avatar_url || getProviderAvatarUrl(user);
+}
 
-export function SidebarLayout({
-  children,
-  // older props (kept for compatibility):
-  // currentPage, onPageChange, onAccountClick, onProfileClick,
-  onLogout,
-  onHomeClick,
-}) {
+function displayNameOf(user, profile) {
+  const metadata = user?.user_metadata || {};
+  const provided = [metadata.first_name || metadata.given_name, metadata.last_name || metadata.family_name].filter(Boolean).join(' ');
+  return [profile?.display_name, metadata.name, metadata.full_name, metadata.display_name, provided, metadata.preferred_username, metadata.nickname]
+    .find(value => typeof value === 'string' && value.trim() && !/^(new\s+)?user$/i.test(value.trim()))?.trim() || 'My account';
+}
+
+export function SidebarLayout({ children, onLogout, onHomeClick }) {
   const { user, profile } = useAuth();
   const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const { surface: messages, unreadTotal } = useChat();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
-  const [avatarOverride, setAvatarOverride] = useState(undefined);
-  const sidebarRef = useRef(null);
+  const [railCollapsed, setRailCollapsed] = useState(readSidebarCollapsed);
+  const railRef = useRef(null);
   const menuButtonRef = useRef(null);
   const contentRef = useRef(null);
+  const avatarUrl = useProfileAvatar(user, profile);
+  const collapsed = railCollapsed && !mobileOpen;
+  const onMessages = pathname === routes.messages;
 
-  useLayoutEffect(() => {
-    contentRef.current?.scrollTo({ top: 0 });
-  }, [location.pathname]);
+  useLayoutEffect(() => { contentRef.current?.scrollTo({ top: 0 }); }, [pathname]);
+  useEffect(() => { setMobileOpen(false); }, [pathname]);
 
-  const toggleSidebarCollapsed = () => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  };
+  const toggleRail = () => setRailCollapsed(previous => {
+    try { localStorage.setItem(SIDEBAR_COLLAPSED_KEY, previous ? '0' : '1'); } catch { /* storage may be blocked */ }
+    return !previous;
+  });
 
-  const metadata = user?.user_metadata || {};
-  const providedName = [metadata.first_name || metadata.given_name, metadata.last_name || metadata.family_name].filter(Boolean).join(' ');
-  const displayName = [profile?.display_name, metadata.name, metadata.full_name, metadata.display_name,
-    providedName, metadata.preferred_username, metadata.nickname].find(value =>
-      typeof value === 'string' && value.trim() && !/^(new\s+)?user$/i.test(value.trim())
-    )?.trim() || 'My account';
-  const avatarUrl = avatarOverride !== undefined ? avatarOverride : profile?.avatarPreviewUrl || profile?.avatar_url || getProviderAvatarUrl(user);
-  const accountEmail = user?.email;
-  useEffect(() => { setAvatarOverride(undefined); }, [user?.id, profile?.updated_at]);
-
+  // The drawer behaves as a modal dialog below 900px.
   useEffect(() => {
-    if (!user?.id) return undefined;
-    const onAvatarUpdated = (e) => {
-      if (e.detail?.userId && e.detail.userId !== user.id) return;
-      const avatarUrl = e.detail?.avatarPreviewUrl ?? null;
-      setAvatarOverride(avatarUrl);
-    };
-    window.addEventListener(PROFILE_AVATAR_UPDATED, onAvatarUpdated);
-    return () => window.removeEventListener(PROFILE_AVATAR_UPDATED, onAvatarUpdated);
-  }, [user?.id]);
-
-  // close mobile drawer on route change
-  useEffect(() => { setMobileOpen(false); }, [location.pathname]);
-
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const drawer = sidebarRef.current;
-    const trigger = menuButtonRef.current;
-    drawer.querySelector("button").focus();
-    function handleKeys(event) {
-      if (event.key === "Escape") setMobileOpen(false);
-      if (event.key !== "Tab") return;
-      const buttons = [...drawer.querySelectorAll("button:not(:disabled), summary")].filter(el => el.getClientRects().length);
-      const edge = event.shiftKey ? buttons[0] : buttons.at(-1);
-      if (document.activeElement !== edge) return;
+    if (!mobileOpen) return undefined;
+    const drawer = railRef.current, trigger = menuButtonRef.current;
+    const focusFrame = requestAnimationFrame(() => drawer.querySelector('.rail__close')?.focus());
+    const onKey = event => {
+      if (document.querySelector('.account-menu')) return;
+      if (event.key === 'Escape') { setMobileOpen(false); return; }
+      if (event.key !== 'Tab') return;
+      const stops = [...drawer.querySelectorAll('button:not(:disabled), a[href]')].filter(element => element.getClientRects().length);
+      const edge = event.shiftKey ? stops[0] : stops.at(-1);
+      if (drawer.contains(document.activeElement) && document.activeElement !== edge) return;
       event.preventDefault();
-      (event.shiftKey ? buttons.at(-1) : buttons[0])?.focus();
-    }
-    const desktop = window.matchMedia("(min-width: 901px)");
+      (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
+    };
+    const desktop = window.matchMedia('(min-width: 901px)');
     const onResize = () => { if (desktop.matches) setMobileOpen(false); };
-    drawer.addEventListener("keydown", handleKeys);
-    desktop.addEventListener("change", onResize);
+    document.addEventListener('keydown', onKey);
+    desktop.addEventListener('change', onResize);
     return () => {
-      drawer.removeEventListener("keydown", handleKeys);
-      desktop.removeEventListener("change", onResize);
+      cancelAnimationFrame(focusFrame);
+      document.removeEventListener('keydown', onKey);
+      desktop.removeEventListener('change', onResize);
       if (trigger?.getClientRects().length) trigger.focus({ preventScroll: true });
     };
   }, [mobileOpen]);
 
-  const adminLinks = isAdmin ? [
-    { label: "Admin Logger",   href: routes.admin,            icon: AdminIcon   },
-    { label: "System Test Lab",href: routes.systemTestLab,  icon: TestLabIcon },
-  ] : [];
+  const pick = href => { navigate(href); setMobileOpen(false); };
+  const goHome = () => { if (onHomeClick) onHomeClick(); else navigate(routes.home); setMobileOpen(false); };
+  const isActive = href => pathname === href || pathname.startsWith(`${href}/`);
 
-  const handlePick = (href) => {
-    navigate(href);
-    setMobileOpen(false);
-  };
+  return <div className="app-shell parset-workspace" data-collapsed={collapsed || undefined}>
+    {mobileOpen && <div className="rail-scrim" onClick={() => setMobileOpen(false)} role="presentation" />}
+    <nav id="workspace-navigation" ref={railRef} className="rail" data-open={mobileOpen || undefined} aria-label="Primary navigation" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined}>
+      <div className="rail__brand">
+        <button type="button" onClick={goHome} aria-label={brand.homeLabel}>{collapsed ? <BrandLogo mark width={26} decorative /> : <BrandLogo width={84} decorative />}</button>
+        <Tooltip label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="right"><IconButton className="rail__toggle" icon={collapsed ? PanelLeftOpen : PanelLeftClose} label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="workspace-navigation" onClick={toggleRail} /></Tooltip>
+        <IconButton className="rail__close" icon={X} label="Close menu" onClick={() => setMobileOpen(false)} />
+      </div>
+      <div className="rail__nav"><LayoutGroup id="rail">
+        {(isAdmin ? [...GROUPS, ADMIN_GROUP] : GROUPS).map(group => <section className="rail__group" key={group.name}><h2>{group.name}</h2>
+          <ul className="rail__list" aria-label={group.name}>{group.links.map(link => <li key={link.href}><RailLink to={link.href} label={link.label} icon={link.icon} active={isActive(link.href)} collapsed={collapsed} onClick={() => setMobileOpen(false)} /></li>)}</ul></section>)}
+        <ul className="rail__list rail__list--end"><li><RailLink to={routes.messages} label="Messages" icon={MessageCircle} active={onMessages} count={unreadTotal} collapsed={collapsed} onClick={() => setMobileOpen(false)} /></li></ul>
+      </LayoutGroup></div>
+      <div className="rail__foot"><AccountMenu user={user} name={displayNameOf(user, profile)} avatarUrl={avatarUrl} collapsed={collapsed} onPick={pick} onLogout={() => { onLogout?.(); setMobileOpen(false); }} /></div>
+    </nav>
 
-  const handleHome = () => {
-    if (onHomeClick) onHomeClick();
-    else navigate(routes.home);
-    setMobileOpen(false);
-  };
-
-  const pageTopbarTitle = getPageTopbarTitle(location.pathname);
-  const showStudyWordmark = [routes.selector, routes.drills, routes.history].includes(location.pathname)
-    || location.pathname.startsWith(`${routes.history}/`);
-  const studyLocation = location.pathname === routes.selector || location.pathname === routes.drills
-    ? 'Study'
-    : location.pathname === routes.history || location.pathname.startsWith(`${routes.history}/`)
-      ? 'Progress'
-      : null;
-
-  return (
-    <div className={`app-shell pesco-workspace ${sidebarCollapsed ? 'app-shell--sidebar-collapsed' : ''}`}>
-      {mobileOpen && (
-        <div
-          className="app-sidebar__backdrop"
-          onClick={() => setMobileOpen(false)}
-          role="presentation"
-        />
-      )}
-
-      <nav
-        id="workspace-navigation" ref={sidebarRef}
-        role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined}
-        className={`app-sidebar ${mobileOpen ? 'app-sidebar--open' : ''} ${sidebarCollapsed && !mobileOpen ? 'app-sidebar--collapsed' : ''}`}
-        aria-label="Primary navigation"
-      >
-        <div className="app-sidebar__mobile-header">
-          <BrandLogo variant="white" width={108} />
-          <button
-            type="button"
-            className="icon-btn app-sidebar__mobile-close"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close menu"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-
-        <div className="app-sidebar__fit">
-          <div className="study-rail-brand">
-          <button
-            type="button"
-            onClick={handleHome}
-            className="app-sidebar__brand"
-            style={{ background: 'transparent', border: 0, cursor: 'pointer', textAlign: 'left' }}
-            aria-label={brand.homeLabel}
-          >
-            {sidebarCollapsed && !mobileOpen
-              ? <BrandLogo mark width={32} decorative />
-              : <BrandLogo variant="white" width={117} decorative />}
-          </button>
-          <button type="button" className="study-rail-toggle" onClick={toggleSidebarCollapsed}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed}
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}>
-            {sidebarCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-          </button>
-          </div>
-
-          <div className="app-sidebar__nav-body">
-            <NavGroup label="Study"    links={STUDY_LINKS}    current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed && !mobileOpen} />
-            <NavGroup label="Progress" links={PROGRESS_LINKS} current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed && !mobileOpen} />
-            <NavGroup label="Review"   links={LOGGING_LINKS}  current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed && !mobileOpen} />
-            {adminLinks.length > 0 && (
-              <NavGroup label="Admin" links={adminLinks} current={location.pathname} onPick={handlePick} collapsed={sidebarCollapsed && !mobileOpen} />
-            )}
-          </div>
-
-          <div className="app-sidebar__footer">
-          {studyLocation && <WorkspaceMessages inSidebar />}
-          <details className="study-account" onKeyDown={(event) => {
-            if (event.key === 'Escape' && event.currentTarget.open) {
-              event.stopPropagation();
-              event.currentTarget.open = false;
-              event.currentTarget.querySelector('summary').focus();
-            }
-          }}>
-            <summary className="study-account-trigger" title="Account menu" aria-label="Account menu">
-              <span className="app-sidebar__profile-avatar" aria-hidden="true">
-                <ChatAvatar profile={{ display_name: displayName, avatar_url: avatarUrl }} size={31} />
-              </span>
-              <span className="app-nav-link__text study-account-copy">
-                <strong>{displayName}</strong>
-              </span>
-              <ChevronsUpDown className="study-account-chevron" size={15} aria-hidden="true" />
-            </summary>
-            <div className="study-account-actions" onClick={event => {
-              if (event.target.closest('button')) event.currentTarget.parentElement.open = false;
-            }}>
-              {accountEmail && <p className="study-account-email">{accountEmail}</p>}
-              <button type="button" className="app-nav-link" onClick={() => handlePick(routes.accountSection())}>Account settings</button>
-              <button type="button" className="app-nav-link" onClick={() => handlePick(routes.profile)}><RankIcon /> My Rank</button>
-              <button type="button" className="app-nav-link" onClick={() => { onLogout?.(); setMobileOpen(false); }}><LogoutIcon /> Sign out</button>
-            </div>
-          </details>
-          </div>
-        </div>
-      </nav>
-
-      <main className="app-main" inert={mobileOpen ? "" : undefined}>
-        {/* Mobile-only top bar: just the menu toggle and the current page
-            label. The page-level search field has been removed per the
-            redesign brief — every dashboard page already has its own hero,
-            so a global search input was redundant and visually noisy. */}
-        <header className="app-topbar app-topbar--mobile">
-          {showStudyWordmark ? (
-            <BrandLogo variant="blue" width={75} />
-          ) : pageTopbarTitle ? (
-            <span className="eyebrow app-topbar__title">{pageTopbarTitle}</span>
-          ) : (
-            <span className="app-topbar__title" aria-hidden="true" />
-          )}
-          {studyLocation && <WorkspaceMessages />}
-          <button
-            type="button"
-            ref={menuButtonRef} aria-controls="workspace-navigation" aria-expanded={mobileOpen}
-            className="icon-btn app-topbar__menu-btn"
-            onClick={() => setMobileOpen((o) => !o)}
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
-          >
-            {mobileOpen ? <CloseIcon /> : <MenuIcon />}
-          </button>
-        </header>
-
-        <div ref={contentRef} className="app-content">
-          {children}
-        </div>
-      </main>
-    </div>
-  );
+    <main className="app-main" inert={mobileOpen ? '' : undefined}>
+      <header className="shell-bar">
+        <button type="button" ref={menuButtonRef} className="ps-icon-btn" aria-controls="workspace-navigation" aria-expanded={mobileOpen} aria-label="Open menu" onClick={() => setMobileOpen(true)}><MenuIcon aria-hidden="true" /></button>
+        <Link to={routes.selector} aria-label={brand.name}><BrandLogo width={76} decorative /></Link>
+        {onMessages ? <span className="shell-bar__space" /> : <Link className="ps-icon-btn shell-bar__messages" to={routes.messages} aria-label={unreadTotal ? `Messages, ${unreadTotal} unread` : 'Messages'}><MessageCircle aria-hidden="true" />{unreadTotal > 0 && <i aria-hidden="true" />}</Link>}
+      </header>
+      <div ref={contentRef} className={`app-content${onMessages ? ' app-content--messages' : ''}`}>{children}{messages}</div>
+    </main>
+  </div>;
 }
-
-function WorkspaceMessages({ inSidebar = false }) {
-  const { openChat, unreadTotal } = useChat();
-  return <button type="button" className={inSidebar ? "app-nav-link study-messages study-sidebar-messages" : "study-icon-button study-messages"} onClick={openChat}
-    title="Messages" aria-label={unreadTotal ? `Open messages, ${unreadTotal} unread` : 'Open messages'}>
-    <MessageCircle size={17} aria-hidden="true" />{inSidebar && <span className="app-nav-link__text">Messages</span>}{unreadTotal > 0 && <i aria-hidden="true" />}
-  </button>;
-}
-
-/* Compatibility re-exports — some other files import { Logo, LogoIcon }. */
-export const Logo = ({ onHomeClick }) => (
-  <button
-    type="button"
-    onClick={onHomeClick}
-    style={{ background: 'transparent', border: 0, cursor: 'pointer', padding: 8 }}
-    aria-label={brand.homeLabel}
-  >
-    <BrandLogo decorative />
-  </button>
-);
-export const LogoIcon = Logo;
 
 export default SidebarLayout;

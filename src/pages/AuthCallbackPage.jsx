@@ -53,13 +53,13 @@ export default function AuthCallbackPage() {
 
   if (state === "error") return <AuthLayout title="We couldn’t complete sign-in"
     description="The link may be expired or the sign-in request may have been canceled.">
-    <div className="ps-actions">
-      <Link className="ps-button" to={routes.login}>Return to sign in</Link>
-      <Link className="ps-button ps-button--secondary" to={routes.help}>Get help</Link>
+    <div className="auth-actions">
+      <Link className="auth-button" to={routes.login}>Return to sign in</Link>
+      <Link className="auth-button auth-button--outline" to={routes.help}>Get help</Link>
     </div>
   </AuthLayout>;
   return <AuthLayout title={state === "complete" ? "You’re signed in" : "Finishing sign-in"}>
     <FormMessage>{state === "complete" ? "Opening your Question Bank…" : "Checking your sign-in link…"}</FormMessage>
-    {state === "complete" && <div className="ps-actions"><Link className="ps-button" to={routes.selector} replace>Open Question Bank</Link></div>}
+    {state === "complete" && <div className="auth-actions"><Link className="auth-button" to={routes.selector} replace>Open Question Bank</Link></div>}
   </AuthLayout>;
 }

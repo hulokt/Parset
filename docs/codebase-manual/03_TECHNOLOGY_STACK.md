@@ -105,7 +105,7 @@ Authentication is implemented with `@supabase/supabase-js` only (no NextAuth, Cl
 | Piece | Evidence |
 |-------|----------|
 | GitHub Pages | `deploy` script, SPA `404.html` trick |
-| Custom domain | `public/CNAME` → thinklytics.org |
+| Custom domain | `public/CNAME` → hostname of the `homepage` URL in `package.json` |
 | No Vercel/Netlify app configs found | — |
 
 ## State management

@@ -3,16 +3,14 @@
  * Load a quiz with question snapshots for resume/start flows.
  * @param {import('../features/quiz/QuizManager').QuizManager | null} quizManager
  * @param {string | number} quizId
- * @param {{ force?: boolean, quizNumber?: number }} [opts]
+ * @param {{ force?: boolean }} [opts]
  */
 export async function loadQuizDetailForStart(quizManager, quizId, opts = {}) {
   if (!quizManager || quizId == null || quizId === '') {
     return { ok: false, record: null, reason: 'missing_quiz_manager' };
   }
 
-  let record =
-    quizManager.findQuizById(quizId) ||
-    (opts.quizNumber != null ? quizManager.findQuizByNumber(opts.quizNumber) : null);
+  let record = quizManager.findQuizById(quizId);
 
   // List rows often omit embedded questions; fetch full detail before starting.
   const needsHydration =

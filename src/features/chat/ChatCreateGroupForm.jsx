@@ -127,7 +127,7 @@ export default function ChatCreateGroupForm({ onCreateGroup, onCancel, loading }
           />
           Allow members to invite others
         </label>
-        <p className="text-[11px] text-[var(--chat-muted)] m-0">
+        <p className="text-[12px] text-[var(--chat-muted)] m-0">
           After creating, open group settings to invite people from your contacts.
         </p>
         {error && <div className="chat-alert chat-alert-error">{error}</div>}

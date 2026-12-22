@@ -45,7 +45,7 @@ Credential **values** are omitted. Only names and call sites.
 
 | Item | Detail |
 |------|--------|
-| Purpose | Host static SPA at thinklytics.org |
+| Purpose | Host the Parset web app on the custom domain |
 | Config | `gh-pages` npm package; `public/CNAME` |
 | Files | `package.json` deploy scripts; `404.html` SPA trick |
 | Unavailable | Site down; backend may still be up |
@@ -57,7 +57,7 @@ Loaded in `index.html` (Fraunces, Inter). Offline/print docs should not depend o
 
 ## 6. Google OAuth (via Supabase)
 
-Configured in Supabase Auth providers. Client only calls `signInWithOAuth`. Redirect URLs must allow `https://thinklytics.org/auth/callback` and local dev callbacks.
+The client calls `signInWithOAuth` for Google sign-in. In Supabase Auth, allow the full production callback URL formed by appending `/auth/callback` to `webOrigin` in `supabase/functions/_shared/webOrigin.js`. Keep the local development callbacks in the allowlist.
 
 ## 7. Desmos
 

@@ -19,7 +19,7 @@ import {
   Palette,
   Minus,
   Plus,
-} from 'lucide-react';
+} from './icons';
 import { cn } from '../../lib/utils';
 
 const FONT_PRESETS = [
@@ -51,6 +51,7 @@ const RichNotesEditor = ({
   value,
   onChange,
   placeholder,
+  label,
   className,
   onPaste: onPasteExternal,
   /** `logger` — white field + neutral toolbar (e.g. Mistake Logger passage), matches plain inputs */
@@ -454,16 +455,16 @@ const RichNotesEditor = ({
   }, [updateActiveFormats]);
 
   const tbIdle = isLogger
-    ? 'text-[var(--ink-soft)] hover:bg-[#F3F3F1]'
-    : 'hover:bg-white dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300';
+    ? 'text-[var(--ink-soft)] hover:bg-[var(--ps-hover)]'
+    : 'hover:bg-[var(--ps-raised)] text-[var(--ps-text-2)] ';
   const tbGhost = isLogger
-    ? 'text-[var(--ink-soft)] hover:bg-[#F3F3F1]'
-    : 'hover:bg-white dark:hover:bg-gray-700';
+    ? 'text-[var(--ink-soft)] hover:bg-[var(--ps-hover)]'
+    : 'hover:bg-[var(--ps-raised)] ';
 
   /** Active format / alignment — logger uses ink chip so state reads clearly on white */
   const fmtToolbarActive = isLogger
-    ? 'bg-[#1a1a1a] text-white shadow-sm ring-1 ring-inset ring-black/10 [&_svg]:stroke-white [&_svg]:text-white'
-    : 'bg-blue-500 text-white shadow-sm [&_svg]:stroke-white [&_svg]:text-white';
+    ? 'bg-[var(--ps-inverse)] text-[var(--ps-on-inverse)] shadow-sm ring-1 ring-inset ring-black/10'
+    : 'bg-[var(--ps-brand-fill)] text-white shadow-sm [&_svg]:stroke-white [&_svg]:text-white';
 
   const colors = [
     { name: 'Red', value: '#ef4444' },
@@ -480,7 +481,7 @@ const RichNotesEditor = ({
     <div
       className={cn(
         'relative flex flex-col h-full',
-        isLogger && 'border-0 bg-[#ffffff]',
+        isLogger && 'border-0 bg-[var(--ps-surface)]',
         compact && 'min-h-0',
         className
       )}
@@ -489,7 +490,7 @@ const RichNotesEditor = ({
       <div
         className={cn(
           'flex flex-wrap items-center gap-0.5 border-b border-[var(--line)] p-1',
-          isLogger ? 'bg-[#ffffff]' : 'bg-[var(--paper)]'
+          isLogger ? 'bg-[var(--ps-surface)]' : 'bg-[var(--paper)]'
         )}
       >
         {/* Text Formatting — mousedown only so the editor selection is preserved */}
@@ -544,7 +545,7 @@ const RichNotesEditor = ({
           <Strikethrough className="w-3.5 h-3.5" />
         </button>
 
-        <div className="w-px h-4 bg-gray-300 dark:bg-gray-600 mx-0.5"></div>
+        <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
 
         {/* Font size: nudge by 1px + named presets (pixel-accurate) */}
         <div className="flex items-center gap-0.5">
@@ -554,7 +555,7 @@ const RichNotesEditor = ({
             className={cn('p-1.5 rounded transition-colors', tbGhost)}
             title="Decrease font size (1px)"
           >
-            <Minus className={cn('w-3.5 h-3.5', isLogger ? 'text-[var(--ink-soft)]' : 'text-gray-700 dark:text-gray-300')} />
+            <Minus className={cn('w-3.5 h-3.5', isLogger ? 'text-[var(--ink-soft)]' : 'text-[var(--ps-text-2)] ')} />
           </button>
           <button
             type="button"
@@ -562,7 +563,7 @@ const RichNotesEditor = ({
             className={cn('p-1.5 rounded transition-colors', tbGhost)}
             title="Increase font size (1px)"
           >
-            <Plus className={cn('w-3.5 h-3.5', isLogger ? 'text-[var(--ink-soft)]' : 'text-gray-700 dark:text-gray-300')} />
+            <Plus className={cn('w-3.5 h-3.5', isLogger ? 'text-[var(--ink-soft)]' : 'text-[var(--ps-text-2)] ')} />
           </button>
         </div>
         <div className="relative">
@@ -582,11 +583,11 @@ const RichNotesEditor = ({
             className={cn('p-1.5 rounded transition-colors flex items-center gap-1', tbGhost)}
             title="Font size presets"
           >
-            <Type className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
-            <ChevronDown className="w-2.5 h-2.5 text-gray-700 dark:text-gray-300" />
+            <Type className="w-3.5 h-3.5 text-[var(--ps-text-2)] " />
+            <ChevronDown className="w-2.5 h-2.5 text-[var(--ps-text-2)] " />
           </button>
           {showFontSize && (
-            <div className="absolute top-full left-0 mt-1 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-50 min-w-[168px] max-h-[min(320px,70vh)] overflow-y-auto">
+            <div className="absolute top-full left-0 mt-1 bg-[var(--ps-raised)] rounded-lg shadow-xl border border-[var(--ps-line)] z-50 min-w-[168px] max-h-[min(320px,70vh)] overflow-y-auto">
               {FONT_PRESETS.map((preset) => (
                 <button
                   key={preset.px}
@@ -596,10 +597,10 @@ const RichNotesEditor = ({
                     applyFontSizePxToSelection(preset.px);
                     setShowFontSize(false);
                   })}
-                  className="w-full px-4 py-2.5 text-left text-sm hover:bg-blue-50 dark:hover:bg-gray-700 first:rounded-t-lg last:rounded-b-lg transition-colors font-medium flex justify-between gap-3"
+                  className="w-full px-4 py-2.5 text-left text-sm hover:bg-[var(--ps-brand-soft)] first:rounded-t-lg last:rounded-b-lg transition-colors font-medium flex justify-between gap-3"
                 >
                   <span>{preset.label}</span>
-                  <span className="text-xs text-gray-400 dark:text-gray-500 tabular-nums">{preset.px}px</span>
+                  <span className="text-xs text-[var(--ps-text-3)] tabular-nums">{preset.px}px</span>
                 </button>
               ))}
             </div>
@@ -624,11 +625,11 @@ const RichNotesEditor = ({
             className={cn('p-1.5 rounded transition-colors flex items-center gap-1', tbGhost)}
             title="Text Color"
           >
-            <Palette className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
-            <ChevronDown className="w-2.5 h-2.5 text-gray-700 dark:text-gray-300" />
+            <Palette className="w-3.5 h-3.5 text-[var(--ps-text-2)] " />
+            <ChevronDown className="w-2.5 h-2.5 text-[var(--ps-text-2)] " />
           </button>
           {showColors && (
-            <div className="absolute top-full left-0 mt-1 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-50 p-2 grid grid-cols-4 gap-1.5 min-w-[140px]">
+            <div className="absolute top-full left-0 mt-1 bg-[var(--ps-raised)] rounded-lg shadow-xl border border-[var(--ps-line)] z-50 p-2 grid grid-cols-4 gap-1.5 min-w-[140px]">
               {colors.map(color => (
                 <button
                   key={color.value}
@@ -640,7 +641,7 @@ const RichNotesEditor = ({
                     handleInput();
                     setShowColors(false);
                   })}
-                  className="w-7 h-7 rounded-md border-2 border-gray-300 dark:border-gray-600 hover:scale-110 hover:shadow-lg transition-all"
+                  className="w-7 h-7 rounded-md border-2 border-[var(--ps-line)] hover:scale-110 hover:shadow-lg transition-all"
                   style={{ backgroundColor: color.value }}
                   title={color.name}
                 />
@@ -662,12 +663,12 @@ const RichNotesEditor = ({
           <Highlighter
             className={cn(
               'w-3.5 h-3.5',
-              activeFormats.highlight ? 'text-white' : 'text-yellow-600 dark:text-yellow-400'
+              activeFormats.highlight ? 'text-white' : 'text-yellow-600 '
             )}
           />
         </button>
 
-        <div className="w-px h-4 bg-gray-300 dark:bg-gray-600 mx-0.5"></div>
+        <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
 
         {/* Lists */}
         <button
@@ -697,7 +698,7 @@ const RichNotesEditor = ({
           <ListOrdered className="w-3.5 h-3.5" />
         </button>
 
-        <div className="w-px h-4 bg-gray-300 dark:bg-gray-600 mx-0.5"></div>
+        <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
 
         {/* Alignment */}
         <button
@@ -740,7 +741,7 @@ const RichNotesEditor = ({
           <AlignRight className="w-3.5 h-3.5" />
         </button>
 
-        <div className="w-px h-4 bg-gray-300 dark:bg-gray-600 mx-0.5"></div>
+        <div className="w-px h-4 bg-gray-300 mx-0.5"></div>
 
         {/* Other Features */}
         <button
@@ -749,7 +750,7 @@ const RichNotesEditor = ({
           className={cn('p-1.5 rounded transition-colors', tbGhost)}
           title="Wrap selection in quotation marks"
         >
-          <Quote className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
+          <Quote className="w-3.5 h-3.5 text-[var(--ps-text-2)] " />
         </button>
         <button
           type="button"
@@ -757,7 +758,7 @@ const RichNotesEditor = ({
           className={cn('p-1.5 rounded transition-colors', tbGhost)}
           title="Code Block"
         >
-          <Code className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
+          <Code className="w-3.5 h-3.5 text-[var(--ps-text-2)] " />
         </button>
         <button
           type="button"
@@ -768,7 +769,7 @@ const RichNotesEditor = ({
           className={cn('p-1.5 rounded transition-colors', tbGhost)}
           title="Insert Link"
         >
-          <Link className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
+          <Link className="w-3.5 h-3.5 text-[var(--ps-text-2)] " />
         </button>
       </div>
 
@@ -776,6 +777,9 @@ const RichNotesEditor = ({
       <div
         ref={editorRef}
         contentEditable
+        role={label ? 'textbox' : undefined}
+        aria-label={label}
+        aria-multiline={label ? true : undefined}
         onInput={handleInput}
         onKeyDown={handleKeyDown}
         onClick={handleClick}
@@ -795,8 +799,8 @@ const RichNotesEditor = ({
           isLogger && 'rich-notes-editor--logger',
           'flex-1 px-4 py-3 overflow-y-auto',
           isLogger
-            ? '!bg-[#ffffff] text-[var(--ink)] dark:!bg-[#ffffff] dark:text-[var(--ink)]'
-            : 'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100',
+            ? '!bg-[var(--ps-surface)] text-[var(--ink)] '
+            : 'bg-[var(--ps-raised)] text-[var(--ps-ink)] ',
           'focus:outline-none',
           'text-base leading-relaxed',
           "[&_b]:font-bold",
@@ -810,11 +814,11 @@ const RichNotesEditor = ({
           "[&_li]:my-1",
           isLogger
             ? '[&_blockquote]:border-l-4 [&_blockquote]:border-[var(--line)] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-2'
-            : '[&_blockquote]:border-l-4 [&_blockquote]:border-gray-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-2',
+            : '[&_blockquote]:border-l-4 [&_blockquote]:border-[var(--ps-line)] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-2',
           isLogger
-            ? '[&_pre]:!bg-[#f2f2f2] [&_pre]:p-2 [&_pre]:rounded [&_pre]:font-mono [&_pre]:text-xs [&_pre]:my-2'
-            : '[&_pre]:bg-gray-100 [&_pre]:dark:bg-gray-900 [&_pre]:p-2 [&_pre]:rounded [&_pre]:font-mono [&_pre]:text-xs [&_pre]:my-2',
-          "[&_a]:text-blue-600 [&_a]:dark:text-blue-400 [&_a]:underline"
+            ? '[&_pre]:!bg-[var(--ps-well)] [&_pre]:p-2 [&_pre]:rounded [&_pre]:font-mono [&_pre]:text-xs [&_pre]:my-2'
+            : '[&_pre]:bg-[var(--ps-well)] [&_pre]:p-2 [&_pre]:rounded [&_pre]:font-mono [&_pre]:text-xs [&_pre]:my-2',
+          "[&_a]:text-[var(--ps-brand)] [&_a]:underline"
         )}
         data-placeholder={placeholder || "Start typing..."}
         style={{
@@ -829,7 +833,7 @@ const RichNotesEditor = ({
       <style>{`
         [contenteditable]:empty:before {
           content: attr(data-placeholder);
-          color: #9ca3af;
+          color: var(--ps-text-3);
           pointer-events: none;
           position: absolute;
         }

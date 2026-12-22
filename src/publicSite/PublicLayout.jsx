@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowLeft, Menu, X } from "lucide-react";
+import { ArrowLeft, Menu, X } from "../components/ui/icons";
 import { routes } from "../app/routes";
 import { brand } from "../branding/brand";
 import BrandLogo from "../branding/BrandLogo";
@@ -23,7 +23,7 @@ export function ActionLink({ to, secondary = false, children, ...props }) {
     : <a className={className} href={to} {...props}>{children}</a>;
 }
 
-function Wordmark({ variant = "black" }) {
+function Wordmark({ variant }) {
   return <a href={routes.home} className="ps-wordmark" aria-label={brand.homeLabel}><BrandLogo variant={variant} decorative /></a>;
 }
 
@@ -47,7 +47,7 @@ function PublicNavbar() {
           aria-haspopup="dialog" onClick={() => menu.current.showModal()}><Menu size={21} aria-hidden="true" /></button>
       </div>
       <dialog ref={menu} className="ps-menu" aria-labelledby="ps-menu-title" onClose={() => trigger.current?.focus()}>
-        <div className="ps-menu-head"><strong id="ps-menu-title"><BrandLogo variant="blue" /></strong>
+        <div className="ps-menu-head"><strong id="ps-menu-title"><BrandLogo /></strong>
           <button type="button" className="ps-icon-button" onClick={close} aria-label="Close navigation menu"><X size={20} aria-hidden="true" /></button>
         </div>
         <nav aria-label="Mobile navigation">{navigation(close)}
@@ -66,7 +66,7 @@ function PublicFooter() {
       <nav aria-label="Footer links">
         {footerGroups.map(([title, group]) => <div key={title}><h2>{title}</h2>
           <ul>{group.map(([label, route]) => <li key={route}><Link to={route}>{label}</Link></li>)}
-            {title === "Product" && <li><a href={`${routes.home}#product-gallery`}>Inside Pesco</a></li>}
+            {title === "Product" && <li><a href={`${routes.home}#product-gallery`}>Inside Parset</a></li>}
           </ul>
         </div>)}
       </nav>

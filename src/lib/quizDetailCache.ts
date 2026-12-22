@@ -4,6 +4,8 @@
  */
 
 const quizDetailByKey = new Map<string, unknown>()
+/** Coaching reports read or written in this tab, so opening a result again never asks for its report twice. */
+const coachingByKey = new Map<string, unknown>()
 let lastNonNullQuizDetailUserId: string | null = null
 
 export function quizDetailCacheKey(userId: string, relationalQuizId: string): string {
@@ -18,12 +20,14 @@ export function setQuizDetailCacheUser(userId: string | null): void {
   lastNonNullQuizDetailUserId = userId
   if (prev != null && prev !== userId) {
     quizDetailByKey.clear()
+    coachingByKey.clear()
   }
 }
 
 export function clearQuizDetailCacheOnLogout(): void {
   lastNonNullQuizDetailUserId = null
   quizDetailByKey.clear()
+  coachingByKey.clear()
 }
 
 /** Drop all cached quiz details for the current user session (e.g. manual history refresh). */
@@ -59,6 +63,8 @@ export function putQuizDetailCached(userId: string, relationalQuizId: string, de
 
 export function deleteQuizDetailCached(userId: string, relationalQuizId: string): void {
   quizDetailByKey.delete(quizDetailCacheKey(userId, relationalQuizId))
+  // Saving a quiz can change its answers, which makes its report out of date.
+  coachingByKey.delete(quizDetailCacheKey(userId, relationalQuizId))
 }
 
 /** After AI generation, merge into cached detail so reopening History does not miss `aiAnalysisJson`. */
@@ -67,7 +73,12 @@ export function patchQuizDetailCachedAi(
   relationalQuizId: string,
   aiAnalysisJson: unknown,
 ): void {
+  coachingByKey.set(quizDetailCacheKey(userId, relationalQuizId), aiAnalysisJson)
   const cur = getQuizDetailCached(userId, relationalQuizId) as Record<string, unknown> | null
   if (cur == null) return
   putQuizDetailCached(userId, relationalQuizId, { ...cur, aiAnalysisJson })
+}
+
+export function getCoachingCached(userId: string, relationalQuizId: string): unknown | null {
+  return coachingByKey.get(quizDetailCacheKey(userId, relationalQuizId)) ?? null
 }

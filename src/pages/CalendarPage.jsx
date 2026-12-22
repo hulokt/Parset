@@ -1,863 +1,285 @@
-// Study calendar — planned quizzes and daily notes synced to Supabase.
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { CheckCircle, Calendar as CalendarIcon, Trash2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
-import { useDarkMode } from '../contexts/DarkModeContext';
-import { useUndo } from '../contexts/UndoContext';
-import RichNotesEditor from '../components/ui/RichNotesEditor';
-import ModernQuizCard from '../components/ui/ModernQuizCard';
-import { motion, AnimatePresence } from 'framer-motion';
-import { sanitizeHtml } from '../lib/sanitizeHtml';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Pencil } from '../components/ui/icons';
+import { Button, IconButton, SegmentedControl } from '../components/ui/controls';
+import { useAuth } from '../contexts/AuthContext';
+import { groupRows, weakestSkills } from '../features/analytics/studyPerformance';
+import { usePerformanceRows } from '../features/analytics/usePerformanceRows';
+import { EventEditor, GoogleDialog } from '../features/calendar/CalendarDialogs';
+import CalendarNotes from '../features/calendar/CalendarNotes';
+import { AgendaList, dateLabel, eventKind, MonthGrid, TimedSchedule } from '../features/calendar/CalendarViews';
+import { DayAgenda, EventDetail } from '../features/calendar/DayPanel';
+import { addCalendarDays, calendarDate, calendarRange, expandLocalEvent, localDay, overlapsEvent } from '../features/calendar/calendarModel';
+import { forgetGoogleCalendar, googleCalendar } from '../features/calendar/googleCalendar';
+import { describeQuiz, getQuizTitle } from '../features/quiz/quizDisplay';
+import '../styles/pages/calendar.css';
 
-const CalendarPage = ({
-  onStartQuiz,
-  calendarEvents,
-  upsertCalendarEvents,
-  upsertCalendarEvent,
-  deleteCalendarEvent,
-  quizManager,
-  completedQuizzes,
-  inProgressQuizzes,
-  allQuizzesLoading,
-}) => {
-  const [selectedDate, setSelectedDate] = useState(new Date());
-  const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastType, setToastType] = useState('success');
-  const [notes, setNotes] = useState('');
-  const notesDirtyRef = useRef(false);
-  const notesSaveTimeoutRef = useRef(null);
-  const notesSaveTokenRef = useRef(0);
-  const [hoveredDate, setHoveredDate] = useState(null);
-  const { isDarkMode } = useDarkMode();
-  
-  // Data is provided by the app shell so switching pages doesn't refetch.
+const VIEWS = ['month', 'week', 'day', 'agenda'];
+const VIEW_KEY = 'parset-calendar-view';
+const pad = value => String(value).padStart(2, '0');
+const inputTime = date => pad(date.getHours()) + ':' + pad(date.getMinutes());
+const shortDate = date => date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const spanLabel = (from, to) => shortDate(from) + ' to ' + (from.getMonth() === to.getMonth() ? to.getDate() : shortDate(to));
+const isQuizEvent = event => ['planned', 'quiz'].includes(event.type);
+const scoreOf = quiz => quiz?.status === 'completed' && quiz.score != null ? Math.round(Number(quiz.score)) : null;
 
-  // Helper functions for date handling
-  const getTodayString = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  const toLocalDateString = (date) => {
-    if (typeof date === 'string') return date;
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  const today = getTodayString();
-
-  // Notes handling functions
-  const getNotesForDate = (dateStr) => {
-    if (!calendarEvents || !Array.isArray(calendarEvents)) return '';
-    const notesEvent = calendarEvents.find(event => 
-      event.type === 'notes' && event.date === dateStr
-    );
-    return notesEvent ? notesEvent.content : '';
-  };
-
-  // Debounced notes save — token ignores stale writes when the user changes dates quickly.
-  const saveNotesForDate = async (dateStr, content) => {
-    const token = ++notesSaveTokenRef.current;
+export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertCalendarEvent, deleteCalendarEvent, allQuizzes = [], completedQuizzes = [], inProgressQuizzes = [] }) {
+  const [query, setQuery] = useSearchParams();
+  const requestedDay = query.get('day');
+  const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDay ?? '') && Number.isFinite(+calendarDate(requestedDay)) ? calendarDate(requestedDay) : new Date();
+  const [anchor, setAnchor] = useState(initialDate);
+  const [selected, setSelected] = useState(() => localDay(initialDate));
+  const noteDrafts = useRef(new Map());
+  const { user } = useAuth();
+  const { rows: performanceRows } = usePerformanceRows(user?.id);
+  const suggestions = useMemo(() => weakestSkills(performanceRows), [performanceRows]);
+  const rowsByQuiz = useMemo(() => groupRows(performanceRows, row => String(row.quiz_id)), [performanceRows]);
+  const [showSources, setShowSources] = useState({ parset: true, google: true });
+  const [view, setView] = useState(() => {
     try {
-      const prevContent = getNotesForDate(dateStr);
-      if (prevContent === content) {
-        if (token === notesSaveTokenRef.current) notesDirtyRef.current = false;
-        return;
-      }
-      const existingEvents = calendarEvents || [];
-      const existingNotesIndex = existingEvents.findIndex(event => 
-        event.type === 'notes' && event.date === dateStr
-      );
-
-      let notesEvent;
-      if (existingNotesIndex >= 0) {
-        notesEvent = {
-          ...existingEvents[existingNotesIndex],
-          content,
-          lastUpdated: new Date().toISOString()
-        };
-      } else {
-        notesEvent = {
-          id: Date.now(),
-          type: 'notes',
-          date: dateStr,
-          content,
-          title: 'Daily Notes',
-          status: 'notes',
-          createdAt: new Date().toISOString(),
-          lastUpdated: new Date().toISOString()
-        };
-      }
-
-      // (debug logs removed)
-
-      if (typeof upsertCalendarEvent === 'function') {
-        await upsertCalendarEvent(notesEvent);
-      } else if (typeof upsertCalendarEvents === 'function') {
-        await upsertCalendarEvents(
-          existingNotesIndex >= 0
-            ? [...existingEvents.slice(0, existingNotesIndex), notesEvent, ...existingEvents.slice(existingNotesIndex + 1)]
-            : [...existingEvents, notesEvent],
-        );
-      }
-      if (token === notesSaveTokenRef.current) {
-        notesDirtyRef.current = false;
-      }
-    } catch (error) {
-      setToastMessage('Failed to save notes');
-      setToastType('error');
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 5000);
-    }
-  };
-
-  // Load notes when date changes
-  useEffect(() => {
-    const dateStr = toLocalDateString(selectedDate);
-    if (notesDirtyRef.current) return;
-    const currentNotes = getNotesForDate(dateStr);
-    setNotes(currentNotes);
-  }, [selectedDate, calendarEvents]);
+      const saved = localStorage.getItem(VIEW_KEY) ?? localStorage.getItem('pesco-calendar-view');
+      return VIEWS.includes(saved) ? saved : 'month';
+    } catch { return 'month'; }
+  });
+  const [detail, setDetail] = useState(null);
+  const [editor, setEditor] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [googleOpen, setGoogleOpen] = useState(false);
+  const [google, setGoogle] = useState(null);
+  const [calendars, setCalendars] = useState([]);
+  const [googleEvents, setGoogleEvents] = useState([]);
+  const [lastSync, setLastSync] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const [availability, setAvailability] = useState('');
+  const visible = useMemo(() => calendarRange(anchor, view), [anchor, view]);
+  const dates = useMemo(() => Array.from({ length: visible.days }, (_, index) => addCalendarDays(visible.start, index)), [visible]);
+  const visibleEnd = useMemo(() => addCalendarDays(visible.start, visible.days), [visible]);
+  const today = localDay(new Date());
+  const loadedEvents = Array.isArray(calendarEvents) ? calendarEvents : [];
 
   useEffect(() => {
-    return () => {
-      if (notesSaveTimeoutRef.current) clearTimeout(notesSaveTimeoutRef.current);
-    };
-  }, []);
-
-  // Keyboard shortcuts
+    let current = true;
+    googleCalendar('status').then(value => { if (current) setGoogle(value); })
+      .catch(() => { if (current) setGoogle({ configured: false, connected: false, unavailable: true }); });
+    return () => { current = false; };
+  }, [revision]);
   useEffect(() => {
-    const handleKeyPress = (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) {
-        return;
-      }
-
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        const newDate = new Date(selectedDate);
-        newDate.setDate(newDate.getDate() - 1);
-        setSelectedDate(newDate);
-        if (newDate.getMonth() !== currentMonth.getMonth()) {
-          setCurrentMonth(new Date(newDate));
-        }
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        const newDate = new Date(selectedDate);
-        newDate.setDate(newDate.getDate() + 1);
-        setSelectedDate(newDate);
-        if (newDate.getMonth() !== currentMonth.getMonth()) {
-          setCurrentMonth(new Date(newDate));
-        }
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        const newDate = new Date(selectedDate);
-        newDate.setDate(newDate.getDate() - 7);
-        setSelectedDate(newDate);
-        if (newDate.getMonth() !== currentMonth.getMonth()) {
-          setCurrentMonth(new Date(newDate));
-        }
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        const newDate = new Date(selectedDate);
-        newDate.setDate(newDate.getDate() + 7);
-        setSelectedDate(newDate);
-        if (newDate.getMonth() !== currentMonth.getMonth()) {
-          setCurrentMonth(new Date(newDate));
-        }
-      } else if (e.key === 't' || e.key === 'T') {
-        e.preventDefault();
-        setSelectedDate(new Date());
-        setCurrentMonth(new Date());
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [selectedDate, currentMonth]);
-
-  // Combine calendar events with quiz manager data
-  const getAllEventsForDate = (dateStr) => {
-    const eventMap = new Map();
-    
-    const addEventToMap = (event, priority) => {
-      const key = event.quizId ? `quiz-${event.quizId}` : `event-${event.id}`;
-      if (!eventMap.has(key) || priority > eventMap.get(key).priority) {
-        eventMap.set(key, { ...event, priority });
-      }
-    };
-    
-    if (Array.isArray(calendarEvents)) {
-      const calendarEventsForDate = calendarEvents.filter((event) => event.date === dateStr);
-      calendarEventsForDate.forEach((raw) => {
-        let event = raw;
-        if (
-          quizManager &&
-          (raw.type === 'planned' || raw.type === 'quiz') &&
-          (raw.quizId == null || raw.quizId === '')
-        ) {
-          const allQuizzes = quizManager.getAllQuizzes() || [];
-          const potentialMatch = allQuizzes.find(
-            (q) =>
-              String(q.id) === String(raw.id) ||
-              (q.metadata && String(q.metadata.calendarEventId) === String(raw.id)),
-          );
-          if (potentialMatch) {
-            event = { ...raw, quizId: potentialMatch.id };
-          }
-        }
-        addEventToMap(event, 1);
-      });
-    }
-    
-    if (inProgressQuizzes && Array.isArray(inProgressQuizzes)) {
-      const inProgressQuizzesForDate = inProgressQuizzes.filter(quiz => {
-        const quizDate = quiz.date || quiz.lastUpdated;
-        if (!quizDate) return false;
-        const quizDateStr = toLocalDateString(new Date(quizDate));
-        return quizDateStr === dateStr;
-      });
-      
-      inProgressQuizzesForDate.forEach(quiz => {
-        const event = {
-          id: `inprogress-${quiz.id}`,
-          title: `Quiz #${quiz.quizNumber || 'Unknown'}`,
-          date: dateStr,
-          type: 'quiz',
-          status: 'in-progress',
-          quizId: quiz.id,
-          questions: quiz.questions || [],
-          metadata: quiz
-        };
-        addEventToMap(event, 2);
-      });
-    }
-    
-    if (completedQuizzes && Array.isArray(completedQuizzes)) {
-      const completedQuizzesForDate = completedQuizzes.filter(quiz => {
-        const quizDate = quiz.date || quiz.lastUpdated;
-        if (!quizDate) return false;
-        const quizDateStr = toLocalDateString(new Date(quizDate));
-        return quizDateStr === dateStr;
-      });
-      
-      completedQuizzesForDate.forEach(quiz => {
-        const event = {
-          id: `completed-${quiz.id}`,
-          title: `Quiz #${quiz.quizNumber || 'Unknown'}`,
-          date: dateStr,
-          type: 'quiz',
-          status: 'completed',
-          quizId: quiz.id,
-          score: quiz.score,
-          timeSpent: quiz.timeSpent,
-          questions: quiz.questions || [],
-          metadata: quiz
-        };
-        addEventToMap(event, 3);
-      });
-    }
-
-    const uniqueEvents = Array.from(eventMap.values())
-      .sort((a, b) => b.priority - a.priority)
-      .map(({ priority, ...event }) => event)
-      .filter(event => event.type !== 'notes');
-
-    // Calendar DB rows omit `questions`; relational list rows often use `totalQuestions` only (lazy detail).
-    return uniqueEvents.map((event) => {
-      const isQuiz =
-        event.type === 'quiz' || event.type === 'planned' || event.status === 'completed' || event.status === 'in-progress';
-      if (!isQuiz || !quizManager || !event.quizId) return event;
-      const quiz = quizManager.findQuizById(event.quizId);
-      if (!quiz) return event;
-      const fromEvent = Array.isArray(event.questions) ? event.questions.length : 0;
-      const fromQuiz = Array.isArray(quiz.questions) ? quiz.questions.length : 0;
-      const fromMeta =
-        typeof event.metadata?.totalQuestions === 'number' && event.metadata.totalQuestions > 0
-          ? event.metadata.totalQuestions
-          : typeof event.metadata?.total_questions === 'number' && event.metadata.total_questions > 0
-            ? event.metadata.total_questions
-            : null;
-      const resolvedTotal =
-        (typeof quiz.totalQuestions === 'number' && quiz.totalQuestions > 0 ? quiz.totalQuestions : null) ??
-        (fromEvent > 0 ? fromEvent : null) ??
-        (fromQuiz > 0 ? fromQuiz : null) ??
-        (typeof event.totalQuestions === 'number' && event.totalQuestions > 0 ? event.totalQuestions : null) ??
-        fromMeta;
-      return {
-        ...event,
-        questions: fromEvent > 0 ? event.questions : quiz.questions || [],
-        ...(resolvedTotal != null ? { totalQuestions: resolvedTotal } : {}),
-        score: event.score !== undefined && event.score !== null ? event.score : quiz.score,
-        quizNumber: event.quizNumber ?? quiz.quizNumber,
-      };
+    const result = query.get('googleCalendar');
+    if (!result) return;
+    setGoogleOpen(true);
+    setMessage(result === 'connected' ? 'Google Calendar is connected.' : result === 'denied' ? 'The connection was cancelled.' : 'Google Calendar could not be connected. Try again.');
+    setQuery(prev => { prev.delete('googleCalendar'); return prev; }, { replace: true });
+  }, [query, setQuery]);
+  useEffect(() => {
+    if (!google?.connected) { setCalendars([]); setGoogleEvents([]); return; }
+    let current = true;
+    Promise.allSettled([
+      googleCalendar('list'),
+      googleCalendar('events', { start: visible.start.toISOString(), end: visibleEnd.toISOString() }),
+    ]).then(([list, events]) => {
+      if (!current) return;
+      if (list.status === 'fulfilled') setCalendars(list.value.calendars || []);
+      if (events.status === 'fulfilled') {
+        setGoogleEvents(events.value.events || []);
+        setLastSync(new Date());
+        if (events.value.incomplete) setMessage('Some Google calendars could not be loaded.');
+      } else { setGoogleEvents([]); setMessage(events.reason.message); }
     });
-  };
+    return () => { current = false; };
+  }, [google, visible, visibleEnd]);
 
-  // Calendar generation
-  const calendarData = useMemo(() => {
-    const year = currentMonth.getFullYear();
-    const month = currentMonth.getMonth();
-    
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const daysInMonth = lastDay.getDate();
-    const startingDay = firstDay.getDay();
-    
-    const prevMonthLastDay = new Date(year, month, 0).getDate();
-    
-    const days = [];
-    
-    // Previous month days
-    for (let i = startingDay - 1; i >= 0; i--) {
-      const day = prevMonthLastDay - i;
-      const date = new Date(year, month - 1, day);
-      days.push({ date, isCurrentMonth: false, isPrevMonth: true });
+  const savedEvents = useMemo(() => {
+    const titleOf = quiz => describeQuiz(quiz, rowsByQuiz.get(String(quiz.relationalId ?? quiz.id)) ?? []).title;
+    const byId = new Map();
+    for (const quiz of allQuizzes ?? []) {
+      const legacy = String(quiz.id);
+      byId.set(legacy, byId.has(legacy) ? null : quiz);
+      if (quiz.relationalId && String(quiz.relationalId) !== legacy) byId.set(String(quiz.relationalId), quiz);
     }
-    
-    // Current month days
-    for (let day = 1; day <= daysInMonth; day++) {
-      const date = new Date(year, month, day);
-      days.push({ date, isCurrentMonth: true });
+    const linked = new Set();
+    const saved = loadedEvents.filter(event => event.type !== 'notes').map(event => {
+      const quiz = isQuizEvent(event);
+      const allDay = event.allDay || (!event.endAt && (quiz || Boolean(event.date)));
+      const start = allDay ? calendarDate(event.date || localDay(new Date(event.startAt))) : new Date(event.startAt || event.date);
+      const end = event.endAt ? new Date(event.endAt) : allDay ? addCalendarDays(start, 1) : new Date(+start + 3600000);
+      const linkedQuiz = quiz && (byId.get(String(event.linkedQuizId)) ?? byId.get(String(event.quizId)) ?? byId.get(String(event.legacyQuizId)));
+      const identity = linkedQuiz?.id ?? event.quizId;
+      if (identity != null) linked.add(String(identity));
+      const metadata = linkedQuiz ?? event;
+      const linkedTitle = getQuizTitle({ ...metadata, title: metadata.quizTitle }, 'Quiz');
+      const title = quiz ? (linkedQuiz ? titleOf(linkedQuiz) : identity ? linkedTitle : getQuizTitle({ title: event.title }, 'Unavailable quiz')) : event.title;
+      return { ...event, quizId: identity, linkedQuizId: event.linkedQuizId ?? linkedQuiz?.relationalId,
+        totalQuestions: metadata.totalQuestions, status: metadata.status === 'in_progress' ? 'in-progress' : metadata.status, quizNumber: metadata.quizNumber,
+        score: scoreOf(linkedQuiz), key: 'local:' + event.id, source: 'parset', title, start, end, allDay, quiz };
+    });
+    for (const quiz of [...(completedQuizzes ?? []), ...(inProgressQuizzes ?? [])]) {
+      if (linked.has(String(quiz.id))) continue;
+      const completed = quiz.status === 'completed';
+      const timestamp = completed ? quiz.endTime ?? quiz.date : quiz.startTime ?? quiz.date;
+      if (!timestamp || !Number.isFinite(new Date(timestamp).valueOf())) continue;
+      const start = calendarDate(localDay(new Date(timestamp)));
+      saved.push({ key: 'activity:' + quiz.id, source: 'parset', synthetic: true, title: titleOf(quiz), score: scoreOf(quiz),
+        start, end: addCalendarDays(start, 1), allDay: true, quiz: true, quizId: quiz.id, quizNumber: quiz.quizNumber,
+        status: completed ? 'completed' : 'in-progress', totalQuestions: quiz.totalQuestions });
     }
-    
-    // Next month days
-    const remainingDays = 42 - days.length;
-    for (let day = 1; day <= remainingDays; day++) {
-      const date = new Date(year, month + 1, day);
-      days.push({ date, isCurrentMonth: false, isNextMonth: true });
+    return saved;
+  }, [calendarEvents, allQuizzes, completedQuizzes, inProgressQuizzes, rowsByQuiz]); // eslint-disable-line react-hooks/exhaustive-deps
+  const events = useMemo(() => {
+    const saved = savedEvents;
+    const mirrored = new Set(saved.map(event => event.relationalId).filter(Boolean));
+    const combined = saved.flatMap(event => expandLocalEvent(event, visible.start, visibleEnd));
+    for (const event of googleEvents) {
+      if (event.localId && mirrored.has(event.localId)) continue;
+      if (!event.start || !event.end) continue;
+      combined.push({ ...event, key: 'google:' + event.calendarId + ':' + event.id, source: 'google',
+        start: event.allDay ? calendarDate(event.start) : new Date(event.start),
+        end: event.allDay ? calendarDate(event.end) : new Date(event.end) });
     }
-    
-    return days;
-  }, [currentMonth]);
-
-  const selectedDateEvents = getAllEventsForDate(toLocalDateString(selectedDate));
-
-  const navigateMonth = (direction) => {
-    const newMonth = new Date(currentMonth);
-    newMonth.setMonth(newMonth.getMonth() + direction);
-    setCurrentMonth(newMonth);
-  };
-
-  const goToToday = () => {
-    setSelectedDate(new Date());
-    setCurrentMonth(new Date());
-  };
-
-  const handleDayClick = (dayData) => {
-    setSelectedDate(dayData.date);
-    if (!dayData.isCurrentMonth) {
-      setCurrentMonth(new Date(dayData.date));
+    return combined.sort((a, b) => +new Date(a.start) - +new Date(b.start));
+  }, [savedEvents, googleEvents, visible, visibleEnd]);
+  const visibleEvents = events.filter(event => showSources[event.source]);
+  const dayEvents = visibleEvents.filter(event => overlapsEvent(event, selected));
+  const upcoming = useMemo(() => {
+    const now = new Date(), until = addCalendarDays(now, 60);
+    return savedEvents.filter(event => eventKind(event) === 'planned').flatMap(event => expandLocalEvent(event, now, until)).sort((a, b) => a.start - b.start);
+  }, [savedEvents]);
+  const dateTitle = view === 'month' ? anchor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+    : view === 'day' ? dateLabel(anchor) : spanLabel(dates[0], dates.at(-1));
+  const todayNow = () => { setAnchor(new Date()); setSelected(today); setDetail(null); };
+  const selectDay = day => { setSelected(day); setDetail(null); if (view === 'day') setAnchor(calendarDate(day)); };
+  const move = step => {
+    if (view === 'month') {
+      const next = new Date(anchor.getFullYear(), anchor.getMonth() + step, 1);
+      setAnchor(next); setSelected(localDay(next));
+    } else {
+      const next = addCalendarDays(anchor, step * (view === 'week' ? 7 : view === 'agenda' ? 14 : 1));
+      setAnchor(next); setSelected(localDay(next));
     }
+    setDetail(null);
   };
-
-  const { addUndoAction } = useUndo();
-
-  const handleStartQuiz = async (quiz) => {
-    if (!quiz) return;
-    // Calendar row update is handled in App `handleStartQuizFromCalendar` (single upsertOne).
-    if (onStartQuiz) {
-      await onStartQuiz(quiz);
+  const openDetail = item => { setDetail(item); };
+  const newEvent = (day = selected, hour = 17, title = '') => {
+    setMessage(''); setAvailability('');
+    setEditor({ id: crypto.randomUUID(), title, description: '', day, endDay: day,
+      start: pad(hour) + ':00', end: pad((hour + 1) % 24) + ':00', allDay: false, recurrence: '', destination: 'parset',
+      calendarId: google?.preferences?.destination || '', event: null, ...(hour === 23 ? { endDay: localDay(addCalendarDays(calendarDate(day), 1)) } : {}) });
+  };
+  const editEvent = event => {
+    const day = localDay(new Date(event.start));
+    const endDay = event.allDay ? localDay(addCalendarDays(new Date(event.end), -1)) : localDay(new Date(event.end));
+    setMessage(''); setAvailability('');
+    setEditor({ id: event.id, title: event.title, description: event.content || '', day, endDay, start: inputTime(new Date(event.start)),
+      end: inputTime(new Date(event.end)), allDay: event.allDay, recurrence: event.recurrence ?? '',
+      destination: event.source === 'google' ? 'google' : 'parset', calendarId: event.calendarId || google?.preferences?.destination || '', event });
+  };
+  const editorBounds = editor && {
+    start: new Date(editor.day + 'T' + (editor.allDay ? '00:00' : editor.start)),
+    end: editor.allDay ? addCalendarDays(calendarDate(editor.endDay), 1) : new Date(editor.endDay + 'T' + editor.end),
+  };
+  const conflicts = editorBounds ? events.filter(event => event.id !== editor.id && !(event.quiz && event.allDay) && new Date(event.start) < editorBounds.end && new Date(event.end) > editorBounds.start) : [];
+  const patch = changes => { setEditor(old => ({ ...old, ...changes })); setAvailability(''); };
+  const saveEvent = async event => {
+    event.preventDefault();
+    if (!editorBounds || !Number.isFinite(+editorBounds.start) || !Number.isFinite(+editorBounds.end) || editorBounds.end <= editorBounds.start) {
+      setMessage('Choose an end time after the start.'); return;
     }
-  };
-
-  const handleDeleteEvent = async (event) => {
+    if (editor.destination !== 'parset' && !editor.calendarId) { setMessage('Choose a Google calendar.'); return; }
+    setBusy(true); setMessage('');
+    const shared = { title: editor.title.trim(), description: editor.description, allDay: editor.allDay,
+      start: editor.allDay ? editor.day : editorBounds.start.toISOString(), end: editor.allDay ? localDay(editorBounds.end) : editorBounds.end.toISOString(),
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, recurrence: editor.recurrence };
     try {
-      const eventId = String(event.id || '');
-
-      if (typeof deleteCalendarEvent !== 'function') {
-        throw new Error('Calendar delete is not available');
+      let localId;
+      const linkedGoogle = google?.links?.find(item => item.event_id === editor.event?.relationalId);
+      if (linkedGoogle && editor.syncExisting) {
+        await googleCalendar('update', { localId: linkedGoogle.event_id, calendarId: linkedGoogle.calendar_id, event: shared });
       }
-
-      if (eventId.startsWith('completed-') || eventId.startsWith('inprogress-')) {
-        if (!quizManager || !event.quizId) {
-          throw new Error('QuizManager or quizId not available');
-        }
-
-        const deleteResult = await quizManager.deleteQuiz(event.quizId);
-        if (!deleteResult) {
-          throw new Error('Failed to delete from QuizManager');
-        }
-
-        const linked = (calendarEvents || []).filter((e) => String(e.quizId) === String(event.quizId));
-        for (const row of linked) {
-          await deleteCalendarEvent(String(row.id));
-        }
-
-        setToastMessage('Quiz deleted successfully');
-      } else if (event.type === 'custom') {
-        await deleteCalendarEvent(String(event.id));
-        setToastMessage('Event deleted successfully');
-      } else {
-        if (quizManager && event.quizId) {
-          await quizManager.deleteQuiz(event.quizId);
-        }
-
-        await deleteCalendarEvent(String(event.id));
-        setToastMessage('Quiz deleted successfully');
+      if (editor.destination !== 'google') {
+        localId = await upsertCalendarEvent({
+          ...editor.event, id: editor.id, type: editor.event?.type || 'custom', status: editor.event?.status,
+          title: shared.title, content: editor.description, date: editor.day,
+          startAt: editorBounds.start.toISOString(), endAt: editorBounds.end.toISOString(), allDay: editor.allDay, recurrence: editor.recurrence,
+        });
       }
-      
-      setToastType('success');
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 3000);
-    } catch (error) {
-      setToastMessage(`Failed to delete: ${error.message}`);
-      setToastType('error');
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 5000);
+      if (editor.destination !== 'parset') {
+        try {
+          await googleCalendar(editor.event?.source === 'google' ? 'update' : 'create', {
+            localId, calendarId: editor.calendarId, requestId: editor.id, eventId: editor.event?.id, etag: editor.event?.etag, event: shared,
+          });
+        } catch (cause) {
+          if (localId) throw new Error('Saved in Parset. Google sync did not finish. ' + cause.message);
+          throw cause;
+        }
+      }
+      setSelected(editor.day); setEditor(null); setDetail(null); setRevision(value => value + 1);
+      setMessage('Event saved.');
+    } catch (cause) { setMessage(cause.message || 'The event could not be saved.'); }
+    finally { setBusy(false); }
+  };
+  const askGoogle = async (action, data) => {
+    setBusy(true); setMessage('');
+    try {
+      const result = await googleCalendar(action, data);
+      if (result.authorizationUrl) window.location.assign(result.authorizationUrl);
+      else setRevision(value => value + 1);
+    } catch (cause) { setMessage(cause.message); }
+    finally { setBusy(false); }
+  };
+  const removeEvent = async (removeGoogle = false) => {
+    setBusy(true);
+    try {
+      if (detail.source === 'google') await googleCalendar('delete', { eventId: detail.id, calendarId: detail.calendarId, etag: detail.etag, confirm: true });
+      else {
+        if (removeGoogle) await googleCalendar('delete', { localId: detail.relationalId, confirm: true });
+        await deleteCalendarEvent(detail.id);
+      }
+      setDetail(null); setRevision(value => value + 1); setMessage('Event removed.');
+    } catch (cause) { setMessage(cause.message); }
+    finally { setBusy(false); }
+  };
+  const canEdit = detail && (detail.source === 'google' ? detail.writable : !detail.synthetic && (!detail.quiz || detail.status === 'planned'));
+  const googleWritable = calendars.filter(calendar => calendar.accessRole === 'owner');
+  const findSlot = () => {
+    const length = Math.max(30 * 60000, +editorBounds.end - +editorBounds.start);
+    let next = new Date(editorBounds.start);
+    for (let i = 0; i < 96; i++) {
+      next = new Date(+next + 30 * 60000);
+      const end = new Date(+next + length);
+      if (next.getHours() < 8 || end.getHours() >= 22 || events.some(item => !(item.quiz && item.allDay) && new Date(item.start) < end && new Date(item.end) > next)) continue;
+      patch({ day: localDay(next), endDay: localDay(end), start: inputTime(next), end: inputTime(end) });
+      setAvailability('Moved to the next free time. Check it before you save.');
+      return;
     }
+    setAvailability('No free time was found in the next 48 hours.');
   };
 
-  const getEventQuizNumber = (evt) => {
-    if (evt.metadata && typeof evt.metadata.quizNumber === 'number') return evt.metadata.quizNumber;
-    if (typeof evt.quizNumber === 'number') return evt.quizNumber;
-    const match = typeof evt.title === 'string' ? evt.title.match(/#(\d+)/) : null;
-    return match ? parseInt(match[1], 10) : 0;
-  };
+  const chooseView = value => { setView(value); setAnchor(calendarDate(selected)); try { localStorage.setItem(VIEW_KEY, value); } catch { /* optional */ } };
+  const googleState = !google ? 'checking' : google.connected ? 'on' : 'off';
 
-  const groupedEvents = {
-    quizzes: selectedDateEvents
-      .filter(event => event.type === 'quiz' || event.type === 'planned')
-      .sort((a, b) => getEventQuizNumber(a) - getEventQuizNumber(b)),
-    custom: selectedDateEvents.filter(event => event.type === 'custom')
-  };
-
-  const getEventStatusText = (event) => {
-    if (event.type === 'quiz' || event.type === 'planned') {
-      switch (event.status) {
-        case 'completed': return 'Completed';
-        case 'in-progress': return 'In Progress';
-        default: return 'Planned';
-      }
-    }
-    return 'Custom Event';
-  };
-
-  // Get activity indicators for a date
-  const getActivityIndicators = (dateStr) => {
-    const events = getAllEventsForDate(dateStr);
-    const indicators = { completed: 0, inProgress: 0, planned: 0, custom: 0 };
-    
-    events.forEach(event => {
-      if (event.type === 'custom') indicators.custom++;
-      else if (event.status === 'completed') indicators.completed++;
-      else if (event.status === 'in-progress') indicators.inProgress++;
-      else indicators.planned++;
-    });
-    
-    return indicators;
-  };
-
-  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
-                      'July', 'August', 'September', 'October', 'November', 'December'];
-
-  return (
-    <div
-      className="flex h-full min-h-0 flex-col overflow-hidden"
-      style={{ background: 'var(--paper)' }}
-    >
-      {/* Editorial page hero — two direct children so .page-hero splits title vs legend */}
-      <div
-        className="page-hero page-hero--split flex-shrink-0"
-        style={{
-          margin: 0,
-          padding: 'var(--shell-pad-y) var(--shell-pad-x)',
-          background: 'var(--paper)',
-        }}
-      >
-        <div className="min-w-0 flex-1">
-          <span className="eyebrow">Progress · Calendar</span>
-          <h1 className="headline-lg">
-            Plan the <em>week</em>.
-          </h1>
-          <p>
-            Plot study sessions, see what&apos;s done, and keep momentum.
-          </p>
-        </div>
-
-        <div
-          className="flex w-full shrink-0 flex-wrap items-center justify-start gap-5 sm:w-auto sm:justify-end"
-          style={{ fontSize: 12, letterSpacing: '0.04em' }}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
-            <span className="status-dot status-dot--success" /> Done
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
-            <span className="status-dot status-dot--accent" /> Active
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
-            <span className="status-dot status-dot--planned" /> Planned
-          </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--ink-soft)' }}>
-            <span className="status-dot" /> Custom
-          </span>
-        </div>
+  return <div className="ps-page calendar">
+    <header className="calendar__bar">
+      <h1 className="ps-title"><span className="ps-sr">Calendar, </span>{dateTitle}</h1>
+      <div className="calendar__move"><IconButton bordered icon={ChevronLeft} label="Previous" onClick={() => move(-1)} /><IconButton bordered icon={ChevronRight} label="Next" onClick={() => move(1)} /><Button onClick={todayNow}>Today</Button></div>
+      <button type="button" className="calendar__google" data-state={googleState} onClick={() => { setGoogleOpen(true); setMessage(''); }}><i aria-hidden="true" />Google Calendar<span className="ps-sr">{{ checking: ', checking', on: ', connected', off: ', not connected' }[googleState]}</span></button>
+      <SegmentedControl label="Calendar view" value={view} onChange={chooseView} options={VIEWS.map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} />
+      <Button variant="primary" icon={Pencil} onClick={() => newEvent()}>New event</Button>
+    </header>
+    {message && !editor && !googleOpen && <p className="ps-notice calendar__message" role="status">{message}</p>}
+    <div className="calendar__body">
+      <div className="calendar__main">
+        {view === 'month' ? <MonthGrid dates={dates} month={anchor.getMonth()} today={today} selected={selected} events={visibleEvents} onSelect={selectDay} onOpen={openDetail} onNew={newEvent} />
+          : view === 'agenda' ? <AgendaList dates={dates} events={visibleEvents} onOpen={openDetail} />
+            : <TimedSchedule key={view} dates={dates} events={visibleEvents} today={today} selected={selected} onSelect={selectDay} onOpen={openDetail} onNew={newEvent} />}
       </div>
-
-      {/* Main Content — flex chain fills viewport below hero inside .app-content */}
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div className="calendar-page__body flex-1 min-h-0 flex flex-col lg:flex-row gap-6 p-4 sm:p-6 overflow-y-auto lg:overflow-hidden">
-          
-          {/* Calendar Section */}
-          <motion.div 
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.1 }}
-            className="calendar-page__calendar-panel flex-1 min-h-0 flex flex-col lg:w-3/5 xl:w-2/3"
-          >
-            <div className="app-panel overflow-hidden flex-1 min-h-0 flex flex-col lg:min-h-[320px]">
-
-              {/* Calendar Header */}
-              <div
-                className="flex items-center justify-between flex-wrap gap-3"
-                style={{ padding: '18px 22px', borderBottom: '1px solid var(--line)', background: '#fafafa' }}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="app-eyebrow">Month</span>
-                  <h2
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontWeight: 300,
-                      fontSize: 28,
-                      lineHeight: 1.1,
-                      letterSpacing: '-0.01em',
-                      color: 'var(--ink)',
-                      margin: 0,
-                    }}
-                  >
-                    {monthNames[currentMonth.getMonth()]}{' '}
-                    <span style={{ color: 'var(--muted)', fontWeight: 300 }}>
-                      {currentMonth.getFullYear()}
-                    </span>
-                  </h2>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={goToToday}
-                    className="app-btn-ghost"
-                    style={{ height: 30, padding: '0 12px', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase' }}
-                  >
-                    Today
-                  </button>
-                  <div
-                    className="flex items-center"
-                    style={{ border: '1px solid var(--line)', background: 'var(--paper)' }}
-                  >
-                    <button
-                      onClick={() => navigateMonth(-1)}
-                      aria-label="Previous month"
-                      style={{
-                        width: 34, height: 30, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        background: 'transparent', border: 0, color: 'var(--ink-soft)', cursor: 'pointer',
-                        borderRight: '1px solid var(--line)',
-                      }}
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => navigateMonth(1)}
-                      aria-label="Next month"
-                      style={{
-                        width: 34, height: 30, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        background: 'transparent', border: 0, color: 'var(--ink-soft)', cursor: 'pointer',
-                      }}
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Week Days Header */}
-              <div
-                className="grid grid-cols-7"
-                style={{ borderBottom: '1px solid var(--line)', background: '#fafafa' }}
-              >
-                {weekDays.map((day, idx) => (
-                  <div
-                    key={day}
-                    style={{
-                      padding: '10px 0',
-                      textAlign: 'center',
-                      fontFamily: 'var(--font-ui)',
-                      fontSize: 10.5,
-                      fontWeight: 600,
-                      letterSpacing: '0.16em',
-                      textTransform: 'uppercase',
-                      color: idx === 0 || idx === 6 ? 'var(--muted-soft)' : 'var(--muted)',
-                    }}
-                  >
-                    {day.slice(0, 3)}
-                  </div>
-                ))}
-              </div>
-
-              {/* Calendar grid: grows to fill remaining panel height (6 rows × 7 cols) */}
-              <div className="grid grid-cols-7 flex-1 min-h-0 grid-rows-[repeat(6,minmax(0,1fr))]">
-                {calendarData.map((dayData, idx) => {
-                  const dateStr = toLocalDateString(dayData.date);
-                  const isToday = dateStr === today;
-                  const isSelected = dateStr === toLocalDateString(selectedDate);
-                  const isHovered = hoveredDate === dateStr;
-                  const indicators = getActivityIndicators(dateStr);
-                  const hasEvents = indicators.completed + indicators.inProgress + indicators.planned + indicators.custom > 0;
-
-                  const cellBg = isSelected
-                    ? '#ffffff'
-                    : isHovered
-                    ? '#fafafa'
-                    : !dayData.isCurrentMonth
-                    ? 'transparent'
-                    : 'var(--paper)';
-
-                  const dayNumberColor = !dayData.isCurrentMonth
-                    ? 'var(--muted-soft)'
-                    : 'var(--ink)';
-
-                  return (
-                    <div
-                      key={idx}
-                      onClick={() => handleDayClick(dayData)}
-                      onMouseEnter={() => setHoveredDate(dateStr)}
-                      onMouseLeave={() => setHoveredDate(null)}
-                      style={{
-                        position: 'relative',
-                        minHeight: 0,
-                        padding: '10px 12px',
-                        cursor: 'pointer',
-                        background: cellBg,
-                        borderBottom: '1px solid var(--line)',
-                        borderRight: (idx + 1) % 7 === 0 ? 'none' : '1px solid var(--line)',
-                        transition: 'background 180ms ease',
-                        boxShadow: isSelected ? 'inset 0 0 0 2px var(--accent)' : 'none',
-                      }}
-                    >
-                      {/* Day Number */}
-                      <div
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          width: isToday || isSelected ? 28 : 'auto',
-                          height: isToday || isSelected ? 28 : 'auto',
-                          background: isToday ? 'var(--ink)' : 'transparent',
-                          color: isToday ? 'var(--paper)' : dayNumberColor,
-                          fontFamily: 'var(--font-display)',
-                          fontSize: isToday || isSelected ? 13 : 14,
-                          fontWeight: isToday ? 500 : 300,
-                          lineHeight: 1,
-                          letterSpacing: 0,
-                        }}
-                      >
-                        {dayData.date.getDate()}
-                      </div>
-
-                      {/* Activity Indicators */}
-                      {hasEvents && (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            bottom: 8,
-                            left: '50%',
-                            transform: 'translateX(-50%)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 4,
-                          }}
-                        >
-                          {indicators.completed > 0 && <span className="status-dot status-dot--success" />}
-                          {indicators.inProgress > 0 && <span className="status-dot status-dot--accent" />}
-                          {indicators.planned > 0 && <span className="status-dot status-dot--planned" />}
-                          {indicators.custom > 0 && <span className="status-dot" />}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Activities Panel */}
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-            className="calendar-page__side-panel flex flex-col gap-6 lg:min-h-0 lg:w-2/5 xl:w-1/3 lg:max-h-full lg:overflow-hidden"
-          >
-            {/* Selected Date Card */}
-            <div className="app-panel" style={{ padding: '18px 22px' }}>
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <div>
-                  <span className="app-eyebrow">
-                    {selectedDate.toLocaleDateString('en-US', { weekday: 'long' })}
-                  </span>
-                  <h3
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontWeight: 300,
-                      fontSize: 26,
-                      lineHeight: 1.15,
-                      color: 'var(--ink)',
-                      marginTop: 6,
-                    }}
-                  >
-                    {selectedDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
-                  </h3>
-                </div>
-                {toLocalDateString(selectedDate) === today && (
-                  <span className="app-badge app-badge-warning" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <Sparkles className="w-3 h-3" />
-                    Today
-                  </span>
-                )}
-              </div>
-              <p className="app-text-muted">
-                {selectedDateEvents.length} {selectedDateEvents.length === 1 ? 'activity' : 'activities'} scheduled
-              </p>
-            </div>
-
-            {/* Notes Section */}
-            <div className="app-panel" style={{ padding: '18px 22px' }}>
-              <div className="flex items-center justify-between mb-3">
-                <span className="app-eyebrow">Daily notes</span>
-                <span className="app-text-muted" style={{ fontSize: 10, letterSpacing: '0.14em', textTransform: 'uppercase' }}>
-                  Autosaved
-                </span>
-              </div>
-              <div
-                style={{
-                  height: 220,
-                  border: '1px solid var(--line)',
-                  background: '#ffffff',
-                  overflow: 'hidden',
-                }}
-              >
-                <RichNotesEditor
-                  variant="logger"
-                  compact
-                  value={notes}
-                  onChange={(newValue) => {
-                    notesDirtyRef.current = true;
-                    const cleaned = sanitizeHtml(newValue);
-                    setNotes(cleaned);
-                    if (notesSaveTimeoutRef.current) clearTimeout(notesSaveTimeoutRef.current);
-                    notesSaveTimeoutRef.current = setTimeout(() => {
-                      saveNotesForDate(toLocalDateString(selectedDate), cleaned);
-                    }, 1000);
-                  }}
-                  placeholder="Begin your notes for the day…"
-                />
-              </div>
-            </div>
-
-            {/* Activities List */}
-            <div className="app-panel flex-1 overflow-hidden flex flex-col" style={{ padding: '18px 22px' }}>
-              <div className="app-card-header" style={{ padding: 0, border: 0, marginBottom: 14 }}>
-                <span className="app-card-header__title">Activities</span>
-                {selectedDateEvents.length > 0 && (
-                  <span className="app-eyebrow">{selectedDateEvents.length} on the day</span>
-                )}
-              </div>
-
-              <div className="flex-1 overflow-y-auto -mx-2 px-2">
-                {selectedDateEvents.length === 0 ? (
-                  <div className="app-empty-state">
-                    <span className="app-empty-state__glyph" aria-hidden="true">
-                      <CalendarIcon style={{ width: 16, height: 16 }} />
-                    </span>
-                    <span className="app-empty-state__eyebrow">Nothing scheduled</span>
-                    <h4>The day is <em>open</em>.</h4>
-                    <p>Schedule a quiz from the Question Bank, or add a custom event to block out time.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <AnimatePresence mode="popLayout">
-                      {/* Quizzes */}
-                      {groupedEvents.quizzes.map((event, idx) => (
-                        <ModernQuizCard
-                          key={`${event.id}-${event.status}-${idx}`}
-                          event={event}
-                          onStart={handleStartQuiz}
-                          onDelete={handleDeleteEvent}
-                        />
-                      ))}
-                      
-                      {/* Custom Events */}
-                      {groupedEvents.custom.map((event, idx) => (
-                        <motion.div
-                          key={`${event.id}-${idx}`}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          className="group rounded-xl p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700"
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-lg bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center">
-                                <CalendarIcon className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                              </div>
-                              <div>
-                                <h4 className="font-medium text-slate-900 dark:text-white text-sm">
-                                  {event.title}
-                                </h4>
-                                <span className="text-xs text-slate-500 dark:text-slate-400">
-                                  Custom event
-                                </span>
-                              </div>
-                            </div>
-                            
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteEvent(event)}
-                              className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20"
-                              aria-label="Delete event"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </motion.div>
-                      ))}
-                    </AnimatePresence>
-                  </div>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Toast */}
-      <AnimatePresence>
-        {showToast && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 50, scale: 0.9 }}
-            className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 ${
-              toastType === 'success'
-                ? 'text-white shadow-lg [background-color:var(--perf-strong)]'
-                : 'text-white shadow-lg [background-color:var(--perf-weak)]'
-            }`}
-          >
-            {toastType === 'success' ? (
-              <CheckCircle className="w-5 h-5" />
-            ) : (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            )}
-            <span className="font-medium">{toastMessage}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <aside className="calendar__panel" aria-label="Selected day">
+        <div className="calendar__day" key={`day-${detail ? detail.key : selected}`} tabIndex={-1}>{detail ? <EventDetail key={detail.key} item={detail} busy={busy} canEdit={canEdit} hasGoogleCopy={Boolean(google?.canWrite && google.links?.some(item => item.event_id === detail.relationalId))}
+          onBack={() => setDetail(null)} onEdit={() => editEvent(detail)} onRemove={removeEvent} onStartQuiz={onStartQuiz} />
+          : <DayAgenda day={selected} today={today} events={dayEvents} suggestions={suggestions} upcoming={upcoming.filter(event => !overlapsEvent(event, selected)).slice(0, 4)} onOpen={openDetail} onNew={newEvent} onStartQuiz={onStartQuiz} />}</div>
+        <CalendarNotes key={selected} day={selected} events={loadedEvents} save={upsertCalendarEvent} drafts={noteDrafts} />
+      </aside>
     </div>
-  );
-};
-
-export default CalendarPage;
+    {editor && <EventEditor editor={editor} patch={patch} google={google} writable={googleWritable} conflicts={conflicts} availability={availability} message={message} busy={busy} onFindSlot={findSlot} onSave={saveEvent} onClose={() => { setEditor(null); setMessage(''); }} />}
+    {googleOpen && <GoogleDialog google={google} calendars={calendars} writable={googleWritable} lastSync={lastSync} busy={busy} message={message} sources={showSources} onSources={value => { setShowSources(value); setDetail(null); }} onAsk={askGoogle} onRefresh={() => { forgetGoogleCalendar(); setRevision(value => value + 1); }} onClose={() => { setGoogleOpen(false); setMessage(''); }} />}
+  </div>;
+}

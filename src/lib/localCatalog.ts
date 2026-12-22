@@ -63,7 +63,7 @@ function questionFromSnapshot(snapshot: Record<string, unknown>): LocalCatalogQu
     origin: 'catalog',
     section: String(snapshot.section ?? ''),
     domain: String(snapshot.domain ?? ''),
-    questionType: String(snapshot.questionType ?? snapshot.questiontype ?? ''),
+    questionType: String(snapshot.questionType ?? snapshot.questiontype ?? '').replace('Cross-text', 'Cross-Text'),
     difficulty: String(snapshot.difficulty ?? 'Medium'),
     passageText: (snapshot.passageText ?? snapshot.passagetext) as string | undefined,
     questionText: String(snapshot.questionText ?? snapshot.questiontext ?? ''),

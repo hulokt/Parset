@@ -34,6 +34,9 @@ export type ReviewMistakeRow = {
 
   /** `logged` = user_questions row; `catalog_miss` = wrong catalog attempt in a quiz */
 
+  /** Times this question was answered incorrectly, for catalog misses. */
+  timesMissed?: number
+
   mistakeKind?: 'logged' | 'catalog_miss'
 
 }

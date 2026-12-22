@@ -196,7 +196,7 @@ function normalizeMathFences(root: HTMLElement): void {
   }
 }
 
-export function sanitizeQuestionHtml(input: unknown): string {
+export function sanitizeQuestionHtml(input: unknown, { allowLinks = true } = {}): string {
   if (typeof input !== 'string' || !input) return ''
   const clean = DOMPurify.sanitize(input, {
     ALLOWED_TAGS: [...BASE_TAGS, ...MATHML_TAGS, ...SVG_TAGS],
@@ -208,6 +208,14 @@ export function sanitizeQuestionHtml(input: unknown): string {
   removeHiddenAccessibilityContent(temp)
   normalizeMathFences(temp)
   unwrapTableFigures(temp)
+  // Text pasted from a white page keeps that white behind it. Tables, figures and maths are left alone.
+  for (const element of temp.querySelectorAll<HTMLElement>('p, span, div, li, ul, ol, b, strong, i, em, u')) {
+    if (!element.style.backgroundColor || element.closest('table, figure, math, svg, [role="img"]')) continue
+    if (/^(white|#fff(fff)?|rgba?\(255, ?255, ?255(, ?1)?\))$/i.test(element.style.backgroundColor)) {
+      element.style.removeProperty('background-color')
+      if (!element.getAttribute('style')) element.removeAttribute('style')
+    }
+  }
   // Legacy table attrs from exports fight our styles; strip after sanitize.
   for (const table of Array.from(temp.querySelectorAll('table'))) {
     table.removeAttribute('border')
@@ -215,6 +223,10 @@ export function sanitizeQuestionHtml(input: unknown): string {
     table.removeAttribute('cellspacing')
   }
   for (const a of Array.from(temp.querySelectorAll('a'))) {
+    if (!allowLinks) {
+      a.replaceWith(...a.childNodes)
+      continue
+    }
     const href = (a.getAttribute('href') || '').trim()
     const isHttp = /^https?:\/\//i.test(href)
     if (!isHttp) {

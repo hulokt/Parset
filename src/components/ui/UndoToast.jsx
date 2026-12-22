@@ -1,6 +1,6 @@
 // Countdown toast wired to UndoContext; confirms or reverts the last action.
 import React, { useState, useEffect } from 'react';
-import { RotateCcw, X } from 'lucide-react';
+import { RotateCcw, X } from './icons';
 import { useUndo } from '../../contexts/UndoContext';
 
 const UndoToast = () => {

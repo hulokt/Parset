@@ -1,7 +1,7 @@
 // Brief floating badge when the user earns points for an action.
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trophy, Edit, Target, Calendar, Star, CheckCircle } from 'lucide-react';
+import { Plus, Trophy, Edit, Target, Calendar, Star, CheckCircle } from '../ui/icons';
 
 const PointsAnimation = ({ pointsAwarded, actionType, position = 'top-right', onComplete }) => {
   const [isVisible, setIsVisible] = useState(false);

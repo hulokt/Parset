@@ -1,6 +1,6 @@
 // Side drawer with profile info and block/unblock actions.
 import React from 'react';
-import { X } from 'lucide-react';
+import { X } from '../../components/ui/icons';
 import ChatAvatar from './ChatAvatar';
 import { profileLabel } from '../../lib/chat/chatProfile';
 

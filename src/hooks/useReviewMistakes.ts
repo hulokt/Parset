@@ -236,6 +236,7 @@ async function buildCatalogMisses(userId: string): Promise<ReviewMistakeRow[]> {
       correctAnswer: latest.correctAnswer ?? null,
       mistakeKind: 'catalog_miss',
       status: status === 'Mixed' ? 'Mixed' : 'Wrong',
+      timesMissed: Number(counts?.incorrectCount) || 1,
     })
   }
 

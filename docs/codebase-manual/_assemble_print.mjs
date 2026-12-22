@@ -30,8 +30,8 @@ const files = [
 
 const pageBreak = '\n\n<div class="page-break"></div>\n\n---\n\n';
 
-let md = '# Thinklytics Codebase Onboarding Manual\n\n';
-md += '**Product:** Thinklytics (repository: SatLog)  \n';
+let md = '# Parset Codebase Onboarding Manual\n\n';
+md += '**Product:** Parset (repository: SatLog)\n';
 md += `**Generation date:** ${date}  \n`;
 md += `**Git commit:** \`${commit}\`  \n`;
 md += '**Documentation scope:** Full repository + read-only Supabase inspection; documentation files only under docs/codebase-manual/  \n';
@@ -185,7 +185,7 @@ const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>Thinklytics Codebase Onboarding Manual</title>
+<title>Parset Codebase Onboarding Manual</title>
 <style>
   @page { size: letter; margin: 0.75in; }
   @media print {
@@ -193,6 +193,7 @@ const html = `<!DOCTYPE html>
     a[href]::after { content: " (" attr(href) ")"; font-size: 0.85em; color: #333; }
     thead { display: table-header-group; }
     tr, pre, table { page-break-inside: avoid; }
+    h1 + table { page-break-inside: auto; }
   }
   body {
     font-family: Georgia, "Times New Roman", serif;

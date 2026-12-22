@@ -35,8 +35,19 @@
     <meta name="twitter:image:alt" content="{{brand:imageAlt}}" />
     <meta name="theme-color" content="{{brand:paper}}" />
     <script>
+      // Choose light or dark before anything is painted. app/theme.js keeps it up to date. The homepage is always light.
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("parset:theme") ?? localStorage.getItem("pesco:theme"); } catch (error) { /* storage may be blocked */ }
+        var home = /^\/(?:home\/?)?$/.test(location.pathname) && location.search.slice(0, 2) !== "?/";
+        var dark = !home && (saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches));
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
+    <style>html { background: #fff; } html[data-theme="dark"] { background: #12151c; }</style>
+    <script>
       // Decode GitHub Pages SPA query format "?/<path>&..." back to a real path
-      // When 404.html redirects, it creates URLs like: https://thinklytics.org/?/questions
+      // A deep link from 404.html arrives as /?/questions, for example.
       // l.search would be "?/questions", so we check for "?/" at position 0
       (function(){
         var l = window.location;
@@ -55,13 +66,13 @@
     <script>
       // Match the hero picture sources so Chrome can request the image before React mounts.
       if (/^\/(?:home\/?)?$/.test(location.pathname)) {
-        const mobile = matchMedia("(max-width: 760px)").matches;
-        const widths = mobile ? [480, 840] : [1120, 1640];
+        const mobile = matchMedia("(max-width: 700px)").matches;
+        const widths = mobile ? [480, 960] : [1280, 1920, 2560];
         const preload = document.createElement("link");
         preload.rel = "preload";
         preload.as = "image";
         preload.type = "image/avif";
-        preload.imageSrcset = widths.map(width => "/images/homepage/library-focus-" + width + ".avif " + width + "w").join(", ");
+        preload.imageSrcset = widths.map(width => "/images/homepage/hero-library-" + (mobile ? "mobile-" : "") + width + ".avif " + width + "w").join(", ");
         preload.imageSizes = "100vw";
         preload.fetchPriority = "high";
         document.head.append(preload);

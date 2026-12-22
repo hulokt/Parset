@@ -1,6 +1,6 @@
-# Pesco Codebase Onboarding Manual
+# Parset Codebase Onboarding Manual
 
-**Product:** Pesco (repository: SatLog)
+**Product:** Parset (repository: SatLog)
 **Generation date:** 2026-07-12  
 **Git commit:** `1856096f07796206abffd95c440148055fe25aca`  
 **Documentation scope:** Full repository + read-only Supabase inspection; documentation files only under docs/codebase-manual/  
@@ -40,16 +40,16 @@
 
 ## Purpose
 
-This chapter records how the Pesco (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.
+This chapter records how the Parset (SatLog) repository was inspected before writing the rest of the manual. Nothing in later chapters should rely on folder-name guesses alone.
 
 ## Product identity (verified)
 
 | Claim | Evidence |
 |-------|----------|
-| Public product name is **Pesco** | `package.json` `homepage`, `index.html` meta tags, `public/CNAME` |
+| Public product name is **Parset** | `src/branding/brand.js`, `public/manifest.json`, `index.html` meta tags |
 | Repository folder name is **SatLog** | Workspace path; auth storage key `satlog-auth` |
 | App is a browser SPA, not Next.js SSR | Vite entry `index.html` → `src/app/main.jsx`; no `next.config` |
-| Production site | https://thinklytics.org (GitHub Pages via `gh-pages`) |
+| Production site | GitHub Pages uses the hostname in `public/CNAME`. The app and Edge Functions share `webOrigin` from `supabase/functions/_shared/webOrigin.js`. |
 
 ## Repository areas that need inspection
 
@@ -242,7 +242,7 @@ Subfolders:
 **Why:** Files copied into `dist/` root for GitHub Pages.
 
 **Important files:**
-- `CNAME` — `thinklytics.org`
+- `CNAME` — custom hostname for GitHub Pages
 - `404.html` — SPA fallback redirect trick for client routes
 - `auth-callback-redirect.html` — OAuth helper
 - `manifest.json` — PWA-ish metadata
@@ -460,7 +460,7 @@ Authentication is implemented with `@supabase/supabase-js` only (no NextAuth, Cl
 | Piece | Evidence |
 |-------|----------|
 | GitHub Pages | `deploy` script, SPA `404.html` trick |
-| Custom domain | `public/CNAME` → thinklytics.org |
+| Custom domain | `public/CNAME` → hostname of the `homepage` URL in `package.json` |
 | No Vercel/Netlify app configs found | — |
 
 ## State management
@@ -561,7 +561,7 @@ sequenceDiagram
   participant Supa as SupabaseAuth
   participant Router as ReactRouter
 
-  Browser->>IndexHTML: Load thinklytics.org or localhost
+  Browser->>IndexHTML: Load the production site or localhost
   IndexHTML->>IndexHTML: Decode GH Pages ?/path if present
   IndexHTML->>Main: Module /src/app/main.jsx
   Main->>Main: Import CSS tokens
@@ -579,7 +579,7 @@ sequenceDiagram
 
 ### 1. HTML shell — `index.html`
 
-- Sets Pesco meta tags, fonts (Fraunces/Inter from Google Fonts), PWA manifest link.
+- Uses Parset metadata from `src/branding/brand.js` and links to the web app manifest.
 - Inline script rewrites GitHub Pages SPA URLs from `?/path` back to `/path` (pairs with `public/404.html`).
 - Loads the Vite module: `/src/app/main.jsx`.
 
@@ -704,7 +704,7 @@ Without them, `supabaseClient.ts` throws and the app fails to initialize data la
 
 ## High-level architecture
 
-Pesco is a **static SPA** talking to a **managed Supabase backend**, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.
+Parset is a **static SPA** talking to a **managed Supabase backend**, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.
 
 ```mermaid
 flowchart LR
@@ -866,7 +866,7 @@ flowchart TB
 | SPA host | GitHub Pages | `vite` / `vite preview` |
 | Supabase | Hosted project | `infra/docker-compose.yml` |
 | Edge functions | Deployed to Supabase | Local functions service in compose |
-| Domain | thinklytics.org | localhost |
+| Domain | Hostname in `public/CNAME` | localhost |
 
 ## What this architecture is not
 
@@ -1985,7 +1985,7 @@ Credential **values** are omitted. Only names and call sites.
 
 | Item | Detail |
 |------|--------|
-| Purpose | Host static SPA at thinklytics.org |
+| Purpose | Host the Parset web app on the custom domain |
 | Config | `gh-pages` npm package; `public/CNAME` |
 | Files | `package.json` deploy scripts; `404.html` SPA trick |
 | Unavailable | Site down; backend may still be up |
@@ -1997,7 +1997,7 @@ Loaded in `index.html` (Fraunces, Inter). Offline/print docs should not depend o
 
 ## 6. Google OAuth (via Supabase)
 
-Configured in Supabase Auth providers. Client only calls `signInWithOAuth`. Redirect URLs must allow `https://thinklytics.org/auth/callback` and local dev callbacks.
+The client calls `signInWithOAuth` for Google sign-in. In Supabase Auth, allow the full production callback URL formed by appending `/auth/callback` to `webOrigin` in `supabase/functions/_shared/webOrigin.js`. Keep the local development callbacks in the allowlist.
 
 ## 7. Desmos
 
@@ -2137,7 +2137,7 @@ npm run deploy      # gh-pages -d dist -b gh-pages
 | Step | Detail |
 |------|--------|
 | Host | GitHub Pages branch `gh-pages` |
-| Domain | `public/CNAME` → thinklytics.org |
+| Domain | Match the hostname in `public/CNAME` to the origin in `supabase/functions/_shared/webOrigin.js` and the `homepage` URL in `package.json`. |
 | SPA routes | `404.html` + `index.html` decode script |
 | Edge functions | **Not** deployed by `npm run deploy` — deploy via Supabase CLI/dashboard separately |
 
@@ -2158,7 +2158,7 @@ No Vercel/Netlify project configs found.
 
 ## Verification after deployment
 
-1. Load https://thinklytics.org/home
+1. Open `/home` on the production origin defined by `webOrigin`.
 2. Deep-link a protected path while logged out → login redirect (SPA fallback works)
 3. Login → `/questionBank` loads catalog
 4. Create tiny quiz → appears in `/history`
@@ -2215,7 +2215,7 @@ Symptoms are grounded in this codebase’s architecture.
 |--|--|
 | **Layer** | Auth callback |
 | **Files** | `AuthCallback` in `App.jsx`; Supabase redirect URL allowlist |
-| **Causes** | Redirect URL not allowlisted; code already consumed; github.io vs thinklytics.org mismatch |
+| **Causes** | Redirect URL not allowlisted; code already consumed; mismatch between the `github.io` origin and the hostname in `public/CNAME` |
 | **Sequence** | Read query `error`/`error_description` → fix dashboard redirect list → retry |
 | **Confirm** | Lands on `/questionBank` with session |
 
@@ -2378,7 +2378,7 @@ Progressive course. Complete lessons in order.
 **Walkthrough:** Read `package.json`, `index.html`, tree in chapter 2. Open `src/app/routes.js`.  
 **Important files:** `README` in docs, `02_REPOSITORY_INVENTORY.md`.  
 **Data flow:** None yet.  
-**Misunderstanding:** Repo name SatLog ≠ product branding Pesco.
+**Misunderstanding:** Repo name SatLog ≠ product branding Parset.
 **Check:** What command starts local UI? (`npm run dev`)  
 **Exercise:** List five protected routes from `routes.js`.
 
@@ -2726,7 +2726,7 @@ Do not start by “cleaning up” `App.jsx` or rewriting caches. First ship a ve
 
 | Term | Meaning in this project |
 |------|-------------------------|
-| Pesco | Public product name / domain |
+| Parset | Public product name defined in `src/branding/brand.js` |
 | SatLog | Repository / historical internal name; appears in storage keys (`satlog-auth`) and SQL helper names (`satlog_*`) |
 | SPA | Single-page application (Vite + React Router) |
 | Local catalog | Bundled SAT questions under `src/data/catalog` |
@@ -2742,7 +2742,7 @@ Do not start by “cleaning up” `App.jsx` or rewriting caches. First ship a ve
 | Quiz | Row in `quizzes` with child questions/responses |
 | Quiz number | Per-user integer from `get_next_quiz_number` / `user_quiz_counters` |
 | Snapshot | `question_snapshot` JSON frozen on a quiz question row |
-| Question source | `user` \| `catalog` \| `snapshot` \| `unknown` |
+| Question source | `user`, `catalog`, `snapshot`, `unknown` |
 | AI analysis | Groq-produced JSON stored in `quizzes.ai_analysis_json` |
 | Rank / points | Gamification via `user_stats` and `awardPoints` |
 | Admin | User listed in `admins` |

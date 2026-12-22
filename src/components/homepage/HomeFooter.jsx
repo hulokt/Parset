@@ -1,0 +1,76 @@
+import { useRef, useState } from 'react';
+import { routes } from '../../app/routes';
+import { brand } from '../../branding/brand';
+import BrandLogo from '../../branding/BrandLogo';
+import { FocusText, HomeButton } from './HomeEffects';
+import { heroPhoto } from './homepageAssets';
+
+const footerLinks = [
+  [["Features", routes.features], ["Practice tests", routes.practiceTests], ["Study plans", routes.studyPlans], ["Pricing", routes.pricing]],
+  [["About", routes.about], ["Blog", routes.blog], ["Tutorials", routes.tutorials], ["Help", routes.help], ["Contact", routes.contact]],
+  [["Privacy", routes.privacyPolicy], ["Terms", routes.terms], ["Cookies", routes.cookies], ["Status", routes.status]],
+];
+const cooldownKey = "satlog:newsletter:last_submit_ms";
+
+function Newsletter() {
+  const [status, setStatus] = useState("idle");
+  const [message, setMessage] = useState("");
+  const lastAttempt = useRef(0);
+
+  async function subscribe(event) {
+    event.preventDefault();
+    if (status === "pending") return;
+    const form = event.currentTarget;
+    const email = String(new FormData(form).get("email")).trim().toLowerCase();
+    let last = lastAttempt.current;
+    try {
+      last = Number(localStorage.getItem(cooldownKey)) || last;
+    } catch {
+      // Keep the current page's cooldown when browser storage is unavailable.
+    }
+    if (Date.now() - last < 30_000) {
+      setMessage("Please wait a moment before trying again.");
+      return;
+    }
+    lastAttempt.current = Date.now();
+    try {
+      localStorage.setItem(cooldownKey, String(lastAttempt.current));
+    } catch {
+      // The in-memory cooldown still covers this visit.
+    }
+    setStatus("pending");
+    setMessage("");
+    try {
+      const { supabase } = await import("../../lib/supabaseClient");
+      const { error } = await supabase.from("newsletter_subscribers").insert({ email });
+      if (error?.code === "23505") {
+        setMessage("This email is already subscribed.");
+      } else if (error) {
+        setMessage("Subscription failed. Please try again.");
+      } else {
+        form.reset();
+        setMessage("You’re subscribed.");
+      }
+    } catch {
+      setMessage("Subscription failed. Please try again.");
+    } finally {
+      setStatus("idle");
+    }
+  }
+
+  return <form className="home-news" onSubmit={subscribe}>
+    <label htmlFor="home-email">Get SAT tips and product updates</label>
+    <div><input id="home-email" name="email" autoComplete="email" type="email" placeholder="Email address" required maxLength={254} /><button type="submit" className="home-btn home-btn--dark" disabled={status === "pending"}>{status === "pending" ? "Subscribing…" : "Subscribe"}</button></div>
+    <p aria-live="polite">{message}</p>
+  </form>;
+}
+
+export default function HomeFooter({ onGetStarted }) {
+  return <footer className="home-footer">
+    <div className="home-close"><picture><source type="image/avif" srcSet={heroPhoto.avif} sizes="100vw" /><img src={heroPhoto.src} width={1920} height={1228} alt="" loading="lazy" decoding="async" /></picture>
+      <div className="home-wrap"><FocusText text="Ready for your next SAT?" /><HomeButton className="home-btn--light" onClick={onGetStarted}>Start practicing</HomeButton></div></div>
+    <div className="home-wrap">
+    <div className="home-footer__main"><div><a href={routes.home} aria-label={brand.homeLabel}><BrandLogo variant="white" decorative width={96} /></a><p>SAT practice, review, and progress tracking.</p></div>
+      <nav aria-label="Footer">{footerLinks.map(group => <ul key={group[0][0]}>{group.map(([label, path]) => <li key={path}><a href={path}>{label}</a></li>)}</ul>)}</nav><Newsletter /></div>
+    <small>&copy; {new Date().getFullYear()} {brand.name}</small></div></footer>;
+}

@@ -2,7 +2,7 @@
 
 | Term | Meaning in this project |
 |------|-------------------------|
-| Pesco | Public product name / domain |
+| Parset | Public product name defined in `src/branding/brand.js` |
 | SatLog | Repository / historical internal name; appears in storage keys (`satlog-auth`) and SQL helper names (`satlog_*`) |
 | SPA | Single-page application (Vite + React Router) |
 | Local catalog | Bundled SAT questions under `src/data/catalog` |
@@ -18,7 +18,7 @@
 | Quiz | Row in `quizzes` with child questions/responses |
 | Quiz number | Per-user integer from `get_next_quiz_number` / `user_quiz_counters` |
 | Snapshot | `question_snapshot` JSON frozen on a quiz question row |
-| Question source | `user` \| `catalog` \| `snapshot` \| `unknown` |
+| Question source | `user`, `catalog`, `snapshot`, `unknown` |
 | AI analysis | Groq-produced JSON stored in `quizzes.ai_analysis_json` |
 | Rank / points | Gamification via `user_stats` and `awardPoints` |
 | Admin | User listed in `admins` |

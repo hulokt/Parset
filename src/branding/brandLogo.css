@@ -1,17 +1,7 @@
-.pesco-logo {
-  display: inline-grid;
+.parset-logo {
+  display: inline-block;
   max-inline-size: 100%;
+  block-size: auto;
   flex-shrink: 0;
   vertical-align: middle;
 }
-
-.pesco-logo img {
-  display: block;
-  grid-area: 1 / 1;
-  inline-size: 100%;
-  block-size: auto;
-}
-
-.pesco-logo img[data-alternate] { opacity: 0; }
-.pesco-logo[data-show-alternate] img:not([data-alternate]) { opacity: 0; }
-.pesco-logo[data-show-alternate] img[data-alternate] { opacity: 1; }

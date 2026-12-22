@@ -72,7 +72,7 @@ Subfolders:
 **Why:** Files copied into `dist/` root for GitHub Pages.
 
 **Important files:**
-- `CNAME` — `thinklytics.org`
+- `CNAME` — custom hostname for GitHub Pages
 - `404.html` — SPA fallback redirect trick for client routes
 - `auth-callback-redirect.html` — OAuth helper
 - `manifest.json` — PWA-ish metadata

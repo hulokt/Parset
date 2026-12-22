@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { routes } from "../src/app/routes.js";
 import { brand } from "../src/branding/brand.js";
 import { getPublicMeta, publicCanonical, staticPublicPaths } from "../src/publicSite/metadata.js";
 
@@ -10,7 +11,7 @@ const escapeHtml = (value) => value.replace(/[&<>"']/g, (character) => ({
 export default function publicSiteMetadata() {
   let outDir;
   return {
-    name: "pesco-public-metadata",
+    name: "parset-public-metadata",
     configResolved(config) { outDir = resolve(config.root, config.build.outDir); },
     transformIndexHtml: {
       order: "pre",
@@ -27,7 +28,11 @@ export default function publicSiteMetadata() {
       if (typeof index !== "string") return;
       const indexable = staticPublicPaths.filter((path) => getPublicMeta(path).indexable);
       const paths = ["/", ...indexable];
+      // Serve /home directly on static hosts while keeping / as the canonical URL.
+      const homeDir = resolve(outDir, routes.home.slice(1));
+      await mkdir(homeDir, { recursive: true });
       await Promise.all([
+        writeFile(resolve(homeDir, "index.html"), index),
         ...staticPublicPaths.map(async (path) => {
           const data = getPublicMeta(path);
           const url = publicCanonical(path);

@@ -2,7 +2,7 @@
 import { useAllQuizzes, useQuestionAnswers } from '../../hooks/useUserData';
 import React from 'react';
 import { dbLogStart, dbLogSuccess, dbLogError } from '../../lib/dbLogger';
-import { fetchNextQuizNumber } from '../../lib/quizNumbering';
+import { fetchNextQuizNumber, normalizeQuizNumber } from '../../lib/quizNumbering';
 import { buildQuizSummaryFromRuntimeState } from '../../lib/quizSummary';
 import { getQuizDeleteErrorMessage } from '../../lib/quizDeleteErrors';
 
@@ -127,8 +127,8 @@ export class QuizManager {
     }
 
     const nums = this.allQuizzes
-      .map(q => (typeof q.quizNumber === 'number' ? q.quizNumber : parseInt(q.quizNumber, 10)))
-      .filter(n => !isNaN(n) && n >= 1);
+      .map(q => normalizeQuizNumber(q.quizNumber))
+      .filter(n => n !== null);
 
     if (nums.length === 0) return 1;
 
@@ -139,7 +139,7 @@ export class QuizManager {
   createNewQuiz(questions, startTime = new Date().toISOString(), options = {}) {
     const newQuiz = {
       id: Date.now() + Math.floor(Math.random() * 1000000),
-      quizNumber: Number.isFinite(Number(options.quizNumber)) ? Number(options.quizNumber) : null,
+      quizNumber: normalizeQuizNumber(options.quizNumber),
       questions: questions.map(q => ({ ...q, userAnswer: null, isCorrect: null, flagged: false })),
       userAnswers: {},
       currentQuestionIndex: 0,
@@ -186,7 +186,7 @@ export class QuizManager {
   createPlannedQuiz(questions, plannedDate, options = {}) {
     const newQuiz = {
       id: Date.now() + Math.floor(Math.random() * 1000000),
-      quizNumber: Number.isFinite(Number(options.quizNumber)) ? Number(options.quizNumber) : null,
+      quizNumber: normalizeQuizNumber(options.quizNumber),
       totalQuestions: questions.length,
       questions: questions.map(q => ({ ...q, userAnswer: null, isCorrect: null, flagged: false })),
       userAnswers: {},
@@ -213,7 +213,7 @@ export class QuizManager {
     if (!Array.isArray(quiz?.questions) || quiz.questions.length === 0) {
       throw new Error('Cannot save a quiz without questions');
     }
-    if (!Number.isFinite(Number(quiz.quizNumber))) {
+    if (normalizeQuizNumber(quiz.quizNumber) === null) {
       quiz = {
         ...quiz,
         quizNumber: await fetchNextQuizNumber(undefined, () => this.getNextQuizNumber()),
@@ -436,12 +436,10 @@ export class QuizManager {
 
   // Find quiz by ID
   findQuizById(quizId) {
-    // Convert quizId to number for comparison, as IDs are typically stored as numbers
-    const numericQuizId = typeof quizId === 'string' ? parseInt(quizId, 10) : quizId;
-    return this.allQuizzes.find(quiz => {
-      const quizNumericId = typeof quiz.id === 'string' ? parseInt(quiz.id, 10) : quiz.id;
-      return quizNumericId === numericQuizId;
-    });
+    if (quizId == null || quizId === '') return undefined;
+    const key = String(quizId);
+    return this.allQuizzes.find(quiz => String(quiz.relationalId ?? '') === key)
+      ?? this.allQuizzes.find(quiz => String(quiz.id) === key);
   }
 
   // Get quiz by number
@@ -526,4 +524,4 @@ export const useQuizManager = (options) => {
     completedQuizzes,
     refreshQuizzes: refreshAllQuizzes,
   };
-}; 
+};

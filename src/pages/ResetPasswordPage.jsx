@@ -65,15 +65,15 @@ export default function ResetPasswordPage() {
   if (phase === "checking") return <AuthLayout title="Checking your reset link"><FormMessage>One moment…</FormMessage></AuthLayout>;
   if (phase === "invalid") return <AuthLayout title="This reset link is unavailable"
     description="The link may be invalid or expired. Request a new link to continue.">
-    <Link className="ps-button" to={routes.forgotPassword}>Request a new reset link</Link>
+    <Link className="auth-button" to={routes.forgotPassword}>Request a new reset link</Link>
   </AuthLayout>;
   if (phase === "success") return <AuthLayout title="Password updated" description="Your new password is ready.">
-    <Link className="ps-button" to={routes.login}>Continue</Link>
+    <Link className="auth-button" to={routes.login}>Continue</Link>
   </AuthLayout>;
 
   const pending = phase === "submitting";
-  return <AuthLayout title="Set a new password" description="Choose a new password for your Pesco account.">
-    <form className="ps-auth-form" onSubmit={submit} noValidate aria-busy={pending}>
+  return <AuthLayout title="Set a new password" description="Choose a new password for your Parset account.">
+    <form className="auth-form" onSubmit={submit} noValidate aria-busy={pending}>
       <FormMessage error>{message}</FormMessage>
       <FormField id="new-password" name="password" label="New password" password autoComplete="new-password" required
         hint={`Use at least ${MIN_PASSWORD_LENGTH} characters.`} value={password} error={errors.password} disabled={pending}
@@ -81,7 +81,7 @@ export default function ResetPasswordPage() {
       <FormField id="confirm-password" name="confirmation" label="Confirm new password" password autoComplete="new-password" required
         value={confirmation} error={errors.confirmation} disabled={pending}
         onChange={(event) => { setConfirmation(event.target.value); setErrors({}); setMessage(""); }} />
-      <button className="ps-button" type="submit" disabled={pending}>{pending ? "Updating password…" : "Update password"}</button>
+      <button className="auth-button" type="submit" disabled={pending}>{pending ? "Updating password…" : "Update password"}</button>
     </form>
   </AuthLayout>;
 }

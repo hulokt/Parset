@@ -1,127 +1,8 @@
 /* Mobile / small-viewport layout fixes */
 
 /* Marketing homepage nav drawer — not sidebar .app-nav-link (white-on-white) */
-.hp-mobile-nav-link {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 11px 14px;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 0;
-}
-.hp-mobile-nav-link:hover {
-  background: var(--paper-warm);
-  color: var(--ink);
-}
-
-.hp-mobile-nav-drawer {
-  padding: 0 12px 12px;
-}
-.hp-mobile-nav-drawer__card {
-  padding: 6px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-}
-.hp-mobile-nav-drawer__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
 
 /* App shell topbar menu — visible on light paper background */
-.icon-btn svg {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  display: block;
-}
-.app-topbar__menu-btn {
-  background: var(--paper);
-  border-color: color-mix(in srgb, var(--ink) 22%, var(--line));
-  color: var(--ink);
-  box-shadow: 0 1px 0 rgba(11, 11, 10, 0.04);
-}
-.app-topbar__menu-btn:hover {
-  background: var(--paper-warm);
-  border-color: var(--ink-soft);
-  color: var(--ink);
-}
-
-@media (max-width: 900px) {
-  .app-sidebar .icon-btn.app-sidebar__mobile-close svg {
-    width: 20px;
-    height: 20px;
-    color: var(--paper);
-  }
-
-  .app-main {
-    min-height: 100dvh;
-    height: 100dvh;
-  }
-}
-
-/* Account — full-page scroll on phones (no trapped flex viewport slice) */
-@media (max-width: 767px) {
-  .app-content:has(.account-page) {
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .account-page {
-    height: auto !important;
-    min-height: 100%;
-    overflow: visible !important;
-  }
-
-  .account-page__main {
-    flex: none !important;
-    min-height: auto !important;
-    overflow: visible !important;
-  }
-
-  .account-page__nav {
-    flex: 0 0 auto;
-    overflow: visible;
-  }
-
-  .account-page__content,
-  .account-page__content.tl-account-content {
-    flex: none !important;
-    min-height: auto !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
-
-  .account-page__content-inner,
-  .tl-account-content__frame {
-    min-height: auto !important;
-    height: auto !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
-    padding-top: 16px;
-    padding-bottom: max(32px, env(safe-area-inset-bottom));
-  }
-
-  .tl-account-content__frame > * {
-    margin-block: 0 !important;
-    width: 100%;
-  }
-
-  .page-hero--account {
-    flex-shrink: 0;
-  }
-}
 
 /* Review mistakes — list first; collapsible filters on small screens */
 @media (max-width: 1023px) {
@@ -153,37 +34,13 @@
 }
 
 /* Calendar — scroll to notes & activities below the grid on mobile */
-@media (max-width: 1023px) {
-  .calendar-page__body {
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch;
-  }
-  .calendar-page__calendar-panel {
-    flex: 0 0 auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-  }
-  .calendar-page__calendar-panel .app-panel {
-    flex: 0 0 auto !important;
-    min-height: 320px;
-    max-height: min(62vh, 520px);
-  }
-  .calendar-page__side-panel {
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-}
 
 /* Question bank — no hover-highlight on touch devices */
 @media (hover: none), (pointer: coarse) {
-  .scroll-list .item.hovered,
-  .q-row[data-hover='true'] {
+  .scroll-list .item.hovered {
     background: var(--paper) !important;
   }
-  .scroll-list .item.hovered:not(.selected),
-  .q-row[data-hover='true']:not([data-selected='true']) {
+  .scroll-list .item.hovered:not(.selected) {
     border-color: var(--line) !important;
   }
 }
@@ -200,11 +57,6 @@
   background: var(--surface-header) !important;
   color: var(--ink) !important;
   border: 1px solid var(--line) !important;
-}
-.app-sidebar__profile-avatar .chat-avatar--initials {
-  background: var(--accent) !important;
-  color: var(--paper) !important;
-  border-color: transparent !important;
 }
 
 /* Quiz page */
@@ -295,9 +147,6 @@
 
   .quiz-mobile-question-toolbar {
     padding: 6px 10px !important;
-  }
-  .quiz-mobile-question-toolbar .material-icons {
-    font-size: 18px !important;
   }
 
   .quiz-footer-bar {

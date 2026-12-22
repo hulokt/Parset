@@ -14,25 +14,17 @@ export function AccountToggle({ checked, onChange, disabled, id, label }) {
       <input
         id={inputId}
         type="checkbox"
-        className="sr-only"
+        className="peer sr-only"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
       <span
-        className={`relative inline-flex h-7 w-[52px] shrink-0 overflow-hidden rounded-full border border-[var(--line)] transition-colors duration-200 ${
-          checked
-            ? 'border-[color-mix(in_srgb,var(--accent)_40%,var(--line))] bg-[color-mix(in_srgb,var(--accent)_15%,var(--paper))]'
-            : 'bg-[var(--paper)]'
-        }`}
+        className={`relative inline-flex h-7 w-[48px] shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-[var(--ps-brand-fill)]' : 'bg-[var(--ps-blank)]'}`}
         aria-hidden
       >
         <span
-          className={`absolute top-1/2 h-[22px] w-[22px] -translate-y-1/2 rounded-full border border-[var(--line)] shadow-sm transition-[left,background-color] duration-200 ease-out ${
-            checked
-              ? 'left-[calc(100%-24px)] bg-[var(--accent)]'
-              : 'left-[2px] bg-[var(--section-subtle)]'
-          }`}
+          className={`absolute top-1/2 h-[22px] w-[22px] -translate-y-1/2 rounded-full bg-white shadow-sm transition-[left] duration-200 ease-out ${checked ? 'left-[23px]' : 'left-[3px]'}`}
         />
       </span>
     </label>

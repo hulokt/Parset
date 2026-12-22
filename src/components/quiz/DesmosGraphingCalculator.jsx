@@ -1,6 +1,6 @@
 // Lazy-loads the Desmos API once and embeds the graphing calculator.
 import { useEffect, useRef, useState } from 'react'
-import { ChartLine } from 'lucide-react'
+import { ChartLine } from '../ui/icons'
 
 const DESMOS_SCRIPT = 'https://www.desmos.com/api/v1.9/calculator.js'
 let desmosLoadPromise = null
@@ -74,7 +74,7 @@ export default function DesmosGraphingCalculator() {
     return (
       <div
         className="flex flex-col items-center justify-center h-full min-h-[200px] px-4 text-center text-sm"
-        style={{ color: 'var(--muted)', background: '#f5f5f5' }}
+        style={{ color: 'var(--muted)', background: 'var(--ps-tray)' }}
       >
         <ChartLine size={22} className="mb-2" aria-hidden="true" />
         <p className="m-0 font-medium" style={{ color: 'var(--ink)' }}>

@@ -50,9 +50,9 @@ export const tutorials = {
 
 export const helpTopics = [
   ["Account", [
-    ["How do I reset my password?", "Open the password reset page and enter the email you used for Pesco. If the address is eligible, follow the link in the email."],
+    ["How do I reset my password?", "Open the password reset page and enter the email you used for Parset. If the address is eligible, follow the link in the email."],
     ["Where is my confirmation email?", "Check your spam or junk folder and make sure you entered the right email. If the link has expired, return to sign in or contact support for help."],
-    ["Can I use Google to sign in?", "Yes. Use the Google button on the sign-in screen and choose the account you used for Pesco."],
+    ["Can I use Google to sign in?", "Yes. Use the Google button on the sign-in screen and choose the account you used for Parset."],
   ]],
   ["Practice and review", [
     ["How do I build a quiz for one skill?", "Filter questions by section, domain, question type, or difficulty in Question Bank. Select your questions, then choose Start Quiz."],

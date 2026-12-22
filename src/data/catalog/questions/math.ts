@@ -32,7 +32,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8a8df05d-5602-4078-8cbd-33c2461076a8",
     "externalId": "87d05c33-deec-41ec-8d9c-f0a0094beae6",
-    "previewText": "If there are no charges other than the enrollment fee and the membership fee, after how many months will a member have been charged a total of at the gym?"
+    "previewText": "A gym charges its members a onetime $36 enrollment fee and a membership fee of $19 per month. If there are no charges other than the enrollment fee and the…"
   },
   "13294295": {
     "id": "13294295",
@@ -64,7 +64,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5686a668-f066-4583-9d13-aaa23f583f17",
     "externalId": "a55ac55e-cf83-490d-9ed1-3e835edb8412",
-    "previewText": "According to the graph, what is the estimated number of candy bars the machine wraps with a label per second?"
+    "previewText": "The graph shown models the number of candy bars a certain machine wraps with a label in x seconds. According to the graph, what is the estimated number of…"
   },
   "17912810": {
     "id": "17912810",
@@ -84,7 +84,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "cb66a88f-0478-41b6-b07b-50bd2384995a",
     "externalId": "33267cea-2b74-4c39-98b4-c53cd17a378d",
-    "previewText": "If and , what is the value of ?"
+    "previewText": "In the figure, parallel lines q and t are intersected by lines r and s. If a = 43 and b = 122, what is the value of w?"
   },
   "20722644": {
     "id": "20722644",
@@ -116,7 +116,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7bbf43d9-8717-47cf-ae08-2e806e855603",
     "externalId": "3412b211-d5f8-400a-988e-f1dd95e0d2e3",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = x³ + 9. What is the value of f(2)?"
   },
   "23758540": {
     "id": "23758540",
@@ -148,7 +148,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f0555d4e-1c58-4a55-ad5e-45e55dfd907a",
     "externalId": "70f8f5ea-a016-4c7d-ad77-2b55a0b1c990",
-    "previewText": "What value of satisfies the equation ?"
+    "previewText": "What value of p satisfies the equation 2p + 275 = 325?"
   },
   "24854644": {
     "id": "24854644",
@@ -180,7 +180,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2c0f84e4-6b0c-457e-a05a-8139db3c6a6c",
     "externalId": "cc275a34-d420-4dc2-8b26-a526a2d95c32",
-    "previewText": "What is the equation of the line that passes through the point and is parallel to the graph of in the xy -plane?"
+    "previewText": "What is the equation of the line that passes through the point (0, 5) and is parallel to the graph of y = 7x + 4 in the xy-plane?"
   },
   "27198699": {
     "id": "27198699",
@@ -212,7 +212,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "295e420f-f8b5-4429-a6ea-6019797dc1ef",
     "externalId": "1899a900-ac1b-40ac-a96b-d24684c6d46b",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "As part of a science project on evaporation, Amaya measured the height of a liquid in a container over a period of time. The function f(x) = 33 − 0.18x gives…"
   },
   "36661021": {
     "id": "36661021",
@@ -244,7 +244,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b6b9e17c-6b8a-484e-96ad-2cf53c32380c",
     "externalId": "21685f5b-1a79-4984-81ee-932431a02a7a",
-    "previewText": "In the right triangle shown, which of the following is closest to the value of ?"
+    "previewText": "In the right triangle shown, which of the following is closest to the value of c?"
   },
   "38517165": {
     "id": "38517165",
@@ -264,7 +264,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5592dcef-6445-4439-8159-581c248a67d4",
     "externalId": "39d02567-fb2f-4a7c-a802-69186c6a894f",
-    "previewText": "What is the diameter, in centimeters, of the circle?"
+    "previewText": "A circle has a circumference of 31 π centimeters. What is the diameter, in centimeters, of the circle?"
   },
   "38525983": {
     "id": "38525983",
@@ -296,7 +296,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ab016d83-0bc3-4609-a5c3-3d566ecf3ba1",
     "externalId": "76b9ab2a-a161-4577-8b1b-7e587c2a4543",
-    "previewText": "Which of the following is closest to the slope of this line of best fit?"
+    "previewText": "The scatterplot shows the relationship between x and y. A line of best fit is also shown. Which of the following is closest to the slope of this line of best…"
   },
   "39617468": {
     "id": "39617468",
@@ -328,7 +328,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ddce15a0-41ff-4ec2-9a25-f95666845f8b",
     "externalId": "e144d7c1-e5c3-4695-b317-58369ec6c22e",
-    "previewText": "If maple trees were planted in the forest preserve, how many birch trees were planted in the forest preserve?"
+    "previewText": "x + y = 350 The given equation relates the total number of maple trees, x, and the total number of birch trees, y, planted in a 14 -acre forest preserve. If…"
   },
   "39714777": {
     "id": "39714777",
@@ -360,7 +360,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0d8b7cd1-0de0-4aa3-b082-0b925ee6ead9",
     "externalId": "61c05d04-1600-452b-9723-85d1636b8f5a",
-    "previewText": "What is the minimum value of the function ?"
+    "previewText": "p(x) + 57 = x² The given equation relates the value of x and its corresponding value of p(x) for the function p. What is the minimum value of the function p?"
   },
   "40491607": {
     "id": "40491607",
@@ -380,7 +380,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "1ee48e9f-8d20-4dbe-97ea-ca8cadd0feee",
     "externalId": "27964a59-cacc-4c94-b077-538b9a79dbb5",
-    "previewText": "If the graph of crosses through the point , where is a constant, what is the value of ?"
+    "previewText": "f(x) = (x − 1) (x + 3) (x − 2) In the xy-plane, when the graph of the function f, where y = f(x), is shifted up 6 units, the resulting graph is defined by the…"
   },
   "43236565": {
     "id": "43236565",
@@ -412,7 +412,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "acc63daf-9879-44c0-bd64-e9c11d1ce6f0",
     "externalId": "af58075c-8456-4696-8179-6c1a86044478",
-    "previewText": "Which of the following statements is true?"
+    "previewText": "In the figure, line m is parallel to line n, and line k intersects both lines. Which of the following statements is true?"
   },
   "43744269": {
     "id": "43744269",
@@ -444,7 +444,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "94737356-bbf5-45f8-9634-7b92de3d686c",
     "externalId": "c15291f0-3442-4787-9e24-c2044f3e1f6f",
-    "previewText": "What type of function best models the relationship between the descending airplane's altitude and time?"
+    "previewText": "An airplane descends from an altitude of 9,500 feet to 5,000 feet at a constant rate of 400 feet per minute. What type of function best models the relationship…"
   },
   "47624288": {
     "id": "47624288",
@@ -476,7 +476,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "303c6eb0-3a6a-484b-928d-afc13a0a6d99",
     "externalId": "32990085-cbdb-4725-a6e0-26a13c42cce0",
-    "previewText": "Mascot Grade level Sixth Seventh Eighth Total Badger Lion Longhorn Tiger Total If one of these students is selected at random, what is the probability of sel…"
+    "previewText": "The table gives the distribution of votes for a new school mascot and grade level for 80 students. Mascot Grade level Sixth Seventh Eighth Total Badger 4 9 9…"
   },
   "49800634": {
     "id": "49800634",
@@ -508,7 +508,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fd77a056-6eea-44b9-9e65-9810724c16fc",
     "externalId": "b7ba7dde-8eb4-42fb-a134-796966b15f0d",
-    "previewText": "What is the value of ?"
+    "previewText": "The table shows two values of x and their corresponding values of y. In the xy-plane, the graph of the linear equation representing this relationship passes…"
   },
   "50418728": {
     "id": "50418728",
@@ -528,7 +528,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d7c533f2-7a4d-4545-b5c3-4add45aeb292",
     "externalId": "a32cd185-f66c-43e0-b4ca-8c66da898744",
-    "previewText": "What is the value of ?"
+    "previewText": "The graph of the polynomial function f, where y = f(x), is shown. The y-intercept of the graph is (0, y). What is the value of y?"
   },
   "50774285": {
     "id": "50774285",
@@ -560,7 +560,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a2584b24-45ea-45c8-a114-ea1d12c1275d",
     "externalId": "786b1f64-6764-44c0-a7d6-75880720fc77",
-    "previewText": "What is the height, in inches, of the prism?"
+    "previewText": "Each base of a right rectangular prism has a length of 19 inches and a width of 8 inches. The prism has a volume of 2,736 cubic inches. What is the height, in…"
   },
   "53487897": {
     "id": "53487897",
@@ -592,7 +592,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e8beed61-bb7e-47a2-a781-88c4728ad36d",
     "externalId": "940b3aad-7c94-4109-8fe4-ef6351e23009",
-    "previewText": "Which equation represents this relationship?"
+    "previewText": "The relationship between two variables, x and y, is linear. For every increase in the value of x by 1, the value of y increases by 8. When the value of x is 2…"
   },
   "57481175": {
     "id": "57481175",
@@ -624,7 +624,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b64c2642-3a24-47f5-98ed-15e0e60fa659",
     "externalId": "132dc872-80cb-43fa-b1c9-3dc7fea2a1a5",
-    "previewText": "How many more vervets are in this sanctuary than mandrills?"
+    "previewText": "The bar graph shows the number of each type of monkey in a sanctuary. How many more vervets are in this sanctuary than mandrills?"
   },
   "58443765": {
     "id": "58443765",
@@ -656,7 +656,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2c13a33a-a431-4397-91da-67bda9826a5d",
     "externalId": "8fd03417-fa6c-4681-901b-22278562189d",
-    "previewText": "Which ordered pair is a solution to the given system of equations?"
+    "previewText": "y = 5x + 4 y = 5x² + 4 Which ordered pair (x, y) is a solution to the given system of equations?"
   },
   "59352689": {
     "id": "59352689",
@@ -676,7 +676,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c3fcfc11-d0f2-4160-8f28-a242c16e2480",
     "externalId": "872b58e5-a9ea-488a-917d-0bdaaf2a4d73",
-    "previewText": "If the system has no solution, what is the value of ?"
+    "previewText": "seven eighths y − five eighths x = four sevenths − seven eighths y five fourths x + seven fourths = p y + 15/4 In the given system of equations, p is a…"
   },
   "65833256": {
     "id": "65833256",
@@ -708,7 +708,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f6311fe0-32dc-4843-a7a5-d4f6a5154cd1",
     "externalId": "572fa74d-4b79-415a-8241-a2848bbba074",
-    "previewText": "What is the solution to the given system of equations?"
+    "previewText": "y = 6x + 16 − 7x − y = 36 What is the solution (x, y) to the given system of equations?"
   },
   "73362607": {
     "id": "73362607",
@@ -728,7 +728,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d2f410a2-8424-4753-a73e-4bd5b4d29083",
     "externalId": "46e791de-a8dd-4add-bf7d-3a1c1fbef6ce",
-    "previewText": "How many of the harvested cherry tomatoes did Amara give to her neighbor?"
+    "previewText": "Amara grows cherry tomatoes in her backyard. This year, she harvested 750 cherry tomatoes and gave 10% of them to her neighbor. How many of the harvested…"
   },
   "79201024": {
     "id": "79201024",
@@ -760,7 +760,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "503c3b16-c0f5-4680-b043-30ac59a11b9a",
     "externalId": "ab06bbba-a7a0-4fff-8ab6-c9cf37ff575c",
-    "previewText": "If one band member is selected at random, what is the probability of selecting a band member who plays saxophone?"
+    "previewText": "A band with 45 members has 11 members who play saxophone. If one band member is selected at random, what is the probability of selecting a band member who…"
   },
   "79340403": {
     "id": "79340403",
@@ -780,7 +780,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c4d035d2-fb83-4b19-81fe-8b89d1357c21",
     "externalId": "ede10369-b903-44c6-9ea8-c55232a55dfd",
-    "previewText": "How many books were collected by group ?"
+    "previewText": "The bar graph shows the distribution of 414 books collected by 10 different groups for a book drive. How many books were collected by group 1?"
   },
   "87071893": {
     "id": "87071893",
@@ -800,7 +800,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7840578a-f4f9-4538-aa77-beaf7f1cee11",
     "externalId": "f815b832-89ea-4f49-bc05-5f5c25cdb59f",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "x + 40 = 95 What value of x is the solution to the given equation?"
   },
   "89661424": {
     "id": "89661424",
@@ -820,7 +820,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b06f5441-56db-438e-8689-7b73ffdd0cff",
     "externalId": "51707cf8-d699-4a87-a4c7-1cf41c8e4d28",
-    "previewText": "What is the value of ?"
+    "previewText": "A circle in the xy-plane has its center at (−5, 2) and has a radius of 9. An equation of this circle is x² + y² + a x + b y + c = 0, where a, b, and c are…"
   },
   "97631565": {
     "id": "97631565",
@@ -852,7 +852,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d53df131-99f7-4031-87cb-e3f96064d2f3",
     "externalId": "9dca7d0a-7c80-455e-807a-d6cf7cb2424d",
-    "previewText": "Based on Scott's findings, which of the following is the best estimate of the number of employees at the company who are enrolled in exactly three profession…"
+    "previewText": "Scott selected 20 employees at random from all 400 employees at a company. He found that 16 of the employees in this sample are enrolled in exactly three…"
   },
   "ac472881": {
     "id": "ac472881",
@@ -872,7 +872,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "001e3cd5-5928-4676-b497-48a04ed66b44",
     "externalId": "ad6cdfd4-4643-45b2-b72d-0602fb30ce1c",
-    "previewText": "If the equation has infinitely many solutions, what is the value of ?"
+    "previewText": "(12x + 28)/4 − s/13 = r(x − 8) In the given equation, s and r are constants, and s > 0. If the equation has infinitely many solutions, what is the value of s?"
   },
   "3f5a3602": {
     "id": "3f5a3602",
@@ -936,7 +936,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "01277323-dcdb-4fcd-a2ce-89b751ea55ee",
     "externalId": "f1332d3b-a308-4640-95e0-cae936826d8d",
-    "previewText": "What is the value of when ?"
+    "previewText": "The function f is defined by f(x) = 25x + 30. What is the value of f(x) when x = 2?"
   },
   "002dba45": {
     "id": "002dba45",
@@ -956,7 +956,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "013b49a8-e0e3-4cde-8913-5016b184fb62",
     "externalId": "65ac5dc5-af25-4ecf-8562-a346047750a6",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line k is defined by y = − 17/3x + 5. Line j is perpendicular to line k in the xy-plane. What is the slope of line j?"
   },
   "edc1b7b7": {
     "id": "edc1b7b7",
@@ -976,7 +976,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "015305f9-b9f2-4e73-8654-dad0656ff31c",
     "externalId": "d384e4e9-870d-4026-ba15-b7eb23e0c5fc",
-    "previewText": "What is the value of ?"
+    "previewText": "2 (8x) + 4 (7y) = 12 − 2 (8x) + 4 (7y) = 12 The solution to the given system of equations is (x, y). What is the value of 8x + 7y?"
   },
   "fa80893a": {
     "id": "fa80893a",
@@ -996,7 +996,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "017817e1-f64f-47ca-9b0f-c764117e0574",
     "externalId": "ad73f33e-e2f7-442f-9463-281f925a0111",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 2x + 3 = 9, what is the value of 6x − 1?"
   },
   "bd9eb2b5": {
     "id": "bd9eb2b5",
@@ -1028,7 +1028,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "01db2f76-2893-4954-a292-05716e1e5c28",
     "externalId": "bfbc2147-51fa-4780-a273-d0cf88011d1c",
-    "previewText": "For what value of does ?"
+    "previewText": "The function f is defined by f(x) = 8x. For what value of x does f(x) = 72?"
   },
   "1480dd5c": {
     "id": "1480dd5c",
@@ -1060,7 +1060,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0225482c-b4f8-4da1-8a8a-6e22579a727e",
     "externalId": "0478e0b5-4347-4ca3-81d3-9d8f3d89e005",
-    "previewText": "What is the value of ?"
+    "previewText": "f(x) = 4x + b For the linear function f, b is a constant and f(7) = 28. What is the value of b?"
   },
   "3008cfc3": {
     "id": "3008cfc3",
@@ -1080,7 +1080,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "02672cb2-7340-4344-8dc8-257d5159823b",
     "externalId": "83c4d031-e8f1-4415-8c6c-33d11d65e85b",
-    "previewText": "What is the value of ?"
+    "previewText": "The table gives the coordinates of two points on a line in the xy-plane. The y-intercept of the line is (k − 5, b), where k and b are constants. What is the…"
   },
   "0d6ab461": {
     "id": "0d6ab461",
@@ -1112,7 +1112,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "02a67fe5-4d1c-43dc-9090-af77856cd973",
     "externalId": "df1e58e8-b763-42a1-a3e2-b70a4bac09d5",
-    "previewText": "How much money, in dollars, will be in the account at the end of the week of that year?"
+    "previewText": "Gabriella deposits $35 in a savings account at the end of each week. At the beginning of the 1st week of a year there was $600 in that savings account. How…"
   },
   "4becad44": {
     "id": "4becad44",
@@ -1144,7 +1144,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "031396b7-871c-42af-98bc-103fd62d2d92",
     "externalId": "031d354d-96ee-46e5-b453-c0be0ad459d5",
-    "previewText": "Which equation could be the second equation in this system?"
+    "previewText": "3x = 36y − 45 One of the two equations in a system of linear equations is given. The system has no solution. Which equation could be the second equation in…"
   },
   "3409707e": {
     "id": "3409707e",
@@ -1164,7 +1164,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "03d1e3f7-3508-4ff7-804a-b87559418909",
     "externalId": "67838907-7e84-4f9a-bb16-0c54fe5e5232",
-    "previewText": "What is the value of ?"
+    "previewText": "x + y = 125 x + y + y = 155 The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "520c8177": {
     "id": "520c8177",
@@ -1196,7 +1196,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "05cfb948-90af-4646-b5fa-e62999f0b92e",
     "externalId": "31182667-4cd9-4dea-af99-85f88f84bfa1",
-    "previewText": "Which equation represents this situation, where is the total number of calories the veterinarian recommends the rabbit should eat each day if the rabbit's we…"
+    "previewText": "A veterinarian recommends that each day a certain rabbit should eat 25 calories per pound of the rabbit’s weight, plus an additional 11 calories. Which…"
   },
   "88e13c8c": {
     "id": "88e13c8c",
@@ -1228,7 +1228,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "06868720-2332-4e01-b188-4f2342bc60a9",
     "externalId": "07aee0d5-9ae6-4612-bbac-cad96d3eb3dd",
-    "previewText": "What is the total cost to lease a car when the monthly payment is ?"
+    "previewText": "The total cost f(x), in dollars, to lease a car for 36 months from a particular car dealership is given by f(x) = 36x + 1,000, where x is the monthly payment…"
   },
   "744ee7d7": {
     "id": "744ee7d7",
@@ -1280,7 +1280,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "073a7cc4-78c4-4f0c-939a-e02b0aa4e30d",
     "externalId": "2b8c0dff-e373-422a-a150-3f281e461330",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line script l is defined by 3y + 12x = 5. Line n is perpendicular to line script l in the xy-plane. What is the slope of line n?"
   },
   "ff501705": {
     "id": "ff501705",
@@ -1300,7 +1300,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0752e3f1-5acc-45cf-883e-5a93989a9531",
     "externalId": "5c09d547-9da9-4b9a-a436-ddc8c0c70764",
-    "previewText": "If the system has no solution, what is the value of ?"
+    "previewText": "three halves y − one fourth x = two thirds − three halves y one half x + three halves = p y + nine halves In the given system of equations, p is a constant. If…"
   },
   "8c5e6702": {
     "id": "8c5e6702",
@@ -1332,7 +1332,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "085f9e1d-b449-454e-9e38-6224fda4717c",
     "externalId": "1a8089dd-7f49-40bb-9cf4-9d9040daa84f",
-    "previewText": "Which function gives the total cost, in dollars, for hours of repair, where ?"
+    "previewText": "A window repair specialist charges $220 for the first two hours of repair plus an hourly fee for each additional hour. The total cost for 5 hours of repair is…"
   },
   "548a4929": {
     "id": "548a4929",
@@ -1364,7 +1364,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "08ae0f01-75f8-491a-9958-ba37830d42e1",
     "externalId": "77e2c729-a66a-47de-9258-130399ad202e",
-    "previewText": "What is the value of ?"
+    "previewText": "The function h is defined by h(x) = 4x + 28. The graph of y = h(x) in the xy-plane has an x-intercept at (a, 0) and a y-intercept at (0, b), where a and b are…"
   },
   "0adbe034": {
     "id": "0adbe034",
@@ -1396,7 +1396,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "08f47836-a6e6-47c9-95a1-ba43231a4707",
     "externalId": "85789084-6a50-4310-ae89-d2067332bac0",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 4x − 28 = −24, what is the value of x − 7?"
   },
   "9bbce683": {
     "id": "9bbce683",
@@ -1428,7 +1428,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "09398c0c-b40b-4309-9ea8-a451e1342d9d",
     "externalId": "7e535b93-6192-4963-87af-547e39bbdfcf",
-    "previewText": "What is the x -intercept of line ?"
+    "previewText": "For line h, the table shows three values of x and their corresponding values of y. Line k is the result of translating line h down 5 units in the xy-plane.…"
   },
   "e25f0807": {
     "id": "e25f0807",
@@ -1448,7 +1448,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0ae4a5b9-38d9-4e10-a06f-c3eb054f26ee",
     "externalId": "b09c918e-97c2-4a8b-9406-9ed217790fb4",
-    "previewText": "What is the value of ?"
+    "previewText": "The table shows two values of x and their corresponding values of y. The graph of the linear equation representing this relationship passes through the point…"
   },
   "686b7244": {
     "id": "686b7244",
@@ -1468,7 +1468,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0b746561-2736-4f1e-abf9-351fea4e81f6",
     "externalId": "d4043654-05ea-4067-80ff-0c1687134c44",
-    "previewText": "How many more hours does each online training course take than each on-site training course?"
+    "previewText": "A certain apprentice has enrolled in 85 hours of training courses. The equation 10x + 15y = 85 represents this situation, where x is the number of on-site…"
   },
   "3a3b95df": {
     "id": "3a3b95df",
@@ -1500,7 +1500,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0bdc0946-eaa9-4638-b4f9-af8dcbe74267",
     "externalId": "84994068-0631-49ef-ae80-b174172efcd3",
-    "previewText": "What is the estimated amount of diesel, in gallons, that remains in the gas tank of the truck when ?"
+    "previewText": "d = 16 − x/30 The equation shown gives the estimated amount of diesel d, in gallons, that remains in the gas tank of a truck after being driven x miles, where…"
   },
   "1b1deebe": {
     "id": "1b1deebe",
@@ -1532,7 +1532,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0be320c1-3d9b-488f-8c82-2f224af71d5a",
     "externalId": "ab4fb25b-f569-45af-8536-c3264af6ff16",
-    "previewText": "What is the value of ?"
+    "previewText": "a x + b y = 72 6x + 2b y = 56 In the given system of equations, a and b are constants. The graphs of these equations in the xy-plane intersect at the point (4…"
   },
   "187f74bc": {
     "id": "187f74bc",
@@ -1564,7 +1564,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0ce569c4-eff6-4edd-8f3d-288f45dad55e",
     "externalId": "1d304c65-24af-42b6-8e40-4d50c7613f47",
-    "previewText": "What is the value of ?"
+    "previewText": "The shaded region shown represents the solutions to the inequality r y < 60, where r is a constant. What is the value of r?"
   },
   "ee846db7": {
     "id": "ee846db7",
@@ -1596,7 +1596,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0cfcbba4-6b23-45e4-90d4-d9ed3a4e5352",
     "externalId": "0b8822c0-8322-4969-8780-d3d067076d46",
-    "previewText": "According to the equation, which of the following represents the price, in dollars, of each smaller container?"
+    "previewText": "A store sells two different-sized containers of a certain Greek yogurt. The store’s sales of this Greek yogurt totaled 1,277.94 dollars last month. The…"
   },
   "baca4a4c": {
     "id": "baca4a4c",
@@ -1628,7 +1628,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0d3c33a7-517f-4ad6-92cb-1766ac0f1c4d",
     "externalId": "f2ee68d6-91e0-4510-a278-ad0aa7e1153c",
-    "previewText": "Which equation has the same solution as the given equation?"
+    "previewText": "7 (2x − 3) = 63 Which equation has the same solution as the given equation?"
   },
   "5b8a8475": {
     "id": "5b8a8475",
@@ -1660,7 +1660,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0d8bdd95-d411-40c9-a290-dcb5c5fb2bf4",
     "externalId": "451c1b50-026a-4bad-96b2-c090526934bf",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line k is defined by y = 3x + 15. Line j is perpendicular to line k in the xy-plane. What is the slope of line j?"
   },
   "cfe67646": {
     "id": "cfe67646",
@@ -1692,7 +1692,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0dc81d34-6ad5-4aab-b0f6-0e753be212d5",
     "externalId": "deb03694-cf78-40ff-a84f-f782eba08ba4",
-    "previewText": "The point in the xy -plane is a solution to which of the following systems of inequalities?"
+    "previewText": "The point (8, 2) in the xy-plane is a solution to which of the following systems of inequalities?"
   },
   "608eeb6e": {
     "id": "608eeb6e",
@@ -1724,7 +1724,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0e4f8e37-c9cb-4b62-bae8-f6e516dd744b",
     "externalId": "632affe2-9dad-466c-b099-d98aa7c13b20",
-    "previewText": "What is the value of ?"
+    "previewText": "5x = 15 − 4x + y = −2 The solution to the given system of equations is (x, y). What is the value of x + y?"
   },
   "be9cb6a2": {
     "id": "be9cb6a2",
@@ -1756,7 +1756,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0f19277e-0678-408d-9177-8b708072d7a4",
     "externalId": "d70b4faa-5ce1-4664-ae31-432dc125273a",
-    "previewText": "Which of the following equations gives the cost , in dollars, of renting the backhoe for days, where is a positive integer and ?"
+    "previewText": "The cost of renting a backhoe for up to 10 days is $270 for the first day and $135 for each additional day. Which of the following equations gives the cost y…"
   },
   "097e10f5": {
     "id": "097e10f5",
@@ -1788,7 +1788,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0f4509b3-8e10-4da3-87d7-335413d614c4",
     "externalId": "c57e37c9-32b5-4879-b56c-ae8aec1a46fc",
-    "previewText": "What value of satisfies the equation ?"
+    "previewText": "What value of p satisfies the equation 5p + 180 = 250?"
   },
   "1a1a95de": {
     "id": "1a1a95de",
@@ -1820,7 +1820,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0f5e1577-11ab-466a-b63f-a8a2ae82c413",
     "externalId": "43b52d01-006d-4dbc-b7a8-3187b73ccbce",
-    "previewText": "Based on the graph, which of the following is closest to the estimated mass, in quettagrams, of each M-type star in this cluster?"
+    "previewText": "A certain open star cluster contains M-type stars and K-type stars. The estimated total mass of M-type and K-type stars in this open star cluster is 127,882…"
   },
   "b0fc3166": {
     "id": "b0fc3166",
@@ -1852,7 +1852,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "100071d1-6c80-44ab-9a31-9d182aed57ae",
     "externalId": "950dd818-fa5e-4231-b816-a13da78257e9",
-    "previewText": "What is the solution to the system?"
+    "previewText": "The graph of a system of linear equations is shown. What is the solution (x, y) to the system?"
   },
   "9b886541": {
     "id": "9b886541",
@@ -1884,7 +1884,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "118e0308-fa7b-4d05-9af0-94ba845a1b66",
     "externalId": "8076db82-ac6c-4ac2-a6b7-46a9a4b4059b",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 3x − 8 = 7, what is the value of 3x + 8?"
   },
   "465c73ad": {
     "id": "465c73ad",
@@ -1904,7 +1904,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "129f5433-76c7-48f1-9f3f-74d993dbd2a0",
     "externalId": "c33a8ce0-debc-4709-b0d7-3f1800613186",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "10x = 86 What value of x is the solution to the given equation?"
   },
   "db422e7f": {
     "id": "db422e7f",
@@ -1924,7 +1924,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "137e07a4-2592-4db4-a3d2-f299d59d4413",
     "externalId": "6e2c4ed8-a7d5-4552-bdd7-42223af298ea",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line p is defined by 4y + 8x = 6. Line r is perpendicular to line p in the xy-plane. What is the slope of line r?"
   },
   "590f2187": {
     "id": "590f2187",
@@ -1956,7 +1956,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "13aea000-0645-4809-8903-43345f93dd7c",
     "externalId": "7ea2442b-48e4-447b-a75d-c1614b613123",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 3x − 27 = 24, what is the value of x − 9?"
   },
   "01682aa5": {
     "id": "01682aa5",
@@ -1988,7 +1988,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "13c27936-b67a-4f69-84ee-16cdc3fa934f",
     "externalId": "ab826e08-7891-4957-94db-0152ef740dff",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line p is defined by 2y + 18x = 9. Line r is perpendicular to line p in the xy-plane. What is the slope of line r?"
   },
   "9b0a4eae": {
     "id": "9b0a4eae",
@@ -2020,7 +2020,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "14d4323f-b586-477c-8b5e-305b601f09fe",
     "externalId": "4d7cd4c5-d45b-40fb-8391-76021972ba43",
-    "previewText": "Which statement is the best interpretation of the point in this context?"
+    "previewText": "The graph in the xy-plane models the possible combinations of length x, in meters (m), and width y, in meters, for a rectangle with a perimeter of 36m. Which…"
   },
   "7fac16fb": {
     "id": "7fac16fb",
@@ -2040,7 +2040,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "162736f0-68ce-40b9-8640-126482e83438",
     "externalId": "3e4d926d-83f1-4d65-87c3-c5889ee7bfa4",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = seven tenths x + 55. What is the value of f(20)?"
   },
   "f2b63f49": {
     "id": "f2b63f49",
@@ -2060,7 +2060,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "16c00270-b89b-44be-80b4-58ca2a26a270",
     "externalId": "55b379da-d6e2-4c9e-857d-8da822c1d1fa",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "8x − 7x + 130 = 260 What value of x is the solution to the given equation?"
   },
   "05417146": {
     "id": "05417146",
@@ -2092,7 +2092,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "19766373-7edb-498f-afd4-2218bb857d38",
     "externalId": "208ae094-8f06-4329-9993-51169b92549f",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "w + 7 = 357 What value of w is the solution to the given equation?"
   },
   "e3cf671f": {
     "id": "e3cf671f",
@@ -2112,7 +2112,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "19e4374d-0562-4dd4-9b9e-154565f87ecb",
     "externalId": "0d590b1e-c165-452b-bd68-2c7ae4a0a55d",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 4x + k(x − 1), where k is a constant, and f(5) = 32. What is the value of f(10)?"
   },
   "571174f3": {
     "id": "571174f3",
@@ -2132,7 +2132,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "1a58f840-604a-48e7-9711-efba2d7f58ae",
     "externalId": "f55f83d0-fd97-488f-9f5c-014bc1e34d9c",
-    "previewText": "What is the value of ?"
+    "previewText": "two fifths x + seven fifths y = two sevenths g x + k y = five halves In the given system of equations, g and k are constants. The system has infinitely many…"
   },
   "e723bd67": {
     "id": "e723bd67",
@@ -2164,7 +2164,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1bb7b947-17a2-44ff-aeb9-6452435d8ad3",
     "externalId": "f945d185-c981-4580-acc0-7976d9988dbb",
-    "previewText": "For which of the following tables are all the values of and their corresponding values of solutions to the given inequality?"
+    "previewText": "2x − y > 883 For which of the following tables are all the values of x and their corresponding values of y solutions to the given inequality?"
   },
   "6863c7ce": {
     "id": "6863c7ce",
@@ -2196,7 +2196,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1c148ac9-2544-47d1-8819-792b9d53fd90",
     "externalId": "a58102d0-5605-4f3b-91b2-44ba46a14ee3",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "d = 16t The given equation represents the distance d, in inches, where t represents the number of seconds since an object started moving. Which of the…"
   },
   "979c6ebc": {
     "id": "979c6ebc",
@@ -2228,7 +2228,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1c4c024d-b7b7-413b-b8a5-c14de492666f",
     "externalId": "5c0525ca-3f74-406b-82bd-232050622e14",
-    "previewText": "For each real number , which of the following points lies on the graph of each equation in the xy -plane for the given system?"
+    "previewText": "7x + 6y = 5 28x + 24y = 20 For each real number r, which of the following points lies on the graph of each equation in the xy-plane for the given system?"
   },
   "51aabd93": {
     "id": "51aabd93",
@@ -2260,7 +2260,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1c566d2e-7dea-4ff3-9ac5-6f1c9badd7bf",
     "externalId": "bcd38cac-e6c1-411f-ae0b-50e4ae48adc1",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "(p + 3) + 8 = 10 What value of p is the solution to the given equation?"
   },
   "a5834ea4": {
     "id": "a5834ea4",
@@ -2292,7 +2292,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1d58218e-2220-42c4-84db-46468f11094d",
     "externalId": "513fd8bd-86d1-4102-aea1-0a8bc65de5dd",
-    "previewText": "For the given linear function , which table gives three values of and their corresponding values of ?"
+    "previewText": "f(x) = 39 For the given linear function f, which table gives three values of x and their corresponding values of f(x)?"
   },
   "f14484a5": {
     "id": "f14484a5",
@@ -2324,7 +2324,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1e1f3a41-669a-44c9-8194-df584c74da29",
     "externalId": "0d482312-5261-43da-8a42-d4ab593d0949",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "A manufacturing plant makes 10 -inch, 9 -inch, and 7 -inch frying pans. During a certain day, the number of 10 -inch frying pans that the manufacturing plant…"
   },
   "b52e5b6f": {
     "id": "b52e5b6f",
@@ -2356,7 +2356,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1e9fce2b-17e3-40b2-aeda-e6bfc46d489a",
     "externalId": "db170278-9037-413e-b5e2-ed81bbf21899",
-    "previewText": "What is the mass, in grams, of calcium in the mixture?"
+    "previewText": "A mixture consisting of only vitamin D and calcium has a total mass of 150 grams. The mass of vitamin D in the mixture is 50 grams. What is the mass, in grams…"
   },
   "0b332f00": {
     "id": "0b332f00",
@@ -2376,7 +2376,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "1f70f5a2-5ce8-4972-991e-8eca780742fb",
     "externalId": "fa992b50-1873-43ba-8b60-8c6d6bdc7bcc",
-    "previewText": "For what value of is ?"
+    "previewText": "The function g is defined by g(x) = 6x. For what value of x is g(x) = 54?"
   },
   "349a5bc1": {
     "id": "349a5bc1",
@@ -2396,7 +2396,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "1fbdac08-7f42-4229-8f3a-9d1d93f548e4",
     "externalId": "0aa2936b-88d9-4e8d-a776-486d5d1f93ba",
-    "previewText": "What is the solution to the given equation?"
+    "previewText": "4x + 5 = 165 What is the solution to the given equation?"
   },
   "c10ad793": {
     "id": "c10ad793",
@@ -2428,7 +2428,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "200a0bf3-e07b-41b3-ada7-65d1f1b59842",
     "externalId": "72165a25-0c05-4d08-b575-bdacc4a3d7fe",
-    "previewText": "What is the x -intercept of the graph of ?"
+    "previewText": "The graph of the linear function f is shown, where y = f(x). What is the x-intercept of the graph of f?"
   },
   "bf4a8b6a": {
     "id": "bf4a8b6a",
@@ -2460,7 +2460,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "206e776b-5c5d-48c0-8a74-b5bf24f4dc21",
     "externalId": "f02c7424-034b-4774-b41c-847249027a2e",
-    "previewText": "If the company's revenue for one group consisting of adults and children was dollars, how many people in the group were children?"
+    "previewText": "A company that provides whale-watching tours takes groups of 21 people at a time. The company’s revenue is 80 dollars per adult and 60 dollars per child. If…"
   },
   "0451d754": {
     "id": "0451d754",
@@ -2492,7 +2492,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "20e83b6d-ce66-43c7-9bf5-50fc9bce688e",
     "externalId": "ac7b345b-6b45-4f69-945c-5e7e16ca8909",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line k is defined by y = 17/7x + 4. Line j is parallel to line k in the xy-plane. What is the slope of line j?"
   },
   "797a81fb": {
     "id": "797a81fb",
@@ -2524,7 +2524,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "216527ba-ebf7-471c-96be-3abf1134391a",
     "externalId": "7f109a34-c477-4f2b-9704-3ccd5306ad84",
-    "previewText": "How many solutions does the given system of equations have?"
+    "previewText": "− 12x + 14y = 36 − 6x + 7y = −18 How many solutions does the given system of equations have?"
   },
   "4f1342d6": {
     "id": "4f1342d6",
@@ -2544,7 +2544,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "21dde64f-322c-43f9-b912-96fcae19c87f",
     "externalId": "e07c6477-a704-4fb6-8142-4f45390607dc",
-    "previewText": "How many sales did the car dealer complete in September?"
+    "previewText": "In August, a car dealer completed 15 more than 3 times the number of sales the car dealer completed in September. In August and September, the car dealer…"
   },
   "7e3f8363": {
     "id": "7e3f8363",
@@ -2576,7 +2576,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "21e9dcf9-1432-4b6d-8d7b-5c3f7526992b",
     "externalId": "f44d3920-a7ed-4c31-815c-11dbfe887d43",
-    "previewText": "Which equation defines , where ?"
+    "previewText": "In the xy-plane, the graph of the linear function f contains the points (0, 3) and (7, 31). Which equation defines f, where y = f(x)?"
   },
   "cdec4c87": {
     "id": "cdec4c87",
@@ -2608,7 +2608,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "22b5afb6-65bd-486a-b679-b5420bb68390",
     "externalId": "d9637287-6236-4171-8284-30cfa0ba9e23",
-    "previewText": "What is the solution to the given system of equations?"
+    "previewText": "y = 12x − 20 y = 28 What is the solution (x, y) to the given system of equations?"
   },
   "d11910d6": {
     "id": "d11910d6",
@@ -2640,7 +2640,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "23176a3a-d48f-445b-8c98-a0de35f8f7fe",
     "externalId": "c300a207-fa7b-4c25-876b-37c0579a9bff",
-    "previewText": "What is the y -intercept of the graph of ?"
+    "previewText": "The graph of the linear function f is shown. What is the y-intercept of the graph of y = f(x)?"
   },
   "0eae6be1": {
     "id": "0eae6be1",
@@ -2672,7 +2672,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2329198f-192c-4ebc-8755-4b0d0c328d16",
     "externalId": "2050beca-5f4f-41a5-92ca-3fcf29a6cc77",
-    "previewText": "Which equation represents the relationship between and ?"
+    "previewText": "The number y is 84 less than the number x. Which equation represents the relationship between x and y?"
   },
   "361f97c7": {
     "id": "361f97c7",
@@ -2704,7 +2704,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2493bc01-0c1d-48a7-87c9-a35446218fcc",
     "externalId": "bd9c2702-bba2-4f95-a9c2-d109cfd98cc1",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 4x − 3. What is the value of f(10)?"
   },
   "447fa970": {
     "id": "447fa970",
@@ -2724,7 +2724,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "24c92804-5107-4c02-9bcd-7e44fe8e1330",
     "externalId": "077b3b36-9acc-43fd-842b-44f85e95f12f",
-    "previewText": "What is the value of when ?"
+    "previewText": "The function f is defined by the equation f(x) = 7x + 2. What is the value of f(x) when x = 4?"
   },
   "3dffe9d2": {
     "id": "3dffe9d2",
@@ -2756,7 +2756,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2541afff-75b8-417a-aba9-8b229142a507",
     "externalId": "f7cecf09-36cf-4934-b397-765b7be1e77c",
-    "previewText": "What was the cost of one sticker?"
+    "previewText": "Josie purchased a pass that cost $19.50 to tour a nature preserve. She also purchased 10 identical stickers to give to her nieces and nephews. The pass and the…"
   },
   "0dd6227f": {
     "id": "0dd6227f",
@@ -2788,7 +2788,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2615b496-fb9e-49ce-a810-2ebf29429a8e",
     "externalId": "07807ef4-fe53-474a-92e4-59c6ea6c579e",
-    "previewText": "At how many points do the graphs of the equations and intersect in the xy -plane?"
+    "previewText": "At how many points do the graphs of the equations y = x + 20 and y = 8x intersect in the xy-plane?"
   },
   "9e5863bd": {
     "id": "9e5863bd",
@@ -2820,7 +2820,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2714c7ef-1d32-4de7-b696-d13fcf1683da",
     "externalId": "1d4cae8e-913c-4a09-b279-259bf349f1f5",
-    "previewText": "Which inequality is true for all values of , where represents a rate of snowfall, in inches per hour, recorded for this snowstorm?"
+    "previewText": "For a snowstorm in a certain town, the minimum rate of snowfall recorded was 0.6 inches per hour, and the maximum rate of snowfall recorded was 1.8 inches per…"
   },
   "842cec4d": {
     "id": "842cec4d",
@@ -2852,7 +2852,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "281a5d1a-a5e6-4dee-b6e4-391cea5bed6a",
     "externalId": "182f4a98-459c-4659-9484-08aa8d678af0",
-    "previewText": "Which inequality best represents this situation, where is the cruising speed, in miles per hour, during this portion of the flight?"
+    "previewText": "During a portion of a flight, a small airplane's cruising speed varied between 150 miles per hour and 170 miles per hour. Which inequality best represents this…"
   },
   "6105234d": {
     "id": "6105234d",
@@ -2884,7 +2884,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "282adec4-e2b5-471c-bfae-63efc8f64354",
     "externalId": "2870e625-1e5c-4b4d-be09-4cc08fc8d83b",
-    "previewText": "Which of the following equations represents this situation?"
+    "previewText": "John paid a total of $165 for a microscope by making a down payment of $37 plus p monthly payments of $16 each. Which of the following equations represents…"
   },
   "7efe5495": {
     "id": "7efe5495",
@@ -2916,7 +2916,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "284408e1-c764-4300-823f-196992b5b7be",
     "externalId": "dce39b31-9110-4b75-93ff-5d7da57a6adc",
-    "previewText": "What is the value of ?"
+    "previewText": "y = 3x 2x + y = 12 The solution to the given system of equations is (x, y). What is the value of 5x?"
   },
   "4edecdba": {
     "id": "4edecdba",
@@ -2936,7 +2936,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "285b1cfd-661f-4eed-b28b-176e6e57ff5a",
     "externalId": "e3d6b3f4-d0ec-46bc-b1d7-45b9bfe60aae",
-    "previewText": "If there are select grade Lincoln Pennies in the collection, how many premium grade Log Cabin Pennies are in the collection?"
+    "previewText": "8x + 11y = 170 The equation gives the possible combinations of the number of 2009 premium grade Log Cabin Pennies, x, and the number of 1996 select grade…"
   },
   "83f2c3bf": {
     "id": "83f2c3bf",
@@ -2968,7 +2968,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "294d9e93-77d5-4358-9029-df59408725f6",
     "externalId": "affdca44-b865-4102-a2b3-d54b3337bd47",
-    "previewText": "Which table gives three values of and their corresponding values of for the given equation?"
+    "previewText": "y = x + 4 Which table gives three values of x and their corresponding values of y for the given equation?"
   },
   "00ec9102": {
     "id": "00ec9102",
@@ -3000,7 +3000,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "29769359-7ad1-49e3-98c4-3c413445fcd3",
     "externalId": "0fd50277-112f-40b1-b403-c45b8c0bef89",
-    "previewText": "Which inequality represents the relationship between the number of containers, , and the number of rolls of tape, , Leo can buy?"
+    "previewText": "Leo goes to a packing store to buy containers and tape. Leo has $15. Each container costs $1.87 and each roll of tape costs $2.40. Which inequality represents…"
   },
   "f305b5ca": {
     "id": "f305b5ca",
@@ -3032,7 +3032,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2a1b7013-101d-4826-9a5c-15a7237a6bbe",
     "externalId": "4d9de101-04d3-4a9b-96ae-eef85f72bd23",
-    "previewText": "If Lorenzo paid a total of for the box of cereal and the strawberries, which of the following equations can be used to find , the number of pounds of strawbe…"
+    "previewText": "Lorenzo purchased a box of cereal and some strawberries at the grocery store. Lorenzo paid $2 for the box of cereal and $1.90 per pound for the strawberries.…"
   },
   "1087f6c4": {
     "id": "1087f6c4",
@@ -3052,7 +3052,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2a5517b5-73eb-441d-8703-e59157b2720b",
     "externalId": "02a67ccb-75a5-4787-89d5-0516399af231",
-    "previewText": "How much more, in dollars, did a ton of crushed stone cost Isabel than a cubic yard of topsoil?"
+    "previewText": "24.5x + 24.75y = 641 Isabel ordered topsoil and crushed stone, which cost a total of $641, for her garden. The given equation represents the relationship…"
   },
   "b5f62071": {
     "id": "b5f62071",
@@ -3072,7 +3072,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2ab2a83c-55be-4924-8d5a-b7ba4e75d2d4",
     "externalId": "f1fcd45c-00d6-4477-bbcd-75ebc3cfc227",
-    "previewText": "If the system has no solution, what is the value of ?"
+    "previewText": "48x − 64y = 48y + 24 r y = one eighth − 12x In the given system of equations, r is a constant. If the system has no solution, what is the value of r?"
   },
   "4d8ccb96": {
     "id": "4d8ccb96",
@@ -3104,7 +3104,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2b04b99a-e909-45f3-9287-ac1287b749d3",
     "externalId": "fb1fc3f7-9487-4a08-841a-d7c028989341",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "A chemist studying the impact of salt on a process mixes x kilograms of a low-salt mixture, which is 2% salt by weight, with y kilograms of a high-salt…"
   },
   "c50ede6d": {
     "id": "c50ede6d",
@@ -3136,7 +3136,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2b64c755-07db-49bd-8c47-29156cd69ba3",
     "externalId": "be93eda4-1b01-4cb3-9e00-0859362e1713",
-    "previewText": "Which inequality represents this situation?"
+    "previewText": "The total cost, in dollars, to rent a surfboard consists of a $25 service fee and a $10 per hour rental fee. A person rents a surfboard for t hours and intends…"
   },
   "c1bd5301": {
     "id": "c1bd5301",
@@ -3156,7 +3156,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2bac1200-915b-4edb-9aa9-c07cb8d30450",
     "externalId": "ef6e2e6b-9410-44c5-86c6-4cce2bdace80",
-    "previewText": "What is the value of ?"
+    "previewText": "A model predicts that a certain animal weighed 241 pounds when it was born and that the animal gained 3 pounds per day in its first year of life. This model is…"
   },
   "9d4270fe": {
     "id": "9d4270fe",
@@ -3188,7 +3188,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2da92141-ae5e-4f13-8567-e22d4adf4030",
     "externalId": "8e8223b7-2824-48a9-a122-1abf78976190",
-    "previewText": "Which statement is the best interpretation of in this context?"
+    "previewText": "A company that creates and sells tape dispensers calculates its monthly profit, in dollars, by subtracting its fixed monthly costs, in dollars, from its…"
   },
   "0c541d87": {
     "id": "0c541d87",
@@ -3220,7 +3220,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2fb56731-aff0-45c8-8b7a-124904010a83",
     "externalId": "c470d4b9-a5d3-44e7-9e33-d10b5151dcde",
-    "previewText": "What is the cost, in dollars, of dozen eggs?"
+    "previewText": "Two customers purchased the same kind of bread and eggs at a store. The first customer paid 12.45 dollars for 1 loaf of bread and 2 dozen eggs. The second…"
   },
   "5c94e6fa": {
     "id": "5c94e6fa",
@@ -3240,7 +3240,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "307e1c7f-87c2-4c82-9c5e-2db49eb15c11",
     "externalId": "214d64ec-0e1a-4a3f-8fcb-73b3eecf4a6b",
-    "previewText": "What is the value of ?"
+    "previewText": "3x + 21 = 3x + k In the given equation, k is a constant. The equation has infinitely many solutions. What is the value of k?"
   },
   "a130fcdc": {
     "id": "a130fcdc",
@@ -3272,7 +3272,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "30deaead-8ff8-43bb-b800-b2a75dcc51fd",
     "externalId": "14b71de8-edf5-4dc4-a0fe-e77ab51f082f",
-    "previewText": "For the given linear function , which table shows three values of and their corresponding values of ?"
+    "previewText": "g(x) = 11x + 4 For the given linear function g, which table shows three values of x and their corresponding values of g(x)?"
   },
   "f5563c26": {
     "id": "f5563c26",
@@ -3304,7 +3304,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "325ecd25-095d-4566-85e6-55ecbafc7bc9",
     "externalId": "5f351eb6-67ee-4ee2-a604-17867c3570b7",
-    "previewText": "What is the value of ?"
+    "previewText": "y = 4 x = y + 6 The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "38bf4e04": {
     "id": "38bf4e04",
@@ -3336,7 +3336,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "32716866-7cbe-47ab-83bd-28aa70a222e4",
     "externalId": "033d8e6a-f7e5-456a-b3ab-38b7ad87a27d",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "A factory makes 9 -inch, 7 -inch, and 4 -inch concrete screws. During a certain day, the number of 9 -inch concrete screws that the factory makes is 5 times…"
   },
   "e6545fa8": {
     "id": "e6545fa8",
@@ -3368,7 +3368,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "32835124-f63d-43dd-b87d-e71a5cc548c2",
     "externalId": "2b87b482-ed79-4f52-87e1-3cd4aec4b340",
-    "previewText": "What is the solution to the system?"
+    "previewText": "The graph of a system of linear equations is shown. What is the solution (x, y) to the system?"
   },
   "3c03cbd8": {
     "id": "3c03cbd8",
@@ -3400,7 +3400,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "33789c11-1b73-45e7-a4c4-55ab784ca8b0",
     "externalId": "7ebcee2e-7a57-4d43-ae10-fe0a44f7791e",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "A certain township consists of a 5 -hectare industrial park and a 24 -hectare neighborhood. The total number of trees in the township is 4,529. The equation 5x…"
   },
   "0b221d05": {
     "id": "0b221d05",
@@ -3432,7 +3432,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "33dc0f9e-8f48-4dcc-a7e6-861e3d5f9a5e",
     "externalId": "efb5e6bb-bcbd-403b-9d21-1e079c979104",
-    "previewText": "Which ordered pair is a solution to this inequality?"
+    "previewText": "The shaded region shown represents the solutions to an inequality. Which ordered pair (x, y) is a solution to this inequality?"
   },
   "7625073d": {
     "id": "7625073d",
@@ -3452,7 +3452,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "33e3e4e4-4c0d-4265-a3f2-ed07062e5d92",
     "externalId": "6b671d8f-d733-464f-b0d9-9d825d5fd66c",
-    "previewText": "How many green tiles does he need?"
+    "previewText": "The equation 7g + 7b = 840 represents the number of blue tiles, b, and the number of green tiles, g, an artist needs for an 840 -square-inch tile project. The…"
   },
   "c5e38487": {
     "id": "c5e38487",
@@ -3472,7 +3472,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "34f965e7-17e2-469d-af3e-18f27c72f3dd",
     "externalId": "e4e2c39c-307d-411e-a829-b1a79fa0bee3",
-    "previewText": "What is the volume of water, in , in the mixture?"
+    "previewText": "A chemist combines water and acetic acid to make a mixture with a volume of 56 milliliters (mL). The volume of acetic acid in the mixture is 10mL. What is the…"
   },
   "9f3cb472": {
     "id": "9f3cb472",
@@ -3504,7 +3504,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3552d49e-1579-4bc4-b9b1-0b6f4e113fa3",
     "externalId": "803e7a6a-e220-4562-862c-82f2d02fcb7f",
-    "previewText": "Which equation defines line ?"
+    "previewText": "Line t in the xy-plane has a slope of −one third and passes through the point (9, 10). Which equation defines line t?"
   },
   "15daa8d6": {
     "id": "15daa8d6",
@@ -3524,7 +3524,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "366cd449-d396-4472-8c3c-ca67129a4b11",
     "externalId": "a24605a1-dcc2-4d33-8f1f-a5e3f3904603",
-    "previewText": "If the equation has infinitely many solutions, what is the value of ?"
+    "previewText": "2x + 16 = a(x + 8) In the given equation, a is a constant. If the equation has infinitely many solutions, what is the value of a?"
   },
   "d7c8ba0b": {
     "id": "d7c8ba0b",
@@ -3556,7 +3556,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "36b07abd-295e-4262-a20e-2bf819eb4e60",
     "externalId": "f33b0055-46c2-4d92-8dbc-03f057ed1886",
-    "previewText": "Which equation defines line ?"
+    "previewText": "In the xy-plane, line t passes through the points (0, 9) and (1, 17). Which equation defines line t?"
   },
   "2f0a43b2": {
     "id": "2f0a43b2",
@@ -3576,7 +3576,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "37040fdb-dd9f-4730-ab4b-32d10009beca",
     "externalId": "67336474-3a8f-4702-9694-98a3abdcc31a",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If x/8 = 5, what is the value of 8/x?"
   },
   "ebf8d2b7": {
     "id": "ebf8d2b7",
@@ -3608,7 +3608,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "371341f1-77aa-4849-b7c0-9dee64773d71",
     "externalId": "afbd028c-6ff7-478a-83f7-9d7942bf56c6",
-    "previewText": "Which equation represents the possible number of large boxes, , and small boxes, , the machine can make each day?"
+    "previewText": "A machine makes large boxes or small boxes, one at a time, for a total of 700 minutes each day. It takes the machine 10 minutes to make a large box or 5…"
   },
   "997bec28": {
     "id": "997bec28",
@@ -3628,7 +3628,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "373bd807-a1c1-4485-93f9-0e12cce12145",
     "externalId": "2ed3a51e-14c9-41a5-8246-b0df7d098ee8",
-    "previewText": "What is the length, in inches, of the third side?"
+    "previewText": "The perimeter of an isosceles triangle is 83 inches. Each of the two congruent sides of the triangle has a length of 24 inches. What is the length, in inches…"
   },
   "40ba6288": {
     "id": "40ba6288",
@@ -3660,7 +3660,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3862f5f8-7c8c-444f-9ba2-96bf89733ffe",
     "externalId": "d08114ae-ef2f-4e5b-a0ef-67d3bb996aa9",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 3x = 30, what is the value of 3x − 12?"
   },
   "6fa1dc0f": {
     "id": "6fa1dc0f",
@@ -3692,7 +3692,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "38efbd35-e664-4106-be65-558595d9a41f",
     "externalId": "b0517abf-3415-4fde-bf1b-cc79e78acc97",
-    "previewText": "Which equation defines line ?"
+    "previewText": "Line r in the xy-plane has a slope of 4 and passes through the point (0, 6). Which equation defines line r?"
   },
   "c6b151d4": {
     "id": "c6b151d4",
@@ -3724,7 +3724,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "39869964-a3c6-41ac-8822-edb03f4aa034",
     "externalId": "aaebe46b-7143-4bb9-ae10-3f9ce2a0fbcb",
-    "previewText": "What is the best interpretation of in this context?"
+    "previewText": "A total of 364 paper straws of equal length were used to construct two types of polygons: triangles and rectangles. The triangles and rectangles were…"
   },
   "99ea3715": {
     "id": "99ea3715",
@@ -3756,7 +3756,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "399521cc-c5a8-4aca-a7f8-41de3fbbc7cf",
     "externalId": "9ac48e4f-1444-4974-8049-572f31e5ed81",
-    "previewText": "If the graph of is shifted down units in the xy -plane, what is the y -intercept of the resulting graph?"
+    "previewText": "If the graph of 27x + 33y = 297 is shifted down 5 units in the xy-plane, what is the y-intercept of the resulting graph?"
   },
   "0d391910": {
     "id": "0d391910",
@@ -3776,7 +3776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "39d29973-22c5-4565-a5de-4e5a8233440a",
     "externalId": "6aba0416-d25e-4a28-b655-c5623b3b71c0",
-    "previewText": "For what value of does ?"
+    "previewText": "The function f is defined by f(x) = 4x. For what value of x does f(x) = 8?"
   },
   "ee439cff": {
     "id": "ee439cff",
@@ -3808,7 +3808,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3a28cf2a-ba3c-4764-b859-21d5d0fe8198",
     "externalId": "816cb6b4-6796-4c47-ae29-2ccb52e5c8ab",
-    "previewText": "Which of the following inequalities represents this situation, where is the number of hours Rhett drove and is the number of hours Jessica drove?"
+    "previewText": "On a car trip, Rhett and Jessica each drove for part of the trip, and the total distance they drove was under 220 miles. Rhett drove at an average speed of 35…"
   },
   "25e1cfed": {
     "id": "25e1cfed",
@@ -3840,7 +3840,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3b6d1415-beb6-4c9b-ab45-5d531a6e160b",
     "externalId": "98dc96db-8257-4f49-95af-515712d5e4e3",
-    "previewText": "How many solutions does the equation have?"
+    "previewText": "How many solutions does the equation 10 (15x − 9) = − 15 (6 − 10x) have?"
   },
   "38a43902": {
     "id": "38a43902",
@@ -3860,7 +3860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3bf23efb-2dac-4dd5-9536-ba4f294c03c1",
     "externalId": "4754b73c-5377-41de-93c1-d49dd784c2c0",
-    "previewText": "What is the value of x ?"
+    "previewText": "y = −2x 3x + y = 40 The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "930c2990": {
     "id": "930c2990",
@@ -3892,7 +3892,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3c6dd176-118f-4d19-b882-9c0005eb2f8b",
     "externalId": "af90e68d-767f-4f40-82c5-58dbdc93234b",
-    "previewText": "What is the estimated volume, in liters, of the hydrogen when its temperature is kelvins?"
+    "previewText": "Hydrogen is placed inside a container and kept at a constant pressure. The graph shows the estimated volume y, in liters, of the hydrogen when its temperature…"
   },
   "317e80f9": {
     "id": "317e80f9",
@@ -3924,7 +3924,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3c99ae45-761f-4502-8b01-a175f4094aea",
     "externalId": "f0975e35-afbb-4d74-9091-7a06a2bf4d03",
-    "previewText": "What is the solution to the given system of equations?"
+    "previewText": "x + y = 18 5y = x What is the solution (x, y) to the given system of equations?"
   },
   "541bef2f": {
     "id": "541bef2f",
@@ -3956,7 +3956,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3e8dfd58-78d1-40c2-a518-ef7bf4964012",
     "externalId": "57e960ad-dbb1-486d-9f07-1da462789c42",
-    "previewText": "Which point is a solution to the given system of inequalities in the xy -plane?"
+    "previewText": "y ≤ x + 7 y ≥ −2x − 1 Which point (x, y) is a solution to the given system of inequalities in the xy-plane?"
   },
   "6a87902f": {
     "id": "6a87902f",
@@ -3988,7 +3988,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4087b4a7-e8fd-4bc6-ae22-b3ecb9bf0737",
     "externalId": "5c64450d-1ff5-486d-bc37-e47fa80d2f7d",
-    "previewText": "At how many points do the graphs of the given equations intersect in the xy -plane?"
+    "previewText": "y = 2x + 10 y = 2x − 1 At how many points do the graphs of the given equations intersect in the xy-plane?"
   },
   "f75bd744": {
     "id": "f75bd744",
@@ -4008,7 +4008,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "40b2874d-223c-449f-a39e-a62239e9a36b",
     "externalId": "386cf16e-ddc8-4613-85b9-de02ba844834",
-    "previewText": "If the system has no solution, what is the value of ?"
+    "previewText": "4x − 6y = 10y + 2 t y = one half + 2x In the given system of equations, t is a constant. If the system has no solution, what is the value of t?"
   },
   "d0e614a6": {
     "id": "d0e614a6",
@@ -4040,7 +4040,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "417f04b7-dff7-4106-9a97-b7453d46857a",
     "externalId": "3e65e30b-6f1f-4e34-9ac7-2f2019988ed3",
-    "previewText": "Which table gives three values of and their corresponding values of for the given equation?"
+    "previewText": "three fifths x + three fourths y = 7 Which table gives three values of x and their corresponding values of y for the given equation?"
   },
   "17d80dc3": {
     "id": "17d80dc3",
@@ -4060,7 +4060,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "41cb8411-f6fe-46d3-b3f4-d8206c2e8031",
     "externalId": "6033a1e4-007d-42e9-ada3-25ad35a47e81",
-    "previewText": "What is the x -coordinate of the x -intercept of line ?"
+    "previewText": "In the xy-plane, line k has a slope of 5 and a y-intercept of (0, −35). What is the x-coordinate of the x-intercept of line k?"
   },
   "1d18794b": {
     "id": "1d18794b",
@@ -4092,7 +4092,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "41e7e031-0892-4e82-95a5-27b60b4687e6",
     "externalId": "821016f4-912a-4737-9916-2b5d5ea434a3",
-    "previewText": "Which equation represents this situation, where is the total cost, in dollars, of this service contract for months?"
+    "previewText": "A contract for a certain service requires a onetime activation cost of $35 and a monthly cost of $23. Which equation represents this situation, where c is the…"
   },
   "b450ab03": {
     "id": "b450ab03",
@@ -4124,7 +4124,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "428dc96f-a483-40b4-8e38-792ad688c370",
     "externalId": "7d5c4716-5975-4df0-abca-00aaa9789ed0",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "An employee at a restaurant prepares sandwiches and salads. It takes the employee 1.5 minutes to prepare a sandwich and 1.9 minutes to prepare a salad. The…"
   },
   "b3abf40f": {
     "id": "b3abf40f",
@@ -4156,7 +4156,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "42cd9a7a-9a79-4cee-a8fe-dd2f18a8a248",
     "externalId": "ea18109c-11ea-4e1e-a907-b4a77b4a93e1",
-    "previewText": "If a temperature increased by kelvins, by how much did the temperature increase, in degrees Fahrenheit?"
+    "previewText": "F (x) = nine fifths (x − 273.15) + 32 The function F gives the temperature, in degrees Fahrenheit, that corresponds to a temperature of x kelvins. If a…"
   },
   "1c29bfd1": {
     "id": "1c29bfd1",
@@ -4188,7 +4188,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "43a1259b-def2-4b5b-9c1f-4850a974410d",
     "externalId": "17c37dcf-800e-41d5-8367-1ccfbfa33af2",
-    "previewText": "What is the total pressure, in , exerted on the scuba diver at feet below sea level?"
+    "previewText": "The pressure exerted on a scuba diver at sea level is 14.70 pounds per square inch (psi). For each foot the scuba diver descends below sea level, the pressure…"
   },
   "dd875c97": {
     "id": "dd875c97",
@@ -4220,7 +4220,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "440b5015-fdcd-4f5b-aaf5-f7b4094a3006",
     "externalId": "ea1a5afe-c544-44e2-a9c7-b0921f19d7a7",
-    "previewText": "Which inequality represents the possible combinations of the number of -pound crates, , and the number of -pound crates, , the truck can haul during one trip…"
+    "previewText": "A truck can haul a maximum weight of 5,630 pounds. During one trip, the truck will be used to haul a 190 -pound piece of equipment as well as several crates.…"
   },
   "e6cb2402": {
     "id": "e6cb2402",
@@ -4240,7 +4240,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "44e032e4-a809-46c6-857e-a101e0a7b888",
     "externalId": "e9630635-49ff-4317-9dc7-81fb2b4d2e19",
-    "previewText": "What is the value of ?"
+    "previewText": "3 (k x + 13) = 48/17x + 36 In the given equation, k is a constant. The equation has no solution. What is the value of k?"
   },
   "e470e19d": {
     "id": "e470e19d",
@@ -4272,7 +4272,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "45194be8-db5a-4ff0-ae9a-08a92aed4cf2",
     "externalId": "f0bbaf49-87a8-4fb3-b54f-eadea2dca1a9",
-    "previewText": "What is the x -intercept of the graph of in the xy -plane?"
+    "previewText": "The function f is defined by f(x) = 7x − 84. What is the x-intercept of the graph of y = f(x) in the xy-plane?"
   },
   "af711d1b": {
     "id": "af711d1b",
@@ -4304,7 +4304,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "453acf16-dbbe-4c95-bff3-eb0e69aa042b",
     "externalId": "6bf54304-ff33-4fc3-8ab3-b9c8c115f618",
-    "previewText": "Which equation could represent this linear relationship?"
+    "previewText": "The table gives the average time t, in minutes, it takes Carly to travel a certain distance d, in kilometers. Which equation could represent this linear…"
   },
   "f7e39fe9": {
     "id": "f7e39fe9",
@@ -4324,7 +4324,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "46430e32-da44-47d0-9533-7e8cffa94671",
     "externalId": "b64bd9d3-56b1-45f6-b301-f29dfd4eb579",
-    "previewText": "What is the value of ?"
+    "previewText": "x 10 15 20 25 f(x) 82 137 192 247 The table shows four values of x and their corresponding values of f(x). There is a linear relationship between x and f(x)…"
   },
   "4a090a46": {
     "id": "4a090a46",
@@ -4356,7 +4356,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "46c2bc4a-acbb-4446-90c7-8d9657997d29",
     "externalId": "43bbec1d-b28f-43e6-89b0-1582a7e5c4a3",
-    "previewText": "If Julissa already has hours of flight time, what is the minimum number of additional hours of flight time Julissa needs to get her private pilot certification?"
+    "previewText": "Julissa needs at least 100 hours of flight time to get her private pilot certification. If Julissa already has 86 hours of flight time, what is the minimum…"
   },
   "415ab1d2": {
     "id": "415ab1d2",
@@ -4388,7 +4388,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "46c3938d-310c-40f7-8421-83952760dc54",
     "externalId": "2d19a50f-046d-44a2-92f8-a10cf81a3e3c",
-    "previewText": "If and are positive constants, which equation could define ?"
+    "previewText": "The graph of the linear function y = f(x) + 19 is shown. If c and d are positive constants, which equation could define f?"
   },
   "aff28230": {
     "id": "aff28230",
@@ -4420,7 +4420,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "473ba0ae-2e27-4eb0-83ed-ba1a8f79edfc",
     "externalId": "0fe484a0-8389-4fe5-93dd-5d56c07a7c9c",
-    "previewText": "What is the value of ?"
+    "previewText": "x = 10 y = x + 21 The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "f5929f7a": {
     "id": "f5929f7a",
@@ -4452,7 +4452,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "47548dc0-42b0-4e09-aaca-80db7779a364",
     "externalId": "b992e5d3-e84d-4c00-86c0-75f34b0c6f14",
-    "previewText": "What is the value of ?"
+    "previewText": "y = − one ninth x y = one half x The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "6c71f3ec": {
     "id": "6c71f3ec",
@@ -4484,7 +4484,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "48486e3c-cc14-4f67-abfe-313edea866e1",
     "externalId": "7e2ec609-ff10-4d96-85a3-7a8db042e0c0",
-    "previewText": "Which of the following inequalities represents all possible values of total sales , in dollars, the salesperson can make this year in order to meet that goal?"
+    "previewText": "A salesperson’s total earnings consist of a base salary of x dollars per year, plus commission earnings of 11% of the total sales the salesperson makes during…"
   },
   "e9908930": {
     "id": "e9908930",
@@ -4516,7 +4516,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "48834f58-77fa-461b-9246-0ec88fd1ac71",
     "externalId": "c16f36d3-645b-4e76-856d-2cc2c923b53c",
-    "previewText": "If , which equation defines ?"
+    "previewText": "For the linear function f, the table shows three values of x and their corresponding values of f(x). If h(x) = f(x) − 13, which equation defines h?"
   },
   "51568fb9": {
     "id": "51568fb9",
@@ -4548,7 +4548,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "49a69edb-8b5a-4049-923a-56d70d03f28e",
     "externalId": "e7a189d8-ea3e-4bf1-b0c2-bb03d3f29337",
-    "previewText": "What is the slope of the graph of in the xy -plane?"
+    "previewText": "What is the slope of the graph of 10x − 5y = −12 in the xy-plane?"
   },
   "9aaf7786": {
     "id": "9aaf7786",
@@ -4568,7 +4568,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4aa075c7-1443-4d3d-a2e8-51ef129a9ef9",
     "externalId": "d4f91dd3-90d3-4caa-a259-64740bd3f7e3",
-    "previewText": "What is the y -coordinate of the y -intercept of line ?"
+    "previewText": "In the xy-plane, line p has a slope of −five thirds and an x-intercept of (−6, 0). What is the y-coordinate of the y-intercept of line p?"
   },
   "5cf1bbc9": {
     "id": "5cf1bbc9",
@@ -4600,7 +4600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4c077efb-cb9e-4f91-8f16-bcff26f3bee1",
     "externalId": "d243de3a-1370-41b8-a350-5396b80263a0",
-    "previewText": "What is the best interpretation of the slope of the graph in this context?"
+    "previewText": "The graph of the function, where, gives the total cost, in dollars, for a certain video game system and games. What is the best interpretation of the slope of…"
   },
   "74c03c21": {
     "id": "74c03c21",
@@ -4632,7 +4632,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4c8bea11-e38b-4d52-a733-4fe399e198fc",
     "externalId": "20220edf-4df0-47cb-bce6-798d01c48907",
-    "previewText": "If is the time, in hours, the bus traveled on the highway and is the time, in hours, it traveled on local roads, which system of equations represents this si…"
+    "previewText": "A bus traveled on the highway and on local roads to complete a trip of 160 miles. The trip took 4 hours. The bus traveled at an average speed of 55 miles per…"
   },
   "b51c173d": {
     "id": "b51c173d",
@@ -4664,7 +4664,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4cf988a3-e79b-429e-bc35-33e87a67d08c",
     "externalId": "ec93b358-6d54-4c6a-9e2b-fac8a57da030",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the linear function f, the graph of y = f(x) in the xy-plane has a slope of 2 and has a y-intercept at (0, −5). Which equation defines f?"
   },
   "68f2cbaf": {
     "id": "68f2cbaf",
@@ -4696,7 +4696,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4e291320-9562-4ddd-9ccb-36c63f57f8b3",
     "externalId": "d9aed3a1-8247-4847-89fd-1c615ddd8b29",
-    "previewText": "What is the minimum number of hours Ty must walk on that day to fulfill the daily goal?"
+    "previewText": "Ty set a goal to walk at least 24 kilometers every day to prepare for a multiday hike. On a certain day, Ty plans to walk at an average speed of 4 kilometers…"
   },
   "c81f1c2f": {
     "id": "c81f1c2f",
@@ -4716,7 +4716,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4f83b2d3-ff59-4111-81df-2810f2db2edd",
     "externalId": "9a75850f-42ca-4792-94aa-fe7d5258a84c",
-    "previewText": "What is the monthly fee, in dollars, the facility charges to keep crates in storage?"
+    "previewText": "f(x) = 45x + 600 The function f gives the monthly fee f(x), in dollars, a facility charges to keep x crates in storage. What is the monthly fee, in dollars…"
   },
   "4047cfa7": {
     "id": "4047cfa7",
@@ -4748,7 +4748,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4fa166b8-b140-4c58-8f5a-096c5e8c40e9",
     "externalId": "782fda69-e7ad-4084-b602-feec64776b52",
-    "previewText": "If a student's essay already has words, what is the maximum number of additional words the student can include in the essay?"
+    "previewText": "For a literature class, a student's essay needs to have no more than 5,000 words. If a student's essay already has 3,026 words, what is the maximum number of…"
   },
   "4702da8f": {
     "id": "4702da8f",
@@ -4780,7 +4780,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4fa3a0fc-ea5e-4d3f-a170-25f213ef5c0c",
     "externalId": "0bd2a2ec-0bbd-4cd3-a37f-8e35808487c2",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 80 − 6x. What is the value of f(7)?"
   },
   "018a2704": {
     "id": "018a2704",
@@ -4812,7 +4812,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "51525725-2d70-4d95-b27c-e7bdd2411cfd",
     "externalId": "0964937e-bca9-49a1-ae3a-255505993ab8",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 46 = 16 + 2 (x − 8), what is the value of 2 (x − 8)?"
   },
   "b988eeec": {
     "id": "b988eeec",
@@ -4832,7 +4832,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "516a99c6-7200-4011-94e3-2502a2c2b9ce",
     "externalId": "839b7fb0-37a1-46d9-9dce-f3af7e85c97e",
-    "previewText": "If the function is defined as , what is the x -coordinate of the x -intercept of the graph of in the xy -plane?"
+    "previewText": "The functions f and g are defined as f(x) = one fourth x − 9 and g(x) = three fourths x + 21. If the function h is defined as h(x) = f(x) + g(x), what is the…"
   },
   "3d04de9c": {
     "id": "3d04de9c",
@@ -4864,7 +4864,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "51c02cfd-9858-4a82-9307-29f2e9f7abc2",
     "externalId": "5b069676-b4f1-4f88-aa86-55183f3f0055",
-    "previewText": "How many yellow flags were used?"
+    "previewText": "A principal used a total of 25 flags that were either blue or yellow for field day. The principal used 20 blue flags. How many yellow flags were used?"
   },
   "8a87c2c8": {
     "id": "8a87c2c8",
@@ -4896,7 +4896,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "53884b80-dd87-4d93-ba29-904916e46ec1",
     "externalId": "4d15e7be-e330-43ce-90bb-537310380c04",
-    "previewText": "What is the value of ?"
+    "previewText": "x + 3 = − 2y + 5 x − 3 = 2y + 7 The solution to the given system of equations is (x, y). What is the value of 2x?"
   },
   "60f71697": {
     "id": "60f71697",
@@ -4928,7 +4928,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5581ebe8-5ea2-4341-b144-d5219c6e767a",
     "externalId": "0f1aa9d1-12d4-4e22-b2aa-c753912a2a2e",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "8x = 88 What value of x is the solution to the given equation?"
   },
   "9a216c0f": {
     "id": "9a216c0f",
@@ -4960,7 +4960,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "55b63c29-e58e-48e8-bb54-78b354c89ede",
     "externalId": "1fe5014a-3025-473b-a798-53f9ceab24bd",
-    "previewText": "Which system of equations gives the original price , in dollars, of the mirror and the original price , in dollars, of the vase?"
+    "previewText": "The combined original price for a mirror and a vase is $60. After a 25% discount to the mirror and a 45% discount to the vase are applied, the combined sale…"
   },
   "0d5495a6": {
     "id": "0d5495a6",
@@ -4980,7 +4980,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "568d9220-fa92-4f95-96f2-4d080c906bda",
     "externalId": "b4b8b378-61b2-456e-8bc3-884fa80f6a40",
-    "previewText": "What is the value of ?"
+    "previewText": "h(x) = x + b For the linear function h, b is a constant and h(0) = 45. What is the value of b?"
   },
   "6ba39da5": {
     "id": "6ba39da5",
@@ -5000,7 +5000,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5755c0cc-5202-4e0f-9d34-23d1dde4c753",
     "externalId": "a94ddb79-a5ea-48b4-ac01-838bf92d16fb",
-    "previewText": "What is the value of ?"
+    "previewText": "2a + 8b = 198 2a + 4b = 98 The solution to the given system of equations is (a, b). What is the value of b?"
   },
   "33e4af6b": {
     "id": "33e4af6b",
@@ -5032,7 +5032,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5833ece4-5ea9-45a9-a9d5-8a37477c5f97",
     "externalId": "e35017e8-7f1b-42e1-a7bd-e47cb7628320",
-    "previewText": "What is the y -intercept of the graph?"
+    "previewText": "The graph of the function f is shown, where y = f(x). What is the y-intercept of the graph?"
   },
   "bbb0359a": {
     "id": "bbb0359a",
@@ -5064,7 +5064,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "58682656-e96c-4585-a681-297b0e9e8c4d",
     "externalId": "10508e20-26b1-4e5b-8b38-3ab2f8695a5f",
-    "previewText": "Which equation represents the linear relationship between and ?"
+    "previewText": "The table shows three values of x and their corresponding values of y. Which equation represents the linear relationship between x and y?"
   },
   "606cdce7": {
     "id": "606cdce7",
@@ -5096,7 +5096,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "587d84a2-4b74-448a-b000-5db2cc1a5664",
     "externalId": "efb2f017-fd60-4d55-aa5b-bf7aa344524d",
-    "previewText": "Which of the following equations represents this relationship?"
+    "previewText": "The table shows four values of x and their corresponding values of y. There is a linear relationship between x and y. Which of the following equations…"
   },
   "1a621af4": {
     "id": "1a621af4",
@@ -5116,7 +5116,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "59007602-7ea9-4b62-8cee-b52f0cf410df",
     "externalId": "c72f11a1-3ee5-4aee-a4eb-ef3be78817bb",
-    "previewText": "If the value of is , what is the greatest possible value of ?"
+    "previewText": "A number x is at most 2 less than 3 times the value of y. If the value of y is −4, what is the greatest possible value of x?"
   },
   "3e9eaffc": {
     "id": "3e9eaffc",
@@ -5148,7 +5148,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5933da62-0fb2-4ba7-87ab-2f4230eeef46",
     "externalId": "83a73190-62d2-4465-82e0-b6794ffbddf6",
-    "previewText": "Which statement is the best interpretation of the y -intercept of the graph of in the xy -plane in this context?"
+    "previewText": "Caleb used juice to make popsicles. The function f(x) = − 5x + 30 approximates the volume, in fluid ounces, of juice Caleb had remaining after making x…"
   },
   "483d208d": {
     "id": "483d208d",
@@ -5180,7 +5180,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5a025b55-8394-49f1-919f-4fdcaf0a9a87",
     "externalId": "3567f63b-262e-4925-aa9a-31ab8da38bd7",
-    "previewText": "How many more points is a circle token worth than a square token?"
+    "previewText": "At a state fair, attendees can win tokens that are worth a different number of points depending on the shape. One attendee won S square tokens and C circle…"
   },
   "a775af14": {
     "id": "a775af14",
@@ -5212,7 +5212,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5b2ab36f-dd54-4bd7-9d8f-87faebb848a1",
     "externalId": "3ad33584-7909-480c-b2c2-e9092550290d",
-    "previewText": "Which equation defines , where ?"
+    "previewText": "In the xy-plane, the graph of the linear function f contains the points (0, 2) and (8, 34). Which equation defines f, where y = f(x)?"
   },
   "9551cd91": {
     "id": "9551cd91",
@@ -5244,7 +5244,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5b8e1372-790c-41dc-9034-c4431e4046f9",
     "externalId": "022bc7aa-cc1a-41cc-8856-f626e8d243ac",
-    "previewText": "Which equation represents the linear relationship between and ?"
+    "previewText": "The table shows the linear relationship between the number of cars, c, on a commuter train and the maximum number of passengers and crew, p, that the train can…"
   },
   "db0107df": {
     "id": "db0107df",
@@ -5264,7 +5264,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5b97ca84-0cb4-447e-8ae5-f99b13e13ca3",
     "externalId": "63b423d6-d760-4ccc-974a-f9ad2904f1e9",
-    "previewText": "What is the value of ?"
+    "previewText": "The y-intercept of the graph of 12x + 2y = 18 in the xy-plane is (0, y). What is the value of y?"
   },
   "b8fa27db": {
     "id": "b8fa27db",
@@ -5284,7 +5284,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5beff8ad-0dd8-4c39-b838-142928516c43",
     "externalId": "d57fb5b1-3f4b-4846-927d-9d44e8d5aa05",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line j is shown in the xy-plane. Line k (not shown) is parallel to line j. What is the slope of line k?"
   },
   "b9835972": {
     "id": "b9835972",
@@ -5304,7 +5304,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5c336051-559f-4a09-9124-7c507e55bcf3",
     "externalId": "155657c1-cb62-489d-b3be-d87bbbf5aada",
-    "previewText": "If line also passes through the point , what is the value of ?"
+    "previewText": "In the xy-plane, line script l passes through the point (0, 0) and is parallel to the line represented by the equation y = 8x + 2. If line script l also passes…"
   },
   "7b17f86a": {
     "id": "7b17f86a",
@@ -5324,7 +5324,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5d07d6af-0398-4970-a9fe-571ed4e435d2",
     "externalId": "68357233-11ec-44c6-882e-eb8bb84450eb",
-    "previewText": "What is the value of when ?"
+    "previewText": "f(x) = x + eight elevenths The function f is defined by the given equation. What is the value of f(x) when x = three elevenths?"
   },
   "ebd457f4": {
     "id": "ebd457f4",
@@ -5344,7 +5344,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5db216ea-5762-4e45-bd9a-282270705d87",
     "externalId": "74ab7488-2efa-4e42-86ec-970c72177393",
-    "previewText": "If Brian continues to save at this rate, how much money, in dollars, will Brian save in weeks?"
+    "previewText": "Brian saves two fifths of the $215 he earns each week from his job. If Brian continues to save at this rate, how much money, in dollars, will Brian save in 9…"
   },
   "e0f59119": {
     "id": "e0f59119",
@@ -5364,7 +5364,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5e9d5c21-daf7-4302-97b9-9ad5664a1915",
     "externalId": "2f6fe99e-a285-4b30-b61f-c4864a95e6e6",
-    "previewText": "What is the slope of the graph of in the xy -plane?"
+    "previewText": "What is the slope of the graph of y = one third (29x + 10) + 5x in the xy-plane?"
   },
   "d1f50dbe": {
     "id": "d1f50dbe",
@@ -5396,7 +5396,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5eb3c956-d273-4d78-bd23-39f9fbf023f8",
     "externalId": "5904d2e1-1ae5-40cf-915f-050b6b6d3111",
-    "previewText": "Which equation represents the total amount of stain , in gallons, needed to stain the fence in this yard twice?"
+    "previewText": "One gallon of stain will cover 170 square feet of a surface. A yard has a total fence area of w square feet. Which equation represents the total amount of…"
   },
   "6c5c2a81": {
     "id": "6c5c2a81",
@@ -5428,7 +5428,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5f20600b-c95d-4290-9bec-f49d11276435",
     "externalId": "47f92079-253b-46b3-a924-90dc197bbd5c",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the linear function h, the graph of y = h(x) in the xy-plane passes through the points (7, 21) and (9, 25). Which equation defines h?"
   },
   "adf60b28": {
     "id": "adf60b28",
@@ -5460,7 +5460,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5f6ea4d7-81f0-4753-b75d-ad4890a695e4",
     "externalId": "27ae61df-4f9b-484e-84cb-efeecdfbdc47",
-    "previewText": "Which statement is the best interpretation of in this context?"
+    "previewText": "f(x) = 8x + 4 The function f gives the estimated height, in feet, of a willow tree x years after its height was first measured. Which statement is the best…"
   },
   "b8cbe394": {
     "id": "b8cbe394",
@@ -5492,7 +5492,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5fe2333d-7abb-4c1e-88d3-cbfd7a18668a",
     "externalId": "49a43146-5d4a-4013-b46e-e0aa9a32fd1d",
-    "previewText": "Which equation represents the total cost , in dollars, to rent the tent with insurance for days?"
+    "previewText": "Sean rents a tent at a cost of $11 per day plus a onetime insurance fee of $10. Which equation represents the total cost c, in dollars, to rent the tent with…"
   },
   "05bb1af9": {
     "id": "05bb1af9",
@@ -5524,7 +5524,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5fe31180-2a3c-4cfd-8906-a6787f8b6cbe",
     "externalId": "658ecb3f-b141-4d7a-abcb-105abef728e2",
-    "previewText": "Which equation defines function ?"
+    "previewText": "The graph of y = f(x) + 14 is shown. Which equation defines function f?"
   },
   "cc7ffe02": {
     "id": "cc7ffe02",
@@ -5556,7 +5556,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "60124e4f-8d00-466a-ad8f-326993627a9d",
     "externalId": "a44626e2-3239-48f1-90f6-145e3b8b2c54",
-    "previewText": "Which is the best interpretation of in this context?"
+    "previewText": "Keenan made 32 cups of vegetable broth. Keenan then filled x small jars and y large jars with all the vegetable broth he made. The equation 3x + 5y = 32…"
   },
   "86f7483f": {
     "id": "86f7483f",
@@ -5588,7 +5588,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "605cf68e-3746-46f6-b6e4-14e58db81817",
     "externalId": "dcb9ea1e-c069-4c4c-92f7-b7633bfd6904",
-    "previewText": "Which inequality represents this situation, where is a possible distance, in miles, this dragonfly traveled between stopover locations during spring migration?"
+    "previewText": "During spring migration, a dragonfly traveled a minimum of 1,510 miles and a maximum of 4,130 miles between stopover locations. Which inequality represents…"
   },
   "bf5f80c6": {
     "id": "bf5f80c6",
@@ -5620,7 +5620,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "610781bd-312c-4ee8-b488-02beef6bb456",
     "externalId": "4e92e788-6fae-4f7c-a838-84939a7bdd2f",
-    "previewText": "Which point ( , ) is a solution to the given inequality in the -plane?"
+    "previewText": "Which point (, ) is a solution to the given inequality in the -plane?"
   },
   "aeaba0b6": {
     "id": "aeaba0b6",
@@ -5640,7 +5640,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "6441fcfb-0fca-49fc-b63b-d0d687bcadb2",
     "externalId": "ce1f679e-3746-457e-9ae8-995927d4a604",
-    "previewText": "How many games can be played for a total cost of ?"
+    "previewText": "f(x) = 14 + 4x The function f represents the total cost, in dollars, of attending an arcade when x games are played. How many games can be played for a total…"
   },
   "8368afd1": {
     "id": "8368afd1",
@@ -5672,7 +5672,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "64c67b59-5e2b-4bd0-9826-925bc48e5afa",
     "externalId": "1f20ceb9-1f8d-417b-b1f8-a18ac789333a",
-    "previewText": "If Melvin purchased lemons and pounds of tangerines for a total of , how many pounds of lemons did he purchase?"
+    "previewText": "The graph shows the possible combinations of the number of pounds of tangerines and lemons that could be purchased for $18 at a certain store. If Melvin…"
   },
   "70d9516e": {
     "id": "70d9516e",
@@ -5704,7 +5704,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "674ff5f7-e74c-4280-a64a-8e87f8dd465c",
     "externalId": "4c2cb31a-9ec5-40cc-863d-4baac298c63b",
-    "previewText": "How many feet from the marker will the bus be seconds after passing the marker?"
+    "previewText": "A bus is traveling at a constant speed along a straight portion of road. The equation d = 30t gives the distance d, in feet from a road marker, that the bus…"
   },
   "1362ccde": {
     "id": "1362ccde",
@@ -5724,7 +5724,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "680e2c75-16e2-4d85-9a2b-e23243e72b39",
     "externalId": "96dd952c-8f39-4328-a087-4989624fb279",
-    "previewText": "What is the value of ?"
+    "previewText": "y = 4x + 1 4y = 15x − 8 The solution to the given system of equations is (x, y). What is the value of x − y?"
   },
   "720e51ac": {
     "id": "720e51ac",
@@ -5756,7 +5756,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "686884eb-3c5b-428f-b02c-cc79b2d0c665",
     "externalId": "d37f3f28-86cf-4511-ab8e-f7639eafd76a",
-    "previewText": "What is the cost, in dollars, for the manufacturer to make rings?"
+    "previewText": "The cost y, in dollars, for a manufacturer to make x rings is represented by the line shown. What is the cost, in dollars, for the manufacturer to make 60…"
   },
   "4de87c9a": {
     "id": "4de87c9a",
@@ -5788,7 +5788,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "68b325ef-b233-4aef-b581-97f5145ad7da",
     "externalId": "d4e10666-e119-46af-8dba-a8d527aeca75",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "3 more than 8 times a number x is equal to 83. Which equation represents this situation?"
   },
   "c307283c": {
     "id": "c307283c",
@@ -5852,7 +5852,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6a112bc0-84e1-4045-a139-a329b3c3b251",
     "externalId": "b5527b99-0bdb-46d2-9513-73a5fae75276",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 3x − 8. What is the value of f(7)?"
   },
   "a0489274": {
     "id": "a0489274",
@@ -5884,7 +5884,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6a85559e-55eb-4baa-8c8c-5737ca3662cb",
     "externalId": "cb6510bf-691c-4361-8c92-372e7946de91",
-    "previewText": "What is the value of ?"
+    "previewText": "y = − one fifth x y = one seventh x The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "9db5b5c1": {
     "id": "9db5b5c1",
@@ -5916,7 +5916,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6aa421ae-9aa7-40b6-9478-e539b4efc7d7",
     "externalId": "2afd7270-62a5-4b7b-9b32-31529be1acdd",
-    "previewText": "What is the value of ?"
+    "previewText": "4x = 20 − 3x + y = −7 The solution to the given system of equations is (x, y). What is the value of x + y?"
   },
   "3174f07d": {
     "id": "3174f07d",
@@ -5948,7 +5948,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6bc7a3df-efae-4a76-b596-d7f5cedaeefb",
     "externalId": "b057ae02-4dbf-4141-afa7-c0784af1f5b2",
-    "previewText": "What is the y -intercept of the graph of ?"
+    "previewText": "The graph of the linear function f is shown, where y = f(x). What is the y-intercept of the graph of f?"
   },
   "7866a908": {
     "id": "7866a908",
@@ -5980,7 +5980,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6d0e0f4f-f3ba-4126-b29e-694629757ca9",
     "externalId": "b07eee5e-2b48-42ca-9bdf-9cdd01089b62",
-    "previewText": "What was the mass, in grams, of the silicon in the second piece?"
+    "previewText": "A sample of a certain alloy has a total mass of 50.0 grams and is 50.0% silicon by mass. The sample was created by combining two pieces of different alloys.…"
   },
   "12b04e68": {
     "id": "12b04e68",
@@ -6012,7 +6012,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6d6f6888-c3d4-40bb-906a-14504be4eb2b",
     "externalId": "8cb965d3-c0cb-4549-8b51-5decc372d910",
-    "previewText": "How many people contributed as a volunteer?"
+    "previewText": "A total of 165 people contributed to a charity event as either a donor or a volunteer. 130 people contributed as a donor. How many people contributed as a…"
   },
   "e7b6f0d1": {
     "id": "e7b6f0d1",
@@ -6044,7 +6044,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6d8d49ce-bc42-40ed-9dfe-21e6860f5a68",
     "externalId": "7084509a-2eca-4996-a36e-1e7ed19fdd12",
-    "previewText": "Which equation has the same solution as the given equation?"
+    "previewText": "4x + 6 = 18 Which equation has the same solution as the given equation?"
   },
   "b78cd5df": {
     "id": "b78cd5df",
@@ -6064,7 +6064,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7012bedf-1125-48da-bd24-d6d3794df5f8",
     "externalId": "a19c43f7-f093-4542-805a-9d67d7af0efa",
-    "previewText": "What is the greatest number of attendees possible without exceeding the budget?"
+    "previewText": "An event planner is planning a party. It costs the event planner a onetime fee of $35 to rent the venue and $10.25 per attendee. The event planner has a budget…"
   },
   "72a5fd28": {
     "id": "72a5fd28",
@@ -6084,7 +6084,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7073f2d5-ac34-4f5c-818b-307a5461afe0",
     "externalId": "784ebc69-0579-465e-9969-ad19889a3bd4",
-    "previewText": "What is the minimum number of packages that should be bought for the party?"
+    "previewText": "For a party, 50 dinner rolls are needed. Dinner rolls are sold in packages of 12. What is the minimum number of packages that should be bought for the party?"
   },
   "f79fffba": {
     "id": "f79fffba",
@@ -6116,7 +6116,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "71c66ca7-8efa-42ed-8224-b0f95bc397b0",
     "externalId": "d3019424-6572-4d26-990d-bc85bde91bda",
-    "previewText": "What is the value of ?"
+    "previewText": "The function h is defined by h(x) = 3x − 7. What is the value of h(−2)?"
   },
   "7d5d1b32": {
     "id": "7d5d1b32",
@@ -6136,7 +6136,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "71cdf101-a40a-49b2-b6ae-70a8c433d340",
     "externalId": "c17521a8-2834-4b36-9f1a-dca9bf6e906d",
-    "previewText": "What is the value of ?"
+    "previewText": "2 (k x − n) = −28/15x − 36/19 In the given equation, k and n are constants and n > 1. The equation has no solution. What is the value of k?"
   },
   "e7343559": {
     "id": "e7343559",
@@ -6168,7 +6168,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7276af31-bb7f-45e7-8c0a-98c1325b63ca",
     "externalId": "a63a0a09-9923-4dab-b757-04fffd0b40b1",
-    "previewText": "Which table gives three values of and their corresponding values of for the given equation?"
+    "previewText": "y = − 4x + 40 Which table gives three values of x and their corresponding values of y for the given equation?"
   },
   "a9039591": {
     "id": "a9039591",
@@ -6200,7 +6200,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7321afbc-70e7-4bf5-8848-f2227608fd5a",
     "externalId": "79c4d360-5538-4b1d-992c-a822445814d8",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the linear function f, the table shows three values of x and their corresponding values of f(x). Which equation defines f(x)?"
   },
   "ee7b1de1": {
     "id": "ee7b1de1",
@@ -6220,7 +6220,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "73857a20-b09c-4ca2-a92e-587e4a2e0732",
     "externalId": "3e613a2d-72f8-4e08-8fce-8abf51849968",
-    "previewText": "If the owner pays per candle to purchase small candles and per candle to purchase large candles, what is the maximum number of large candles the owner can pu…"
+    "previewText": "A small business owner budgets $2,200 to purchase candles. The owner must purchase a minimum of 200 candles to maintain the discounted pricing. If the owner…"
   },
   "bf749912": {
     "id": "bf749912",
@@ -6240,7 +6240,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "74d8d6c4-0aa9-4fad-9f9e-2b3296ce5fcb",
     "externalId": "4f88a160-8333-4005-8a92-1ba7b2c74b99",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "one third (x + 6) − one half (x + 6) = −8 What value of x is the solution to the given equation?"
   },
   "c17d9ba9": {
     "id": "c17d9ba9",
@@ -6260,7 +6260,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "751897b0-c43c-44b7-b3f5-64f44ef61063",
     "externalId": "f74b2e01-3db6-4f1e-ab96-71e8146de67d",
-    "previewText": "If the value of is , what is the greatest possible value of ?"
+    "previewText": "A number x is at most 17 less than 5 times the value of y. If the value of y is 3, what is the greatest possible value of x?"
   },
   "d1042cf8": {
     "id": "d1042cf8",
@@ -6292,7 +6292,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "75595a51-2cb4-410e-8c58-aa1e853a8b1c",
     "externalId": "70115054-fb11-47dc-8abe-e8208d6f27f6",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "A food truck buys forks for $0.04 each and plates for $0.48 each. The total cost of x forks and y plates is $661.76. Which equation represents this situation?"
   },
   "768f3b7c": {
     "id": "768f3b7c",
@@ -6324,7 +6324,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7594011a-4e84-48f2-a9ac-4a85cc258a1f",
     "externalId": "0741234a-eaa5-4593-8dae-f0666e86a222",
-    "previewText": "Which of the following equations represents this relationship?"
+    "previewText": "The table shows three values of x and their corresponding values of y, where s is a constant. There is a linear relationship between x and y. Which of the…"
   },
   "94b48cbf": {
     "id": "94b48cbf",
@@ -6356,7 +6356,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "75ca26a8-3aac-4d1b-b195-625680e60370",
     "externalId": "c6aceeba-b507-44a2-bc31-9beb10096c93",
-    "previewText": "What is the value of ?"
+    "previewText": "The graph of 7x + 2y = −31 in the x y -plane has an x -intercept at (a, 0) and a y -intercept at (0, b), where a and b are constants. What is the value of b/a?"
   },
   "8339793c": {
     "id": "8339793c",
@@ -6376,7 +6376,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7667db4f-d60e-40be-bb8d-931e96c00ffb",
     "externalId": "b80105ad-11a3-443a-9dc8-51472ba42bbf",
-    "previewText": "What was the original price, in dollars, for storage bin?"
+    "previewText": "Nasir bought 9 storage bins that were each the same price. He used a coupon for $63 off the entire purchase. The cost for the entire purchase after using the…"
   },
   "2e0290c3": {
     "id": "2e0290c3",
@@ -6408,7 +6408,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7695f1ef-7131-4a5f-bcfd-fcaee7f6195e",
     "externalId": "64377d96-584c-4863-b696-51d7230fc57d",
-    "previewText": "Which equation could represent this relationship?"
+    "previewText": "The graph shows the relationship between the number of shares of stock from Company A, x, and the number of shares of stock from Company B, y, that Simone can…"
   },
   "45a534d0": {
     "id": "45a534d0",
@@ -6428,7 +6428,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "76c9622d-9ed9-4bb4-858b-8a00a13f0326",
     "externalId": "64207213-df09-436f-aeeb-a588aafa2b18",
-    "previewText": "If the system has no solution, what is the value of ?"
+    "previewText": "48x − 72y = 30y + 24 r y = one sixth − 16x In the given system of equations, r is a constant. If the system has no solution, what is the value of r?"
   },
   "a396ed75": {
     "id": "a396ed75",
@@ -6460,7 +6460,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "77274156-6547-4862-a58d-44477e3c3eb4",
     "externalId": "6c1cdc06-5eb3-4cb5-bca2-3f5aa2c8be38",
-    "previewText": "Which function models the number of minutes it will take Juan to ride miles at this rate?"
+    "previewText": "For a training program, Juan rides his bike at an average rate of 5.7 minutes per mile. Which function m models the number of minutes it will take Juan to ride…"
   },
   "50f4cb9c": {
     "id": "50f4cb9c",
@@ -6492,7 +6492,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7756c259-e1f6-4608-ae5a-1c2828d6a560",
     "externalId": "f3a8f6e5-3640-4af9-a194-e13afbea670e",
-    "previewText": "What is the value of ?"
+    "previewText": "For the linear function f, the table shows three values of x and their corresponding values of f(x). Function f is defined by f(x) = a x + b, where a and b are…"
   },
   "b00ad7f2": {
     "id": "b00ad7f2",
@@ -6524,7 +6524,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "78656f04-9ec5-43eb-b0d4-04c395bde9f3",
     "externalId": "7f5e8f0d-75c3-4c2d-ac2a-90f3c586f44c",
-    "previewText": "What is the solution to the given system of equations?"
+    "previewText": "y − 9x = 13 5x = 2y What is the solution (x, y) to the given system of equations?"
   },
   "ca9bb527": {
     "id": "ca9bb527",
@@ -6556,7 +6556,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "78c23784-3699-4e6c-8f94-34f6e0f01d23",
     "externalId": "648f6724-1596-45f8-99c7-238a1a0648f9",
-    "previewText": "What is the solution to the given system of equations?"
+    "previewText": "y = 4x − 9 y = 19 What is the solution (x, y) to the given system of equations?"
   },
   "ecca0603": {
     "id": "ecca0603",
@@ -6588,7 +6588,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "79b4ebc5-8e61-47be-8494-a74ba86b8688",
     "externalId": "11f59d23-4e47-4f74-a94f-f3e9b7f2a2fd",
-    "previewText": "For which of the following tables are all the values of and their corresponding values of solutions to the given system of inequalities?"
+    "previewText": "y < x x < 22 For which of the following tables are all the values of x and their corresponding values of y solutions to the given system of inequalities?"
   },
   "79cf8505": {
     "id": "79cf8505",
@@ -6608,7 +6608,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7a37fb63-c2c1-4c46-b601-5d4c024701b9",
     "externalId": "c754edce-0af7-420c-8fc5-0e5f0cd80b73",
-    "previewText": "What is the length, in , of one of the other two parts of equal length?"
+    "previewText": "A line segment that has a length of 115 centimeters (cm) is divided into three parts. One part is 47 cm long. The other two parts have lengths that are equal…"
   },
   "adb0c96c": {
     "id": "adb0c96c",
@@ -6628,7 +6628,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7ab595dd-20eb-4e9a-885f-8a738f5d88f6",
     "externalId": "e8d1c0cc-b06d-4425-92fb-3beba3af4800",
-    "previewText": "What is the value of ?"
+    "previewText": "24x + y = 48 6x + y = 72 The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "b4553284": {
     "id": "b4553284",
@@ -6648,7 +6648,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7aba7e83-5e9b-44a9-9b18-85ad9a35fe8d",
     "externalId": "9df9861f-e14c-45b9-be5c-1d9bb6fbafba",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 2x = 12, what is the value of 9x?"
   },
   "e4a588ca": {
     "id": "e4a588ca",
@@ -6680,7 +6680,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7b3a055f-bde9-44a0-ad9f-70ea96f661ce",
     "externalId": "f2255d61-7225-4d95-b076-0e4c0d8b749d",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = one half (x + 6). What is the value of f(4)?"
   },
   "6cb9bf45": {
     "id": "6cb9bf45",
@@ -6712,7 +6712,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7b614ed0-e888-4edb-baa7-2c2659c5e350",
     "externalId": "9573f0d5-f412-4ea3-a39b-2aac8d125f34",
-    "previewText": "For which of the following tables are all the values of and their corresponding values of solutions to the given inequality?"
+    "previewText": "y > 7x − 4 For which of the following tables are all the values of x and their corresponding values of y solutions to the given inequality?"
   },
   "771bd0ca": {
     "id": "771bd0ca",
@@ -6732,7 +6732,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7c32d5dc-d4db-4253-821a-7b994756fc6d",
     "externalId": "d406296c-cba6-440d-94d6-5bf2accfba2a",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "5 (t + 3) − 7 (t + 3) = 38 What value of t is the solution to the given equation?"
   },
   "df78b361": {
     "id": "df78b361",
@@ -6764,7 +6764,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7c857192-391e-45c5-85ff-a1d5fa4bee96",
     "externalId": "c9e742be-9c93-4d44-8ef4-0c15f7fff17f",
-    "previewText": "Which is the best interpretation of in this context?"
+    "previewText": "Lily made 36 cups of jam. Lily then filled x small containers and y large containers with all the jam she made. The equation 4x + 6y = 36 represents this…"
   },
   "69f609b2": {
     "id": "69f609b2",
@@ -6796,7 +6796,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7d1bfe27-8f73-44df-8760-a3d002e141af",
     "externalId": "6d24c78b-537d-4e65-8a41-211301b6c972",
-    "previewText": "How many solutions does the equation have?"
+    "previewText": "How many solutions does the equation 12 (x − 3) = − 3 (x + 12) have?"
   },
   "2e379126": {
     "id": "2e379126",
@@ -6828,7 +6828,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7f08d699-22f5-47ca-8edd-fa45dcf282c8",
     "externalId": "6256e60f-a07b-4308-a386-94ecb7e20908",
-    "previewText": "What is the value of ?"
+    "previewText": "The function g is defined by g(x) = 4x − 6. What is the value of g(−7)?"
   },
   "80ae6851": {
     "id": "80ae6851",
@@ -6860,7 +6860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7f10481f-f209-48ad-ac37-50d248daf22d",
     "externalId": "2c79adc0-8360-4810-80d7-655a0eb1e8f9",
-    "previewText": "Which equation represents this situation, where represents the number of -minute segments and represents the number of -minute segments?"
+    "previewText": "A producer is creating a video with a length of 70 minutes. The video will consist of segments that are 1 minute long and segments that are 3 minutes long.…"
   },
   "979b0b8d": {
     "id": "979b0b8d",
@@ -6892,7 +6892,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "801e8be4-22c3-4d80-9625-9b3ea660e350",
     "externalId": "545e9160-249b-4bdc-a5ec-c8c9e6fc08d6",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the linear function f, the graph of y = f(x) in the xy-plane has a slope of 39 and passes through the point (0, 0). Which equation defines f?"
   },
   "a309803e": {
     "id": "a309803e",
@@ -6924,7 +6924,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "81f35cb9-5a4b-4042-9980-32aa8af3e40b",
     "externalId": "700cd854-082d-4c3c-a2da-017482d48062",
-    "previewText": "Which equation represents the total amount of paint , in gallons, needed to paint the walls of the room twice?"
+    "previewText": "One gallon of paint will cover 220 square feet of a surface. A room has a total wall area of w square feet. Which equation represents the total amount of paint…"
   },
   "c41e5688": {
     "id": "c41e5688",
@@ -6988,7 +6988,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "83fbf2af-ddbf-4f77-ad3a-66e03fd56057",
     "externalId": "ceb288c3-af1c-43f5-a67d-ef140ccf15e3",
-    "previewText": "Which inequality represents this situation, where is the price, in dollars, of a ticket sold during this event?"
+    "previewText": "A team hosting an event to raise money for new uniforms plans to sell at least 140 tickets before this event and at least 220 tickets during this event to…"
   },
   "cea27ab2": {
     "id": "cea27ab2",
@@ -7020,7 +7020,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "84057fdb-260d-409e-bdef-9bea704b9caf",
     "externalId": "992a511e-c690-479d-bab1-f58211e97302",
-    "previewText": "For the given equation, which table gives three values of and their corresponding values of ?"
+    "previewText": "7x − 4y = −84 For the given equation, which table gives three values of x and their corresponding values of y?"
   },
   "a049f400": {
     "id": "a049f400",
@@ -7052,7 +7052,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "846018d0-4602-42ac-80e1-45a82e003d21",
     "externalId": "4761cfd8-02ac-4622-bea3-45afe1718e1e",
-    "previewText": "For which of the following tables are all the values of and their corresponding values of solutions to the given inequality?"
+    "previewText": "y < 5x + 6 For which of the following tables are all the values of x and their corresponding values of y solutions to the given inequality?"
   },
   "e006209c": {
     "id": "e006209c",
@@ -7084,7 +7084,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8507923f-2219-44a1-9814-d5a488851893",
     "externalId": "a0522055-0d67-4148-a6b2-7e78be641a3b",
-    "previewText": "If the geologist has already collected samples from the volcano, what is the minimum number of additional samples the geologist needs to collect?"
+    "previewText": "A geologist needs to collect at least 67 samples of lava from a volcano. If the geologist has already collected 63 samples from the volcano, what is the…"
   },
   "bf883fde": {
     "id": "bf883fde",
@@ -7116,7 +7116,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "857d6a0c-f3b9-4dde-84f8-57727f7a50e2",
     "externalId": "b7b056ed-d7cc-4901-9a1b-f261a1455bee",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the function f, the graph of y = f(x) in the xy-plane has a slope of 3 and passes through the point (0, −8). Which equation defines f?"
   },
   "0d1b1e35": {
     "id": "0d1b1e35",
@@ -7148,7 +7148,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "859097af-5564-4d6a-991f-f4f2338e2255",
     "externalId": "cd071339-36d3-4977-8ff2-863f8066f9ed",
-    "previewText": "How much calcium, , is in banana?"
+    "previewText": "A batch of banana milkshakes consists of 4 cups of ice cream and 2 bananas and has 1,114 milligrams (mg) of calcium. There is 276 mg of calcium in 1 cup of the…"
   },
   "5bf5136d": {
     "id": "5bf5136d",
@@ -7180,7 +7180,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "864f2fa0-e51c-4f6e-9d8b-178779f7b4a2",
     "externalId": "176e3a8c-9f87-406f-a76a-01267378721c",
-    "previewText": "If a triangle has side lengths of and , which inequality represents the possible lengths, , of the third side of the triangle?"
+    "previewText": "The triangle inequality theorem states that the sum of any two sides of a triangle must be greater than the length of the third side. If a triangle has side…"
   },
   "79be5180": {
     "id": "79be5180",
@@ -7200,7 +7200,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "865ad8ca-9a08-4a31-bd19-a234ac0758ee",
     "externalId": "b1b506b9-ecab-4a7d-9043-cf9ca8ba8099",
-    "previewText": "What is the value of ?"
+    "previewText": "y = 9x + 12 x + 7y = 20 The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "620abf36": {
     "id": "620abf36",
@@ -7232,7 +7232,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8676ca19-ac42-4c5b-a518-163c27c01101",
     "externalId": "ff27b3f5-a00f-4258-b4c6-8f41c7c06bf0",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 5 (x + 4) = 4 (x + 4) + 29, what is the value of x + 4?"
   },
   "2f34cd1c": {
     "id": "2f34cd1c",
@@ -7264,7 +7264,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "86ca1506-54a1-4e54-9754-3aa96e4aea23",
     "externalId": "d9f57fdb-9af6-41d0-9c42-2de71bdeab1f",
-    "previewText": "Based on the model, what is the estimated surface water temperature, in degrees Celsius, of this body of water on the day of the year?"
+    "previewText": "The function f(x) = 55.20 − 0.16x gives the estimated surface water temperature f(x), in degrees Celsius, of a body of water on the xth day of the year, where…"
   },
   "52a8ef85": {
     "id": "52a8ef85",
@@ -7296,7 +7296,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8744c1d2-c312-4fce-9f95-78519cd5bb71",
     "externalId": "7a8622f4-3e4b-4373-a170-e62a46579a04",
-    "previewText": "If Yesenia purchased sweaters, how many shirts did she purchase?"
+    "previewText": "The equation 40x + 20y = 160 represents the number of sweaters, x, and number of shirts, y, that Yesenia purchased for $160. If Yesenia purchased 2 sweaters…"
   },
   "0d685865": {
     "id": "0d685865",
@@ -7328,7 +7328,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "889ea8cf-badb-47ef-b15a-360559c04a29",
     "externalId": "a7ee5a49-de3b-4c5b-a46e-d593e051326d",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If x = 7, what is the value of x + 20?"
   },
   "fe6f9678": {
     "id": "fe6f9678",
@@ -7360,7 +7360,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "88b48fee-9a8d-4de1-aa21-505210cfaa15",
     "externalId": "1a57825e-d5a2-43a1-ad8c-be3b91a796de",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the linear function f, f(0) = 17 and f(1) = 17. Which equation defines f?"
   },
   "b82a943c": {
     "id": "b82a943c",
@@ -7392,7 +7392,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8be3fa67-1be2-4c83-b943-60823d3e4267",
     "externalId": "1da5e7f6-df74-4a25-9976-1f105af7942e",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 7x = 28, what is the value of 8x?"
   },
   "092ad67d": {
     "id": "092ad67d",
@@ -7424,7 +7424,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8c43a925-ce58-4a13-b30b-d4fb5ee91ae2",
     "externalId": "a18ef7d1-8bbd-459a-93cc-e4df62df2c1a",
-    "previewText": "What is the value of ?"
+    "previewText": "x + 2y = 6 x − 2y = 4 The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "eac739b2": {
     "id": "eac739b2",
@@ -7456,7 +7456,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8df8ba4e-c378-4ed4-887a-0d315c5a6153",
     "externalId": "f3aafaa2-b75f-4b93-a443-b88b79f2a8b1",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 4x + 2 = 12, what is the value of 16x + 8?"
   },
   "3122fc7b": {
     "id": "3122fc7b",
@@ -7476,7 +7476,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8e0165a7-0170-4ffb-a57a-62ae32fa4d46",
     "externalId": "1f9e0de2-d5a7-4f67-9e59-62315da247f3",
-    "previewText": "To the nearest whole number, what is the value of ?"
+    "previewText": "A linear model estimates the population of a city from 1991 to 2015. The model estimates the population was 57 thousand in 1991, 224 thousand in 2011, and x…"
   },
   "d9733ed9": {
     "id": "d9733ed9",
@@ -7508,7 +7508,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8e905aad-adc2-4198-a754-8fba305ae0b7",
     "externalId": "51deab81-34e8-49ee-b5a8-f1a85ae8f283",
-    "previewText": "For which of the following tables are all the values of and their corresponding values of solutions to the given inequality?"
+    "previewText": "y > 4x + 8 For which of the following tables are all the values of x and their corresponding values of y solutions to the given inequality?"
   },
   "ba79f10f": {
     "id": "ba79f10f",
@@ -7540,7 +7540,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8eff5bc0-b422-49de-a1a1-f37c3f79df07",
     "externalId": "54986bed-7fc7-4f46-a3c6-d49d4fe54080",
-    "previewText": "Which of the following equations represents this relationship?"
+    "previewText": "The table shows three values of x and their corresponding values of y. There is a linear relationship between x and y. Which of the following equations…"
   },
   "36fd6752": {
     "id": "36fd6752",
@@ -7560,7 +7560,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8ff8172b-b601-43c6-9db9-7e60ea5054b8",
     "externalId": "3bd8d2aa-c0a4-4f79-8d4e-5eb3b5c814f0",
-    "previewText": "If the system has no solution, what is the value of ?"
+    "previewText": "6 + 7r = p w 7r − 5w = 5w + 11 In the given system of equations, p is a constant. If the system has no solution, what is the value of p?"
   },
   "2e98b1df": {
     "id": "2e98b1df",
@@ -7592,7 +7592,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9011420c-7409-4212-904d-87b41928755f",
     "externalId": "96677815-bb45-424b-a4e5-ec40dbe43bb8",
-    "previewText": "If no members leave the film club, how many total members will the film club have days after the first day of the semester?"
+    "previewText": "On the first day of a semester, a film club has 90 members. Each day after the first day of the semester, 10 new members join the film club. If no members…"
   },
   "59a49431": {
     "id": "59a49431",
@@ -7624,7 +7624,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "911c7c25-9518-49fa-be01-f872a3898a42",
     "externalId": "e0d6d5a3-8965-4022-ac3a-5ec27a3b9e6b",
-    "previewText": "Which ordered pair is a solution to this inequality?"
+    "previewText": "The shaded region shown represents solutions to an inequality. Which ordered pair (x, y) is a solution to this inequality?"
   },
   "23dedddd": {
     "id": "23dedddd",
@@ -7656,7 +7656,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "91364c0e-d7fb-4480-9134-b0fb5cc6cc06",
     "externalId": "ceae23d4-1965-4201-ac8f-3dbe916cc8e3",
-    "previewText": "Which equation defines ?"
+    "previewText": "In the linear function f, f(0) = 8 and f(1) = 12. Which equation defines f?"
   },
   "c8fb6bcb": {
     "id": "c8fb6bcb",
@@ -7688,7 +7688,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "92294c39-b8c2-4619-a3ee-e927e687ac99",
     "externalId": "ce40ca76-4f75-4034-9e39-b6c214f31eea",
-    "previewText": "What is the width, in , of the rectangle?"
+    "previewText": "f(x) = 2x + 244 The given function f represents the perimeter, in centimeters (cm), of a rectangle with a length of x cm and a fixed width. What is the width…"
   },
   "d909cd31": {
     "id": "d909cd31",
@@ -7720,7 +7720,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "92f1eea8-c905-4a15-954e-286f2fb34a49",
     "externalId": "87828f3a-da5a-4eeb-9cec-04f0ff9e1f97",
-    "previewText": "Which of the following could be the second equation in the system?"
+    "previewText": "− 15x + 25y = 65 One of the two equations in a system of linear equations is given. The system has infinitely many solutions. Which of the following could be…"
   },
   "a91a2b75": {
     "id": "a91a2b75",
@@ -7740,7 +7740,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "93690e17-944e-4073-af0e-cd99e9404ea4",
     "externalId": "0beb2470-2acd-4279-917c-0e0172947d97",
-    "previewText": "What is the -coordinate of the -intercept of the graph of in the -plane?"
+    "previewText": "The function f is defined by f(x) = −9x + 9. What is the y -coordinate of the y -intercept of the graph of y = f(x) in the x y -plane?"
   },
   "f88970cc": {
     "id": "f88970cc",
@@ -7772,7 +7772,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "93abe965-a6f6-47d4-bd01-6a90dafa0dc2",
     "externalId": "680ee560-0171-401e-8a31-87727153a417",
-    "previewText": "Which of the following points is the solution to the given system of equations in the xy -plane?"
+    "previewText": "x = 5 y = x − 8 Which of the following points (x, y) is the solution to the given system of equations in the xy-plane?"
   },
   "56dc8045": {
     "id": "56dc8045",
@@ -7804,7 +7804,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9466d27e-3ba9-4d85-9207-33d4cdc277a1",
     "externalId": "06a91641-79ae-4887-9807-53c2c9859f93",
-    "previewText": "According to the model, what is the predicted volume, in milliliters, draining from the container each second?"
+    "previewText": "w(t) = 300 − 4t The function w models the volume of liquid, in milliliters, in a container t seconds after it begins draining from a hole at the bottom.…"
   },
   "92aa3a94": {
     "id": "92aa3a94",
@@ -7836,7 +7836,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "94a66875-9ae9-42db-a0cd-f824cc3f7c3e",
     "externalId": "7840df29-5b0a-4ae4-9fb1-c8f458684f0b",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line k is defined by y = 7x + one eighth. Line j is perpendicular to line k in the xy-plane. What is the slope of line j?"
   },
   "da2e9202": {
     "id": "da2e9202",
@@ -7868,7 +7868,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9533d94d-3d17-4b7b-9ae4-98a117b017a5",
     "externalId": "a3e37333-8679-4d42-b7c8-1b15541bd74d",
-    "previewText": "Which equation has the same solution as the given equation?"
+    "previewText": "16x + 30 = 190 Which equation has the same solution as the given equation?"
   },
   "3c4ce699": {
     "id": "3c4ce699",
@@ -7888,7 +7888,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "95a3fe01-8314-42c5-83e0-40e92fe42186",
     "externalId": "62a3416c-5c61-4965-82b5-d0803a5d0182",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 6 + x = 9, what is the value of 18 + 3x?"
   },
   "f2bbd43d": {
     "id": "f2bbd43d",
@@ -7920,7 +7920,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "95bf49fe-456b-468a-9722-37b223d534cb",
     "externalId": "e82ae7c1-3cdb-480b-8a7b-5d3fe9c18b84",
-    "previewText": "Which of the following could be the value of ?"
+    "previewText": "y > 14 4x + y < 18 The point (x, 53) is a solution to the system of inequalities in the xy-plane. Which of the following could be the value of x?"
   },
   "9fc31513": {
     "id": "9fc31513",
@@ -7952,7 +7952,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "95e29bd8-a2cf-42f7-8568-ce61684d3721",
     "externalId": "9d2c51d3-1801-4e1e-b2f2-9e58978c2f8e",
-    "previewText": "What is the length, in feet, of the third side?"
+    "previewText": "The perimeter of an isosceles triangle is 36 feet. Each of the two congruent sides of the triangle has a length of 10 feet. What is the length, in feet, of the…"
   },
   "ffb371f5": {
     "id": "ffb371f5",
@@ -7984,7 +7984,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "95fe0b37-8049-4d0c-9e92-4b9643d2f206",
     "externalId": "55751ff1-1079-45a7-b117-348b4d276815",
-    "previewText": "What is the value of ?"
+    "previewText": "3x = 12 −3x + y = −6 The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "0b0fa68b": {
     "id": "0b0fa68b",
@@ -8004,7 +8004,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "97267241-c539-45aa-8908-e41001e79a74",
     "externalId": "f268654f-d968-4474-abc8-911195b0c902",
-    "previewText": "If , what is the value of ?"
+    "previewText": "For the function f, f(c x) = x − 8 for all values of x, where c is a positive constant. If f(2) = 35, what is the value of c?"
   },
   "6989c80a": {
     "id": "6989c80a",
@@ -8036,7 +8036,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9731743d-a2c0-4e3a-a971-175732e37b04",
     "externalId": "bb4ec6e5-ecea-4bc4-a6d2-40a50bb5e60f",
-    "previewText": "If a temperature increased by kelvins, by how much did the temperature increase, in degrees Fahrenheit?"
+    "previewText": "F (x) = nine fifths (x − 273.15) + 32 The function F gives the temperature, in degrees Fahrenheit, that corresponds to a temperature of x kelvins. If a…"
   },
   "bc638f2d": {
     "id": "bc638f2d",
@@ -8068,7 +8068,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "974b72dc-6c18-4656-9307-7bebfa0b70d9",
     "externalId": "a27bd477-cd97-482c-8d5d-ec57f4486fff",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "The function f defined by f(t) = 14t + 9 gives the estimated length, in inches, of a vine plant t months after Tavon purchased it. Which of the following is…"
   },
   "9d9fe1e6": {
     "id": "9d9fe1e6",
@@ -8100,7 +8100,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "97539577-d512-471e-9633-4f4426dc5c5a",
     "externalId": "d06b80b0-bba8-4218-bf79-f285777b8fbc",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "In science class, Diego conducted an experiment to learn about evaporation. Diego measured the height of fluid in a beaker over a period of time. The function…"
   },
   "c4d49134": {
     "id": "c4d49134",
@@ -8132,7 +8132,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "977e4212-2867-4a44-8597-0a615e5984da",
     "externalId": "ddfbf736-4c36-47b1-8e69-a9b951ed1842",
-    "previewText": "What is the speed, in miles per hour, of the car seconds after it began to accelerate?"
+    "previewText": "s = 40 + 3t The equation gives the speed s, in miles per hour, of a certain car t seconds after it began to accelerate. What is the speed, in miles per hour…"
   },
   "0cb57740": {
     "id": "0cb57740",
@@ -8164,7 +8164,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "97b9b367-2f42-49e8-a6b2-11f97e6af787",
     "externalId": "e2acc363-d0b7-4b19-ac43-34982f030a3d",
-    "previewText": "Which equation must be true for the value of ?"
+    "previewText": "Each side of a 30 -sided polygon has one of three lengths. The number of sides with length 8 centimeters (cm) is 5 times the number of sides n with length 3…"
   },
   "ece00725": {
     "id": "ece00725",
@@ -8196,7 +8196,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "97fe0864-941b-42ec-854a-281701c0b8c5",
     "externalId": "f0db62a7-74c8-4e51-91dd-8c8b80649a49",
-    "previewText": "Which system of equations represents this situation?"
+    "previewText": "Connor has c dollars and Maria has m dollars. Connor has 4 times as many dollars as Maria, and together they have a total of $25.00. Which system of equations…"
   },
   "c01f4a95": {
     "id": "c01f4a95",
@@ -8216,7 +8216,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "98d97d6b-1089-46c9-928d-be179d749424",
     "externalId": "acd27116-7079-469e-b599-5c238ac3e563",
-    "previewText": "What is the value of ?"
+    "previewText": "j(x) = m x + 144 For the linear function j, m is a constant and j(12) = 18. What is the value of j(10)?"
   },
   "2e8cc1c0": {
     "id": "2e8cc1c0",
@@ -8248,7 +8248,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "99265cf5-cdd5-4d58-9cc2-e28da798ddab",
     "externalId": "cb01072a-91f8-4bc2-b74f-51d996629f69",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 4x = 3, what is the value of 24x?"
   },
   "bd45df49": {
     "id": "bd45df49",
@@ -8280,7 +8280,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "99efcc0d-cdbf-40a0-98a5-3fd59237b682",
     "externalId": "034cf40e-98a7-4817-a3d0-a76cae0faf07",
-    "previewText": "What is the value of ?"
+    "previewText": "y = 3x + 9 3y = 8x − 6 The solution to the given system of equations is (x, y). What is the value of x − y?"
   },
   "4b0c156b": {
     "id": "4b0c156b",
@@ -8312,7 +8312,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9a6e8faf-15b0-4fc1-8ba6-ccca78c17a51",
     "externalId": "5c630c81-9ef1-4180-821f-1dd4851610cf",
-    "previewText": "Which equation defines ?"
+    "previewText": "In the linear function h, h(28) = 15 and h(26) = 22. Which equation defines h?"
   },
   "e0177f5f": {
     "id": "e0177f5f",
@@ -8344,7 +8344,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9ba872bc-420a-43ef-8a50-5e7a43396084",
     "externalId": "ff17c197-f425-42d5-b68e-437f6191b533",
-    "previewText": "What is the value of ?"
+    "previewText": "x = 4 y = 5 − x The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "79784c23": {
     "id": "79784c23",
@@ -8376,7 +8376,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9bfe2636-c62f-4cbd-aed8-8f8604201c35",
     "externalId": "73c4251e-9b52-43e0-b64c-eafae656c149",
-    "previewText": "Which equation could be the second equation in this system?"
+    "previewText": "y = 6x + 3 One of the two equations in a system of linear equations is given. The system has infinitely many solutions. Which equation could be the second…"
   },
   "c7d7980e": {
     "id": "c7d7980e",
@@ -8396,7 +8396,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9d1e515c-8164-4d8c-89a7-cc9daa913c4d",
     "externalId": "cab807ab-67ed-464f-a4b2-ece6edb417b6",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "13x = 112 − x What value of x is the solution to the given equation?"
   },
   "d8539e09": {
     "id": "d8539e09",
@@ -8428,7 +8428,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9e2c4648-810b-488b-96d6-691820ec14fe",
     "externalId": "40946085-fbf1-4c4a-977f-931fd79ef80c",
-    "previewText": "For which of the following tables are all the values of and their corresponding values of solutions to the given inequality?"
+    "previewText": "y < 6x + 2 For which of the following tables are all the values of x and their corresponding values of y solutions to the given inequality?"
   },
   "7e1bff94": {
     "id": "7e1bff94",
@@ -8460,7 +8460,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9e34a770-e2e1-43d3-abf5-9379de7217b7",
     "externalId": "89816479-b500-4fe9-b80f-8f9fea007b9f",
-    "previewText": "Which equation represents this relationship?"
+    "previewText": "The table gives the number of hours, h, of labor and a plumber’s total charge f(h), in dollars, for two different jobs. There is a linear relationship between…"
   },
   "946ab892": {
     "id": "946ab892",
@@ -8492,7 +8492,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9f5768ba-64ce-4a31-a5a0-92c142e140db",
     "externalId": "75be103e-3a39-4793-99d5-2ecb57774a84",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the linear function g, the graph of y = g(x) in the xy-plane has a slope of 2 and passes through the point (1, 14). Which equation defines g?"
   },
   "a7e2859a": {
     "id": "a7e2859a",
@@ -8524,7 +8524,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a00d519f-cfb7-4a2a-98df-68c3bbe0a13a",
     "externalId": "ff095f0f-b8e2-470c-903c-78999ec17213",
-    "previewText": "Which of the following equations gives the cost , in dollars, of renting the tent for days, where is a positive integer and ?"
+    "previewText": "The cost of renting a large canopy tent for up to 10 days is $430 for the first day and $215 for each additional day. Which of the following equations gives…"
   },
   "feb78194": {
     "id": "feb78194",
@@ -8544,7 +8544,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a034c170-ab56-4812-9d1c-305dbde10dcb",
     "externalId": "4b647461-1e29-465f-a480-e7b4dcecc200",
-    "previewText": "How many tablets did the museum rent on Wednesday?"
+    "previewText": "A museum rents tablets to visitors. The museum earns revenue of $14 for each tablet rented for the day. On Wednesday, the museum earned $406 in profit from…"
   },
   "9f6f96ff": {
     "id": "9f6f96ff",
@@ -8576,7 +8576,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a039e503-29ea-4704-ad3c-84c178e4b101",
     "externalId": "9074f61c-00b0-4492-ab66-501db8f46f38",
-    "previewText": "What is the value of ?"
+    "previewText": "A wire with a length of 106 inches is cut into two parts. One part has a length of x inches, and the other part has a length of y inches. The value of x is 6…"
   },
   "48fb34c8": {
     "id": "48fb34c8",
@@ -8608,7 +8608,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a04b10a7-dd6a-455d-93a2-1cc9863ed8df",
     "externalId": "f77e335f-77c7-457b-b90f-ba4526c10c28",
-    "previewText": "For which of the following tables are all the values of and their corresponding values of solutions to the given inequality?"
+    "previewText": "y > 13x − 18 For which of the following tables are all the values of x and their corresponding values of y solutions to the given inequality?"
   },
   "343aaff6": {
     "id": "343aaff6",
@@ -8640,7 +8640,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a053aebe-c34e-4643-8489-6fdadb19c43f",
     "externalId": "ab05e5bc-239c-421b-a9ab-056838213249",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the linear function f, the graph of y = f(x) in the xy-plane has a slope of 7 and passes through the point (0, 5). Which equation defines f?"
   },
   "f718c9cf": {
     "id": "f718c9cf",
@@ -8660,7 +8660,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a065a22a-bed3-4ccf-8969-ba6f5f4ff771",
     "externalId": "425d30d9-246b-4058-b45c-2e4168f92a0f",
-    "previewText": "What is the value of ?"
+    "previewText": "5x + 14y = 45 10x + 7y = 27 The solution to the given system of equations is (x, y). What is the value of x y?"
   },
   "6e50ce28": {
     "id": "6e50ce28",
@@ -8692,7 +8692,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a0d227c6-d92c-4471-95c4-155c97986d40",
     "externalId": "6224ef79-ede3-42e9-82fc-447127d5e27e",
-    "previewText": "Which system of equations describes this situation?"
+    "previewText": "The sum of a number x and 7 is twice as large as a number y. The number y is 3 less than the number x. Which system of equations describes this situation?"
   },
   "62ef6f73": {
     "id": "62ef6f73",
@@ -8724,7 +8724,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a1a1c510-76a3-44ab-b9ae-99dd07b80e21",
     "externalId": "2764f11e-ac8f-4a9c-b6b0-db45ba9e4e48",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "A total of 2 squares each have side length r. A total of 6 equilateral triangles each have side length t. None of these squares and triangles shares a side.…"
   },
   "cc3e9528": {
     "id": "cc3e9528",
@@ -8744,7 +8744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a1e2d08e-4fc4-45ea-8bbb-a996a14a0b10",
     "externalId": "02e0a325-790e-4a20-956c-c646b0e6a227",
-    "previewText": "What is the x -coordinate of the x -intercept of the resulting graph?"
+    "previewText": "The graph of 9x − 10y = 19 is translated down 4 units in the xy-plane. What is the x-coordinate of the x-intercept of the resulting graph?"
   },
   "153ee763": {
     "id": "153ee763",
@@ -8776,7 +8776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a21ea22b-e8ec-445b-bf17-9418bb52b98e",
     "externalId": "9d5bc04d-81bd-4fda-8c78-8c26fa0de2f0",
-    "previewText": "What is the value of ?"
+    "previewText": "− 3x + 21p x = 84 In the given equation, p is a constant. The equation has no solution. What is the value of p?"
   },
   "2875ba81": {
     "id": "2875ba81",
@@ -8808,7 +8808,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a2c7bbe5-59af-47b9-8fd5-6e639440d29f",
     "externalId": "05f30aab-94fb-4835-aaaf-c316bafa965e",
-    "previewText": "What is the value of y ?"
+    "previewText": "6x + 7y = 28 2x + 2y = 10 The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "0ef4a7b6": {
     "id": "0ef4a7b6",
@@ -8840,7 +8840,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a4a219e5-6311-41ba-87c1-5a705a06e100",
     "externalId": "20d7e793-fc4b-46cb-b6a6-4388c4317d68",
-    "previewText": "Which inequality represents the possible heights , in centimeters, for a tall plant species?"
+    "previewText": "A particular botanist classifies a species of plant as tall if its typical height when fully grown is more than 100 centimeters. Each of the following…"
   },
   "6a12efbb": {
     "id": "6a12efbb",
@@ -8860,7 +8860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a4aec96a-329b-4fe0-b6bb-26fec641f177",
     "externalId": "c2ed48a0-96b6-4990-b199-6a704301200c",
-    "previewText": "What is the length, in feet, of the rug?"
+    "previewText": "The equation 46 = 2x + 2y gives the perimeter of a rectangular rug that has length x, in feet, and width y, in feet. The width of the rug is 8 feet. What is…"
   },
   "2ecce641": {
     "id": "2ecce641",
@@ -8880,7 +8880,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a4f044d4-2a35-4f86-bff9-07971225f7cf",
     "externalId": "6ef925eb-e107-4c5c-a9ee-a6f89bf6d14e",
-    "previewText": "To the nearest whole dollar, what is the amount of the initial deposit estimated by the graph?"
+    "previewText": "A bank account was opened with an initial deposit. Over the next several months, regular deposits were made into this account, and there were no withdrawals…"
   },
   "265f2a53": {
     "id": "265f2a53",
@@ -8912,7 +8912,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a4f8b2b1-8f3d-4a4f-85a8-d2d139ae74c9",
     "externalId": "d85fc288-4098-4fba-a899-571c900d8231",
-    "previewText": "What is the slope of line ?"
+    "previewText": "When line n is graphed in the xy-plane, it has an x-intercept of (−4, 0) and a y-intercept of (0, 86/3). What is the slope of line n?"
   },
   "4e400635": {
     "id": "4e400635",
@@ -8932,7 +8932,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a5b89f6d-4715-4815-96c9-8efbd7fc0d33",
     "externalId": "ac648dfb-04b8-480f-bc41-fe111d3c500c",
-    "previewText": "What is the value of ?"
+    "previewText": "3x + 6 = 4y 3x + 4 = 2y The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "dcc4886a": {
     "id": "dcc4886a",
@@ -8964,7 +8964,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a6148801-4333-47f7-be5e-270020740c74",
     "externalId": "f55e2a62-1692-407c-9001-96da7e84f1bb",
-    "previewText": "If the second equation in the system is , where and are constants, what is the value of ?"
+    "previewText": "y = two sevenths x + 3 One of the two equations in a system of linear equations is given. The system has infinitely many solutions. If the second equation in…"
   },
   "0cadb20e": {
     "id": "0cadb20e",
@@ -8996,7 +8996,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a6dd3223-7a74-4898-9ade-67dca60ea2a2",
     "externalId": "cc329e0c-3593-4615-8425-0a35606bd546",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = (x + 15)/5, and f(a) = 10, where a is a constant. What is the value of a?"
   },
   "ce6b52d8": {
     "id": "ce6b52d8",
@@ -9016,7 +9016,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a6fefdda-e000-428e-8c94-c380c31aa2dd",
     "externalId": "ba23c485-785e-419e-b55c-cb7482fba61e",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 2 (3t − 10) + t = 40 + 4t, what is the value of 3t?"
   },
   "83fb222d": {
     "id": "83fb222d",
@@ -9036,7 +9036,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a71fc87c-37eb-44e9-b125-9e40ad62c754",
     "externalId": "9055c207-d1fc-4110-be3c-1ea08fcd52ab",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 6n = 12, what is the value of n + 4?"
   },
   "aee9fd2d": {
     "id": "aee9fd2d",
@@ -9068,7 +9068,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a7617033-7abc-44a4-9ee8-225a9f3a077a",
     "externalId": "830cf5a2-7b06-43e1-bf6c-fb7814a69db0",
-    "previewText": "If , the value of is between which of the following pairs of values?"
+    "previewText": "If (x + 6)/3 = (x + 6)/13, the value of x + 6 is between which of the following pairs of values?"
   },
   "6daf8d70": {
     "id": "6daf8d70",
@@ -9100,7 +9100,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a80189ad-95df-486f-b7d3-81e1b3858033",
     "externalId": "bdad3961-fd1e-41f1-af28-fb816aa8a0b1",
-    "previewText": "Which of the following systems of inequalities best represents this situation, where is the number of azaleas that will be planted, and is the number of boxw…"
+    "previewText": "A city employee will plant two types of bushes, azaleas and boxwoods, in a park. There will be no more than 164 total bushes planted, and the number of azaleas…"
   },
   "f81a0503": {
     "id": "f81a0503",
@@ -9132,7 +9132,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a9592ed8-9c71-4456-84b0-f1ab957d883f",
     "externalId": "02dc7dfd-b457-45d1-8655-2bcfcc4dfc17",
-    "previewText": "Which equation defines line ?"
+    "previewText": "In the xy-plane, line k passes through the points (0, −5) and (1, −1). Which equation defines line k?"
   },
   "1006cad7": {
     "id": "1006cad7",
@@ -9164,7 +9164,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a9a028ed-e4d4-40b3-b65b-aea5f2e1f97e",
     "externalId": "52842d0a-65a9-4a31-89c5-5df2054afc60",
-    "previewText": "What is the solution to the system?"
+    "previewText": "The graph of a system of linear equations is shown. What is the solution (x, y) to the system?"
   },
   "570b5a5d": {
     "id": "570b5a5d",
@@ -9196,7 +9196,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a9a22f88-9dcc-4cde-bded-126276ed7274",
     "externalId": "b0266b5e-6f26-496c-81ea-3108b31c0bc6",
-    "previewText": "What is the value of ?"
+    "previewText": "seven halves x + 6y = 25 five halves x + 6y = 23 The solution to the given system of equations is (x, y). What is the value of 17/2x + 18y?"
   },
   "56e1b09e": {
     "id": "56e1b09e",
@@ -9216,7 +9216,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a9fec79b-9558-4dd6-beab-86d7a236197d",
     "externalId": "8a9230ef-2284-4f11-9f4e-abff1fd55a4e",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "2.6 + x = 2.8 What value of x is the solution to the given equation?"
   },
   "346d5c2e": {
     "id": "346d5c2e",
@@ -9248,7 +9248,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "aa47d976-c0ac-4314-a70c-47b4dae16909",
     "externalId": "2a9be9d6-4a3d-4f2e-92ee-f5423d312669",
-    "previewText": "For what value of does ?"
+    "previewText": "The function f is defined by f(x) = 9 (2x + 3). For what value of x does f(x) = 63?"
   },
   "13909d78": {
     "id": "13909d78",
@@ -9280,7 +9280,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ab6f5af4-d42e-462f-9f1c-7b32a52808ee",
     "externalId": "ad28edfc-9193-4278-8a8f-8f9b3a34406c",
-    "previewText": "What is the value of when ?"
+    "previewText": "The function f is defined by the equation f(x) = 100x + 2. What is the value of f(x) when x = 9?"
   },
   "10c448d6": {
     "id": "10c448d6",
@@ -9312,7 +9312,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ab75e4c2-ac21-425b-8dda-ba303ef003a3",
     "externalId": "dcbc1809-77bc-40b1-b74a-cb105d2b0efa",
-    "previewText": "Which equation represents this line?"
+    "previewText": "A line in the xy-plane has a slope of one ninth and passes through the point (0, 14). Which equation represents this line?"
   },
   "939fc21b": {
     "id": "939fc21b",
@@ -9344,7 +9344,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "abcd9506-aed4-4f3d-bba6-d2a2d37e6a72",
     "externalId": "96df58ca-4a03-48f8-b5e1-0437cd8a8511",
-    "previewText": "What is the solution to the given system of equations?"
+    "previewText": "s + 7r = 27 r = 3 What is the solution (r, s) to the given system of equations?"
   },
   "68f343c9": {
     "id": "68f343c9",
@@ -9376,7 +9376,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "abd5a505-be10-4caf-bea9-ab67f7c6a59c",
     "externalId": "d6701d8a-79c5-4cbd-b549-dcd4b570f33b",
-    "previewText": "If and , what is the value of ?"
+    "previewText": "If f(x) = x + 6 and g(x) = 6x, what is the value of 7f(2) − g(2)?"
   },
   "7038b587": {
     "id": "7038b587",
@@ -9396,7 +9396,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ac138f05-a9a6-47aa-8a7b-0891287d1573",
     "externalId": "7e0f2970-3e0b-4e25-b69c-84a25543e4e7",
-    "previewText": "If Vivian bought packages of party hats, how many cupcakes did she buy?"
+    "previewText": "Vivian bought party hats and cupcakes for $71. Each package of party hats cost $3, and each cupcake cost $1. If Vivian bought 10 packages of party hats, how…"
   },
   "4acd05cd": {
     "id": "4acd05cd",
@@ -9428,7 +9428,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ac1ac3f7-70f6-49e3-bbf0-13c1dc0da804",
     "externalId": "243f2e8b-7dd9-4a6f-b01e-582ee9fbb34c",
-    "previewText": "Which table gives three values of and their corresponding values of for this relationship?"
+    "previewText": "The graph shows the linear relationship between x and y. Which table gives three values of x and their corresponding values of y for this relationship?"
   },
   "6d8ad460": {
     "id": "6d8ad460",
@@ -9448,7 +9448,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ac2eb184-1cba-4811-a71a-a235bd59fe07",
     "externalId": "ee187260-bfb5-410e-bb49-e34aec865b7b",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line k is shown in the xy-plane. Line j (not shown) is perpendicular to line k. What is the slope of line j?"
   },
   "34aca984": {
     "id": "34aca984",
@@ -9480,7 +9480,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "adb2b8c0-c141-4f1e-a380-1669a9a78ab2",
     "externalId": "f1ec7cf0-eab8-4ce6-b73f-e779a85c2edc",
-    "previewText": "Which inequality represents this situation?"
+    "previewText": "The length of a rectangle is 50 inches and the width is x inches. The perimeter is at most 210 inches. Which inequality represents this situation?"
   },
   "184ce5aa": {
     "id": "184ce5aa",
@@ -9512,7 +9512,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "aeaff786-a766-4ce1-9cb5-94ce1edecb5a",
     "externalId": "80b79c80-6158-42f6-b5e5-0c0a19031fce",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line h is defined by one fifth x + one seventh y − 70 = 0. Line j is perpendicular to line h in the xy-plane. What is the slope of line j?"
   },
   "76f29fa5": {
     "id": "76f29fa5",
@@ -9544,7 +9544,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "aef50f3f-bd3a-43a8-bd6f-30c647150fdf",
     "externalId": "81094fb4-28a4-4d27-b028-07b229772468",
-    "previewText": "If the total cost to rent the commercial fishing boat from the company for hours, where , is , which equation represents this situation?"
+    "previewText": "The cost to rent a commercial fishing boat from a certain company is $950 for the first 2 hours and an additional $50 per hour for each hour after the first 2…"
   },
   "aacc834b": {
     "id": "aacc834b",
@@ -9564,7 +9564,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "af65b59c-5204-4d86-9f59-ca0c6f5c1237",
     "externalId": "f0dd503e-886e-49ec-9002-e65200346c57",
-    "previewText": "What is the value of ?"
+    "previewText": "x = 8 x + 3y = 26 The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "042aa429": {
     "id": "042aa429",
@@ -9596,7 +9596,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "af6bbceb-7fb1-4a21-a7b4-7d19ecdf231c",
     "externalId": "7fedd1ee-8dd3-449f-8f4a-8154d1d099ed",
-    "previewText": "If and , what is the value of ?"
+    "previewText": "If and, what is the value of?"
   },
   "f03465dc": {
     "id": "f03465dc",
@@ -9628,7 +9628,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "afcaaf12-05c7-4160-ab50-3ea549347478",
     "externalId": "c4e7a98c-fecd-45d1-ad5b-69c978af6bf7",
-    "previewText": "For each real number , which of the following points lies on the graph of each equation in the xy -plane for the given system?"
+    "previewText": "8x + 7y = 9 24x + 21y = 27 For each real number r, which of the following points lies on the graph of each equation in the xy-plane for the given system?"
   },
   "f8ff3249": {
     "id": "f8ff3249",
@@ -9660,7 +9660,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b01938c2-caf5-4e4a-98c3-de4abf8f1abb",
     "externalId": "40946085-fbf1-4c4a-977f-931fd79ef80c",
-    "previewText": "For which of the following tables are all the values of and their corresponding values of solutions to the given inequality?"
+    "previewText": "y < 6x + 2 For which of the following tables are all the values of x and their corresponding values of y solutions to the given inequality?"
   },
   "5ab9903f": {
     "id": "5ab9903f",
@@ -9692,7 +9692,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b0652b13-51a3-4743-9941-c054b43850e7",
     "externalId": "657150dc-4949-4ed3-afe8-a00d56bf8642",
-    "previewText": "If the total cost to rent the bus from Company X for hours, where , is , which equation represents this situation?"
+    "previewText": "The cost to rent a bus from Company X is $950 for the first 3 hours and an additional $50 per hour for each hour after the first 3 hours. If the total cost to…"
   },
   "a35c7164": {
     "id": "a35c7164",
@@ -9724,7 +9724,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b10def61-855e-444f-a96c-3446455415eb",
     "externalId": "8f4b667c-7537-4495-ba4d-4549d1e62f85",
-    "previewText": "Which of the following pairs of equations also represents a pair of perpendicular lines?"
+    "previewText": "5x + 7y = 1 a x + b y = 1 In the given pair of equations, a and b are constants. The graph of this pair of equations in the xy-plane is a pair of perpendicular…"
   },
   "d0a2fed5": {
     "id": "d0a2fed5",
@@ -9744,7 +9744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b2825bbe-b675-49f7-a9a3-e40d1fcf0bbe",
     "externalId": "568627eb-0784-4a63-a56a-ddffad314bb8",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If six sevenths p + 18 = 54, what is the value of 7p?"
   },
   "03503d49": {
     "id": "03503d49",
@@ -9776,7 +9776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b3466f7c-a0c6-4812-8a19-2a325eadb507",
     "externalId": "b56c5e06-9287-4cf4-860c-261d954a284d",
-    "previewText": "Which of the following is closest to the maximum possible price per chair, before sales tax, the business owner could pay based on this budget?"
+    "previewText": "A business owner plans to purchase the same model of chair for each of the 81 employees. The total budget to spend on these chairs is $14,000, which includes a…"
   },
   "4f8bd093": {
     "id": "4f8bd093",
@@ -9808,7 +9808,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b34b334e-abf8-4ad4-b821-352140027e1e",
     "externalId": "fe2efe64-2759-4c9c-b6ac-4e4f9f1c9372",
-    "previewText": "What value of is the solution to the equation ?"
+    "previewText": "What value of x is the solution to the equation 16x + 24 = 24x?"
   },
   "4ec95eab": {
     "id": "4ec95eab",
@@ -9840,7 +9840,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b3a9592e-cc4c-423c-a702-7f1ad0c4cd47",
     "externalId": "7eab7aa7-dffb-49ed-89bb-e363db1aaad3",
-    "previewText": "What is the value of ?"
+    "previewText": "y = −3x 4x + y = 15 The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "63d03c0b": {
     "id": "63d03c0b",
@@ -9860,7 +9860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b3c42b2a-d669-4dcd-8ee3-ccedb0a88f54",
     "externalId": "4c14e865-e027-430a-9613-c80acd0346bf",
-    "previewText": "What is the value of ?"
+    "previewText": "For a particular car, the linear function f gives the predicted power, in brake horsepower (bhp), for engine speeds between 1,000 revolutions per minute (rpm)…"
   },
   "2d54c272": {
     "id": "2d54c272",
@@ -9880,7 +9880,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b413d193-119e-463b-a207-4659f18fe694",
     "externalId": "cdc3a36c-aceb-4d6e-99f2-44a62cd1b9b1",
-    "previewText": "How many more points is a red token worth than a green token?"
+    "previewText": "5 G + 45 R = 380 At a school fair, students can win colored tokens that are worth a different number of points depending on the color. One student won G green…"
   },
   "fbd5483f": {
     "id": "fbd5483f",
@@ -9912,7 +9912,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b4697e50-a1aa-4f87-bb2c-f66d2d93c76a",
     "externalId": "901a9121-4094-4653-b9b7-79d1132f3e1e",
-    "previewText": "Which inequality represents this situation?"
+    "previewText": "In a set of four consecutive odd integers, where the integers are ordered from least to greatest, the first integer is represented by x. The product of 12 and…"
   },
   "4f89e4d4": {
     "id": "4f89e4d4",
@@ -9932,7 +9932,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b46a23ca-b4ea-4558-a821-d26e0a7dd2b7",
     "externalId": "b86303fd-698f-45e4-ba2a-97ad8f15a2d6",
-    "previewText": "In order to earn a profit of , how many school posters must they sell?"
+    "previewText": "A student council group is selling school posters for a fundraiser. They use the function p(x) = 5x − 220 to determine their profit p(x), in dollars, for…"
   },
   "4fb8adf7": {
     "id": "4fb8adf7",
@@ -9964,7 +9964,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b4aaaaa9-3f3c-4652-9508-719f83cc6805",
     "externalId": "ac10f741-d7d2-4630-ac36-63d9fd1f7a94",
-    "previewText": "What is the solution to the given system of equations?"
+    "previewText": "4x − 3y = 5 x = 8 What is the solution (x, y) to the given system of equations?"
   },
   "d0cb49e8": {
     "id": "d0cb49e8",
@@ -9996,7 +9996,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b57e77b0-8bd0-432c-8fc4-8181de39a47c",
     "externalId": "b5fb74ca-504a-48fd-8613-f6d71ec02d98",
-    "previewText": "What is the estimated pressure of the argon, in , when the temperature is kelvins?"
+    "previewText": "Argon is placed inside a container with a constant volume. The graph shows the estimated pressure y, in pounds per square inch (p s i), of the argon when its…"
   },
   "cee5b352": {
     "id": "cee5b352",
@@ -10028,7 +10028,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b61c450b-348e-4561-bf3b-9193f3fa2b53",
     "externalId": "cdf32e4b-02c1-4140-951c-3af80dec3e9f",
-    "previewText": "Which equation best represents this situation, where is the number of months after the whale was born and is the length, in , of the whale?"
+    "previewText": "The length, y, of a white whale was 162 centimeters (cm) when it was born and increased an average of 4.8 cm per month for the first 12 months after it was…"
   },
   "c9355dec": {
     "id": "c9355dec",
@@ -10092,7 +10092,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b6694b3d-3dc9-465c-92de-93fa131947d9",
     "externalId": "8b3e73a1-172a-4ae8-af4d-a8d63b197417",
-    "previewText": "If the system of equations has at least one solution, which of the following equations could be the other equation in the system?"
+    "previewText": "2x + 9y = 7 The given equation is one equation in a system of two linear equations. If the system of equations has at least one solution, which of the…"
   },
   "1e0a46e4": {
     "id": "1e0a46e4",
@@ -10156,7 +10156,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b77ba45d-6acc-4b11-b5f2-81b7b6546fd9",
     "externalId": "bc24a37b-b601-44de-a222-60974e9db0fb",
-    "previewText": "How many pints of blackberries are in this purchase?"
+    "previewText": "Store A sells raspberries for $5.50 per pint and blackberries for $3.00 per pint. Store B sells raspberries for $6.50 per pint and blackberries for $8.00 per…"
   },
   "c39dbbdf": {
     "id": "c39dbbdf",
@@ -10188,7 +10188,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b7805af3-3ccd-4741-a4e0-a8b8b126f1a4",
     "externalId": "1ede31ff-90cd-4739-bd83-5ba88c2b02cb",
-    "previewText": "What is the slope of line ?"
+    "previewText": "Line r is defined by the equation 4x − 9y = 3. Line s is parallel to line r in the xy-plane. What is the slope of line s?"
   },
   "5518885d": {
     "id": "5518885d",
@@ -10220,7 +10220,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b78ac081-f4ee-4210-93f8-ba1636c6938c",
     "externalId": "5b3a2276-e0f1-47e6-a1cd-e590bbf22925",
-    "previewText": "If this day has minutes of daylight, how many minutes of non-daylight does it have?"
+    "previewText": "The equation x + y = 1,440 represents the number of minutes of daylight (between sunrise and sunset), x, and the number of minutes of non-daylight, y, on a…"
   },
   "ca452900": {
     "id": "ca452900",
@@ -10240,7 +10240,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b7cebbde-3b6d-46af-a671-f5a5fec2de34",
     "externalId": "f751d621-537a-4175-801e-a9a856b72c00",
-    "previewText": "What is the slope of the graph of in the xy -plane?"
+    "previewText": "What is the slope of the graph of y = (5x)/13 − 23 in the xy-plane?"
   },
   "e77a76ce": {
     "id": "e77a76ce",
@@ -10304,7 +10304,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b8f5806a-4e7b-40e1-9af1-2bd1d4e184fc",
     "externalId": "ee5be81f-8eae-4f80-8e45-e6642db5143d",
-    "previewText": "What is the value of ?"
+    "previewText": "For the linear function g, the table shows four values of x and their corresponding values of g(x). The function can be written as g(x) = m x + b, where m and…"
   },
   "aad7e1b9": {
     "id": "aad7e1b9",
@@ -10336,7 +10336,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b9958639-b0a1-4128-a8a9-4011cf516231",
     "externalId": "b4142eb8-7a46-4f1d-a34d-495ec7fb5693",
-    "previewText": "What is the y -intercept of the graph of in the xy -plane?"
+    "previewText": "The function f is defined by f(x) = one tenth x − 2. What is the y-intercept of the graph of y = f(x) in the xy-plane?"
   },
   "1bc11c4e": {
     "id": "1bc11c4e",
@@ -10368,7 +10368,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ba5ea905-1646-42e2-a291-09d9ce4ebb1e",
     "externalId": "e65207ac-6145-49ce-842e-ade8831b09cf",
-    "previewText": "According to the model, about how many gallons of gasoline are used to drive each mile?"
+    "previewText": "g(m) = −0.05m + 12.1 The given function g models the number of gallons of gasoline that remains from a full gas tank in a car after driving m miles. According…"
   },
   "68c5c81a": {
     "id": "68c5c81a",
@@ -10400,7 +10400,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ba8c10d8-37f6-487e-bb9d-f1f1505e5e48",
     "externalId": "4ab12ef2-53a0-47fe-ac2b-2bb21f21eb96",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "11x + 14y ≤ 115 Anthony will spend at most $115 to purchase x small cheese pizzas and y large cheese pizzas for a team dinner. The given inequality represents…"
   },
   "b3c7ca1d": {
     "id": "b3c7ca1d",
@@ -10464,7 +10464,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bb10f87a-fb8f-4187-afc1-7818905918c0",
     "externalId": "694cab4d-2a4c-40a2-bd61-46ca0d6708b4",
-    "previewText": "Which equation defines line ?"
+    "previewText": "Line k is defined by y = 6x + 4. Line j is parallel to line k in the xy-plane and passes through the point (0, 5). Which equation defines line j?"
   },
   "2d0e13a6": {
     "id": "2d0e13a6",
@@ -10484,7 +10484,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "bb16f6e5-1e8b-4015-ad6a-b8d82252c393",
     "externalId": "43d2ddd5-a11f-494c-acca-88dc80fde548",
-    "previewText": "What is the slope of ?"
+    "previewText": "Line k is defined by y = one fourth x + 1. Line j is parallel to line k in the xy-plane. What is the slope of j?"
   },
   "59afe8db": {
     "id": "59afe8db",
@@ -10516,7 +10516,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bbb52a7a-27b8-439c-bf4d-ac9ed598481b",
     "externalId": "974b35b6-beab-44b9-8d36-7f18c4daa0d1",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "3x + 5 (x + 4) = 76 What value of x is the solution to the given equation?"
   },
   "4b06557b": {
     "id": "4b06557b",
@@ -10536,7 +10536,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "bd9c7235-0cb0-474a-9ba6-ee4f0ff8372e",
     "externalId": "a90c85c1-804c-489e-9c12-436ca82f1f2d",
-    "previewText": "What is the value of ?"
+    "previewText": "The graph of a system of linear equations is shown. The solution to the system is (x, y). What is the value of x?"
   },
   "23c5d458": {
     "id": "23c5d458",
@@ -10568,7 +10568,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bdff6373-717b-402f-846c-451b2cadc526",
     "externalId": "32ff6707-691a-4b5c-a8ba-41a26d2c8ad0",
-    "previewText": "What is the value of ?"
+    "previewText": "For the linear function g, the table shows four values of x and their corresponding values of g(x). The function can be written as g(x) = m x + b, where m and…"
   },
   "e86a06fe": {
     "id": "e86a06fe",
@@ -10600,7 +10600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c07e1877-8d0b-409c-a123-e6861db27b67",
     "externalId": "4e317fbb-cdce-4c3a-acc2-5f1f342d3af0",
-    "previewText": "What is the best interpretation of in this context?"
+    "previewText": "Kaylani used fabric measuring 5 yards in length to make each suit for a men's choir. The relationship between the number of suits that Kaylani made, x, and the…"
   },
   "c8e0f511": {
     "id": "c8e0f511",
@@ -10632,7 +10632,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c0e07a41-567a-4e62-9002-995dade09caf",
     "externalId": "e9060623-fc35-41b6-8e81-702b67a6dc3c",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "For a camping trip a group bought x one-liter bottles of water and y three-liter bottles of water, for a total of 240 liters of water. Which equation…"
   },
   "fb5e7f59": {
     "id": "fb5e7f59",
@@ -10652,7 +10652,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c10789cc-60a2-4376-adc3-b0cfe87ccfeb",
     "externalId": "3265ed42-e3f1-44ac-9cb6-a8b55c776c51",
-    "previewText": "What is the value of ?"
+    "previewText": "−x − w y = −337 2x − w y = 47 In the given system of equations, w is a constant. In the xy-plane, the graphs of these equations intersect at the point (q, 19)…"
   },
   "2869fe95": {
     "id": "2869fe95",
@@ -10684,7 +10684,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c12bccba-62e0-4c64-b7c0-3e4d03db04e1",
     "externalId": "3f8fee7b-88df-4e61-b457-3a88934cb9c7",
-    "previewText": "Which inequality is true for any recorded temperature , in , in this town for this -week period?"
+    "previewText": "For a 3 -week period in a town in Illinois, the lowest recorded temperature was 31 degrees Fahrenheit (° F) and the highest recorded temperature was 67° F.…"
   },
   "4e77195b": {
     "id": "4e77195b",
@@ -10704,7 +10704,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c162022f-9e0f-44af-8ed5-d6cc7ec2f758",
     "externalId": "26011899-7805-4655-b434-d6a03ef7d8de",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 2 + x = 60, what is the value of 16 + 8x?"
   },
   "fe287f7e": {
     "id": "fe287f7e",
@@ -10736,7 +10736,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c23686b7-f905-4929-b0e7-5995724e7efc",
     "externalId": "0f91f69e-0e9c-452b-aef8-15e6c57f7327",
-    "previewText": "Which function f represents the total amount, in dollars, the technician will charge for this job if it takes hours?"
+    "previewText": "To repair a refrigerator, a technician charges $60 per hour for labor plus $120 for parts. Which function f represents the total amount, in dollars, the…"
   },
   "029c2dc2": {
     "id": "029c2dc2",
@@ -10768,7 +10768,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c2cd1ecd-e898-41c6-bca9-5929a5b9e13f",
     "externalId": "b5bc3c68-cf0b-420c-894c-67a87a23e1b4",
-    "previewText": "Which equation represents this situation, where represents the number of -point questions and represents the number of -point questions?"
+    "previewText": "A teacher is creating an assignment worth 70 points. The assignment will consist of questions worth 1 point and questions worth 3 points. Which equation…"
   },
   "2e1a7f66": {
     "id": "2e1a7f66",
@@ -10800,7 +10800,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c2e82271-deb4-48e4-80cd-ca9fc0c6198d",
     "externalId": "ea6362be-d602-4fd3-b6df-53518625197a",
-    "previewText": "Which statement is the best interpretation of in this context?"
+    "previewText": "Figure A and figure B are both regular polygons. The sum of the perimeter of figure A and the perimeter of figure B is 63 inches. The equation 3x + 6y = 63…"
   },
   "c5479c1a": {
     "id": "c5479c1a",
@@ -10832,7 +10832,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c50e248a-9b34-4d83-9ce2-2dcf53c4f023",
     "externalId": "61a4ffe2-81eb-435b-bda6-4f44122ffded",
-    "previewText": "How many -pound boxes are in the shipment?"
+    "previewText": "A shipment consists of 5 -pound boxes and 10 -pound boxes with a total weight of 220 pounds. There are 13 10 -pound boxes in the shipment. How many 5 -pound…"
   },
   "14360f84": {
     "id": "14360f84",
@@ -10864,7 +10864,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c5cca568-b415-4b8d-8424-3588ba0eaee3",
     "externalId": "9961525f-7f16-4e8c-9aef-754d7403a0cf",
-    "previewText": "If the system has no solution, what is the value of ?"
+    "previewText": "4x − 9y = 9y + 5 h y = 2 + 4x In the given system of equations, h is a constant. If the system has no solution, what is the value of h?"
   },
   "f01ef454": {
     "id": "f01ef454",
@@ -10896,7 +10896,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c649c248-297d-44b9-acba-1df3d4e2a1bb",
     "externalId": "40468143-fc48-4d07-9364-198a459e602f",
-    "previewText": "Which inequality represents this situation, where represents the estimated total weight, in pounds, of the slab of granite?"
+    "previewText": "A geologist estimates that the volume of a slab of granite is greater than 12.7 cubic feet but less than 15.7 cubic feet. The geologist also estimates that the…"
   },
   "6efcc0a3": {
     "id": "6efcc0a3",
@@ -10928,7 +10928,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c6b2f0f2-8c4b-4354-9abf-710a1a82c445",
     "externalId": "61063a9c-5dc4-47b2-858c-6c3052f4e804",
-    "previewText": "Which equation defines ?"
+    "previewText": "In the linear function h, h(0) = 41 and h(1) = 40. Which equation defines h?"
   },
   "637022d2": {
     "id": "637022d2",
@@ -10960,7 +10960,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c750517a-f0ef-4435-b4da-d8c2a0974000",
     "externalId": "eb660cfe-6d9e-465b-a9a3-9b5a5ae60195",
-    "previewText": "If the business cares for reptiles on a given day, how many birds can it care for on this day?"
+    "previewText": "2.5b + 5r = 80 The given equation describes the relationship between the number of birds, b, and the number of reptiles, r, that can be cared for at a pet care…"
   },
   "776cfa7c": {
     "id": "776cfa7c",
@@ -10992,7 +10992,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c7af64c8-342c-40eb-b7f3-038b5fad4353",
     "externalId": "bba90b53-4666-4123-babf-8f8dbe2f8a7f",
-    "previewText": "What is the best interpretation of in this context?"
+    "previewText": "Hana deposited a fixed amount into her bank account each month. The function f(t) = 100 + 25t gives the amount, in dollars, in Hana's bank account after t…"
   },
   "f6b055dc": {
     "id": "f6b055dc",
@@ -11024,7 +11024,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c7c2e8d4-a04a-49e8-9c2d-5a7ce85737f0",
     "externalId": "58253567-9086-41df-86cd-17a48bbb725b",
-    "previewText": "What is the solution to the system?"
+    "previewText": "The graph of a system of two linear equations is shown. What is the solution (x, y) to the system?"
   },
   "0393ba15": {
     "id": "0393ba15",
@@ -11056,7 +11056,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c8749f83-faa7-4cb6-bdd6-158aedb16ee9",
     "externalId": "c5442207-cd62-4203-8c5a-95d42e060e41",
-    "previewText": "How many solutions does the given equation have?"
+    "previewText": "− 49x = − 98x How many solutions does the given equation have?"
   },
   "74c98c82": {
     "id": "74c98c82",
@@ -11076,7 +11076,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c8efc8eb-f976-4ffe-b4a7-a2147b2f7dda",
     "externalId": "ff06a0a2-65a5-41cc-a2c6-f909deb61b07",
-    "previewText": "What is the greatest number of attendees possible without exceeding the budget?"
+    "previewText": "An event planner is planning a party. It costs the event planner a onetime fee of $35 to rent the venue and $10.25 per attendee. The event planner has a budget…"
   },
   "1efd8202": {
     "id": "1efd8202",
@@ -11108,7 +11108,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c978de6b-cd38-42c8-a5a6-41382e6f6af9",
     "externalId": "103a78aa-4206-460e-8583-9fb2c2c88e63",
-    "previewText": "Which table gives three values of and their corresponding values of for the given equation?"
+    "previewText": "y = 70x + 8 Which table gives three values of x and their corresponding values of y for the given equation?"
   },
   "73b5f330": {
     "id": "73b5f330",
@@ -11140,7 +11140,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c97a3b2c-7810-4e1e-aa79-a67f0ef2a518",
     "externalId": "9dc23c3a-e1d2-402a-9e2a-4085bbba4933",
-    "previewText": "For what value of does ?"
+    "previewText": "The function f is defined by f(x) = 5x + 8. For what value of x does f(x) = 58?"
   },
   "d76ab4f5": {
     "id": "d76ab4f5",
@@ -11172,7 +11172,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c9aaad51-3404-4fcd-b74f-d8fdfcf51a5e",
     "externalId": "5839b7ae-3235-44a9-9666-5735f17e34d8",
-    "previewText": "Which equation has the same solution as the given equation?"
+    "previewText": "4x + 1 = 33 Which equation has the same solution as the given equation?"
   },
   "295a41f0": {
     "id": "295a41f0",
@@ -11204,7 +11204,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cb098cbc-986c-43e3-ac9d-d9eac8a2f4ea",
     "externalId": "c0070404-51d0-404d-88ce-75aa7e687a20",
-    "previewText": "Which equation defines the linear function ?"
+    "previewText": "The graph of y = f(x) − 11 is shown. Which equation defines the linear function f?"
   },
   "a71b1bc1": {
     "id": "a71b1bc1",
@@ -11224,7 +11224,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "cb111780-b391-46bc-af12-d8b68a827fc0",
     "externalId": "37c0d421-25f7-4ad6-99d7-8c81927bd65c",
-    "previewText": "What is the value of ?"
+    "previewText": "A piece of wire with a length of 32 inches is cut into two parts. One part has a length of x inches, and the other part has a length of y inches. The value of…"
   },
   "1ce51655": {
     "id": "1ce51655",
@@ -11256,7 +11256,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cb637b50-fac4-41d3-9be5-deafcc853218",
     "externalId": "85822077-c33d-45ef-bd16-1f8decf34dde",
-    "previewText": "If ounces of water remain in this bowl, for how many days has it been uncovered?"
+    "previewText": "A bowl contains 20 ounces of water. When the bowl is uncovered, the amount of water in the bowl decreases by 1 ounce every 4 days. If 9 ounces of water remain…"
   },
   "e9ef0e6b": {
     "id": "e9ef0e6b",
@@ -11288,7 +11288,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cc602ab8-47d1-4a61-a5bc-b9fd8e7873db",
     "externalId": "20b7ec3b-23a0-4fbf-8db9-9d357de8c613",
-    "previewText": "Based on this model, which inequality represents the estimated total number of miles, , a whale from the genus Eschrichtius could travel in days of its migra…"
+    "previewText": "A model estimates that whales from the genus Eschrichtius travel 72 to 77 miles in the ocean each day during their migration. Based on this model, which…"
   },
   "c841e8e8": {
     "id": "c841e8e8",
@@ -11320,7 +11320,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cc6b5fb6-9bda-4ccf-9205-914324909e1b",
     "externalId": "5bbff16a-8cdc-4d4c-b45c-545cf12538e2",
-    "previewText": "What is the solution to the given equation?"
+    "previewText": "k + 12 = 336 What is the solution to the given equation?"
   },
   "e103300e": {
     "id": "e103300e",
@@ -11352,7 +11352,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ccc195b7-2f6e-4ee5-908e-14229aa3b140",
     "externalId": "b054f030-a6ac-4c84-8808-fddfd6d758ba",
-    "previewText": "If is graphed in the -plane, what is the best interpretation of the -intercept?"
+    "previewText": "The function f(x) is defined as 19 more than 4 times a number x. If y = f(x) is graphed in the x y -plane, what is the best interpretation of the x -intercept?"
   },
   "81390d6c": {
     "id": "81390d6c",
@@ -11384,7 +11384,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cd993c28-0bef-4c62-8ddd-069ae837bfca",
     "externalId": "907da20e-eb78-4bed-85f6-ce91ac870f45",
-    "previewText": "What is the value of ?"
+    "previewText": "The function h is defined by h(x) = x + 200. What is the value of h(50)?"
   },
   "ed856e9c": {
     "id": "ed856e9c",
@@ -11416,7 +11416,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cdb06223-dd90-48f1-95ca-913e5a43b90a",
     "externalId": "012f9eba-ac05-4ad4-b0df-834b624098e7",
-    "previewText": "What is the y -intercept of the graph of in the xy -plane?"
+    "previewText": "What is the y-intercept of the graph of y = 34x + 81 in the xy-plane?"
   },
   "97eab129": {
     "id": "97eab129",
@@ -11448,7 +11448,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ce158dac-a1d8-4c9d-a776-0bba308552f7",
     "externalId": "de934a98-c3b0-4f0e-bccc-3bbfd3d0308d",
-    "previewText": "Which equation could define ?"
+    "previewText": "The buildings of a shopping center are designed to allow water to drain from the roof into gutters on the sides of the buildings. The table shows the…"
   },
   "9d0396d4": {
     "id": "9d0396d4",
@@ -11480,7 +11480,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cf3f4008-84fa-4a2e-af97-8f8de7e9a966",
     "externalId": "2af9fdfa-146c-4add-84b4-cb5bbf516dc2",
-    "previewText": "What is the value of ?"
+    "previewText": "The point with coordinates (d, 4) lies on the line shown. What is the value of d?"
   },
   "4771a64a": {
     "id": "4771a64a",
@@ -11500,7 +11500,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "cf979414-421b-4c84-95e4-a9b5902cbca7",
     "externalId": "0797e1a5-ab62-4b2e-b8db-ec842244529a",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 5 − 7 (2 − 4x) = 16 − 8 (2 − 4x), what is the value of 2 − 4x?"
   },
   "5a7ab8e8": {
     "id": "5a7ab8e8",
@@ -11532,7 +11532,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d0605cf7-f45a-439d-830a-a4ded9b61458",
     "externalId": "565e2580-0194-4be0-b5a7-5e2273ce4a14",
-    "previewText": "How many solutions does the given equation have?"
+    "previewText": "66x = 66x How many solutions does the given equation have?"
   },
   "55447be2": {
     "id": "55447be2",
@@ -11552,7 +11552,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d0874fa9-1e9f-4c49-98fe-e50b46fa4c65",
     "externalId": "7bbaeebb-c7b9-4d87-ac22-9fb4f0d77968",
-    "previewText": "What is the value of ?"
+    "previewText": "y = one third x − 14 y = −x + 18 The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "40049d49": {
     "id": "40049d49",
@@ -11584,7 +11584,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d10a2929-a000-45ad-8f9d-c253e24a95b8",
     "externalId": "162bcb97-414c-46ed-a490-4d88402f07fa",
-    "previewText": "If the equation has infinitely many solutions, what is the value of ?"
+    "previewText": "4x + 12 = (a(x + 3))/2 In the given equation, a is a constant. If the equation has infinitely many solutions, what is the value of a?"
   },
   "f02b4509": {
     "id": "f02b4509",
@@ -11616,7 +11616,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d309f42a-08d0-4754-a471-111f088a7203",
     "externalId": "1678f18c-082f-4417-97ca-e3e524d586e6",
-    "previewText": "What is the maximum number of boxes this truck can tow in a trailer with a weight of pounds if each box weighs pounds?"
+    "previewText": "A moving truck can tow a trailer if the combined weight of the trailer and the boxes it contains is no more than 4,600 pounds. What is the maximum number of…"
   },
   "eeebe166": {
     "id": "eeebe166",
@@ -11648,7 +11648,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d45202da-757e-44c5-8d68-e0c44f8ad850",
     "externalId": "d8fb921c-f434-41b5-b963-d87e3d7e5311",
-    "previewText": "What is the y -intercept of the line graphed?"
+    "previewText": "What is the y-intercept of the line graphed?"
   },
   "3a84f885": {
     "id": "3a84f885",
@@ -11668,7 +11668,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d4c03c55-aa1b-4788-9b70-7624649ceb6a",
     "externalId": "15e8ec7c-ca9d-47c1-ab6b-a40b86f74651",
-    "previewText": "What is the value of ?"
+    "previewText": "(x − 2) − 4 (y + 7) = 117 (x − 2) + 4 (y + 7) = 442 The solution to the given system of equations is (x, y). What is the value of 6 (x − 2)?"
   },
   "a94ed4e0": {
     "id": "a94ed4e0",
@@ -11700,7 +11700,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d6c81826-8b2d-41a0-b1b9-fed2aeb37f17",
     "externalId": "181b5ada-d520-4724-9962-4d99a5d79e8f",
-    "previewText": "What is the value of ?"
+    "previewText": "3y = 4x + 17 − 3y = 9x − 23 The solution to the given system of equations is (x, y). What is the value of 39x?"
   },
   "686b7cad": {
     "id": "686b7cad",
@@ -11732,7 +11732,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d6d2db22-ca2d-4b0d-b137-43cc6a562d9f",
     "externalId": "1ce8eb76-74a1-43fe-a9d0-df147e4ca59e",
-    "previewText": "Based on these data, how many people voted against the proposal?"
+    "previewText": "A proposal for a new library was included on an election ballot. A radio show stated that 3 times as many people voted in favor of the proposal as people who…"
   },
   "fbb0ea7f": {
     "id": "fbb0ea7f",
@@ -11764,7 +11764,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d862da0c-9894-4500-a18e-6f4bab074a50",
     "externalId": "79f6861f-e1b2-4b3a-a56b-065a572689b2",
-    "previewText": "On average, approximately how much propellant, in kg, did the rocket burn each second after launch?"
+    "previewText": "A rocket contained 467,000 kilograms (kg) of propellant before launch. Exactly 21 seconds after launch, 362,105 kg of this propellant remained. On average…"
   },
   "a5882327": {
     "id": "a5882327",
@@ -11796,7 +11796,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d8658a14-b1ff-4c69-9f52-4342dcac2eba",
     "externalId": "704bbab2-6312-41d6-a1ca-affd16b16c5a",
-    "previewText": "If , where is a constant, which of the following expressions represents the value of ?"
+    "previewText": "The linear function g is defined by g(x) = b − 15x, where b is a constant. If g(c + 7) = c/4, where c is a constant, which of the following expressions…"
   },
   "75012ee7": {
     "id": "75012ee7",
@@ -11828,7 +11828,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d882d810-5adf-43e2-870e-cb596101d850",
     "externalId": "99370f6d-8788-4824-a8aa-20c268f5a86c",
-    "previewText": "For each real number , which of the following points lies on the graph of each equation in the xy -plane for the given system?"
+    "previewText": "2x + 3y = 7 10x + 15y = 35 For each real number r, which of the following points lies on the graph of each equation in the xy-plane for the given system?"
   },
   "1f0966db": {
     "id": "1f0966db",
@@ -11848,7 +11848,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d8a16bc3-4e77-486b-a1bf-7d5c45b65e05",
     "externalId": "f8b5e794-72b0-4393-8d1c-cd433c069575",
-    "previewText": "For what value of does ?"
+    "previewText": "The function f is defined by f(x) = nine sevenths x + eight sevenths. For what value of x does f(x) = 5?"
   },
   "ccc3ad6b": {
     "id": "ccc3ad6b",
@@ -11880,7 +11880,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d90f04b8-e761-47d6-9827-459f1dbc61a6",
     "externalId": "fef8ab08-2a09-4477-9b15-1ed3a9fc0ac6",
-    "previewText": "What is the solution to the system?"
+    "previewText": "The graph of a system of linear equations is shown. What is the solution (x, y) to the system?"
   },
   "1fe778dc": {
     "id": "1fe778dc",
@@ -11912,7 +11912,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d9e11e5b-c0bd-4bc6-91a3-4e0dc8432f33",
     "externalId": "84a52145-ed23-4de2-9bb6-c1f412e7b1f8",
-    "previewText": "Which equation represents this line?"
+    "previewText": "A line in the xy-plane has a slope of −one half and passes through the point (0, 3). Which equation represents this line?"
   },
   "c3989ef8": {
     "id": "c3989ef8",
@@ -11944,7 +11944,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "daf25d55-6d0c-448f-b887-aeb16724ad35",
     "externalId": "151077e0-2b11-4c07-bc61-40cb9fc124a8",
-    "previewText": "If he spends the rest of his gift card balance on renting movies for each, how many movies can Henry rent?"
+    "previewText": "Henry receives a $60.00 gift card to pay for movies online. He uses his gift card to buy 3 movies for $7.50 each. If he spends the rest of his gift card…"
   },
   "429fb7c0": {
     "id": "429fb7c0",
@@ -11964,7 +11964,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "db1d9059-bee6-4efa-9730-c587308e95e5",
     "externalId": "7c776d67-dc96-4c86-97df-52e3204cdfe9",
-    "previewText": "What value of is the solution to the equation ?"
+    "previewText": "What value of t is the solution to the equation 0.8t − 0.46 = 8 (t − 0.001) + 1.9?"
   },
   "6f6dfe3e": {
     "id": "6f6dfe3e",
@@ -11996,7 +11996,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dc43dcbf-4d99-43e8-9baa-5075708e49e1",
     "externalId": "eb64b8f6-731a-4137-9ed2-358ab19f106c",
-    "previewText": "What is the slope of the line that represents this relationship in the xy -plane?"
+    "previewText": "The table shows three values of x and their corresponding values of y, where n is a constant, for the linear relationship between x and y. What is the slope of…"
   },
   "8f0c82e2": {
     "id": "8f0c82e2",
@@ -12028,7 +12028,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dc50b354-b03f-4fae-8ebf-bd19e023cdda",
     "externalId": "4d535a61-d332-4981-961c-a1bf2488438f",
-    "previewText": "Which inequality shows the possible values of ?"
+    "previewText": "The minimum value of x is 12 less than 6 times another number n. Which inequality shows the possible values of x?"
   },
   "038d87d7": {
     "id": "038d87d7",
@@ -12060,7 +12060,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "de3e0efb-b5b3-4f08-991b-725e5710636b",
     "externalId": "4e5c1cee-ad79-4a5a-8828-24762395ae21",
-    "previewText": "Which of the following is the best interpretation of x in this context?"
+    "previewText": "A neighborhood consists of a 2 -hectare park and a 35 -hectare residential area. The total number of trees in the neighborhood is 3,934. The equation 2x + 35y…"
   },
   "174885f8": {
     "id": "174885f8",
@@ -12092,7 +12092,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dee8a652-9a37-4137-ac15-c33e7d99ff08",
     "externalId": "7375a642-6151-451c-8a97-8c5092f8e9b5",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "Jay walks at a speed of 3 miles per hour and runs at a speed of 5 miles per hour. He walks for w hours and runs for r hours for a combined total of 14 miles.…"
   },
   "441558e7": {
     "id": "441558e7",
@@ -12124,7 +12124,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "defff91a-c49c-4717-b6b0-6ed31c3baef7",
     "externalId": "0f9a48e3-fac3-492a-8104-05def2d974ce",
-    "previewText": "If one of these colonies has worker ants, which of the following is closest to the predicted number of larvae in the colony?"
+    "previewText": "Scientists collected fallen acorns that each housed a colony of the ant species P. ohioensis and analyzed each colony's structure. For any of these colonies…"
   },
   "56e373b3": {
     "id": "56e373b3",
@@ -12156,7 +12156,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e01718af-5a17-4eec-bfe9-8c9bb9c98ba8",
     "externalId": "7e8a4250-4838-4f9d-9e6c-24235e682f46",
-    "previewText": "Based on this estimate, in how many days will the supply of paper cups reach ?"
+    "previewText": "A manager is responsible for ordering supplies for a shaved ice shop. The shop's inventory starts with 4,500 paper cups, and the manager estimates that 70 of…"
   },
   "e3bbde69": {
     "id": "e3bbde69",
@@ -12188,7 +12188,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e25f08e1-fca8-41e5-83af-952a330b2982",
     "externalId": "a87ec507-656c-4bf5-ad90-09107b7dcf8b",
-    "previewText": "What is the value of ?"
+    "previewText": "8x + y = 5 y = 9x + 1 The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "f0773a55": {
     "id": "f0773a55",
@@ -12220,7 +12220,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e2b2ea28-d09d-4ad0-b663-0291b5c1e386",
     "externalId": "461f9ba1-a36e-4795-9b6e-093390fd8977",
-    "previewText": "What is the best interpretation of the slope of the graph?"
+    "previewText": "The graph represents the total charge, in dollars, by an electrician for x hours of work. The electrician charges a onetime fee plus an hourly rate. What is…"
   },
   "8da536c6": {
     "id": "8da536c6",
@@ -12252,7 +12252,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e2d0745a-d643-4009-a423-aacdea2d0c1b",
     "externalId": "bae4968b-c35c-406d-b991-c09a53f7410e",
-    "previewText": "Which equation best represents this situation, where represents the number of advanced swimmers in the club in and represents the number of intermediate swim…"
+    "previewText": "In 2010, a swim club had a total of 35 swimmers, each classified as either advanced or intermediate. From 2010 to 2020, the number of advanced swimmers in the…"
   },
   "5e08a055": {
     "id": "5e08a055",
@@ -12284,7 +12284,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e31ea41f-be85-4ffe-9d6c-2ebf13f0d90e",
     "externalId": "673c8b0c-840e-41ac-bc4e-82b2f8b2a747",
-    "previewText": "Which equation could be the second equation in the system?"
+    "previewText": "y = 6x + 18 One of the equations in a system of two linear equations is given. The system has no solution. Which equation could be the second equation in the…"
   },
   "0ea7ef01": {
     "id": "0ea7ef01",
@@ -12316,7 +12316,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e32c3443-b368-4809-9db1-8195e1bd574a",
     "externalId": "b347b50a-ec16-402a-b7e5-8ec5a188bf8f",
-    "previewText": "What is the estimated temperature, in kelvins, of the oxygen gas when its pressure is atmospheres?"
+    "previewText": "Oxygen gas is placed inside a tank with a constant volume. The graph shows the estimated temperature y, in kelvins, of the oxygen gas when its pressure is x…"
   },
   "820ad8e8": {
     "id": "820ad8e8",
@@ -12348,7 +12348,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e4855b16-5c41-49ab-9621-4501ea0500a8",
     "externalId": "2c084f8b-ca91-4384-99bb-5c4f22a12de2",
-    "previewText": "Which equation represents this situation, where represents the number of games this participant has played that ended in a draw and represents the number of…"
+    "previewText": "In a chess tournament, each participant earns 1 point for each game the participant plays that ends in a draw and 3 points for each game the participant wins.…"
   },
   "9f70fd47": {
     "id": "9f70fd47",
@@ -12368,7 +12368,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e488528c-a58a-4979-b548-fbca8a72ecec",
     "externalId": "06cf762f-e23b-41cd-9a4f-cba279a432ff",
-    "previewText": "What is the y -coordinate of the y -intercept of the graph of in the xy -plane?"
+    "previewText": "What is the y-coordinate of the y-intercept of the graph of (3x)/7 = − (5y)/9 + 21 in the xy-plane?"
   },
   "f5ff91b2": {
     "id": "f5ff91b2",
@@ -12400,7 +12400,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e4d33a23-718b-4669-a40e-1739549c152c",
     "externalId": "eec9f1c3-9c60-420a-98bf-68fc90a14f95",
-    "previewText": "If , the value of is between which of the following pairs of values?"
+    "previewText": "If (x − 5)/7 = (x − 5)/9, the value of x − 5 is between which of the following pairs of values?"
   },
   "5f46fc76": {
     "id": "5f46fc76",
@@ -12432,7 +12432,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e600d01c-14f4-4de9-91bf-97f733528331",
     "externalId": "ebe78c3d-d888-4a7c-8973-f50c7ec643f3",
-    "previewText": "What is the solution to the system?"
+    "previewText": "The graph of a system of linear equations is shown. What is the solution (x, y) to the system?"
   },
   "a232aa96": {
     "id": "a232aa96",
@@ -12464,7 +12464,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e7b8c459-3fe0-49b4-bea0-3f77380c0f30",
     "externalId": "7fb9dc2e-7cc3-466f-b4fc-ac67568ce00b",
-    "previewText": "What is the value of when ?"
+    "previewText": "The function f is defined by f(x) = − 3x + 60. What is the value of f(x) when x = −8?"
   },
   "400798d6": {
     "id": "400798d6",
@@ -12496,7 +12496,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e7bfb4da-3480-422c-935a-6963676a7b1f",
     "externalId": "df2106f5-60f0-4169-a44d-b3223cb59788",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "2x + y = 37 In triangle Q R S, sides Q R and R S each have a length of x centimeters and side S Q has a length of y centimeters. The given equation represents…"
   },
   "9ed4c1a2": {
     "id": "9ed4c1a2",
@@ -12516,7 +12516,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e82d0397-dca9-4207-8ea4-8aad72039052",
     "externalId": "55d9f495-d3f8-4300-aadb-4beb4b5365d2",
-    "previewText": "What is the slope of the graph of in the xy -plane?"
+    "previewText": "What is the slope of the graph of y = one fourth (27x + 15) + 7x in the xy-plane?"
   },
   "208626df": {
     "id": "208626df",
@@ -12548,7 +12548,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e8d6461d-302b-4a27-b697-02a408b539c4",
     "externalId": "c6ae5b6e-3980-49ff-bd21-fd706a9011aa",
-    "previewText": "Which statement is the best interpretation of in this context?"
+    "previewText": "2 script l + 2w ≤ 27 A rectangle has length script l and width w. The inequality gives the possible values of script l and w for which the perimeter of this…"
   },
   "fb43b85f": {
     "id": "fb43b85f",
@@ -12568,7 +12568,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e9ca836c-d9cb-4ded-8ba3-c26651dd44a5",
     "externalId": "f7d44282-a880-4219-88e0-2d034cd8f06b",
-    "previewText": "What is the slope of the line?"
+    "previewText": "A line passes through the points (4, 6) and (15, 24) in the xy-plane. What is the slope of the line?"
   },
   "eafdbbbd": {
     "id": "eafdbbbd",
@@ -12600,7 +12600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ea3f7dd0-4961-4bb2-a04b-81311220add2",
     "externalId": "63a0e21a-3df7-463a-b0b7-6bf2eeefbcb4",
-    "previewText": "What value of is the solution to the given equation?"
+    "previewText": "one fourth (x + 5) − one third (x + 5) = −7 What value of x is the solution to the given equation?"
   },
   "3ce92ce8": {
     "id": "3ce92ce8",
@@ -12620,7 +12620,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ec5ade92-ea7e-4adf-a4ef-68d0fbe09a35",
     "externalId": "70799514-1e68-4ec1-9002-6b0e1165cbb0",
-    "previewText": "What is the slope of line ?"
+    "previewText": "f(x) = 2x + 3 For the given function f, the graph of y = f(x) in the xy-plane is parallel to line j. What is the slope of line j?"
   },
   "0bd33265": {
     "id": "0bd33265",
@@ -12640,7 +12640,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ecefd45f-1ddd-40c3-8a90-fc78179dcee2",
     "externalId": "e47cdf24-1ef9-4aa4-bc46-70b25da6e45e",
-    "previewText": "If a substance has a temperature of degrees Fahrenheit, what is the corresponding temperature, in kelvins, of this substance?"
+    "previewText": "The equation h = (9 (v − 273.15))/5 + 32 gives the corresponding temperature h, in degrees Fahrenheit, of any substance that has a temperature of v kelvins…"
   },
   "f40552a9": {
     "id": "f40552a9",
@@ -12672,7 +12672,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ed0300e9-d6cd-4ba9-b7a9-704a4f71d7d9",
     "externalId": "6c6e9e8c-6e47-4600-94eb-347c7a7ae6c5",
-    "previewText": "What is the y -intercept of the line graphed?"
+    "previewText": "What is the y-intercept of the line graphed?"
   },
   "12ae3452": {
     "id": "12ae3452",
@@ -12692,7 +12692,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ed33d33d-606e-4fe5-96d7-2d069ac3ea05",
     "externalId": "56ef2f00-3bce-4eb9-bc8b-077ee70a054d",
-    "previewText": "If , what is the value of ?"
+    "previewText": "The equation 46 = 2a + 2b gives the relationship between the side lengths a and b of a certain parallelogram. If a = 9, what is the value of b?"
   },
   "a4989860": {
     "id": "a4989860",
@@ -12712,7 +12712,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ee3b8f14-cdfb-4ac1-a745-b5e162107e1a",
     "externalId": "d739e9dd-c317-4c86-831a-07375a627a3d",
-    "previewText": "What is the value of ?"
+    "previewText": "A line in the xy-plane has a slope of 9 and passes through the point (0, −5). The equation y = p x + r defines the line, where p and r are constants. What is…"
   },
   "bbf9e5ce": {
     "id": "bbf9e5ce",
@@ -12744,7 +12744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ef1e44e3-37ba-4af0-b358-1509055b9aa0",
     "externalId": "4959c26d-16dc-4df2-8bb7-92bd72d87aa5",
-    "previewText": "Which function gives the total charge, in dollars, for a tour group with people, where ?"
+    "previewText": "For groups of 25 or more people, a museum charges $21 per person for the first 25 people and $14 for each additional person. Which function f gives the total…"
   },
   "36f068e2": {
     "id": "36f068e2",
@@ -12776,7 +12776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ef9e8409-88d5-479b-ab50-bedf4814e0bc",
     "externalId": "74ba4b49-0d96-4325-b90c-ffaf55d59428",
-    "previewText": "Which of the following graphs represents this situation?"
+    "previewText": "x + y = 53 11x + 18y = 730 The given equations represent the possible numbers of beach chairs, x, and umbrellas, y, rented at a park last month and the total…"
   },
   "5b7599a6": {
     "id": "5b7599a6",
@@ -12808,7 +12808,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "efd3ea09-26b9-46cc-aee2-c384d427bc1d",
     "externalId": "8cda2479-6500-45ad-b2fe-a4863fff3443",
-    "previewText": "Which equation represents this relationship, where is a positive constant?"
+    "previewText": "The graph shows a linear relationship between x and y. Which equation represents this relationship, where R is a positive constant?"
   },
   "a4d6fbec": {
     "id": "a4d6fbec",
@@ -12828,7 +12828,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "f083f2d4-dd68-42a8-b7e1-89700b7e02c9",
     "externalId": "2e557c2f-0543-4d59-933b-131124398b14",
-    "previewText": "If , what is the value of when ?"
+    "previewText": "If y = 5x + 10, what is the value of y when x = 8?"
   },
   "67d63e19": {
     "id": "67d63e19",
@@ -12860,7 +12860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f1f2ed5b-f6e0-4437-b4d2-a550193be84c",
     "externalId": "6ea75b24-df55-4b56-a799-54ee041ec141",
-    "previewText": "Which of the following functions gives the cost , in dollars, of renting the carpet cleaner for days, where is a positive integer?"
+    "previewText": "The cost of renting a carpet cleaner is $52 for the first day and $26 for each additional day. Which of the following functions gives the cost C (d), in…"
   },
   "39571c77": {
     "id": "39571c77",
@@ -12892,7 +12892,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f38aa2b4-e337-4170-899b-1edaf7383e45",
     "externalId": "eee8837f-1da3-4242-8e86-e8d7f893b7c4",
-    "previewText": "If Naomi bought nerite snails, how many rabbit snails did she buy?"
+    "previewText": "Naomi bought both rabbit snails and nerite snails for a total of $52. Each rabbit snail costs $8 and each nerite snail costs $6. If Naomi bought 2 nerite…"
   },
   "d02193fb": {
     "id": "d02193fb",
@@ -12956,7 +12956,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f4166e28-3e78-42a2-9a70-a59ff8d9cf60",
     "externalId": "b0ba00cd-ad0e-4693-864f-2a0283cf64f7",
-    "previewText": "If line also passes through the point , what is the value of ?"
+    "previewText": "In the xy-plane, line s passes through the point (0, 0) and is parallel to the line represented by the equation y = 18x + 2. If line s also passes through the…"
   },
   "49cd76d5": {
     "id": "49cd76d5",
@@ -12988,7 +12988,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f5a8bc89-f745-4480-84cd-c9cc6ac6edc8",
     "externalId": "84445f9f-c91d-47ad-a7fb-f1adeb091390",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 8x = 6, what is the value of 72x?"
   },
   "768b2425": {
     "id": "768b2425",
@@ -13020,7 +13020,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f6530365-1201-4f1a-819d-f84c60eb57f6",
     "externalId": "62a434cb-ba25-40cd-9fae-dadf2a410594",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "Last week, an interior designer earned a total of $1,258 from consulting for x hours and drawing up plans for y hours. The equation 68x + 85y = 1,258…"
   },
   "e53688cb": {
     "id": "e53688cb",
@@ -13040,7 +13040,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "f68f4bdd-f19a-44eb-8304-90f07cbf56ca",
     "externalId": "aa6865b9-fa65-43d3-bbf6-6e17250dc546",
-    "previewText": "What is the value of ?"
+    "previewText": "x + 3y = 29 3y = 11 The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "8ad64841": {
     "id": "8ad64841",
@@ -13072,7 +13072,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f6fe5c8c-407f-4533-a7d4-6963dd89b0e4",
     "externalId": "607e02b9-ac5b-48d2-8d14-a74f33743cd9",
-    "previewText": "Which equation defines ?"
+    "previewText": "A linear function f gives a company’s profit, in dollars, for selling x items. The company’s profit is $220 when it sells 8 items, and its profit is $320 when…"
   },
   "f60aa0dc": {
     "id": "f60aa0dc",
@@ -13104,7 +13104,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f7ca861a-23fe-451e-82a5-a2e00e054cf6",
     "externalId": "d92e58bf-e6da-484f-8d84-5452a09619b1",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 9 (4 − 3x) + 2 = 8 (4 − 3x) + 18, what is the value of 4 − 3x?"
   },
   "8b2a2a63": {
     "id": "8b2a2a63",
@@ -13124,7 +13124,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "f7ceb6ea-2285-4b4c-9910-887e636eb69e",
     "externalId": "62aec139-478e-41ed-ae31-7c2ce572a8ef",
-    "previewText": "What is the value of ?"
+    "previewText": "The y-intercept of the graph of y = − 6x − 32 in the xy-plane is (0, y). What is the value of y?"
   },
   "70774aa4": {
     "id": "70774aa4",
@@ -13156,7 +13156,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f8196250-0501-4b56-99ed-17c5752e216d",
     "externalId": "ab4c9e76-1929-4d3f-ad64-4a63c8386545",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 5x = 20, what is the value of 15x?"
   },
   "5907e072": {
     "id": "5907e072",
@@ -13188,7 +13188,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f9b2fcec-f2c6-4d1b-8a14-6077b4a57022",
     "externalId": "b1f78aeb-1ccd-4387-9894-38cac3d88e77",
-    "previewText": "What is the value of ?"
+    "previewText": "f(x) = x + b For the linear function f, b is a constant. When x = 0, f(x) = 30. What is the value of b?"
   },
   "27f5fff3": {
     "id": "27f5fff3",
@@ -13220,7 +13220,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fabfff8e-bfd0-4d75-8205-bd06b6c31a12",
     "externalId": "f6ec6740-9074-4a1f-a62d-cac86fd126d8",
-    "previewText": "If a new graph of three linear equations is created using the system of equations shown and the equation , how many solutions will the resulting system of th…"
+    "previewText": "If a new graph of three linear equations is created using the system of equations shown and the equation x + 4y = −16, how many solutions (x, y) will the…"
   },
   "535fa6e6": {
     "id": "535fa6e6",
@@ -13252,7 +13252,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fb74942b-cd3e-4a8a-938d-7df8674c4ed5",
     "externalId": "9040ee10-4498-4a27-b92f-5181148b3e11",
-    "previewText": "If Davio spent in total and bought twice as many pounds of celery as pounds of potatoes, how many pounds of celery did Davio buy?"
+    "previewText": "Davio bought some potatoes and celery. The potatoes cost $0.69 per pound, and the celery cost $0.99 per pound. If Davio spent $5.34 in total and bought twice…"
   },
   "a73a5c22": {
     "id": "a73a5c22",
@@ -13284,7 +13284,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fb76ec68-3edd-4b8d-9b8e-0bda88340166",
     "externalId": "b63fa866-0dfd-4de5-8017-16574107aa40",
-    "previewText": "What is the value of when ?"
+    "previewText": "The function g is defined by g(x) = 10x + 8. What is the value of g(x) when x = 8?"
   },
   "6fa593f1": {
     "id": "6fa593f1",
@@ -13316,7 +13316,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fbe5c0e7-0bd4-47ab-bdeb-90bd00440d46",
     "externalId": "9931da93-9c67-4834-ac2f-f3587e875e3e",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If x = 40, what is the value of x + 6?"
   },
   "8c515062": {
     "id": "8c515062",
@@ -13348,7 +13348,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fbfdcff3-186d-4a1d-becb-d1532467e10e",
     "externalId": "ed19c902-acac-433c-b8f5-c8cd07c4e16d",
-    "previewText": "If ounces of wax remain in this candle, for how many hours has it been burning?"
+    "previewText": "A candle is made of 17 ounces of wax. When the candle is burning, the amount of wax in the candle decreases by 1 ounce every 4 hours. If 6 ounces of wax remain…"
   },
   "1993561d": {
     "id": "1993561d",
@@ -13380,7 +13380,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fc2fb36d-043b-4275-9c91-af6d35c1ad93",
     "externalId": "baf1c184-aaa3-416b-ac7d-232d0c6ccc89",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the linear function f, the graph of y = f(x) in the xy-plane has a slope of one fourth and passes through the point (0, 5). Which equation defines f?"
   },
   "b64e2c7f": {
     "id": "b64e2c7f",
@@ -13412,7 +13412,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fd06c555-bff4-4d51-aa00-42479c59c0d8",
     "externalId": "5033c9a1-3f55-43c6-abad-0ff80dc97762",
-    "previewText": "If a monarch butterfly's body temperature is , what is the minimum increase needed in its body temperature, in , so that it can fly?"
+    "previewText": "Monarch butterflies can fly only with a body temperature of at least 55.0° Fahrenheit (° F). If a monarch butterfly's body temperature is 51.3° F, what is the…"
   },
   "7d6928bd": {
     "id": "7d6928bd",
@@ -13444,7 +13444,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fd7e346d-70eb-489b-8076-7f49d7a52454",
     "externalId": "d6f43e04-786e-41b9-a88e-42db5ecb8f8b",
-    "previewText": "Which inequality represents this situation, where is the number of offices and is the number of homes?"
+    "previewText": "A cleaning service that cleans both offices and homes can clean at most 14 places per day. Which inequality represents this situation, where f is the number of…"
   },
   "a04190b7": {
     "id": "a04190b7",
@@ -13464,7 +13464,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "fdeadcdb-0d74-4151-8774-1df79449e869",
     "externalId": "eb3d5dbd-4820-4685-bc1e-0710105586f6",
-    "previewText": "According to the equation, what is the price, in dollars, of each smaller container?"
+    "previewText": "A store sells two different-sized containers of blueberries. The store’s sales of these blueberries totaled 896.86 dollars last month. The equation 4.51x +…"
   },
   "d1aeb6f1": {
     "id": "d1aeb6f1",
@@ -13496,7 +13496,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fe020bc4-e33f-4b8c-b118-dfe2615a4863",
     "externalId": "9848a7b9-5a10-4833-b6e0-1b98ce1e44c1",
-    "previewText": "What is the value of ?"
+    "previewText": "10x = 110 6x − 63 = y The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "5ad6bc97": {
     "id": "5ad6bc97",
@@ -13516,7 +13516,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "fe44994b-a61c-4ff7-9939-d3a6b5dd434b",
     "externalId": "2825ecca-ede4-4a29-bbb0-928be95b590b",
-    "previewText": "What is the total number of people on a company retreat with managers?"
+    "previewText": "f(x) = 7x + 1 The function gives the total number of people on a company retreat with x managers. What is the total number of people on a company retreat with…"
   },
   "00b9bd37": {
     "id": "00b9bd37",
@@ -13548,7 +13548,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ff2d48f4-3f59-4ab5-a38a-0c42bcba0147",
     "externalId": "6bfc998d-ffc0-408c-a5a9-fdf16efed66f",
-    "previewText": "Which equation could represent this relationship?"
+    "previewText": "The graph models the relationship between the number of T-shirts, x, and the number of sweatshirts, y, that Kira can purchase for a school fundraiser. Which…"
   },
   "73b3b7d8": {
     "id": "73b3b7d8",
@@ -13568,7 +13568,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ff794b1f-363f-4059-ac24-5780d9ea8df2",
     "externalId": "82f7e038-e8ce-4d33-b043-0d0d68435a80",
-    "previewText": "What is the value of ?"
+    "previewText": "5y = 10x + 11 − 5y = 5x − 21 The solution to the given system of equations is (x, y). What is the value of 30x?"
   },
   "beca03de": {
     "id": "beca03de",
@@ -13600,7 +13600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "00e83679-c3d7-4a99-a021-2eb49c3891b2",
     "externalId": "abfd9618-c65d-4fd8-9f89-254e3dfa9529",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "A rectangle has a length that is 15 times its width. The function y = (15w) (w) represents this situation, where y is the area, in square feet, of the…"
   },
   "4e18fc5d": {
     "id": "4e18fc5d",
@@ -13632,7 +13632,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "020ea51e-0e0a-4966-9817-bd4b584ccbfb",
     "externalId": "3972a3e1-4431-4102-8724-89e23f92d34f",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "v = − w/(150x) The given equation relates the distinct positive numbers v, w, and x. Which equation correctly expresses w in terms of v and x?"
   },
   "f5c3e3b8": {
     "id": "f5c3e3b8",
@@ -13664,7 +13664,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "02f3b84c-0c50-4f9f-aa28-02d7ae75e99d",
     "externalId": "8dbb28ea-e265-4e97-95ca-ce81e767f4e8",
-    "previewText": "Which expression is equivalent to , where , , and are positive?"
+    "previewText": "Which expression is equivalent to (m^4q^4z^(−1)) (m q^5z³), where m, q, and z are positive?"
   },
   "72ebc024": {
     "id": "72ebc024",
@@ -13696,7 +13696,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "06196605-85cf-40d3-8d7e-7f265b652d0c",
     "externalId": "82d332a7-36d9-4422-9783-754cdaf665a2",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 16x³ y² + 14x y?"
   },
   "332cd67b": {
     "id": "332cd67b",
@@ -13728,7 +13728,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "074b9c92-1377-4e98-aa24-1346d39766a7",
     "externalId": "43b67788-a46c-45bd-a2de-2d26a4afa7b3",
-    "previewText": "How many distinct real solutions are there to the given equation?"
+    "previewText": "3x² − 15x + 18 = 0 How many distinct real solutions are there to the given equation?"
   },
   "301faf80": {
     "id": "301faf80",
@@ -13748,7 +13748,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "075fc259-ea63-4b0d-b5c1-b2a10bae0958",
     "externalId": "7224c605-0224-443d-8b93-f567251f7a19",
-    "previewText": "If the first integer is greater than twice the second integer, what is the smaller of the two integers?"
+    "previewText": "The product of two positive integers is 462. If the first integer is 5 greater than twice the second integer, what is the smaller of the two integers?"
   },
   "128c75e2": {
     "id": "128c75e2",
@@ -13768,7 +13768,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "082ccf90-d079-4c2a-a0cf-5293cdd246e0",
     "externalId": "65f2a8b0-dac1-4676-af53-3ed1d29659c3",
-    "previewText": "What is the product of and ?"
+    "previewText": "The function g is defined by g(x) = (| x |)/a − 14, where a < 0. What is the product of g(15a) and g(7a)?"
   },
   "7f2524bf": {
     "id": "7f2524bf",
@@ -13800,7 +13800,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "09c8ce35-3ac3-4f49-ac5a-4a171ed97637",
     "externalId": "d73b26c3-ce67-4987-8411-3f6ae5fa6ca3",
-    "previewText": "What is the best interpretation of the y -intercept of the graph in this context?"
+    "previewText": "The graph shown gives the estimated value, in dollars, of a tablet as a function of the number of months since it was purchased. What is the best…"
   },
   "02060533": {
     "id": "02060533",
@@ -13832,7 +13832,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "09e3f081-5ca0-4e33-ba77-d068da8d3e11",
     "externalId": "158b94a1-9ef6-432b-9a5c-1435e1662fe7",
-    "previewText": "What is the y -intercept of the graph of in the xy -plane?"
+    "previewText": "The table shows three values of x and their corresponding values of g(x), where g(x) = (f(x))/(x + 3) and f is a linear function. What is the y-intercept of…"
   },
   "52931bfa": {
     "id": "52931bfa",
@@ -13864,7 +13864,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0a047024-b70d-43ac-8d8f-fade14c45deb",
     "externalId": "d228702c-741e-49d7-ad2d-527046f58b94",
-    "previewText": "Which expression is equivalent to , where ?"
+    "previewText": "Which expression is equivalent to (8x(x − 7) − 3 (x − 7))/(2x − 14), where x > 7?"
   },
   "1e003284": {
     "id": "1e003284",
@@ -13896,7 +13896,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0a1b6fd4-dd0a-4c8b-a035-b159da5cefa7",
     "externalId": "a87d4ca6-6608-46d3-9f6b-60f4ad868594",
-    "previewText": "What is the value of ?"
+    "previewText": "x = 49 y = √(x) + 9 The graphs of the given equations intersect at the point (x, y) in the xy-plane. What is the value of y?"
   },
   "e9aed539": {
     "id": "e9aed539",
@@ -13928,7 +13928,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0b92355b-da64-4e18-9cc4-262c2b6256ad",
     "externalId": "ec7fe4db-233b-4c49-9a70-2816bda45ba9",
-    "previewText": "Which of the following will be the resulting graph?"
+    "previewText": "The graph shown will be translated up 4 units. Which of the following will be the resulting graph?"
   },
   "358f18bc": {
     "id": "358f18bc",
@@ -13948,7 +13948,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0c34caab-61cd-4b56-96e2-263b1c2cb5bf",
     "externalId": "22bb3d70-ebff-46aa-8f1d-07a231d876e8",
-    "previewText": "What is the minimum value of the given function?"
+    "previewText": "f(x) = x² − 48x + 2,304 What is the minimum value of the given function?"
   },
   "3a9d60b2": {
     "id": "3a9d60b2",
@@ -13968,7 +13968,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0c7bf634-cf0a-4c21-8589-65fd3dad2906",
     "externalId": "c9ba957d-0aef-4fba-942a-16b7f4d4d31b",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "2 | 4 − x | + 3 | 4 − x | = 25 What is the positive solution to the given equation?"
   },
   "8490cc45": {
     "id": "8490cc45",
@@ -14000,7 +14000,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0cae707e-cb54-4c88-bc1c-1fcb0773e335",
     "externalId": "8defe594-1c91-42f1-b36d-c8fc7e515441",
-    "previewText": "What is the y -intercept of the graph of in the xy -plane?"
+    "previewText": "The function f is defined by f(x) = (−8) (2)^x + 22. What is the y-intercept of the graph of y = f(x) in the xy-plane?"
   },
   "4fbffc0a": {
     "id": "4fbffc0a",
@@ -14032,7 +14032,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0cf055dd-784d-4faa-83ac-a14cce5bcdba",
     "externalId": "75b672c9-de51-448e-b5a4-f2bd63b15e93",
-    "previewText": "Which statement is the best interpretation of the marked point in this context?"
+    "previewText": "The graph shows the height above ground, in meters, of a ball x seconds after the ball was launched upward from a platform. Which statement is the best…"
   },
   "ebed7dc6": {
     "id": "ebed7dc6",
@@ -14064,7 +14064,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0cf79e86-53a2-4f9e-a932-1ab7283525bc",
     "externalId": "f8a81d21-4cde-4a6a-bab6-e67dcb97b10f",
-    "previewText": "If this equation is graphed in the xy -plane, at what value of is the maximum of the graph?"
+    "previewText": "An auditorium has seats for 1,800 people. Tickets to attend a show at the auditorium currently cost $4.00. For each $1.00 increase to the ticket price, 100…"
   },
   "ba0edc30": {
     "id": "ba0edc30",
@@ -14096,7 +14096,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0d1fd283-a5c4-401d-9862-45177888c935",
     "externalId": "28f04aa6-9eca-4e86-bee8-86e106dc02df",
-    "previewText": "What is the value of ?"
+    "previewText": "x² − 2x − 9 = 0 One solution to the given equation can be written as 1 + √(k), where k is a constant. What is the value of k?"
   },
   "fc3d783a": {
     "id": "fc3d783a",
@@ -14116,7 +14116,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0e3f3d4a-eebf-4ae0-8012-32c76531dec0",
     "externalId": "8acbff18-5c28-43c6-85f6-a6d5078b92cd",
-    "previewText": "If the parabola has equation , where is a positive constant, what is the value of ?"
+    "previewText": "In the -plane, a line with equation intersects a parabola at exactly one point. If the parabola has equation, where is a positive constant, what is the value…"
   },
   "a9084ca4": {
     "id": "a9084ca4",
@@ -14148,7 +14148,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0e5358eb-5156-4260-9f5a-4da3a2fc2bfd",
     "externalId": "217d73a6-2b65-4411-bdbd-71f2d68adf48",
-    "previewText": "If is graphed in the xy -plane, which of the following is the best interpretation of the y -intercept of the graph in this context?"
+    "previewText": "f(x) = 9,000 (0.66)^x The given function f models the number of advertisements a company sent to its clients each year, where x represents the number of years…"
   },
   "075b29b0": {
     "id": "075b29b0",
@@ -14180,7 +14180,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0ebf254d-ddfd-494d-8d4a-03e813e36798",
     "externalId": "11aa8904-6d75-4f09-b150-a48f09955868",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to (9x³ + 5x + 7) + (6x³ + 5x² − 5)?"
   },
   "2c6f214f": {
     "id": "2c6f214f",
@@ -14212,7 +14212,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0eeb3559-9c9d-4457-ba3b-f6eda64c52cb",
     "externalId": "19eed232-6ab6-4e1d-8586-46e6d6357a09",
-    "previewText": "If represents the th term of the sequence, which equation gives in terms of ?"
+    "previewText": "The first term of a sequence is 9. Each term after the first is 4 times the preceding term. If w represents the n th term of the sequence, which equation gives…"
   },
   "781c2f6e": {
     "id": "781c2f6e",
@@ -14244,7 +14244,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0f1b4431-34a2-41df-a582-80b2f313e460",
     "externalId": "ace58eff-0b88-4468-aeb9-2f5ff6974cd4",
-    "previewText": "Which of the following equations displays the y -coordinate of the y -intercept of the graph of in the xy -plane as a constant or coefficient?"
+    "previewText": "The function f is defined by f(x) = a(2.2^x + 2.2^b), where a and b are integer constants and 0 < a < b. The functions g and h are equivalent to function f…"
   },
   "cb29c54c": {
     "id": "cb29c54c",
@@ -14276,7 +14276,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0f517ac3-17c1-4de3-933a-b56c4e857a0a",
     "externalId": "45800f0b-d83c-4237-a7a2-1f84edd039a1",
-    "previewText": "Which of the following is the best interpretation of the vertex of the graph of the equation in the xy -plane?"
+    "previewText": "A physics class is planning an experiment about a toy rocket. The equation y = − 16 (x − 5.6)² + 502 gives the estimated height y, in feet, of the toy rocket x…"
   },
   "6abec9a8": {
     "id": "6abec9a8",
@@ -14308,7 +14308,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "111be8a0-df80-4546-bee9-1b4776306b38",
     "externalId": "37ced69c-527a-4d31-a90e-19a862272659",
-    "previewText": "What is the -intercept of the graph shown?"
+    "previewText": "What is the y -intercept of the graph shown?"
   },
   "52b1700c": {
     "id": "52b1700c",
@@ -14340,7 +14340,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "12382f2f-1a98-4789-8a6f-be114f1ed35f",
     "externalId": "e78c85a7-41e7-485b-b784-99727df47183",
-    "previewText": "If Rosa made no additional deposits or withdrawals, which of the following equations best represents the relationship between and ?"
+    "previewText": "Time (years) Total amount (dollars) 0 604.00 1 606.42 2 608.84 Rosa opened a savings account at a bank. The table shows the exponential relationship between…"
   },
   "b4acba95": {
     "id": "b4acba95",
@@ -14372,7 +14372,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "13b511f0-e2a6-4f8b-9ce3-2feffde248dd",
     "externalId": "88cb70a7-15a5-452e-9010-61cf2f4f5a6f",
-    "previewText": "How many distinct real solutions does the given equation have?"
+    "previewText": "x² − 12x + 27 = 0 How many distinct real solutions does the given equation have?"
   },
   "ff8c5844": {
     "id": "ff8c5844",
@@ -14404,7 +14404,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "14a98dba-b2e3-4ceb-a889-ece793c461a8",
     "externalId": "f9da1b3c-c8a6-40ae-b912-90cb932f1c07",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the exponential function g, the table shows four values of x and their corresponding values of g(x). Which equation defines g?"
   },
   "c3b116d7": {
     "id": "c3b116d7",
@@ -14436,7 +14436,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "14c4f302-14cc-4bd0-b52a-ff9ee5ef96ec",
     "externalId": "77bede4f-84ec-4063-9b73-a0d1bd0cff6b",
-    "previewText": "Which of the following expressions is(are) a factor of ?"
+    "previewText": "Which of the following expressions is(are) a factor of 3x² + 20x − 63? x − 9 3x − 7"
   },
   "f423771c": {
     "id": "f423771c",
@@ -14468,7 +14468,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "16bad137-38ae-4e95-a6ba-7ed190f9f4b3",
     "externalId": "2a0b1f88-5e2b-441c-84cb-141f8592d02a",
-    "previewText": "Which of the following functions best represents this relationship, where ?"
+    "previewText": "The table shows the exponential relationship between the number of years, x, since Hana started training in pole vault, and the estimated height h(x), in…"
   },
   "b8f13a3a": {
     "id": "b8f13a3a",
@@ -14488,7 +14488,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "16bcfef1-990d-47cc-ba3c-1baa993f2ca6",
     "externalId": "5d6ca18c-fd03-4a2f-89ab-d392b028d18b",
-    "previewText": "What is the value of ?"
+    "previewText": "Function f is defined by f(x) = − a^x + b, where a and b are constants. In the xy-plane, the graph of y = f(x) − 12 has a y-intercept at (0, −75/7). The…"
   },
   "8e1da169": {
     "id": "8e1da169",
@@ -14520,7 +14520,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "16ef319d-f3d9-422d-b3a5-e7ef7d910dba",
     "externalId": "0f7f7ce8-ffff-4ef3-be02-23e788d84376",
-    "previewText": "For what value of does reach its minimum?"
+    "previewText": "f(x) = (x − 44) (x − 46) The function f is defined by the given equation. For what value of x does f(x) reach its minimum?"
   },
   "1d3c5c95": {
     "id": "1d3c5c95",
@@ -14552,7 +14552,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "175d02a5-d981-4101-9615-b65f4d0c7dae",
     "externalId": "b5fc9e88-ea7b-46f4-af78-c536a42d0baf",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "f(x) = 4,000 (0.75)^x An entomologist recommended a program to reduce a certain invasive beetle population in an area. The given function estimates this beetle…"
   },
   "ae05d37b": {
     "id": "ae05d37b",
@@ -14584,7 +14584,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "17fa185f-1a20-4c0a-a644-f17775ab9727",
     "externalId": "46f2fda7-d91a-4059-9f4c-9f57b65cf702",
-    "previewText": "How much time, in minutes, does it take for the number of bacteria in the population to double?"
+    "previewText": "The function f(t) = 40,000 (2)^t/790 gives the number of bacteria in a population t minutes after an initial observation. How much time, in minutes, does it…"
   },
   "1ee962ec": {
     "id": "1ee962ec",
@@ -14616,7 +14616,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "196aef40-8a87-49e0-8538-f8bd2caea970",
     "externalId": "1549b7a3-5fbf-46f8-8861-103e5d9edae0",
-    "previewText": "Which table gives values of and their corresponding values of based on the model?"
+    "previewText": "Scientists recorded data about the ocean water levels at a certain location over a period of 6 hours. The graph shown models the data, where y = 0 represents…"
   },
   "c6a26e14": {
     "id": "c6a26e14",
@@ -14648,7 +14648,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "19c63c2c-0997-4212-bff8-5429ac2794a2",
     "externalId": "108c96b1-9f6f-4078-9044-a3fccd85c37c",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "| x + 45 | = 48 What is the positive solution to the given equation?"
   },
   "07bcecac": {
     "id": "07bcecac",
@@ -14680,7 +14680,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "19c7da81-0c3e-4ef1-8449-718a0cceee50",
     "externalId": "d6c4b6c3-23fb-477d-aba3-9ed20b31fbb9",
-    "previewText": "According to the model, what is the best interpretation of the statement \" is approximately equal to \"?"
+    "previewText": "P (t) = 24.8 (1.036)^t The function P gives the predicted population, in millions, of a certain country for the period from 1984 to 2018, where t is the number…"
   },
   "ad03127d": {
     "id": "ad03127d",
@@ -14712,7 +14712,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1caae7d0-71cf-4286-8c53-fe38b21692e8",
     "externalId": "d2ce343c-ce62-40d3-805d-1ec24af622ab",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "6r = 7s + t The given equation relates the variables r, s, and t. Which equation correctly expresses s in terms of r and t?"
   },
   "02add2d2": {
     "id": "02add2d2",
@@ -14744,7 +14744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1d75ab7d-1386-4b4f-a37a-bfe5842b45bd",
     "externalId": "62aee8c9-96f8-4f03-aad4-f068bd524749",
-    "previewText": "Which equation gives the total number of customers, , subscribed to the company's newsletter months after January , where ?"
+    "previewText": "A company has a newsletter. In January 2018, there were 1,300 customers subscribed to the newsletter. For the next 24 months after January 2018, the total…"
   },
   "788bfd56": {
     "id": "788bfd56",
@@ -14776,7 +14776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1dc7239a-dedf-49de-abec-c69f8acd00e6",
     "externalId": "a31258b0-0750-420d-9cc1-2b4aad1e6dc2",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 4 + √(x). What is the value of f(144)?"
   },
   "2c288148": {
     "id": "2c288148",
@@ -14796,7 +14796,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "1eced8ff-cd6d-488e-a935-cbc44ded9225",
     "externalId": "b329914a-0391-4290-8ade-dc32575f2627",
-    "previewText": "What is the minimum possible value of ?"
+    "previewText": "√(k − x) = 58 − x In the given equation, k is a constant. The equation has exactly one real solution. What is the minimum possible value of 4k?"
   },
   "369b7bb7": {
     "id": "369b7bb7",
@@ -14828,7 +14828,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1eee0907-79b1-41f9-8532-da99ea117798",
     "externalId": "16aeb5f1-86d3-4fcc-b2ef-5ad34f8f79f5",
-    "previewText": "What is the value of ?"
+    "previewText": "The function g is defined by g(x) = √(8x + 1). What is the value of g(3)?"
   },
   "3206b905": {
     "id": "3206b905",
@@ -14860,7 +14860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1f0a2b88-a380-4d58-a8f9-5d92c242ce92",
     "externalId": "c0558845-d200-4e15-8b86-f37c4c3c5484",
-    "previewText": "Which of the following expressions is equivalent to ?"
+    "previewText": "Which of the following expressions is equivalent to 8x^10 − 8x^9 + 88x?"
   },
   "7902bed0": {
     "id": "7902bed0",
@@ -14892,7 +14892,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "20c2550c-c0bf-4676-b826-93010aee054c",
     "externalId": "bf8e1345-911b-42f4-ad9c-688a5ce90cb6",
-    "previewText": "Which equation represents the height above ground , in meters, of the softball seconds after it is launched?"
+    "previewText": "A machine launches a softball from ground level. The softball reaches a maximum height of 51.84 meters above the ground at 1.8 seconds and hits the ground at…"
   },
   "4a0d0399": {
     "id": "4a0d0399",
@@ -14912,7 +14912,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "21ccba60-03eb-46d4-8fdb-dd3558e8f879",
     "externalId": "35b45e44-2494-439f-a174-5c714299c55c",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = a^x + b, where a and b are constants. In the x y -plane, the graph of y = f(x) has an x -intercept at (2, 0) and a y…"
   },
   "768b60d2": {
     "id": "768b60d2",
@@ -14944,7 +14944,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "229b32f1-e708-4271-a723-9ac17fce713f",
     "externalId": "ceec8040-0ddb-4726-b897-3baa00b904d2",
-    "previewText": "Of the following equations that define the function , which equation shows the value of as the coefficient or the base?"
+    "previewText": "For the exponential function f, the value of f(0) is c, where c is a constant. Of the following equations that define the function f, which equation shows the…"
   },
   "b4a6ed81": {
     "id": "b4a6ed81",
@@ -14964,7 +14964,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2350e4d0-5363-4994-aa2d-ef1dad6202d6",
     "externalId": "74a8d55a-4db1-41ce-9d72-b5498e6a1d89",
-    "previewText": "What is the value of ?"
+    "previewText": "The expression 90y^5 − 54y^4 is equivalent to r y^4 (15y − 9), where r is a constant. What is the value of r?"
   },
   "4618501a": {
     "id": "4618501a",
@@ -14996,7 +14996,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "23f9a428-76d3-4b0d-834d-529caa7474a3",
     "externalId": "1b3396a5-95c8-4241-a154-8fc5c60e081b",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "f(x) = 3,000 (0.75)^x A conservation scientist implemented a program to reduce the population of a certain species in an area. The given function estimates…"
   },
   "253985c2": {
     "id": "253985c2",
@@ -15028,7 +15028,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "24e8d21d-1648-4b71-abaa-5ed46900362d",
     "externalId": "238bf570-e789-4f6b-9588-2ff4572b2368",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 6x + 5x + 4y?"
   },
   "4ac59df6": {
     "id": "4ac59df6",
@@ -15060,7 +15060,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "26199cf1-ad3e-4556-a258-4dc6f585e366",
     "externalId": "440a7343-d56b-4b84-936d-ec6c5596d326",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to (8y z) (y) (7z)?"
   },
   "fada6b03": {
     "id": "fada6b03",
@@ -15080,7 +15080,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2646e579-8684-4122-be8b-28473ce0389e",
     "externalId": "573f8b0a-9818-4498-97d9-46bab82da00c",
-    "previewText": "What is the value of ?"
+    "previewText": "2x² − 8x − 7 = 0 One solution to the given equation can be written as (8 − √(k))/4, where k is a constant. What is the value of k?"
   },
   "84e5e36c": {
     "id": "84e5e36c",
@@ -15112,7 +15112,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "277fda06-fa5b-483f-b234-fc7cb15e6e8e",
     "externalId": "5014724c-eaa2-486b-8c20-ebe36ecc982b",
-    "previewText": "What is a possible value of ?"
+    "previewText": "y = 76 y = x² − 5 The graphs of the given equations in the xy-plane intersect at the point (x, y). What is a possible value of x?"
   },
   "ff2c1431": {
     "id": "ff2c1431",
@@ -15144,7 +15144,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "27a300b4-2208-4b27-8b44-d90327612ea3",
     "externalId": "e3cbd1d8-7084-48db-a4b9-384e8121846d",
-    "previewText": "Which equation correctly gives in terms of and ?"
+    "previewText": "7m = 5 (n + p) The given equation relates the positive numbers m, n, and p. Which equation correctly gives n in terms of m and p?"
   },
   "137cc6fd": {
     "id": "137cc6fd",
@@ -15164,7 +15164,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "287ea7de-0444-4945-a3d0-8a9f23d040dd",
     "externalId": "aed0b60c-1ac2-47c0-8e11-047b2c3d1b5e",
-    "previewText": "For what value of is the given expression equivalent to , where ?"
+    "previewText": "RootIndex 5 √(70n) (RootIndex 6 √(70n))² For what value of x is the given expression equivalent to (70n)^30x, where n > 1?"
   },
   "4dd4efcf": {
     "id": "4dd4efcf",
@@ -15196,7 +15196,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "29f0dfe3-c90d-47aa-8c1e-b878268a3b52",
     "externalId": "c1e6cb10-5989-4a1e-a246-78972ed7bf5a",
-    "previewText": "If and , which of the following must be true?"
+    "previewText": "f(x) = a x² + 4x + c In the given quadratic function, a and c are constants. The graph of y = f(x) in the xy-plane is a parabola that opens upward and has a…"
   },
   "cc2601cb": {
     "id": "cc2601cb",
@@ -15216,7 +15216,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2ad04ba6-9b38-49e2-a6ba-2273e2e5575e",
     "externalId": "ff1de39f-4c5b-4dcb-8710-09663efcf4f5",
-    "previewText": "What is the value of ?"
+    "previewText": "The x-intercept of the graph shown is (x, 0). What is the value of x?"
   },
   "6bdcac03": {
     "id": "6bdcac03",
@@ -15248,7 +15248,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2aed087d-a6b1-4d4f-80d8-a1d03d1a6b03",
     "externalId": "cbd984f8-3214-4590-b53a-6195d99f9659",
-    "previewText": "How many distinct real solutions does the given equation have?"
+    "previewText": "x² = −841 How many distinct real solutions does the given equation have?"
   },
   "f5aa5040": {
     "id": "f5aa5040",
@@ -15268,7 +15268,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2b63154b-a952-4f4b-a353-f5d2c4c4d690",
     "externalId": "6dc78b73-3d3a-47a2-8b1b-c6041a6a7337",
-    "previewText": "If the parabola has equation , what is the value of ?"
+    "previewText": "In the xy-plane, a line with equation 2y = c for some constant c intersects a parabola at exactly one point. If the parabola has equation y = − 2x² + 9x, what…"
   },
   "252a3b3a": {
     "id": "252a3b3a",
@@ -15300,7 +15300,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2b76569b-ce88-4efe-97ac-8140d8ed9884",
     "externalId": "30c5bb08-3642-4126-a066-371cb194f2d1",
-    "previewText": "Which of the following could be the equation of the graph shown in the xy -plane?"
+    "previewText": "Which of the following could be the equation of the graph shown in the xy-plane?"
   },
   "2992ac30": {
     "id": "2992ac30",
@@ -15332,7 +15332,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2be42a64-437d-48dc-a630-48ddb5587164",
     "externalId": "2812bef6-4e2d-4eae-b382-81985e9c9a12",
-    "previewText": "What is the value of ?"
+    "previewText": "P (t) = 260 (1.04)^(six fourths) t The function P models the population, in thousands, of a certain city t years after 2003. According to the model, the…"
   },
   "3d7d7534": {
     "id": "3d7d7534",
@@ -15352,7 +15352,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2d9d508e-879a-49a2-86ee-f9d2b40a3293",
     "externalId": "75080822-5747-4d72-a303-ce2f5788815a",
-    "previewText": "What is a solution to the given equation?"
+    "previewText": "(d − 30) (d + 30) − 7 = −7 What is a solution to the given equation?"
   },
   "841ef26c": {
     "id": "841ef26c",
@@ -15384,7 +15384,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2dced346-b788-4d86-a8fb-ce069b5bc569",
     "externalId": "2ae9a93c-e2a5-4e1e-9012-cdaf6592e09a",
-    "previewText": "For what value of does reach its minimum?"
+    "previewText": "f(x) = 4x² + 64x + 262 The function g is defined by g(x) = f(x + 5). For what value of x does g(x) reach its minimum?"
   },
   "cc6ccd71": {
     "id": "cc6ccd71",
@@ -15416,7 +15416,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2dea4b0a-e6b1-48d1-904b-d52a5e9e5e42",
     "externalId": "d7821fa6-7c23-42a3-8896-9b2a32bffb92",
-    "previewText": "For how many values of does ?"
+    "previewText": "The graph of y = f(x) is shown, where the function f is defined by f(x) = a x³ + b x² + c x + d and a, b, c, and d are constants. For how many values of x does…"
   },
   "70482e20": {
     "id": "70482e20",
@@ -15448,7 +15448,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2df40af9-7dc5-4be7-b68e-8909b1b67c10",
     "externalId": "5d93e88d-9666-4e29-baab-4dcd15423597",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 11x³ − 5x³?"
   },
   "8452c42b": {
     "id": "8452c42b",
@@ -15480,7 +15480,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2e18c4cd-8ae8-4edf-993d-d0a893d22dd3",
     "externalId": "707e44df-b9c2-476c-a030-957fe31a519a",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 50x² + 5x²?"
   },
   "ea6d05bb": {
     "id": "ea6d05bb",
@@ -15500,7 +15500,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2ebf92ab-c1ac-43ad-ba68-f1bb5050e9f7",
     "externalId": "baae72cd-ec86-42e7-81a6-5f31c096baea",
-    "previewText": "What is the value of ?"
+    "previewText": "The expression (3x − 23) (19x + 6) is equivalent to the expression a x² + b x + c, where a, b, and c are constants. What is the value of b?"
   },
   "09d21d79": {
     "id": "09d21d79",
@@ -15520,7 +15520,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2edc95a0-0827-4fd3-88c0-5ce4c38b6079",
     "externalId": "a01bd482-116c-496d-b602-9a1cbb2d0dbd",
-    "previewText": "What is the value of ?"
+    "previewText": "The graph of y = 2x² + b x + c is shown, where b and c are constants. What is the value of b c?"
   },
   "722de804": {
     "id": "722de804",
@@ -15540,7 +15540,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2fb35a98-2b59-473a-b3cf-3a96a800d160",
     "externalId": "8204e6e4-4fd9-46f0-8199-646409cd8719",
-    "previewText": "What is the sum of the solutions to the given equation?"
+    "previewText": "(x − 47)² = 1 What is the sum of the solutions to the given equation?"
   },
   "95d1c344": {
     "id": "95d1c344",
@@ -15572,7 +15572,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3050c384-7181-4285-a046-f98272c33cb0",
     "externalId": "d900a2e7-10e1-484e-a11a-0c2fe3bbb04f",
-    "previewText": "According to the model, what is the predicted number of active projects the company was working on at the end of November ?"
+    "previewText": "The graph models the number of active projects a company was working on x months after the end of November 2012, where 0 ≤ x ≤ 6. According to the model, what…"
   },
   "0536ad4f": {
     "id": "0536ad4f",
@@ -15604,7 +15604,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3057bc56-c2f1-452d-a769-6b500d12f401",
     "externalId": "885afb10-2178-4564-84ab-6e185b004a41",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 20w − (4w + 3w)?"
   },
   "433184f1": {
     "id": "433184f1",
@@ -15636,7 +15636,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "307d3be2-c903-4943-8e6c-d5cb417992cd",
     "externalId": "16d897b1-c597-4b7a-b4ee-ecba3515085e",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 4/(4x − 5) − 1/(x + 1)?"
   },
   "d135f4bf": {
     "id": "d135f4bf",
@@ -15656,7 +15656,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3144e26c-9fd5-4ab7-9e60-aad1dbc9de3e",
     "externalId": "212a6362-e804-4f52-add2-1e4b1d20094c",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = (x − 6) (x − 2) (x + 6). In the xy-plane, the graph of y = g(x) is the result of translating the graph of y = f(x) up 4…"
   },
   "b0543157": {
     "id": "b0543157",
@@ -15688,7 +15688,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "31940bfa-abf4-403c-bbf1-2ab1a8e9c3b9",
     "externalId": "845ca085-d722-4829-90e4-3d2962743b6a",
-    "previewText": "What is the value of ?"
+    "previewText": "g(x) = (x² − x − a)/(x³ − x − b) The function g is defined by the given equation, where a and b are constants. In the xy-plane, the graph of y = g(x) passes…"
   },
   "4ca30186": {
     "id": "4ca30186",
@@ -15720,7 +15720,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3318f12f-a8c5-43c8-9617-226f0384e40c",
     "externalId": "e918de33-af58-440c-b5a8-b50469fe0230",
-    "previewText": "What is the solution to this system?"
+    "previewText": "The graph of a system of a linear equation and a nonlinear equation is shown. What is the solution (x, y) to this system?"
   },
   "fde6f3bb": {
     "id": "fde6f3bb",
@@ -15752,7 +15752,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3456e731-2719-4af6-8c7f-0874ecb1b3c7",
     "externalId": "82103492-4feb-429c-a10f-a71972d8a35d",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "g(x) = three fifths x + seven sixths h(x) = 6x − 5 The functions g and h are defined by the equations shown. Which expression is equivalent to g(x) dot h(x)?"
   },
   "ffdfe1e1": {
     "id": "ffdfe1e1",
@@ -15784,7 +15784,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "354a401b-96f6-458f-ac28-932ff2844604",
     "externalId": "2d05a911-7298-4d94-ad93-ec0fefdedb1d",
-    "previewText": "Which equation gives the number of players, , eliminated at the end of round , where ?"
+    "previewText": "There are 240 players in a tennis competition that includes 4 rounds of matches. Each player in the competition will play a match against another player in…"
   },
   "d4950429": {
     "id": "d4950429",
@@ -15816,7 +15816,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "361aa4cb-9749-46f4-8f36-f330465c74b8",
     "externalId": "ecc55958-e485-4d44-84c5-3a70884d1fb5",
-    "previewText": "If the rectangle has an area of square units, what is the value of ?"
+    "previewText": "A rectangle has a length of x units and a width of (x − 15) units. If the rectangle has an area of 76 square units, what is the value of x?"
   },
   "752055d1": {
     "id": "752055d1",
@@ -15848,7 +15848,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "366ef2af-50e9-482e-9a5b-cf06361700e8",
     "externalId": "4c9d9c55-af83-41a1-beaf-3cf5e261efd5",
-    "previewText": "What is the value of ?"
+    "previewText": "A scientist initially measures 12,000 bacteria in a growth medium. 4 hours later, the scientist measures 24,000 bacteria. Assuming exponential growth, the…"
   },
   "d0a53ef5": {
     "id": "d0a53ef5",
@@ -15868,7 +15868,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "367f1aeb-0542-4d83-bc41-1c178206156c",
     "externalId": "441e80ee-d059-4eb1-b33c-69ae14eabe0e",
-    "previewText": "What is the smallest solution to the given equation?"
+    "previewText": "√((x − 2)²) = √(3x + 34) What is the smallest solution to the given equation?"
   },
   "3148fe3e": {
     "id": "3148fe3e",
@@ -15900,7 +15900,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "36bdf6ff-45a4-4255-a7e1-e7167318ee88",
     "externalId": "b930ff78-e7c0-4bf0-a4c8-db513178d545",
-    "previewText": "What is the value of ?"
+    "previewText": "x² + y + 10 = 10 8x + 16 − y = 0 The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "271ffad7": {
     "id": "271ffad7",
@@ -15932,7 +15932,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "37a4c609-fe01-4fba-8544-6d0a71e0f360",
     "externalId": "e4d534f2-3a87-4887-9602-3feff6694dcb",
-    "previewText": "How many seconds after the launch does the model estimate that the projectile will return to a height of meters?"
+    "previewText": "A quadratic function models a projectile's height, in meters, above the ground in terms of the time, in seconds, after it was launched. The model estimates…"
   },
   "ee857afb": {
     "id": "ee857afb",
@@ -15952,7 +15952,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "386182b1-5c1a-4e03-a741-3956cae54e04",
     "externalId": "b2aba242-20bd-454b-aaca-55c42bdd0501",
-    "previewText": "For what value of does the value of reach its minimum?"
+    "previewText": "y = x² − 14x + 22 The given equation relates the variables x and y. For what value of x does the value of y reach its minimum?"
   },
   "5b6af6b1": {
     "id": "5b6af6b1",
@@ -15984,7 +15984,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "39d2f131-473f-46e5-9430-248847032ef1",
     "externalId": "a81bca68-7fa7-4265-906c-6d5f61769b51",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to (d − 6) (8d² − 3)?"
   },
   "0380bbdc": {
     "id": "0380bbdc",
@@ -16016,7 +16016,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3a09b21e-8b0f-4456-8603-a8c701b2f62a",
     "externalId": "2aca4259-cade-40c9-b16c-5635ca1d9ac5",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 4 √(2x) = 16, what is the value of 6x?"
   },
   "837e9da7": {
     "id": "837e9da7",
@@ -16048,7 +16048,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3a59e263-1cc3-4047-9a79-c372ee3a52de",
     "externalId": "3c84e10c-eecd-4a7b-b28c-a5de3d455977",
-    "previewText": "What is the value of when ?"
+    "previewText": "The function f is defined by f(x) = 1/(6x). What is the value of f(x) when x = 3?"
   },
   "dd3b1e1a": {
     "id": "dd3b1e1a",
@@ -16068,7 +16068,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3b7fa932-5a2a-4edd-8a89-ee1d37771e97",
     "externalId": "b026eab4-9126-4926-ba7f-aeb53aa41e01",
-    "previewText": "What is the value of ?"
+    "previewText": "f(x) = x^5 + 9x + 17 For the given function f, the graph of y = f(x) in the xy-plane passes through the point (0, b), where b is a constant. What is the value…"
   },
   "1e7a1deb": {
     "id": "1e7a1deb",
@@ -16100,7 +16100,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3bbcd4c7-e4d7-4514-823e-f85e38f6f042",
     "externalId": "f4365bf0-90a1-4025-b4b6-b2ba9e88b93a",
-    "previewText": "If and , which expression is equivalent to ?"
+    "previewText": "If a = 4k + 5r and b = 7k − 12r + 3, which expression is equivalent to a − b?"
   },
   "70f98ab4": {
     "id": "70f98ab4",
@@ -16132,7 +16132,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3c5d6252-d0b9-42ef-8a0e-9bbf1a00d70e",
     "externalId": "35b766b9-da19-4203-90cb-2032ce081aac",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "q − 29r = s The given equation relates the positive numbers q, r, and s. Which equation correctly expresses q in terms of r and s?"
   },
   "35e05e19": {
     "id": "35e05e19",
@@ -16164,7 +16164,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3ccef813-589f-4823-a38d-d7608b852c9d",
     "externalId": "b4b30a03-7260-43d7-a5d1-c60b998baa85",
-    "previewText": "Which function gives the volume of each house, in cubic inches, in terms of the length of the house's base?"
+    "previewText": "A park ranger hung squirrel houses each in the shape of a right rectangular prism for fox squirrels. Each house has a height of 11 inches. The length of each…"
   },
   "2c05d312": {
     "id": "2c05d312",
@@ -16196,7 +16196,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3cf63674-2d21-44e3-8f52-320185b9ecf4",
     "externalId": "fcee5450-b85d-43d4-a5c2-befadc67d6b0",
-    "previewText": "What is the value of ?"
+    "previewText": "57x² + (57b + a) x + a b = 0 In the given equation, a and b are positive constants. The product of the solutions to the given equation is k a b, where k is a…"
   },
   "1fe32f7d": {
     "id": "1fe32f7d",
@@ -16216,7 +16216,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3e002877-af71-4528-b329-5f1152832fe9",
     "externalId": "cc8d5c5d-bc43-4311-981f-7eb0259aaf7a",
-    "previewText": "What is the greatest possible value of ?"
+    "previewText": "− x² + b x − 676 = 0 In the given equation, b is a positive integer. The equation has no real solution. What is the greatest possible value of b?"
   },
   "a45ffacb": {
     "id": "a45ffacb",
@@ -16236,7 +16236,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3e1e7392-0056-401f-8bcd-fc9c8dfe2be4",
     "externalId": "e34a2287-9f25-422a-b964-03bc949e8c94",
-    "previewText": "What is the value of ?"
+    "previewText": "Function f is defined by f(x) = − a^x + b, where a and b are constants. In the xy-plane, the graph of y = f(x) − 15 has a y-intercept at (0, −99/7). The…"
   },
   "95ed0b69": {
     "id": "95ed0b69",
@@ -16268,7 +16268,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3e2d4b19-6748-4ee5-96c8-43143d5a851a",
     "externalId": "135d0742-47f5-4297-a337-b8715edbb016",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "p = k/(4j + 9) The given equation relates the distinct positive numbers p, k, and j. Which equation correctly expresses 4j + 9 in terms of p and k?"
   },
   "821e724e": {
     "id": "821e724e",
@@ -16288,7 +16288,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3f16b7ed-bed9-48c8-98f6-cce56f9fdc28",
     "externalId": "c52ea1c2-4bf1-4d4c-b86b-2dc95f66577b",
-    "previewText": "What is the value of ?"
+    "previewText": "The function g is defined by g(x) = (x + 14) (t − x), where t is a constant. In the xy-plane, the graph of y = g(x) passes through the point (24, 0). What is…"
   },
   "341ba5db": {
     "id": "341ba5db",
@@ -16320,7 +16320,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3fcfead5-912e-417a-9e4f-ee257489c68a",
     "externalId": "375d70d6-9387-4fb7-a51e-674183bfce7c",
-    "previewText": "What is the minimum value of the given function?"
+    "previewText": "g(x) = x² + 55 What is the minimum value of the given function?"
   },
   "d8e84431": {
     "id": "d8e84431",
@@ -16352,7 +16352,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "40477a3c-8f58-4ae4-8f60-edc375878d16",
     "externalId": "10bfa82a-f80c-43fa-bf29-485d8932309c",
-    "previewText": "Which equation represents this situation?"
+    "previewText": "The area of a rectangular banner is 2,661 square inches. The banner's length x, in inches, is 24 inches longer than its width, in inches. Which equation…"
   },
   "18e35375": {
     "id": "18e35375",
@@ -16384,7 +16384,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "40ca55c6-6b20-40d8-a992-9e4f8e904589",
     "externalId": "de664bb9-acef-44d5-af54-80d0da2e25bb",
-    "previewText": "For what value of does reach its minimum?"
+    "previewText": "f(x) = (x − 14) (x + 19) The function f is defined by the given equation. For what value of x does f(x) reach its minimum?"
   },
   "c303ad23": {
     "id": "c303ad23",
@@ -16404,7 +16404,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "40efbc46-80c9-4125-b0a0-c9c8f94bb439",
     "externalId": "4d5ada3e-eaea-405e-9b02-b7797ddf34f3",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 3x² − 18x − 15 = 0, what is the value of x² − 6x?"
   },
   "15c364bf": {
     "id": "15c364bf",
@@ -16436,7 +16436,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "41fdca35-1e40-4d44-9407-a70104c7cf1a",
     "externalId": "076cf150-d233-4c88-b49e-49a87889ba92",
-    "previewText": "Which statement is the best interpretation of in this context?"
+    "previewText": "A sample of a certain isotope takes 29 years to decay to half its original mass. The function s(t) = 184 (0.5)^t/29 gives the approximate mass of this isotope…"
   },
   "2cb17792": {
     "id": "2cb17792",
@@ -16456,7 +16456,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "42098825-b282-4691-a239-8e84a8388406",
     "externalId": "f7813f1c-5e31-444e-8273-c1fc41ce7f59",
-    "previewText": "What is the value of ?"
+    "previewText": "y + k = x + 26 y − k = x² − 5x In the given system of equations, k is a constant. The system has exactly one distinct real solution. What is the value of k?"
   },
   "ce508fb0": {
     "id": "ce508fb0",
@@ -16476,7 +16476,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "42d3a48f-748f-4b4a-ae5d-3c00270c7b69",
     "externalId": "c9709019-d048-4409-a506-d771fa061265",
-    "previewText": "If , where is a constant, what is the value of ?"
+    "previewText": "The functions f and g are defined by the given equations. f(x) = 3 + | − 2x − x² | g(w) = | (−w)/(w − 1) | − w + 5 If f(−4) = c, where c is a constant, what is…"
   },
   "74473be4": {
     "id": "74473be4",
@@ -16540,7 +16540,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "44731e77-62b1-41e2-9f58-7cd38c52d808",
     "externalId": "7af6ef83-b534-4900-b63b-a74eee6196f9",
-    "previewText": "What is the y -intercept of the graph shown?"
+    "previewText": "What is the y-intercept of the graph shown?"
   },
   "13e5a5d5": {
     "id": "13e5a5d5",
@@ -16560,7 +16560,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "46235812-e2ba-4e78-a6b3-4fa8266ca1b1",
     "externalId": "711ce341-6b08-4443-a2bc-e3ddb891f609",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "5 | x | = 45 What is the positive solution to the given equation?"
   },
   "2fec8bf4": {
     "id": "2fec8bf4",
@@ -16592,7 +16592,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "46e72869-b77e-407d-be8c-0c6d26bed944",
     "externalId": "e9d27a82-510c-4c48-a723-ee345529a8fb",
-    "previewText": "What is the best interpretation of in this context?"
+    "previewText": "P (t) = 1,800 (1.02)^t The function P gives the estimated number of marine mammals in a certain area, where t is the number of years since a study began. What…"
   },
   "e166aca6": {
     "id": "e166aca6",
@@ -16624,7 +16624,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4752fe08-ae43-4c6b-897e-fdcd6cc8629d",
     "externalId": "52978a8b-cb33-43f8-a130-45f92771e3d0",
-    "previewText": "What is the x -intercept of the graph shown?"
+    "previewText": "What is the x-intercept of the graph shown?"
   },
   "f28944ff": {
     "id": "f28944ff",
@@ -16656,7 +16656,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4821e1ff-3510-4b05-b217-acd93dc641db",
     "externalId": "7888cfcc-ba3d-422a-be02-86652b46cb9d",
-    "previewText": "Which table gives three values of and their corresponding values of for function ?"
+    "previewText": "q(x) = 32 (2^x) Which table gives three values of x and their corresponding values of q(x) for function q?"
   },
   "11ccf3e1": {
     "id": "11ccf3e1",
@@ -16688,7 +16688,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "48d3b731-8521-4b28-8a26-f3e68d56cf4d",
     "externalId": "b427042f-bfeb-436d-a1d2-2b4035d2e0dd",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "14j + 5k = m The given equation relates the numbers j, k, and m. Which equation correctly expresses k in terms of j and m?"
   },
   "50e40f08": {
     "id": "50e40f08",
@@ -16708,7 +16708,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "49363232-aa8c-4254-b2d3-a5bdeb17ef81",
     "externalId": "e3e1bd01-4a4e-4c9c-8e91-28a5165667b6",
-    "previewText": "If the given function is graphed in the xy -plane, where , what is the x -coordinate of an x -intercept of the graph?"
+    "previewText": "f(x) = (x + 6) (x − 4) If the given function f is graphed in the xy-plane, where y = f(x), what is the x-coordinate of an x-intercept of the graph?"
   },
   "e11294f9": {
     "id": "e11294f9",
@@ -16728,7 +16728,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "49cdd705-4869-45b8-bdab-7fb65f398646",
     "externalId": "2c7c5018-d050-4b02-9835-da06930bf5a0",
-    "previewText": "What is the value of ?"
+    "previewText": "The solutions to x² + 6x + 7 = 0 are r and s, where r < s. The solutions to x² + 8x + 8 = 0 are t and u, where t < u. The solutions to x² + 14x + c = 0, where…"
   },
   "772de699": {
     "id": "772de699",
@@ -16760,7 +16760,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4a4f0820-66c3-4252-a5ac-eaca79a59fd6",
     "externalId": "a7c54228-4ce0-4f08-8ae4-811ea92339af",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 23x³ + 2x² + 9x?"
   },
   "03ff48d2": {
     "id": "03ff48d2",
@@ -16780,7 +16780,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4b568321-a580-4bb9-96ea-860cc9d1e52a",
     "externalId": "75273fff-e1a3-4a75-a92d-7cecf27c2bd7",
-    "previewText": "If the equation has no real solution, what is the least possible value of ?"
+    "previewText": "x(k x − 56) = −16 In the given equation, k is an integer constant. If the equation has no real solution, what is the least possible value of k?"
   },
   "7028c74f": {
     "id": "7028c74f",
@@ -16800,7 +16800,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4b764a7c-c15b-4960-af80-c40664124df6",
     "externalId": "c442bd01-c336-457a-a300-cc899742f16e",
-    "previewText": "What is the sum of the solutions to the given equation?"
+    "previewText": "5 (x + 7) = 15 (x − 17) (x + 7) What is the sum of the solutions to the given equation?"
   },
   "cfff8f8e": {
     "id": "cfff8f8e",
@@ -16832,7 +16832,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4b8e05fe-784e-43b5-a977-b1e5e39d471b",
     "externalId": "2d504a02-4e7f-409c-a455-32753236fe82",
-    "previewText": "Which equation gives the total number of subscribers, , to the channel days after the video was posted?"
+    "previewText": "At the time of posting a video, a social media channel had 53 subscribers. Each day for five days after the video was posted, the number of subscribers doubled…"
   },
   "c4259674": {
     "id": "c4259674",
@@ -16864,7 +16864,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4ba8e558-d9cb-4914-9f6b-172b1efdb3e8",
     "externalId": "0ef7164f-e18c-4aa3-999c-ece225b93166",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 4x^−1. What is the value of f(21)?"
   },
   "88867d37": {
     "id": "88867d37",
@@ -16896,7 +16896,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4bd10d1d-330c-4c88-b520-af4edecd0b4c",
     "externalId": "1b4d39f7-ca42-438f-8931-7679b4d7cc6d",
-    "previewText": "What is a positive solution to the given equation?"
+    "previewText": "(x + 2) (x − 5) (x + 9) = 0 What is a positive solution to the given equation?"
   },
   "88a0c425": {
     "id": "88a0c425",
@@ -16928,7 +16928,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4c6dfb25-d269-421c-bb9d-706b17949400",
     "externalId": "87a33c1a-0dd6-4c06-953e-5ebde0abb83e",
-    "previewText": "What is the value of ?"
+    "previewText": "− 2x² + 20x + c = 0 In the given equation, c is a constant. The equation has exactly one solution. What is the value of c?"
   },
   "13e57f0a": {
     "id": "13e57f0a",
@@ -16960,7 +16960,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4ca746b7-f356-4bf4-90dc-0ed4c1a113e9",
     "externalId": "d92caabb-d558-4de0-984a-c30db0f20ddd",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "− 4x² − 7x = −36 What is the positive solution to the given equation?"
   },
   "02489d55": {
     "id": "02489d55",
@@ -16992,7 +16992,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4cc1307b-8f47-4607-bf75-e1dd93d6cd31",
     "externalId": "70a9ddd5-661b-45e3-b279-9c6de073b79d",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 19 (x² − 7)?"
   },
   "be0c419e": {
     "id": "be0c419e",
@@ -17024,7 +17024,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4cfb040c-106b-4f65-9d70-c9d734a128d9",
     "externalId": "d73707f3-c5fe-430b-8799-06ef95532995",
-    "previewText": "What is the best interpretation of the statement \" is approximately equal to \" in this context?"
+    "previewText": "Immanuel purchased a certain rare coin on January 1. The function f(x) = 65 (1.03)^x, where 0 ≤ x ≤ 10, gives the predicted value, in dollars, of the rare coin…"
   },
   "8462b105": {
     "id": "8462b105",
@@ -17056,7 +17056,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4d4f8566-c1e9-451c-963e-48a275064948",
     "externalId": "bb4ceae0-91ef-4a7e-8a48-9eecde3713f6",
-    "previewText": "Which equation defines ?"
+    "previewText": "The function f gives the product of a number, x, and a number that is 91 more than x. Which equation defines f?"
   },
   "ce579859": {
     "id": "ce579859",
@@ -17088,7 +17088,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4d928223-f9f3-4cf7-8664-6c48aa62478b",
     "externalId": "7bb5425b-4812-479b-b73a-acf842444820",
-    "previewText": "Which of the following equations represents this model, where is the estimated number of squirrels in the population years after the end of and ?"
+    "previewText": "A model estimates that at the end of each year from 2015 to 2020, the number of squirrels in a population was 150% more than the number of squirrels in the…"
   },
   "5355c0ef": {
     "id": "5355c0ef",
@@ -17108,7 +17108,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4e1f9e45-da43-4406-ba07-1fac7c0cce36",
     "externalId": "01383d90-cb64-4777-9f89-45b8dfe8c286",
-    "previewText": "What is the value of ?"
+    "previewText": "0.36x² + 0.63x + 1.17 The given expression can be rewritten as a(4x² + 7x + 13), where a is a constant. What is the value of a?"
   },
   "2f51abc2": {
     "id": "2f51abc2",
@@ -17140,7 +17140,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4e3ad962-acda-4c81-9041-1cf91af25ed2",
     "externalId": "72f977c3-5379-42b1-947f-d9fc4dbc27fb",
-    "previewText": "For which of the following values of does ?"
+    "previewText": "f(x) = | 59 − 2x | The function f is defined by the given equation. For which of the following values of k does f(k) = 3k?"
   },
   "17d0e87d": {
     "id": "17d0e87d",
@@ -17172,7 +17172,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4f8f7f96-f248-44e4-aa38-5b9173894767",
     "externalId": "b026d255-ee45-4659-b390-1b694d47296b",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "(14x)/(7y) = 2 √(w + 19) The given equation relates the distinct positive real numbers w, x, and y. Which equation correctly expresses w in terms of x and y?"
   },
   "d139cf4b": {
     "id": "d139cf4b",
@@ -17204,7 +17204,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "519ae0df-b6da-4b2e-833f-edfe8ac51116",
     "externalId": "581cd95e-37cf-4835-9e46-c492ec9a8f24",
-    "previewText": "Which expression represents the maximum value of ?"
+    "previewText": "f(t) = 55t − 2t² The function f is defined by the given equation. The function g is defined by g(t) = f(t) + 3. Which expression represents the maximum value…"
   },
   "75a32330": {
     "id": "75a32330",
@@ -17236,7 +17236,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "51b06885-6221-4570-9cfa-a3e385c7615f",
     "externalId": "3fb87a51-838d-423b-8abf-0dca2a3cf712",
-    "previewText": "Which graph represents the given system of equations?"
+    "previewText": "y = x² + 1.7 y = 1.7 − x Which graph represents the given system of equations?"
   },
   "e1f9000d": {
     "id": "e1f9000d",
@@ -17268,7 +17268,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5277ad05-e161-4517-bbf6-e38d8752c711",
     "externalId": "ff8903c3-0d12-4c8b-8aef-3372dfbd9793",
-    "previewText": "Approximately how many seconds after being dropped does the function estimate the object will hit the ground?"
+    "previewText": "h(t) = − 16t² + b The function h estimates an object’s height, in feet, above the ground t seconds after the object is dropped, where b is a constant. The…"
   },
   "6d04c89d": {
     "id": "6d04c89d",
@@ -17300,7 +17300,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "54b02ac7-8144-4e19-9478-f2a0125b0578",
     "externalId": "63296c8a-e373-4a99-89f1-f1ceaa55e479",
-    "previewText": "What is the value of b ?"
+    "previewText": "The expression 24/(6x + 42) is equivalent to 4/(x + b), where b is a constant and x > 0. What is the value of b?"
   },
   "c946d5bd": {
     "id": "c946d5bd",
@@ -17332,7 +17332,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "54ef51e7-a73d-4e89-9cdf-da9151419de8",
     "externalId": "f4d42535-f2e1-455c-b197-383e00a2a878",
-    "previewText": "If , where , , and are constants, which of the following could be the value of ?"
+    "previewText": "The graph of y = g(x) is shown. If g(x + 28) = one tenth (x − a)² (x − b)² (x − c), where a, b, and c are constants, which of the following could be the value…"
   },
   "ebb717ab": {
     "id": "ebb717ab",
@@ -17352,7 +17352,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "551a512c-9703-43b1-b8c0-fd0af4e89ba9",
     "externalId": "c9d1415e-a7ee-4cc6-826b-fc650c58fc3b",
-    "previewText": "What is the least possible value of ?"
+    "previewText": "x² − 34x + c = 0 In the given equation, c is a constant. The equation has no real solutions if c > n. What is the least possible value of n?"
   },
   "e51bf5b1": {
     "id": "e51bf5b1",
@@ -17384,7 +17384,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "55fb52d9-d59c-4696-97b5-b3ba796efa8d",
     "externalId": "6291292e-680f-4ffb-9f2e-4bf638eaee8d",
-    "previewText": "Which of the following expressions has a factor of , where is a positive integer constant?"
+    "previewText": "Which of the following expressions has a factor of x + 2b, where b is a positive integer constant?"
   },
   "197bed38": {
     "id": "197bed38",
@@ -17416,7 +17416,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "56491435-8fac-4c87-b01b-1cf501ea8d40",
     "externalId": "518e7cca-1f28-4828-8926-524f47cebb81",
-    "previewText": "For which of the following intervals of time was the height of the object increasing for the entire interval?"
+    "previewText": "An object was launched upward from a platform. The graph shown models the height above ground, y, in meters, of the object x seconds after it was launched. For…"
   },
   "ad376f1a": {
     "id": "ad376f1a",
@@ -17448,7 +17448,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5754d988-d4d0-4afb-b827-a2899852950f",
     "externalId": "5943941c-677e-4c02-9da5-eddac62bf566",
-    "previewText": "What is the value of ?"
+    "previewText": "The graph of y = f(x) is shown in the xy-plane. What is the value of f(0)?"
   },
   "bd4d0e0c": {
     "id": "bd4d0e0c",
@@ -17480,7 +17480,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "57c4e8dd-243e-4f0e-b45f-8dddf755b537",
     "externalId": "85dc4466-29e1-4dd1-8c9b-cf1c1f0d641f",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 10x² − 32x − 152. What is the value of f(0)?"
   },
   "db888cd6": {
     "id": "db888cd6",
@@ -17512,7 +17512,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "582785fd-8e31-42b0-9c9d-46a2183860e8",
     "externalId": "433ee68c-fedc-4334-84d7-4032b35bf0e2",
-    "previewText": "Which statement is the best interpretation of the y -intercept in this context?"
+    "previewText": "The graph gives the estimated number of catalogs y, in thousands, a company sent to its customers at the end of each year, where x represents the number of…"
   },
   "df71424b": {
     "id": "df71424b",
@@ -17544,7 +17544,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "582b2734-0360-4c49-93c0-88df53b816f6",
     "externalId": "92038ced-e8e7-4472-a025-2fd98e61dd44",
-    "previewText": "For how many values of does ?"
+    "previewText": "The graph of y = f(x) is shown, where f(x) = a b^x + c, and a, b, and c are constants. For how many values of x does f(x) = 0?"
   },
   "6ecdbcb4": {
     "id": "6ecdbcb4",
@@ -17576,7 +17576,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "59ed643d-fa6a-4d6e-bf76-4c833699a0a0",
     "externalId": "91bb6f2f-9d21-4a10-add7-5e0ad39aece8",
-    "previewText": "Which table of values represents ?"
+    "previewText": "f(x) = (x + 6) (x + 5) (x − 4) The function f is given. Which table of values represents y = f(x) − 3?"
   },
   "7cb3a8ee": {
     "id": "7cb3a8ee",
@@ -17596,7 +17596,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5a8575af-33e4-4499-ae97-9ad6b9090a32",
     "externalId": "bb261990-bccf-4eea-bddb-5b86e004de1f",
-    "previewText": "What is one possible solution to the given equation?"
+    "previewText": "| x − 5 | = 10 What is one possible solution to the given equation?"
   },
   "967ef685": {
     "id": "967ef685",
@@ -17628,7 +17628,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5a93bb63-449b-426a-8492-392bf5a72075",
     "externalId": "f85f6f30-eece-4b2b-bbc1-5c3690c1998f",
-    "previewText": "Which expression is equivalent to , where ?"
+    "previewText": "Which expression is equivalent to (42a)/k + 42a k, where k > 0?"
   },
   "0bebc08c": {
     "id": "0bebc08c",
@@ -17660,7 +17660,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5b013da8-c220-43e7-a9cb-7566916e7abe",
     "externalId": "10aa6d6b-7baa-40a7-91f3-b2715a65ebc6",
-    "previewText": "What is the value of ?"
+    "previewText": "x = 3 y = (15 − x)² A solution to the given system of equations is (x, y). What is the value of x y?"
   },
   "c13016f9": {
     "id": "c13016f9",
@@ -17680,7 +17680,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5b815390-8d68-4f4f-946f-237d5e0e0022",
     "externalId": "f7def592-aac8-4d10-bb76-680518e870b2",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = x² + x + 71. What is the value of f(2)?"
   },
   "203774bc": {
     "id": "203774bc",
@@ -17712,7 +17712,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5bd1a41a-9b67-4dd6-b71a-537ed462b6f8",
     "externalId": "a8304c28-11ca-4f4b-b7bf-4379eab3e67e",
-    "previewText": "If the first integer is greater than twice the second integer, what is the smaller of the two integers?"
+    "previewText": "The product of two positive integers is 546. If the first integer is 11 greater than twice the second integer, what is the smaller of the two integers?"
   },
   "b7c74b73": {
     "id": "b7c74b73",
@@ -17744,7 +17744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5c0d8961-148f-49c1-907a-cd37148df0bc",
     "externalId": "821bb037-c906-433b-a30b-6197a4337fb6",
-    "previewText": "If the value of the equipment decreases each year by of its value the preceding year, what is the value of ?"
+    "previewText": "f(x) = 5,470 (0.64)^x/12 The function f gives the value, in dollars, of a certain piece of equipment after x months of use. If the value of the equipment…"
   },
   "c1964c11": {
     "id": "c1964c11",
@@ -17776,7 +17776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5c1b8424-808c-411c-a25c-2b0175d98a7e",
     "externalId": "e39fd227-fde8-40e7-97f3-74c7621ac276",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "p + 34 = q + r The given equation relates the variables p, q, and r. Which equation correctly expresses p in terms of q and r?"
   },
   "3d12b1e0": {
     "id": "3d12b1e0",
@@ -17796,7 +17796,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5cc23fde-d442-49ba-a886-4efe29c7589a",
     "externalId": "22d60924-a9af-42ee-8e63-30a79298bfb3",
-    "previewText": "What is the value of ?"
+    "previewText": "− 16x² − 8x + c = 0 In the given equation, c is a constant. The equation has exactly one solution. What is the value of c?"
   },
   "7d3a84bf": {
     "id": "7d3a84bf",
@@ -17828,7 +17828,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5d132296-724c-411e-93dc-23da11606084",
     "externalId": "c4bea442-d7d0-404b-a78a-6881543f941b",
-    "previewText": "Which statement is the best interpretation of the point ?"
+    "previewText": "The graph shows the estimated boiling point y, in degrees Celsius, of a normal paraffin with a molecular weight of x grams per mole, where 1 ≤ x ≤ 280. Which…"
   },
   "dc77e0dc": {
     "id": "dc77e0dc",
@@ -17860,7 +17860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5e49feee-7a97-45d3-8138-fd74891ebb33",
     "externalId": "044c0858-a7b2-4913-8535-7de0c2051f19",
-    "previewText": "According to the model, what is the estimated number of particles in the X-ray beam when it is at the surface of the sample of iron?"
+    "previewText": "f(t) = 500 (0.5)^t/12 The function f models the intensity of an X-ray beam, in number of particles in the X-ray beam, t millimeters below the surface of a…"
   },
   "062f86db": {
     "id": "062f86db",
@@ -17892,7 +17892,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5e6026c1-07e9-460d-b509-3bca75b43429",
     "externalId": "36a520ca-4944-44ee-bfd7-ed88c78436ef",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "5x² − 37x − 24 = 0 What is the positive solution to the given equation?"
   },
   "0a74365c": {
     "id": "0a74365c",
@@ -17912,7 +17912,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5e96ce3e-2b8d-4b1e-a4a9-75bc79d8315c",
     "externalId": "ff0ab105-aa85-4cb3-a07f-f00a7c55c4e3",
-    "previewText": "What was the population of this town in ?"
+    "previewText": "The population of the town of Smithville doubled every 75 years from 1659 to 1959. The population of this town was 240,000 in 1959. What was the population of…"
   },
   "ffdbcad4": {
     "id": "ffdbcad4",
@@ -17944,7 +17944,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6043455d-f2c9-4035-924e-756790b2a91b",
     "externalId": "4b8535d8-7c5d-4bfd-9256-245ea6bb505f",
-    "previewText": "Which of the following must be an integer?"
+    "previewText": "The expression 4x² + b x − 45, where b is a constant, can be rewritten as (h x + k) (x + j), where h, k, and j are integer constants. Which of the following…"
   },
   "735a0a00": {
     "id": "735a0a00",
@@ -17976,7 +17976,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "60a2f38d-8d55-4df6-ab15-0d9ee8fb90da",
     "externalId": "f41f1cb2-304e-4865-a112-f9de1e665a43",
-    "previewText": "Which statement is the best interpretation of in this context?"
+    "previewText": "y = 0.25x² − 7.5x + 90.25 The equation gives the estimated stock price y, in dollars, for a certain company x days after a new product launched, where 0 ≤ x ≤…"
   },
   "68607eca": {
     "id": "68607eca",
@@ -18008,7 +18008,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "60c3ffa2-08a6-4d34-a40a-3701d00ea104",
     "externalId": "ca334282-00d9-4e64-9f61-edc6bc5d7646",
-    "previewText": "Which equation defines ?"
+    "previewText": "On April 1, there were 233 views of an advertisement posted on a website. Every 2 days after April 1, the number of views of the advertisement had increased by…"
   },
   "2d394c28": {
     "id": "2d394c28",
@@ -18040,7 +18040,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "611aaa7d-fa42-43ff-a4c1-23deafa4e7c4",
     "externalId": "58bfb590-016f-4bec-8d23-459d22e7482a",
-    "previewText": "How many residents does this model estimate the city had in ?"
+    "previewText": "The graph shown models the number of residents of a certain city x years after 2010. How many residents does this model estimate the city had in 2010?"
   },
   "71014fb1": {
     "id": "71014fb1",
@@ -18072,7 +18072,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "613e3442-9911-4b8a-807c-26282c523908",
     "externalId": "c324ef1d-80fd-41a5-9609-8658df690543",
-    "previewText": "How many distinct real solutions does the given equation have?"
+    "previewText": "(x − 1)² = −4 How many distinct real solutions does the given equation have?"
   },
   "5639dd1a": {
     "id": "5639dd1a",
@@ -18092,7 +18092,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "6166b5bf-135e-4790-9627-363bd905aa5c",
     "externalId": "aeb387c2-21cb-4d5a-ab7d-88f31fa270af",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "x² = (22) (22) What is the positive solution to the given equation?"
   },
   "4a5af623": {
     "id": "4a5af623",
@@ -18124,7 +18124,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "61dfa97b-4a3f-4a3a-9330-43ce655bbc1f",
     "externalId": "21bb428c-50de-4b82-ba02-72c7b6db2d11",
-    "previewText": "Which expression is a factor of ?"
+    "previewText": "Which expression is a factor of 2x² + 38x + 10?"
   },
   "717a1964": {
     "id": "717a1964",
@@ -18144,7 +18144,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "626ee2c3-58aa-4e0d-b54c-d9290b91c0e5",
     "externalId": "46dc5769-2263-4a0c-adbe-bfe4c54562bc",
-    "previewText": "What is one of the solutions to the given equation?"
+    "previewText": "z² + 10z − 24 = 0 What is one of the solutions to the given equation?"
   },
   "2b6c12eb": {
     "id": "2b6c12eb",
@@ -18164,7 +18164,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "627c2e27-8024-4b1b-9db8-c64aa813d50c",
     "externalId": "43c1b9bd-91a3-4f33-8ec6-ca10f3f10196",
-    "previewText": "What is the x -coordinate of the x -intercept of the graph shown?"
+    "previewText": "What is the x-coordinate of the x-intercept of the graph shown?"
   },
   "4dc5c6f9": {
     "id": "4dc5c6f9",
@@ -18196,7 +18196,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "63a46ddc-722e-44d2-b5ec-ccbe652eaf9b",
     "externalId": "6b9ef50f-0c40-4a0e-bd2f-1b39517b56d6",
-    "previewText": "If the given equations are graphed in the xy -plane, at how many points do the graphs of the equations intersect?"
+    "previewText": "y = 18 y = − 3 (x − 18)² + 15 If the given equations are graphed in the xy-plane, at how many points do the graphs of the equations intersect?"
   },
   "79e6ec70": {
     "id": "79e6ec70",
@@ -18228,7 +18228,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "648fd963-439e-4034-844d-1fae02613d35",
     "externalId": "0eaf53b0-0c3b-45a2-bf0d-c423f1999a0d",
-    "previewText": "What is the x -intercept of the graph shown?"
+    "previewText": "What is the x-intercept of the graph shown?"
   },
   "565428e1": {
     "id": "565428e1",
@@ -18248,7 +18248,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "65ede589-a912-4bd7-8e08-e32875e7fa00",
     "externalId": "763bb625-3667-4ea6-af9f-195d80193bdb",
-    "previewText": "If , where is a constant, what is the value of ?"
+    "previewText": "RootIndex 3 √(p²) = t^nine sevenths In the given equation, p > 1 and t > 1. If t = p^3n − 1, where n is a constant, what is the value of n?"
   },
   "2cd6b22d": {
     "id": "2cd6b22d",
@@ -18280,7 +18280,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "66e74ab4-772a-4860-8c42-14ecc92f8855",
     "externalId": "6c2521be-efeb-4288-b874-77e68fac25dd",
-    "previewText": "How many distinct real solutions does the given equation have?"
+    "previewText": "5x² + 10x + 16 = 0 How many distinct real solutions does the given equation have?"
   },
   "f2d60b99": {
     "id": "f2d60b99",
@@ -18312,7 +18312,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "68972dc6-a2d0-4672-a66a-fdc754fb35db",
     "externalId": "e0e29be6-463f-477b-a2c1-4960db142fa1",
-    "previewText": "Which of the following is the best interpretation of the vertex of the graph of in the xy -plane?"
+    "previewText": "The function f(x) = one ninth (x − 7)² + 3 gives a metal ball's height above the ground f(x), in inches, x seconds after it started moving on a track, where 0…"
   },
   "f880f910": {
     "id": "f880f910",
@@ -18344,7 +18344,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "69340109-ab94-46c5-897a-d72555e06bb4",
     "externalId": "fdf648c1-f590-4c15-b580-2bbbdeb7df2f",
-    "previewText": "What is the height, in centimeters, of the triangle?"
+    "previewText": "The area of a triangle is 270 square centimeters. The length of the base of the triangle is 12 centimeters greater than the height of the triangle. What is the…"
   },
   "36b6f8ba": {
     "id": "36b6f8ba",
@@ -18376,7 +18376,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "699060a0-f42d-41f6-973a-cc84602eeadf",
     "externalId": "7a673830-c24f-450c-9dbf-0cbce334c119",
-    "previewText": "Which equation defines function ?"
+    "previewText": "The graph of y = f(x) + 4 is shown. Which equation defines function f?"
   },
   "67f4b449": {
     "id": "67f4b449",
@@ -18408,7 +18408,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6b5a9b3d-c52e-48f4-aec0-353d56e74af4",
     "externalId": "969792b2-4ab7-4fe4-8d9e-e1a709101015",
-    "previewText": "Which of the following is the best interpretation of ?"
+    "previewText": "The function f(w) = 6w² gives the area of a rectangle, in square feet (ft²), if its width is w ft and its length is 6 times its width. Which of the following…"
   },
   "44076c7d": {
     "id": "44076c7d",
@@ -18440,7 +18440,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6f304113-85cd-4930-ac36-c777b4c1a583",
     "externalId": "664fb796-9a6b-4891-a961-52cdf5f5b989",
-    "previewText": "Which equation defines ?"
+    "previewText": "x f(x) −1 10 0 14 1 20 For the quadratic function f, the table shows three values of x and their corresponding values of f(x). Which equation defines f?"
   },
   "1f353a9e": {
     "id": "1f353a9e",
@@ -18472,7 +18472,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6f817f7a-a5b8-43e7-91e5-f6232f3e2886",
     "externalId": "baa55cdd-6e64-416a-8f18-d484e43741e8",
-    "previewText": "If is graphed in the ty -plane, which of the following is the best interpretation of the y -intercept of the graph in this context?"
+    "previewText": "f(t) = 8,000 (0.65)^t The given function f models the number of coupons a company sent to their customers at the end of each year, where t represents the…"
   },
   "3f8d5876": {
     "id": "3f8d5876",
@@ -18504,7 +18504,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7075be7c-d21d-498b-aa70-57f93e875304",
     "externalId": "39a54602-89bd-4494-9358-17d9877e73da",
-    "previewText": "What is the solution to this system?"
+    "previewText": "The graph of a system of a linear equation and a nonlinear equation is shown. What is the solution (x, y) to this system?"
   },
   "1ce9ffcd": {
     "id": "1ce9ffcd",
@@ -18536,7 +18536,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "715cca3c-12e3-4e96-8e2c-3de141c0be29",
     "externalId": "a5f0747c-79a9-4cc0-a9eb-aa9d68a2d5e8",
-    "previewText": "What is the value of ?"
+    "previewText": "− 9x² + 30x + c = 0 In the given equation, c is a constant. The equation has exactly one solution. What is the value of c?"
   },
   "104bff62": {
     "id": "104bff62",
@@ -18568,7 +18568,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7237357e-1316-4960-83c9-b57f1ca58376",
     "externalId": "52397fe6-3bd5-4193-935e-114ea31cb4b0",
-    "previewText": "Which of the following is one of the solutions to the given equation?"
+    "previewText": "x²/(√(x² − c²)) = c²/(√(x² − c²)) + 39 In the given equation, c is a positive constant. Which of the following is one of the solutions to the given equation?"
   },
   "270cf326": {
     "id": "270cf326",
@@ -18600,7 +18600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "72cf55d4-b355-434f-bdf6-fc5390399298",
     "externalId": "5291f5d1-e675-4632-9051-76a6be583d50",
-    "previewText": "Which of the following functions has(have) a minimum value at ?"
+    "previewText": "Which of the following functions has(have) a minimum value at −3? f(x) = − 6 (3)^x − 3 g(x) = − 3 (6)^x"
   },
   "fad2f98c": {
     "id": "fad2f98c",
@@ -18632,7 +18632,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "732db0e1-5bb2-4f6c-9729-7a5aff9da577",
     "externalId": "02431d60-e74e-4725-8ae2-b4a8af3e1ddd",
-    "previewText": "What is one of the solutions to the given equation?"
+    "previewText": "3x(x − 4) (x + 5) = 0 What is one of the solutions to the given equation?"
   },
   "a267bd29": {
     "id": "a267bd29",
@@ -18664,7 +18664,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7388411c-bc74-479f-990c-8697328b616f",
     "externalId": "040b3ec1-691d-42ae-92e9-096acde7ab60",
-    "previewText": "Which of the following is a solution to the given equation?"
+    "previewText": "w² + 12w − 40 = 0 Which of the following is a solution to the given equation?"
   },
   "d3f7c429": {
     "id": "d3f7c429",
@@ -18696,7 +18696,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "74b11ff0-00dd-4324-b9c7-8d41a9737ab7",
     "externalId": "7a8d2bc5-8edd-45eb-a918-924e8cba8608",
-    "previewText": "What is the solution to this system of two equations?"
+    "previewText": "The graph of a system of an absolute value function and a linear function is shown. What is the solution (x, y) to this system of two equations?"
   },
   "92f812bb": {
     "id": "92f812bb",
@@ -18728,7 +18728,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "74ba1cb8-d88c-4d44-9f89-6aae884d66e2",
     "externalId": "17ec22bd-b74b-4395-bda1-506081819636",
-    "previewText": "If the equation of the parabola is written in the form , where , , and are constants, which of the following could be the value of ?"
+    "previewText": "In the xy-plane, a parabola has vertex (9, −14) and intersects the x-axis at two points. If the equation of the parabola is written in the form y = a x² + b x…"
   },
   "f547a8b1": {
     "id": "f547a8b1",
@@ -18760,7 +18760,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "755aff3e-0d65-4b84-b433-6c6b6d074c3a",
     "externalId": "2deb518b-5f4a-45ec-828f-20051b7eb7aa",
-    "previewText": "What is the y -intercept of the graph shown?"
+    "previewText": "What is the y-intercept of the graph shown?"
   },
   "b8c4a1cd": {
     "id": "b8c4a1cd",
@@ -18792,7 +18792,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "75a7b8a9-1452-4ff8-8b41-9bd2e748ced8",
     "externalId": "6130d2b7-20eb-4881-8cfa-8ee3adb6499e",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "8j = k + 15m The given equation relates the distinct positive numbers j, k, and m. Which equation correctly expresses j in terms of k and m?"
   },
   "2f4eafcc": {
     "id": "2f4eafcc",
@@ -18812,7 +18812,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "76e94451-5340-4887-bc33-96315fc042d9",
     "externalId": "752821ca-8045-45d2-afe6-e57b8760f5f1",
-    "previewText": "What is the value of ?"
+    "previewText": "The parabola shown intersects the y-axis at the point (x, y). What is the value of y?"
   },
   "7dbd46d9": {
     "id": "7dbd46d9",
@@ -18844,7 +18844,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "76f2a39c-e009-44ff-8197-3b1aefe2fafb",
     "externalId": "ab551853-877a-4560-a1dc-8c5843c3aa42",
-    "previewText": "What is a possible value of ?"
+    "previewText": "8x + y = −11 2x² = y + 341 The graphs of the equations in the given system of equations intersect at the point (x, y) in the x y -plane. What is a possible…"
   },
   "9da41c80": {
     "id": "9da41c80",
@@ -18876,7 +18876,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7924967f-60ae-4964-adad-cab59989eddf",
     "externalId": "e599f748-6055-4c3c-83f8-5366aad721b3",
-    "previewText": "Which equation defines , where is the estimated maximum height of the ball after it has hit the ground times and is a whole number greater than and less than ?"
+    "previewText": "A ball is dropped from an initial height of 22 feet and bounces off the ground repeatedly. The function h estimates that the maximum height reached after each…"
   },
   "7160cbb3": {
     "id": "7160cbb3",
@@ -18908,7 +18908,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "79e208d4-5884-4354-8c9c-45c0f77cddcb",
     "externalId": "d359151d-6c08-4338-b308-8a73c712373f",
-    "previewText": "What is the y -intercept of the graph shown?"
+    "previewText": "What is the y-intercept of the graph shown?"
   },
   "5805e747": {
     "id": "5805e747",
@@ -18940,7 +18940,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7befdc0b-178a-44d3-87a0-bb4fac363e4e",
     "externalId": "891c7c48-227c-4992-acdb-e5e19b360217",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to (7x³ + 7x) − (6x³ − 3x)?"
   },
   "158591f0": {
     "id": "158591f0",
@@ -18960,7 +18960,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7c5ae642-edcb-4b70-b978-a8fbb6404640",
     "externalId": "30e5c8c1-d494-443c-a28f-3d8867feefed",
-    "previewText": "What is the sum of the solutions to the given equation?"
+    "previewText": "x(x + 1) − 56 = 4x(x − 7) What is the sum of the solutions to the given equation?"
   },
   "7fe7cf26": {
     "id": "7fe7cf26",
@@ -18992,7 +18992,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7cd8fff6-104e-405c-aaf7-4c7da03f1292",
     "externalId": "dc882084-e2b9-4e68-92b2-78a7a8f89acd",
-    "previewText": "Which of the following graphs could represent the height , in feet, of the ball seconds after it was launched during the second part of the experiment?"
+    "previewText": "During the first part of an experiment, a ball was launched from a 7 -foot-tall platform. The graph shows the height y, in feet, of the ball x seconds after it…"
   },
   "bba18ecb": {
     "id": "bba18ecb",
@@ -19024,7 +19024,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7de01969-e34b-42cd-9ecf-25735658ecfd",
     "externalId": "a5817e09-28f5-4ad8-9f99-d3d5b3651286",
-    "previewText": "What is the other x -intercept of the graph?"
+    "previewText": "When the quadratic function f is graphed in the xy-plane, where y = f(x), its vertex is (−3, 6). One of the x-intercepts of this graph is (−17/4, 0). What is…"
   },
   "668f1863": {
     "id": "668f1863",
@@ -19044,7 +19044,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "803d5eaa-008f-4024-aefb-6bf44612f6cf",
     "externalId": "f78208f1-bb88-4092-9147-edda34ecda72",
-    "previewText": "What is the value of ?"
+    "previewText": "Function f is a quadratic function where f(−20) = 0 and f(−4) = 0. The graph of y = f(x) in the xy-plane has a vertex at (r, −64). What is the value of r?"
   },
   "c6e85cd7": {
     "id": "c6e85cd7",
@@ -19064,7 +19064,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8098f58f-baf9-4612-b8aa-6c67e3da6ea1",
     "externalId": "262f0667-b95d-4adf-bdd9-ff689f8a3811",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 4^(8c) = RootIndex 3 √(4^7), what is the value of c?"
   },
   "6aefc52b": {
     "id": "6aefc52b",
@@ -19084,7 +19084,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "822001ac-703f-49b2-88aa-5a6b0fb740cd",
     "externalId": "c7ec775c-6d72-46ae-8501-bb2d64052015",
-    "previewText": "What is the least possible value of ?"
+    "previewText": "y = −2.5 y = x² + 8x + k In the given system of equations, k is a positive integer constant. The system has no real solutions. What is the least possible value…"
   },
   "55c5d3c2": {
     "id": "55c5d3c2",
@@ -19104,7 +19104,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8455e44c-2fd0-4cda-8d95-a1ca08ee36ab",
     "externalId": "52a0019a-5b36-4d56-b8de-878dbc9fd5fd",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = a^x + b, where a and b are constants and a > 0. In the xy-plane, the graph of y = f(x) has a y-intercept at (0, −25) and…"
   },
   "5e63b9cf": {
     "id": "5e63b9cf",
@@ -19136,7 +19136,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "845c611c-6df5-4b3e-9892-f37390df4113",
     "externalId": "e07cc332-1b7d-4d38-a472-8db2ff2d4e41",
-    "previewText": "Which of the following is the best interpretation of the -intercept of the graph?"
+    "previewText": "The graph shows a marble's height above the ground y, in inches, x seconds after it started moving on an elevated track of a marble run. Which of the following…"
   },
   "29ed5d39": {
     "id": "29ed5d39",
@@ -19168,7 +19168,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "84ec27da-3dc6-438f-96c5-4186421a7722",
     "externalId": "0de0c801-a394-401e-86d9-293cbb485a91",
-    "previewText": "Which equation correctly expresses in terms of ?"
+    "previewText": "p = 20 + 16/n The given equation relates the numbers p and n, where n is not equal to 0 and p > 20. Which equation correctly expresses n in terms of p?"
   },
   "90bcaa61": {
     "id": "90bcaa61",
@@ -19188,7 +19188,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8530c2c6-f4d8-4b1a-85d0-395d5d4fa553",
     "externalId": "6951ac71-d64f-4a32-b84a-46f30f206692",
-    "previewText": "How much time, in minutes, does it take for the number of bacteria in the population to double?"
+    "previewText": "The function f(t) = 60,000 (2)^t/410 gives the number of bacteria in a population t minutes after an initial observation. How much time, in minutes, does it…"
   },
   "895628b5": {
     "id": "895628b5",
@@ -19220,7 +19220,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "867aef05-ad80-4096-a118-879493bc0fc9",
     "externalId": "ae003425-4a05-45a2-b10f-6a51a4a26073",
-    "previewText": "Which ordered pair is the solution to the given system of equations?"
+    "previewText": "y = (x − 2) (x + 4) y = 6x − 12 Which ordered pair (x, y) is the solution to the given system of equations?"
   },
   "8f82ad81": {
     "id": "8f82ad81",
@@ -19252,7 +19252,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "87593133-11c6-4cd7-8738-319e784053ef",
     "externalId": "1620a4b4-e1d2-49e7-aae0-096ea9b959f1",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 4 (x² + 6)?"
   },
   "26eb61c1": {
     "id": "26eb61c1",
@@ -19284,7 +19284,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "87896da4-48cf-40fc-8cae-8aca2dc48153",
     "externalId": "322bacf8-a04d-4c31-8a29-228d7b8ccca3",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 6x^8y² + 12x² y²?"
   },
   "c9417793": {
     "id": "c9417793",
@@ -19304,7 +19304,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "87b4c941-4a7d-4a56-8ee1-83e76a71b41c",
     "externalId": "b40bb858-a515-41ac-963c-90f9040a57b8",
-    "previewText": "What is the sum of the solutions to the given equation?"
+    "previewText": "| x − 9 | + 45 = 63 What is the sum of the solutions to the given equation?"
   },
   "8f65cddc": {
     "id": "8f65cddc",
@@ -19336,7 +19336,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "895dfd07-b2d7-49f8-983f-89c4b82f6599",
     "externalId": "5041d89b-afb9-486c-83f0-f085fe47f197",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "1/(7b) = (11x)/y The given equation relates the positive numbers b, x, and y. Which equation correctly expresses x in terms of b and y?"
   },
   "2926cc6d": {
     "id": "2926cc6d",
@@ -19368,7 +19368,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8990b1b6-664f-4df4-8cba-ce8cafeecb89",
     "externalId": "4f0d6e7c-87b5-4c6c-85c3-06cd2c4aedbe",
-    "previewText": "Which of the following is a solution to the given equation?"
+    "previewText": "(5x + 4) (2x − 5) = 0 Which of the following is a solution to the given equation?"
   },
   "dd8ac009": {
     "id": "dd8ac009",
@@ -19400,7 +19400,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "89ce4f50-a72a-4148-890b-04f0f0723185",
     "externalId": "dbd2580c-f8fe-48de-b7f0-838c5fe91f7c",
-    "previewText": "If Sara made no additional deposits or withdrawals, which of the following equations best represents the relationship between and ?"
+    "previewText": "Time (years) Total amount (dollars) 0 670.00 1 674.02 2 678.06 Sara opened a savings account at a bank. The table shows the exponential relationship between…"
   },
   "3cce51ea": {
     "id": "3cce51ea",
@@ -19432,7 +19432,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8a4ad2fe-08e0-4886-b857-c00f822f9fd1",
     "externalId": "7fb0079b-bb84-4295-8b22-1174f114e4e5",
-    "previewText": "Which value is a solution to the given equation?"
+    "previewText": "| p | + 61 = 65 Which value is a solution to the given equation?"
   },
   "2d1614a1": {
     "id": "2d1614a1",
@@ -19464,7 +19464,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8aa8d0f8-e2ba-4482-ab49-7c1a6c5f5fe6",
     "externalId": "e6248b96-6cdd-48a4-a20b-dc4b62d59d56",
-    "previewText": "What is the value of ?"
+    "previewText": "P (t) = 290 (1.04)^(four sixths) t The function P models the population, in thousands, of a certain city t years after 2005. According to the model, the…"
   },
   "d0e8e8f5": {
     "id": "d0e8e8f5",
@@ -19496,7 +19496,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8bc08287-2b99-4b6f-85c3-fa4492c930dc",
     "externalId": "8900a10b-e0a1-45fb-9e6e-fa09017b372e",
-    "previewText": "What is the solution to this system?"
+    "previewText": "The graph of a system of a linear and a quadratic equation is shown. What is the solution (x, y) to this system?"
   },
   "7a8cb72a": {
     "id": "7a8cb72a",
@@ -19528,7 +19528,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8eddf769-00d5-4aac-b4b7-067d8956beb6",
     "externalId": "31e60f67-d044-449f-abb3-8104b7c7e268",
-    "previewText": "Which equation correctly gives in terms of and ?"
+    "previewText": "7m = 2 (n + p) The given equation relates the positive numbers m, n, and p. Which equation correctly gives m in terms of n and p?"
   },
   "dbe9b217": {
     "id": "dbe9b217",
@@ -19548,7 +19548,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8fa00465-177b-4b25-b901-ac1ff7b88d24",
     "externalId": "20b0ac3b-55d7-436b-be64-cb9086cccb62",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 8x³ + 4. What is the value of f(2)?"
   },
   "16aa9758": {
     "id": "16aa9758",
@@ -19580,7 +19580,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "900f3a4e-1d37-48c3-a1d8-64412fea1bc7",
     "externalId": "37d40ac0-74f9-4d4a-8168-1a7d28a874f2",
-    "previewText": "Which of the following equivalent forms of the equation displays the maximum value of the function as a constant or coefficient?"
+    "previewText": "f(x) = − 6x² + 60x − 126 The function f is defined by the given equation. Which of the following equivalent forms of the equation displays the maximum value of…"
   },
   "18c7c3e0": {
     "id": "18c7c3e0",
@@ -19612,7 +19612,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9022835c-fb5b-45a4-b57e-2013f0d93619",
     "externalId": "4aae6d4f-125f-4c81-812c-7d232ae7986c",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 13x² − 7x²?"
   },
   "42f19012": {
     "id": "42f19012",
@@ -19644,7 +19644,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "91741146-0613-4ab5-a2c0-7eadf0b6c07a",
     "externalId": "4544da8e-b007-4229-a855-ce10c2bbf557",
-    "previewText": "Which expression is equivalent to , where ?"
+    "previewText": "Which expression is equivalent to a^11/12, where a > 0?"
   },
   "2f8a580c": {
     "id": "2f8a580c",
@@ -19676,7 +19676,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "92851fc8-6d7b-40a7-b0a4-41fda4465bf5",
     "externalId": "84e5072e-3d6b-4453-a0ee-23b7b7999691",
-    "previewText": "What is the value of when ?"
+    "previewText": "The function k is defined by k(x) = x³ + 110. What is the value of k(x) when x = 2?"
   },
   "84dd43f8": {
     "id": "84dd43f8",
@@ -19696,7 +19696,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9331c167-0bf7-4bf5-8f07-b069463b8937",
     "externalId": "2b6d8220-3a75-42df-a439-6f01d10147a0",
-    "previewText": "What is the value of ?"
+    "previewText": "For the function f, f(0) = 86, and for each increase in x by 1, the value of f(x) decreases by 80%. What is the value of f(2)?"
   },
   "9ff88bb5": {
     "id": "9ff88bb5",
@@ -19728,7 +19728,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9352dec3-6959-4b4c-8a47-4128cf6e7943",
     "externalId": "2b50d060-8469-4554-937e-da992751dc98",
-    "previewText": "What is the best interpretation of the x -intercept of the graph?"
+    "previewText": "A competitive diver dives from a platform into the water. The graph shown gives the height above the water y, in meters, of the diver x seconds after diving…"
   },
   "94ff3e2d": {
     "id": "94ff3e2d",
@@ -19748,7 +19748,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9370d85e-9163-4742-b805-744b952bed63",
     "externalId": "407267f8-d51c-4b0c-bd4e-fec1fe7b71c8",
-    "previewText": "What is the value of ?"
+    "previewText": "The function h is defined by h(x) = 8/(5x + 6). What is the value of h(2)?"
   },
   "4fb8a648": {
     "id": "4fb8a648",
@@ -19780,7 +19780,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "94d48cfd-af18-4b08-8645-806afe6b973a",
     "externalId": "ba1a8be9-37d7-4a8f-80c3-300f4e67565d",
-    "previewText": "What is the greatest possible value of ?"
+    "previewText": "y = x + 9 y = x² + 16x + 63 A solution to the given system of equations is (x, y). What is the greatest possible value of x?"
   },
   "72ae8a87": {
     "id": "72ae8a87",
@@ -19812,7 +19812,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "952016a8-9107-4e0a-a5e3-669b2a65788f",
     "externalId": "d38233c5-51bc-4d5b-b405-07bfe9387efc",
-    "previewText": "What is the best interpretation of the statement \" is approximately equal to \" in this context?"
+    "previewText": "The function f(x) = 200,000 (1.21)^x gives a company’s predicted annual revenue, in dollars, x years after the company started selling light bulbs online…"
   },
   "5ae4803e": {
     "id": "5ae4803e",
@@ -19844,7 +19844,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "95794ed3-324a-441f-a633-43c7970ee936",
     "externalId": "0b84481f-8e4b-4584-b01c-7c57d2cb39f6",
-    "previewText": "What is the solution to the given equation?"
+    "previewText": "((x + 9) (x − 9))/(x + 9) = 7 What is the solution to the given equation?"
   },
   "133f3e41": {
     "id": "133f3e41",
@@ -19876,7 +19876,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "95f78ee9-2be4-4672-8788-d6f569558836",
     "externalId": "2ce9766f-6e56-4ce6-be93-f8ca5401d22d",
-    "previewText": "Which of the following is equivalent to ?"
+    "previewText": "20/p = 20/q − 20/r − 20/s The given equation relates the positive variables p, q, r, and s. Which of the following is equivalent to q?"
   },
   "b3b07f0c": {
     "id": "b3b07f0c",
@@ -19908,7 +19908,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9869cc33-7811-4f0b-bf74-199a8b7de61d",
     "externalId": "853afe28-d4da-47b1-abf4-817c4a543239",
-    "previewText": "Which equation defines ?"
+    "previewText": "For the quadratic function f, the table shows three values of x and their corresponding values of f(x). Which equation defines f?"
   },
   "01668cd6": {
     "id": "01668cd6",
@@ -19940,7 +19940,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "98d80595-4832-4c07-850e-78fafd861a2b",
     "externalId": "68f5f6ee-c704-4500-882b-ba9cb2d1a598",
-    "previewText": "Which of the following equations displays, as a constant or coefficient, the maximum value of the function it defines, where ?"
+    "previewText": "The functions f and g are defined by the given equations, where x ≥ 0. Which of the following equations displays, as a constant or coefficient, the maximum…"
   },
   "95eeeb5b": {
     "id": "95eeeb5b",
@@ -19972,7 +19972,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9988dcb3-9eaa-4a8a-a3e2-d13d5ba1f1f8",
     "externalId": "e03b8f0c-00cb-46f3-af40-2ba9b200ab9c",
-    "previewText": "If is an integer greater than , which of the following could be the value of ?"
+    "previewText": "The function f is defined by f(x) = a x² + b x + c, where a, b, and c are constants. The graph of y = f(x) in the xy-plane passes through the points (7, 0) and…"
   },
   "7399c3b0": {
     "id": "7399c3b0",
@@ -20004,7 +20004,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9d8aaa68-29ed-4c1e-a415-87a2de0b4eb5",
     "externalId": "0dbf87b9-1746-41f3-8964-f290345cd695",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "k² − 53 = 91 What is the positive solution to the given equation?"
   },
   "99c5e794": {
     "id": "99c5e794",
@@ -20036,7 +20036,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9e576531-48fa-49cc-b4af-1d81657b5e11",
     "externalId": "b43f007e-8a7c-48b8-8a0a-eeb0f65e3faf",
-    "previewText": "Which equation best represents this model, where is the number of years after , for ?"
+    "previewText": "A model predicts that the population of Bergen was 15,000 in 2005. The model also predicts that each year for the next 5 years, the population p increased by…"
   },
   "5ae186b4": {
     "id": "5ae186b4",
@@ -20056,7 +20056,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9ed0d9cc-9a9c-496f-ab91-dafcefa5d2b6",
     "externalId": "ae0f3b56-b349-4863-90be-5dfd21f6eebd",
-    "previewText": "What is the solution to the given equation?"
+    "previewText": "(−54)/w = 6 What is the solution to the given equation?"
   },
   "1be909aa": {
     "id": "1be909aa",
@@ -20088,7 +20088,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9f846287-d5bc-4224-b0b4-f37a1db1e82c",
     "externalId": "d469dd2b-510b-49e3-b521-1271ecbbfa1e",
-    "previewText": "Which expression is equivalent to , where and ?"
+    "previewText": "Which expression is equivalent to (h^15q^7)/(h^5q^21), where h > 0 and q > 0?"
   },
   "bdb0aa23": {
     "id": "bdb0aa23",
@@ -20120,7 +20120,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9fae62e3-f1cd-4828-9379-f885cebe5d5f",
     "externalId": "e2375cf4-517a-4d38-94ef-5c6c3cc7b879",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 5x^5 − 6x^4 + 8x³?"
   },
   "09f58996": {
     "id": "09f58996",
@@ -20140,7 +20140,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a00dab5d-7964-4501-b3ad-7f18e94ab4fc",
     "externalId": "a6fb9475-3880-4ae5-952c-4bbb83ee59af",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 6 + √(x). What is the value of f(36)?"
   },
   "d84a514a": {
     "id": "d84a514a",
@@ -20172,7 +20172,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a026bc58-c455-47be-9522-797a1c59e3c6",
     "externalId": "5d453a5b-d7a9-40ac-92b4-8a1f6744f99e",
-    "previewText": "What is the best interpretation of the statement \" is approximately equal to \" in this context?"
+    "previewText": "The function f(x) = 240,000 (1.22)^x gives a company’s predicted annual revenue, in dollars, x years after the company started selling jewelry online, where 0…"
   },
   "beb86a0c": {
     "id": "beb86a0c",
@@ -20204,7 +20204,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a0fbeef0-4f5f-4969-ba66-f2fe756ba5e4",
     "externalId": "8ef4c8a0-31ce-4c6e-b0e5-d7b0b944b67d",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 9x² + 5x?"
   },
   "7ba694f3": {
     "id": "7ba694f3",
@@ -20236,7 +20236,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a1f76398-0aec-4592-821b-537775e3d775",
     "externalId": "d1baa89a-a42c-46e1-a485-7574f59a8753",
-    "previewText": "Which represents the number of bacteria, , in the liquid medium days after the start of the observation?"
+    "previewText": "The number of bacteria in a liquid medium doubles every day. There are 44,000 bacteria in the liquid medium at the start of an observation. Which represents…"
   },
   "fbb96bb1": {
     "id": "fbb96bb1",
@@ -20268,7 +20268,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a2183d03-c41d-442d-ac62-b13ef6b24068",
     "externalId": "3855194f-20fa-4907-9dfd-8097f615bdff",
-    "previewText": "Which of the following are solutions to the given equation, where is a constant and ?"
+    "previewText": "x − 29 = (x − a) (x − 29) Which of the following are solutions to the given equation, where a is a constant and a > 30? a a + 1 29"
   },
   "63c00e2b": {
     "id": "63c00e2b",
@@ -20300,7 +20300,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a31ef517-363e-44f2-856f-2c12422fb365",
     "externalId": "7ba8f490-3a61-4ed0-b1ca-fedbddefc140",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "r/38 = s + t The given equation relates the quantities r, s, and t. Which equation correctly expresses r in terms of s and t?"
   },
   "c7a187a7": {
     "id": "c7a187a7",
@@ -20332,7 +20332,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a4216e8c-4a07-4c83-aa79-3f2994598e7e",
     "externalId": "ccdb450a-31b3-42ec-9532-4859dd3972c3",
-    "previewText": "If the given function is graphed in the xy -plane, where , what is an x -intercept of the graph?"
+    "previewText": "f(x) = x² − 18x − 360 If the given function f is graphed in the xy-plane, where y = f(x), what is an x-intercept of the graph?"
   },
   "ef926848": {
     "id": "ef926848",
@@ -20364,7 +20364,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a59dc929-cff3-4f45-8098-463dc523f6cb",
     "externalId": "c99a75dd-0256-4d13-b211-eb05d63ef00d",
-    "previewText": "Which of the following defines ?"
+    "previewText": "Square P has a side length of x inches. Square Q has a perimeter that is 176 inches greater than the perimeter of square P. The function f gives the area of…"
   },
   "77c0cced": {
     "id": "77c0cced",
@@ -20396,7 +20396,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a5e69f0d-e3fd-4307-8261-7f31b6f986ed",
     "externalId": "91e78971-fbd4-44f8-ad04-97fb96cf9931",
-    "previewText": "What is the value of ?"
+    "previewText": "y = 2x² − 21x + 64 y = 3x + a In the given system of equations, a is a constant. The graphs of the equations in the given system intersect at exactly one…"
   },
   "c99d154a": {
     "id": "c99d154a",
@@ -20416,7 +20416,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a6fb9f3f-b620-429a-bc6d-35ef3c3e5e4b",
     "externalId": "6f8b1a0e-8c22-4208-8038-796a6de480d4",
-    "previewText": "What is the y -coordinate of the y -intercept of the graph shown?"
+    "previewText": "What is the y-coordinate of the y-intercept of the graph shown?"
   },
   "a26c29f7": {
     "id": "a26c29f7",
@@ -20448,7 +20448,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a7a8639b-21f8-4b6f-b5ee-dc93f999a93b",
     "externalId": "e647a4e3-60a1-4bf3-8ceb-4b40a8d430f1",
-    "previewText": "Which equation defines function ?"
+    "previewText": "The function f is defined by f(x) = 7x³. In the xy-plane, the graph of y = g(x) is the result of shifting the graph of y = f(x) down 2 units. Which equation…"
   },
   "99269e03": {
     "id": "99269e03",
@@ -20480,7 +20480,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a94cd8d1-cfd1-4fab-bd02-ce72f43111c7",
     "externalId": "f8a92cc0-95bf-4c16-8e6e-b31fa01f8b52",
-    "previewText": "What is the value of ?"
+    "previewText": "The table shows three values of x and their corresponding values of y for the equation y = 4 (2)^x + 3. In the table, a is a constant. What is the value of a?"
   },
   "a1262cdb": {
     "id": "a1262cdb",
@@ -20512,7 +20512,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "aa24ba11-d9a6-487d-bd9c-85a4796915fd",
     "externalId": "4f8dda48-f98a-469b-b065-7f377d7390ab",
-    "previewText": "Which of the following correctly expresses the value of in terms of ?"
+    "previewText": "The equation 12t + b = c relates the variables t, b, and c. Which of the following correctly expresses the value of c − b in terms of t?"
   },
   "893c7519": {
     "id": "893c7519",
@@ -20532,7 +20532,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "aaf18daa-cec9-4cd8-b781-d3b5298e941d",
     "externalId": "56af9a6d-1c30-4ea5-a528-45b60f366d79",
-    "previewText": "What is the value of ?"
+    "previewText": "The graph of the exponential function f is shown, where y = f(x). The y-intercept of the graph is (0, y). What is the value of y?"
   },
   "3c600337": {
     "id": "3c600337",
@@ -20564,7 +20564,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "acc07060-1405-4054-bfe2-db4d47f4ab2f",
     "externalId": "35058beb-41fe-4d27-9257-454cd92cb3f3",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 270 (0.1)^x. What is the value of f(0)?"
   },
   "3ea87153": {
     "id": "3ea87153",
@@ -20596,7 +20596,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ad77f75d-ffab-4ef4-a3e3-ebc20e09d38b",
     "externalId": "cecc8739-2d4c-4044-8624-baee7ca16ce6",
-    "previewText": "For which value of is ?"
+    "previewText": "The function g is defined by g(x) = x² + 9. For which value of x is g(x) = 25?"
   },
   "290cdc2c": {
     "id": "290cdc2c",
@@ -20628,7 +20628,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ae11caf5-f035-4ad1-a62c-9afa99f8b13b",
     "externalId": "2f0bba12-b9f1-460c-b120-0adaf38cf4db",
-    "previewText": "Which expression is equivalent to , where ?"
+    "previewText": "Which expression is equivalent to (x)^one fourteenth, where x > 0?"
   },
   "499cb491": {
     "id": "499cb491",
@@ -20660,7 +20660,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b0f80856-a7cf-4b74-b27c-320f58604caa",
     "externalId": "4363efa2-3674-407a-a249-7f0cf0daff53",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 5x² − 50x y²?"
   },
   "4209aefe": {
     "id": "4209aefe",
@@ -20692,7 +20692,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b1474e42-6ba5-45fc-83b0-e06d764badb4",
     "externalId": "e10027a7-cac8-4ca2-855a-ca3f00b55687",
-    "previewText": "Which of the following is the best interpretation of \" is approximately equal to \" in this context?"
+    "previewText": "The function f(x) = 206 (1.034)^x models the value, in dollars, of a certain bank account by the end of each year from 1957 through 1972, where x is the number…"
   },
   "482a445b": {
     "id": "482a445b",
@@ -20724,7 +20724,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b147c98f-9c8e-4f86-b7db-4e5f6ea46192",
     "externalId": "37e39587-24a9-4c5a-b541-d42a0a10ed7a",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to (x² + 11)² + (x − 5) (x + 5)?"
   },
   "f1fa0821": {
     "id": "f1fa0821",
@@ -20756,7 +20756,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b1ed6e0c-a9b1-4e76-955f-e3afa1deb952",
     "externalId": "8fbdc9d2-8c5f-4da3-98db-20599f2fff76",
-    "previewText": "Which of the following best describes the increase in the estimated population from to ?"
+    "previewText": "The graph gives the estimated population y, in thousands, of a town x years since 2003, where 0 ≤ x ≤ 5. Which of the following best describes the increase in…"
   },
   "4b6f0a3f": {
     "id": "4b6f0a3f",
@@ -20776,7 +20776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b34c61c1-ec70-4c8b-8f2c-f3801af973f3",
     "externalId": "8c08419c-177e-4194-8d6c-68c4aa493232",
-    "previewText": "What is the sum of the solutions to the given equation?"
+    "previewText": "x² − 5x − 24 = 0 What is the sum of the solutions to the given equation?"
   },
   "c048055c": {
     "id": "c048055c",
@@ -20808,7 +20808,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b3f85b4c-d189-45d0-a8f4-8a4a523c50d1",
     "externalId": "b43f007e-8a7c-48b8-8a0a-eeb0f65e3faf",
-    "previewText": "Which equation best represents this model, where is the number of years after , for ?"
+    "previewText": "A model predicts that the population of Bergen was 15,000 in 2005. The model also predicts that each year for the next 5 years, the population p increased by…"
   },
   "70fb357b": {
     "id": "70fb357b",
@@ -20840,7 +20840,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b45f5d06-575d-41cc-bea6-3baf919227c9",
     "externalId": "cc127122-7a04-46bf-bc9e-396d6ef2a10a",
-    "previewText": "Which of the following equivalent equations displays the value of as a constant, a coefficient, or the base?"
+    "previewText": "y = 576^(2x + 2) The graph of the given equation in the xy-plane has a y-intercept of (r, s). Which of the following equivalent equations displays the value of…"
   },
   "20291f47": {
     "id": "20291f47",
@@ -20872,7 +20872,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b510c444-9f16-4a2b-8b9c-a98cb0c0b332",
     "externalId": "7c3cceff-5961-4825-a23b-44ce88420238",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to (y + 12)/(x − 8) + (y(x − 8))/(x² y − 8x y)?"
   },
   "42f8e4b4": {
     "id": "42f8e4b4",
@@ -20892,7 +20892,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b522620f-e882-4b76-8fca-da55631b072b",
     "externalId": "44b4a3f1-1823-4c9d-984b-a4ea335c95ad",
-    "previewText": "What is the smallest possible value of ?"
+    "previewText": "One of the factors of 2x³ + 42x² + 208x is x + b, where b is a positive constant. What is the smallest possible value of b?"
   },
   "0f9f8ea7": {
     "id": "0f9f8ea7",
@@ -20912,7 +20912,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b5357929-4a5c-4b76-86eb-5537e9ee1076",
     "externalId": "40adf1b6-46fb-41b3-a10c-d6c1ab8c28c8",
-    "previewText": "According to the equation, what was the predicted number of bacteria initially measured in the growth medium?"
+    "previewText": "y = 3,600 (a)^x The given equation, where a is a positive constant, gives the predicted number of bacteria, y, in a growth medium x hours after the number of…"
   },
   "a67a439d": {
     "id": "a67a439d",
@@ -20944,7 +20944,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b5533c6b-a0ad-46b3-8ca4-f811dce1427e",
     "externalId": "cd40484a-aae7-48a6-883c-e658d661353a",
-    "previewText": "Which ordered pair is a solution to the given system of equations?"
+    "previewText": "x + 7 = 10 (x + 7)² = y Which ordered pair (x, y) is a solution to the given system of equations?"
   },
   "de39858a": {
     "id": "de39858a",
@@ -20976,7 +20976,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b57d05b0-6612-4c46-b6db-4981640c626b",
     "externalId": "1456688b-dc2f-4218-865c-e9bd32de6518",
-    "previewText": "What is the value of ?"
+    "previewText": "The function is defined by, where and are positive constants. The graph of in the -plane passes through the points (, ) and (, ). What is the value of?"
   },
   "d41cf4d3": {
     "id": "d41cf4d3",
@@ -21008,7 +21008,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b5c09aa9-c407-4955-98ca-ef5ca9f09d72",
     "externalId": "c33f8edf-4790-4382-963c-36f09a033f73",
-    "previewText": "Which of the following must be true?"
+    "previewText": "The function f is defined by f(x) = a √(x + b), where a and b are constants. In the xy-plane, the graph of y = f(x) passes through the point (−24, 0), and…"
   },
   "1178f2df": {
     "id": "1178f2df",
@@ -21028,7 +21028,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b5f4c481-a808-4e51-a12a-09e08f52c338",
     "externalId": "b47b1926-6e95-4552-8fc8-d6ec1af4c692",
-    "previewText": "What is the y -coordinate of the y -intercept of the graph of in the xy -plane?"
+    "previewText": "The table shows three values of x and their corresponding values of y, where y = f(x) + 4 and f is a quadratic function. What is the y-coordinate of the…"
   },
   "ce940f80": {
     "id": "ce940f80",
@@ -21060,7 +21060,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b66bb2c3-a171-4417-b880-79a0ea548851",
     "externalId": "5dbe783c-201f-4b4a-86db-5f63b8c1f0cc",
-    "previewText": "What is a solution to the given equation?"
+    "previewText": "x²/25 = 36 What is a solution to the given equation?"
   },
   "45df91ee": {
     "id": "45df91ee",
@@ -21092,7 +21092,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b6b43523-fbe7-494b-bd6c-d44c1dd682af",
     "externalId": "73405bf8-4af6-4fad-9344-e38505f18416",
-    "previewText": "If the given function is graphed in the xy -plane, where , what is the y -intercept of the graph?"
+    "previewText": "g(x) = 11 (one twelfth)^x If the given function g is graphed in the xy-plane, where y = g(x), what is the y-intercept of the graph?"
   },
   "c8a5c221": {
     "id": "c8a5c221",
@@ -21124,7 +21124,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b6f5811b-0527-401b-b9ee-11a0cf8cd5bd",
     "externalId": "902558e4-018d-442f-a571-ef4e6c7c9fae",
-    "previewText": "What is the value of ?"
+    "previewText": "(9x^4 + 8x³) − (7x³ + 5x²) − (3x² + x) The given expression can be written in the form 9x^4 + x³ + a x² − x, where a is a constant. What is the value of a?"
   },
   "67e866b5": {
     "id": "67e866b5",
@@ -21156,7 +21156,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b897865c-50c0-4444-a852-db1a52b6c8cb",
     "externalId": "9c3d170a-52ba-4266-b573-bfa73fbbe581",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 9x² + 7x² + 9x?"
   },
   "40f2e601": {
     "id": "40f2e601",
@@ -21188,7 +21188,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b9228450-b89b-4427-8f43-bf3116c32d9d",
     "externalId": "3ebd45be-873f-4edf-8055-3fd8a34ced59",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "P = N (19 − C) The given equation relates the positive numbers P, N, and C. Which equation correctly expresses C in terms of P and N?"
   },
   "fd65f47f": {
     "id": "fd65f47f",
@@ -21220,7 +21220,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ba3b7ce2-669b-4d76-b93f-911f9f6f4a1a",
     "externalId": "d3f7c3fc-9ac9-456f-8bf8-53653016b0fb",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to (2x² + x − 9) + (x² + 6x + 1)?"
   },
   "7f87deff": {
     "id": "7f87deff",
@@ -21240,7 +21240,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ba963b9a-731c-45fa-8c8f-e1921fab6c03",
     "externalId": "783877b4-b840-4260-8d01-4234651d93c4",
-    "previewText": "What is an x -coordinate of an x -intercept of the graph of in the xy -plane?"
+    "previewText": "What is an x-coordinate of an x-intercept of the graph of y = 3 (x − 14) (x + 5) (x + 4) in the xy-plane?"
   },
   "97158b3a": {
     "id": "97158b3a",
@@ -21272,7 +21272,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "badbb0d5-30f1-4786-8ebf-71bfe7caba9f",
     "externalId": "ce714e5d-1fb7-44e8-bfbc-55e6659cac72",
-    "previewText": "Which expression represents the length, in centimeters, of the painting?"
+    "previewText": "The area A, in square centimeters, of a rectangular painting can be represented by the expression w(w + 29), where w is the width, in centimeters, of the…"
   },
   "84e8cc72": {
     "id": "84e8cc72",
@@ -21304,7 +21304,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bae11d60-8f7a-4836-a14e-4f3ce02aea7a",
     "externalId": "ad9d7217-a0fd-419c-b72d-02d82ef7e7c4",
-    "previewText": "Based on the model, what is the height, in feet, of the object above the ground seconds after being launched?"
+    "previewText": "A quadratic function models the height, in feet, of an object above the ground in terms of the time, in seconds, after the object is launched off an elevated…"
   },
   "0ad5012e": {
     "id": "0ad5012e",
@@ -21336,7 +21336,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bae12d67-3abe-46b1-acf6-c08179d0f44a",
     "externalId": "b58ee74d-9a79-4ad3-b997-7fb216ab725f",
-    "previewText": "Which statement is the best interpretation of the y -intercept of the graph of this equation in the xy -plane?"
+    "previewText": "y = − one fourth x² + 2x + 29 The given equation models a company’s scheduled deliveries over 8 months, where y is the estimated number of scheduled deliveries…"
   },
   "5c7d5744": {
     "id": "5c7d5744",
@@ -21368,7 +21368,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bb6e8789-6ef9-43f0-8d0b-4c995a4e3469",
     "externalId": "6a66013a-b796-4e4b-addb-dcd19f49d6f3",
-    "previewText": "What is the solution to this system?"
+    "previewText": "The graph of a system of a linear equation and a nonlinear equation is shown. What is the solution (x, y) to this system?"
   },
   "24016dee": {
     "id": "24016dee",
@@ -21400,7 +21400,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bcd12dc8-4b83-436c-9406-b5d6a7ebaf14",
     "externalId": "74b2dded-7f3f-4e1c-ba2e-dada922f008c",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to (8x³ + 8) − (x³ − 2)?"
   },
   "041eda89": {
     "id": "041eda89",
@@ -21420,7 +21420,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "be53c63e-2408-4561-b4fc-95cb4e46ecf6",
     "externalId": "51befb2a-39f3-4194-bd65-5c08a93e42cc",
-    "previewText": "What is the value of ?"
+    "previewText": "x² + 7x + 5 = 0 One solution to the given equation can be written as x = (−7 + √(k))/2, where k is a constant. What is the value of k?"
   },
   "d8ace155": {
     "id": "d8ace155",
@@ -21452,7 +21452,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "be6a42a0-ee10-474c-8a87-9e7b0e254d11",
     "externalId": "edb987d4-772f-4ea6-8b75-8cd93a8fc5c8",
-    "previewText": "Which equation could define ?"
+    "previewText": "A company opens an account with an initial balance of $36,100.00. The account earns interest, and no additional deposits or withdrawals are made. The account…"
   },
   "5a74f696": {
     "id": "5a74f696",
@@ -21484,7 +21484,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bf4b1638-4a60-45f7-a67a-4359230611cb",
     "externalId": "29fc6f6a-c78f-4294-a4fc-98e4343406e7",
-    "previewText": "Which equation represents the value of the account , in dollars, years after the account was opened?"
+    "previewText": "An investment account was opened with an initial value of $890. The value of the account doubled every 10 years. Which equation represents the value of the…"
   },
   "1863e3be": {
     "id": "1863e3be",
@@ -21504,7 +21504,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c0202002-a95e-4584-af56-89fdfa31fdd2",
     "externalId": "2c8d6c87-c4db-4555-8418-f31510d6ec98",
-    "previewText": "What is the value of ?"
+    "previewText": "The y -intercept of the graph of y = x² + 31 in the xy-plane is (0, y). What is the value of y?"
   },
   "b74f2feb": {
     "id": "b74f2feb",
@@ -21524,7 +21524,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c0b242dc-df3d-402c-ae93-5e9d71da54fe",
     "externalId": "e7cb9147-ae39-47e9-a4cb-da0cfbf0b250",
-    "previewText": "What is the value of ?"
+    "previewText": "The expression 6 RootIndex 5 √(3^5x^45) dot RootIndex 8 √(2^8x) is equivalent to a x^b, where a and b are positive constants and x > 1. What is the value of a…"
   },
   "4d425cef": {
     "id": "4d425cef",
@@ -21556,7 +21556,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c27d5bce-fbef-40bc-a021-371aaf968ac6",
     "externalId": "faf32f9b-26f8-4ad5-8215-b6f52b1118f5",
-    "previewText": "Which of the following must be a factor of ?"
+    "previewText": "For the polynomial function f, the graph of y = f(x) in the xy-plane passes through the points (−5, 0), (1, 0), and (4, 0). Which of the following must be a…"
   },
   "cbc4c163": {
     "id": "cbc4c163",
@@ -21576,7 +21576,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c303d7f2-378e-4d44-a43b-fdc54bab08bf",
     "externalId": "59addf61-9f46-4c0d-9dce-ebce1fa135b7",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 5 (one fourth − x)² + 11/4. What is the value of f(one fourth)?"
   },
   "5edc8c98": {
     "id": "5edc8c98",
@@ -21596,7 +21596,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c359b60e-4e8e-4f3e-a116-fa64c968bb2c",
     "externalId": "6bc7b975-d9d8-4ebf-a201-229c5335d826",
-    "previewText": "What is the value of ?"
+    "previewText": "64x² − (16a + 4b) x + a b = 0 In the given equation, a and b are positive constants. The sum of the solutions to the given equation is k(4a + b), where k is a…"
   },
   "c7789423": {
     "id": "c7789423",
@@ -21616,7 +21616,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c38b8af5-7270-4263-96a9-89fbb628a690",
     "externalId": "48cc6531-d8e0-4647-ac35-96cd60c2ea06",
-    "previewText": "What is one possible solution to the given equation?"
+    "previewText": "| x − 2 | = 9 What is one possible solution to the given equation?"
   },
   "ca4ee54e": {
     "id": "ca4ee54e",
@@ -21648,7 +21648,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c4d489bb-ec59-4312-81cb-cdd92ef9d232",
     "externalId": "83b9a6a0-309d-476f-bd88-5134eb899234",
-    "previewText": "Which of the following is closest to the predicted value of the sport utility vehicle years after it is first purchased?"
+    "previewText": "The graph shows the predicted value y, in dollars, of a certain sport utility vehicle x years after it is first purchased. Which of the following is closest to…"
   },
   "d9137a84": {
     "id": "d9137a84",
@@ -21680,7 +21680,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c502da97-d905-4ce0-bec6-a35eefd96b1b",
     "externalId": "4374fa03-6222-4e03-a842-f2d7a77397bb",
-    "previewText": "Which expression represents the product of and ?"
+    "previewText": "Which expression represents the product of (x^(−6) y³ z^5) and (x^4z^5 + y^8z^(−7))?"
   },
   "cd358b89": {
     "id": "cd358b89",
@@ -21712,7 +21712,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c58d8ce5-aff4-4b75-a8c6-70710daea78c",
     "externalId": "e5580e8a-65b2-4cef-9984-856a4c58c355",
-    "previewText": "What is the value of ?"
+    "previewText": "Function f is defined by f(x) = (x + 6) (x + 5) (x + 1). Function g is defined by g(x) = f(x − 1). The graph of y = g(x) in the xy-plane has x-intercepts at…"
   },
   "ff2e5c76": {
     "id": "ff2e5c76",
@@ -21744,7 +21744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c5da11b9-22a3-4e19-9201-d97618f6f82a",
     "externalId": "5069a621-921f-40db-8e07-7253b4a9383b",
-    "previewText": "What is the sum of the solutions to the given equation?"
+    "previewText": "x² − 40x − 10 = 0 What is the sum of the solutions to the given equation?"
   },
   "c8bf5313": {
     "id": "c8bf5313",
@@ -21776,7 +21776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c671b60c-3257-424b-a40f-eea617e28e2a",
     "externalId": "e223b909-79a8-46de-a366-14993592a4c7",
-    "previewText": "What is the value of ?"
+    "previewText": "x = 8 y = x² + 8 The graphs of the equations in the given system of equations intersect at the point (x, y) in the xy-plane. What is the value of y?"
   },
   "c1eead73": {
     "id": "c1eead73",
@@ -21808,7 +21808,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c74d3806-fb26-47ae-a6be-375fc0cffebd",
     "externalId": "cd3ef442-8790-4484-ae9f-8b639799e10a",
-    "previewText": "What is the value of ?"
+    "previewText": "The function g is defined by g(x) = | x + 18 |. What is the value of g(4)?"
   },
   "3934dd0a": {
     "id": "3934dd0a",
@@ -21860,7 +21860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c8d03878-6c8c-4a06-a2d8-42654ca8655c",
     "externalId": "9accecc3-e743-4bfa-9e4f-235283d99abd",
-    "previewText": "If , what is the value of ?"
+    "previewText": "The exponential function g is defined by g(x) = 19 dot a^x, where a is a positive constant. If g(3) = 2,375, what is the value of g(4)?"
   },
   "bef4b1c6": {
     "id": "bef4b1c6",
@@ -21880,7 +21880,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ca041044-8afe-4361-91b7-3cb54b318d2f",
     "externalId": "f70845bb-9302-4075-b020-3ece6ab22306",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "55/(x + 6) = x What is the positive solution to the given equation?"
   },
   "c19d1fb0": {
     "id": "c19d1fb0",
@@ -21900,7 +21900,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ca0a9e63-a0fd-4da6-89d6-f9dd166e7681",
     "externalId": "d0812cf6-f4e9-4df1-9620-878d9a37d592",
-    "previewText": "According to the equation, what is the height, in meters, from which the egg was thrown?"
+    "previewText": "An egg is thrown from a rooftop. The equation h = − 4.9t² + 9t + 18 represents this situation, where h is the height of the egg above the ground, in meters, t…"
   },
   "f678483b": {
     "id": "f678483b",
@@ -21920,7 +21920,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "cb8ef591-ebfe-4fe8-9941-c28e7f071660",
     "externalId": "6233db14-f861-4237-b90c-a47a7b724601",
-    "previewText": "How many minutes after collecting the sample did it take for the submersible device to reach the surface of the ocean?"
+    "previewText": "A submersible device is used for ocean research. The function g(x) = − one fifty fifth (x + 19) (x − 35) gives the depth below the surface of the ocean, in…"
   },
   "0aaef7aa": {
     "id": "0aaef7aa",
@@ -21952,7 +21952,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cbe6a927-5e13-486e-832f-0dc0d04b6dea",
     "externalId": "62b8544c-e4cc-4953-8687-0729c0554f61",
-    "previewText": "What is the value of when is equal to ?"
+    "previewText": "The function p is defined by p(n) = 7n³. What is the value of n when p(n) is equal to 56?"
   },
   "26e83bbc": {
     "id": "26e83bbc",
@@ -21984,7 +21984,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cc7de6f1-16f5-4b0c-b45d-0f7c80bb7c83",
     "externalId": "ba562150-ace0-4dca-b1c3-c7c1019ccee7",
-    "previewText": "If , what is the value of ?"
+    "previewText": "f(x) = x² + b x g(x) = 9x² − 27x Functions f and g are given, and in function f, b is a constant. If f(x) dot g(x) = 9x^4 − 26x³ − 3x², what is the value of b?"
   },
   "b7cd6ca6": {
     "id": "b7cd6ca6",
@@ -22016,7 +22016,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cc8ca5b9-419e-44c3-b7eb-66ce53cb83b4",
     "externalId": "8472776c-becb-4a82-bf1b-aa29eb25da77",
-    "previewText": "Which of the following is the best interpretation of the number in this context?"
+    "previewText": "The equation E (t) = 5 (1.8)^t gives the estimated number of employees at a restaurant, where t is the number of years since the restaurant opened. Which of…"
   },
   "04b985e6": {
     "id": "04b985e6",
@@ -22048,7 +22048,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ccee11b9-1477-4fbf-b932-7236d9e15be5",
     "externalId": "f45f8ef3-75e8-4989-991d-8bcf481614f7",
-    "previewText": "Which of the following is the best interpretation of in this context?"
+    "previewText": "The kinetic energy, in joules, of an object with mass 9 kilograms traveling at a speed of v meters per second is given by the function K, where K (v) = nine…"
   },
   "f76c1858": {
     "id": "f76c1858",
@@ -22068,7 +22068,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ce659395-9863-4632-9370-2967cd2d8a79",
     "externalId": "692774ab-373f-4544-a043-aea38e8b5f3f",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "7x² − 20x − 32 = 0 What is the positive solution to the given equation?"
   },
   "6d9e01a2": {
     "id": "6d9e01a2",
@@ -22088,7 +22088,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ceb005e4-401a-42dd-a8ac-e41da7cef3bc",
     "externalId": "1010a838-bf8c-4e58-8c76-a23fa7c4ee2b",
-    "previewText": "For what value of does reach its minimum?"
+    "previewText": "f(x) = 4x² − 50x + 126 The given equation defines the function f. For what value of x does f(x) reach its minimum?"
   },
   "0af701e7": {
     "id": "0af701e7",
@@ -22120,7 +22120,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cf243dab-9503-439a-9e94-1a9ef8b6d3c5",
     "externalId": "00d08c52-5d90-46ea-83d3-f3cc7ab08588",
-    "previewText": "What value of satisfies ?"
+    "previewText": "The function f is defined by f(x) = | x − 4x |. What value of a satisfies f(5) − f(a) = −15?"
   },
   "dd3a910a": {
     "id": "dd3a910a",
@@ -22152,7 +22152,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cf8fcca8-54b3-4c46-b73d-a7b8a95c8dbe",
     "externalId": "7a8d2bc5-8edd-45eb-a918-924e8cba8608",
-    "previewText": "What is the solution to this system of two equations?"
+    "previewText": "The graph of a system of an absolute value function and a linear function is shown. What is the solution (x, y) to this system of two equations?"
   },
   "2cf7f039": {
     "id": "2cf7f039",
@@ -22184,7 +22184,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cfb12f26-38f2-4323-bca5-9246e30f5134",
     "externalId": "e0bc2b05-f917-4d64-b9ad-36fa20c0b430",
-    "previewText": "For what value of does ?"
+    "previewText": "The function f is defined by f(x) = 8 √(x). For what value of x does f(x) = 48?"
   },
   "083ef63a": {
     "id": "083ef63a",
@@ -22204,7 +22204,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d02b3a45-7c5b-4637-bc19-507e0ea4d601",
     "externalId": "63c46f21-221b-43b6-8f48-c9ab2ebf8eb3",
-    "previewText": "For what value of does reach its minimum?"
+    "previewText": "f(x) = (x − 2) (x + 15) The function f is defined by the given equation. For what value of x does f(x) reach its minimum?"
   },
   "d45572cc": {
     "id": "d45572cc",
@@ -22224,7 +22224,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d0303835-18e5-4747-a29e-653f5ed74a0a",
     "externalId": "87aede6d-89e4-4d41-9c3c-af1ae260cc3a",
-    "previewText": "What is the value of ?"
+    "previewText": "The graph of y = f(x) is shown in the xy-plane. The value of f(0) is an integer. What is the value of f(0)?"
   },
   "6011a3f8": {
     "id": "6011a3f8",
@@ -22256,7 +22256,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d11caa6c-8bec-4d21-8ffc-9dbb4006c59d",
     "externalId": "47af8694-05ad-4849-a1fb-69bbee9cc524",
-    "previewText": "For which of the following values of will the equation have more than one real solution?"
+    "previewText": "64x² + b x + 25 = 0 In the given equation, b is a constant. For which of the following values of b will the equation have more than one real solution?"
   },
   "0e61101e": {
     "id": "0e61101e",
@@ -22288,7 +22288,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d17321c1-44d3-437e-9907-0aab26b2a67c",
     "externalId": "7fc3b869-8f5c-4c0b-a28b-acbe8ea76ddf",
-    "previewText": "If , which of the following equations defines the function ?"
+    "previewText": "f(x) = 9 (4)^x The function f is defined by the given equation. If g(x) = f(x + 2), which of the following equations defines the function g?"
   },
   "f44b4125": {
     "id": "f44b4125",
@@ -22320,7 +22320,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d39addcb-64d5-4c48-bb5c-c8c8635e6bda",
     "externalId": "24e16e9f-c530-4992-98b0-9848ddf76fbb",
-    "previewText": "Which of the following equations displays, as a constant or coefficient, the maximum value of the function it defines, where ?"
+    "previewText": "The functions f and g are defined by the given equations, where x ≥ 0. Which of the following equations displays, as a constant or coefficient, the maximum…"
   },
   "7a6d06bf": {
     "id": "7a6d06bf",
@@ -22340,7 +22340,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d3b99e45-ec98-494a-8b38-f70a75683300",
     "externalId": "6e108e29-0eee-4507-8a4a-45c4b2c82383",
-    "previewText": "What is the width of the rectangle, in inches?"
+    "previewText": "A rectangle has an area of 155 square inches. The length of the rectangle is 4 inches less than 7 times the width of the rectangle. What is the width of the…"
   },
   "04bbce67": {
     "id": "04bbce67",
@@ -22360,7 +22360,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d42b9470-8f30-456f-b5f8-8b54a8feb609",
     "externalId": "59249867-1d27-418b-aac8-59cddb26069b",
-    "previewText": "For what value of does reach its minimum?"
+    "previewText": "f(x) = (x + 7)² + 4 The function f is defined by the given equation. For what value of x does f(x) reach its minimum?"
   },
   "4880eecb": {
     "id": "4880eecb",
@@ -22392,7 +22392,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d4604cab-52df-4070-8efc-b93f1a8b407c",
     "externalId": "3f8c2f2d-abee-4738-aab3-11a77be98e29",
-    "previewText": "What is the value of ?"
+    "previewText": "The product of a positive number x and the number that is 8 more than x is 180. What is the value of x?"
   },
   "e8779461": {
     "id": "e8779461",
@@ -22412,7 +22412,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d47cb908-d2a6-4787-b161-6f8c7dc61a81",
     "externalId": "a06c928d-bb2e-484a-9091-bfb1ee3246e4",
-    "previewText": "What is the value of ?"
+    "previewText": "y = x² + 14x + 48 x + 8 = 11 The solution to the given system of equations is (x, y). What is the value of y?"
   },
   "50338a48": {
     "id": "50338a48",
@@ -22444,7 +22444,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d4bd12a4-d755-4e7a-b314-8dbe51f8ee82",
     "externalId": "56e878c9-7295-480c-8ba1-5c2246df36be",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 15w² + 8w?"
   },
   "79ba511a": {
     "id": "79ba511a",
@@ -22476,7 +22476,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d571f807-2a80-40fa-9dc1-1dc62f6523c7",
     "externalId": "b0bf4cfd-4fbe-4424-acc0-d7a7f44468f7",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = x³ + 15. What is the value of f(2)?"
   },
   "dcf63c94": {
     "id": "dcf63c94",
@@ -22508,7 +22508,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d7311803-c3f1-4d17-81a4-b62917c024ae",
     "externalId": "406ed77a-b110-44a7-9d44-1c6ff1aa5918",
-    "previewText": "If , which of the following equations defines function ?"
+    "previewText": "f(x) = 272 (2)^x The function f is defined by the given equation. If h(x) = f(x − 4), which of the following equations defines function h?"
   },
   "26f5269a": {
     "id": "26f5269a",
@@ -22528,7 +22528,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d7855708-d016-4f27-9885-dcff05a1db4c",
     "externalId": "591c966e-550b-4b07-97bb-f659afe623d8",
-    "previewText": "What is the value of ?"
+    "previewText": "The y-intercept of the graph shown is (x, y). What is the value of y?"
   },
   "9cb9beec": {
     "id": "9cb9beec",
@@ -22548,7 +22548,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d7e96295-34ee-4903-a32b-4abce70f60af",
     "externalId": "00272e26-db4e-4b57-b229-9040d402e42f",
-    "previewText": "What is the value of ?"
+    "previewText": "y = −1.5 y = x² + 8x + a In the given system of equations, a is a positive constant. The system has exactly one distinct real solution. What is the value of a?"
   },
   "127b2759": {
     "id": "127b2759",
@@ -22580,7 +22580,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d891eb73-639c-45bf-b10b-40438aa301f2",
     "externalId": "4331067c-b0f9-4aaf-a21b-3d660144cf68",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 8 + d² + 3?"
   },
   "02c67921": {
     "id": "02c67921",
@@ -22600,7 +22600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "da30f8ac-5a33-4748-a817-78a12fb948ec",
     "externalId": "fc448e0e-6144-425a-a9b3-2ff8ee674f1b",
-    "previewText": "What is the value of ?"
+    "previewText": "The graph of the exponential function f is shown, where y = f(x). The y-intercept of the graph is (0, y). What is the value of y?"
   },
   "2b1a27cd": {
     "id": "2b1a27cd",
@@ -22620,7 +22620,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "db2ed84a-d789-4598-a703-e95c28447278",
     "externalId": "2da8e72d-a24c-49d7-a9ed-5f47b4fecf08",
-    "previewText": "Based on the function, what was the estimated depth, to the nearest meter, of the seal minutes after it entered the water?"
+    "previewText": "The quadratic function g models the depth, in meters, below the surface of the water of a seal t minutes after the seal entered the water during a dive. The…"
   },
   "1073d70c": {
     "id": "1073d70c",
@@ -22652,7 +22652,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "db76f418-0b7d-4bbb-81b8-542e3dbcea34",
     "externalId": "df267826-c54f-44df-bbc4-03bc6a5415ad",
-    "previewText": "Which of the following equations best represents this model, where is the estimated number of comments on the article hours after the article was first featu…"
+    "previewText": "At the time that an article was first featured on the home page of a news website, there were 40 comments on the article. An exponential model estimates that…"
   },
   "dc67c130": {
     "id": "dc67c130",
@@ -22684,7 +22684,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dc288756-adef-4214-a657-7c7e8b5bd30a",
     "externalId": "ba751bc0-12b0-41ac-9d53-b1375e5b11f4",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 64t² s³ − 56t³ s?"
   },
   "aa95fb33": {
     "id": "aa95fb33",
@@ -22716,7 +22716,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dd42f2b3-ecef-48a2-8066-fd2f177a54ff",
     "externalId": "9025546d-7856-480c-9be8-6cbd532f45ee",
-    "previewText": "Which of the following is the graph of , where ?"
+    "previewText": "The graph of the rational function f is shown, where y = f(x) and x ≥ 0. Which of the following is the graph of y = f(x) + 5, where x ≥ 0?"
   },
   "09e5e4d3": {
     "id": "09e5e4d3",
@@ -22748,7 +22748,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ddc64683-9b31-4936-ac49-f1b0866596b4",
     "externalId": "3ba3f345-5069-44e0-84d8-8513595b8722",
-    "previewText": "If , what is the value of ?"
+    "previewText": "If 42/x = 7x, what is the value of 7x²?"
   },
   "1fe10d97": {
     "id": "1fe10d97",
@@ -22780,7 +22780,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "de014676-64eb-4582-889b-bd3f3cf97a59",
     "externalId": "fb591f40-b171-470c-ab62-48c9c0ee004b",
-    "previewText": "Which of the following functions best models the population of Lowell months after the census?"
+    "previewText": "p(t) = 90,000 (1.06)^t The given function p models the population of Lowell t years after a census. Which of the following functions best models the population…"
   },
   "5f07b257": {
     "id": "5f07b257",
@@ -22800,7 +22800,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "de42db77-30e0-41fe-a371-1e07ab601010",
     "externalId": "d6f230e9-a5fd-4506-837c-cde890c380bc",
-    "previewText": "What is the value of ?"
+    "previewText": "The graph of the polynomial function f, where y = f(x), is shown. The y-intercept of the graph is (0, y). What is the value of y?"
   },
   "6acdcece": {
     "id": "6acdcece",
@@ -22832,7 +22832,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "de6eda57-17bf-4913-94f5-8dac5e99e033",
     "externalId": "7b75e7d1-53d8-4028-84e1-be077af6c888",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "b − 72 = x/y The given equation relates the positive numbers b, x, and y. Which equation correctly expresses x in terms of b and y?"
   },
   "7355b9d9": {
     "id": "7355b9d9",
@@ -22864,7 +22864,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "df4b49df-b18b-4637-993b-790f6808a51b",
     "externalId": "b76e28cc-fee7-47dc-ae66-119a52a95d28",
-    "previewText": "If is a factor of the expression , where and are constants and , what is the value of ?"
+    "previewText": "If k − x is a factor of the expression − x² + one twenty ninth n k², where n and k are constants and k > 0, what is the value of n?"
   },
   "08d03fe4": {
     "id": "08d03fe4",
@@ -22896,7 +22896,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dfd097b9-9927-4fa3-bc1c-db2b1b3491e8",
     "externalId": "25d9ebe8-a480-4c88-9e5d-9b4803a4780c",
-    "previewText": "Which of the following equivalent forms of the function shows the value of as the coefficient or the base?"
+    "previewText": "For the exponential function f, the value of f(1) is k, where k is a constant. Which of the following equivalent forms of the function f shows the value of k…"
   },
   "df747160": {
     "id": "df747160",
@@ -22928,7 +22928,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dff3bb19-03d9-4b4d-8956-8c4baf7c8e33",
     "externalId": "79ab98cb-39f9-474f-8017-4a2677075b32",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 17 (x² − 100y²)?"
   },
   "3918e8bc": {
     "id": "3918e8bc",
@@ -22960,7 +22960,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e15fbe50-8cee-4dcc-aa76-b1c582335b62",
     "externalId": "05eb7086-86be-4c43-bb55-070f148ab34a",
-    "previewText": "Which number represents the height, in meters, from which the object was kicked?"
+    "previewText": "An object is kicked from a platform. The equation h = − 4.9t² + 7t + 9 represents this situation, where h is the height of the object above the ground, in…"
   },
   "d964bc26": {
     "id": "d964bc26",
@@ -22992,7 +22992,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e36a0196-82f3-4bf1-9a7c-36778f86cfd2",
     "externalId": "fe86204c-5062-494c-9970-e8162c2a17f3",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "y − 57 = p x The given equation relates the positive numbers p, x, and y. Which equation correctly expresses y in terms of p and x?"
   },
   "1dd13816": {
     "id": "1dd13816",
@@ -23012,7 +23012,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e543fbaa-e0be-4f63-abfe-f1decb3f5fdc",
     "externalId": "afeb4dfe-3156-4234-af28-242e9b1500f8",
-    "previewText": "What is the value of ?"
+    "previewText": "(5x³ − 3) − (− 4x³ + 8) The given expression is equivalent to b x³ − 11, where b is a constant. What is the value of b?"
   },
   "e597050f": {
     "id": "e597050f",
@@ -23044,7 +23044,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e629fd8f-cb0d-4bed-a4c6-1fa17fd79e22",
     "externalId": "7a034397-6081-46d4-b5f6-0a2735b3a604",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 9x + 6x + 2y + 3y?"
   },
   "494d247d": {
     "id": "494d247d",
@@ -23076,7 +23076,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e7422617-8b8b-43e1-b805-5e428fe63cd1",
     "externalId": "dad4b1da-ac0d-4094-a181-0c9e028aef62",
-    "previewText": "What is the solution to this system of two equations?"
+    "previewText": "The graph of a system of an absolute value function and a linear function is shown. What is the solution (x, y) to this system of two equations?"
   },
   "30a07668": {
     "id": "30a07668",
@@ -23096,7 +23096,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e8801076-227f-4b4b-b360-b691d1341a20",
     "externalId": "bf79b193-f7b7-4f48-a581-1f6665ce3add",
-    "previewText": "What is the value of ?"
+    "previewText": "y = 4x y = x² − 12 A solution to the given system of equations is (x, y), where x > 0. What is the value of x?"
   },
   "de362c2f": {
     "id": "de362c2f",
@@ -23128,7 +23128,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e8d4a66a-9e69-4d8e-807a-201f6c1548e0",
     "externalId": "6343862e-4b55-4888-a763-6c005c8707e0",
-    "previewText": "What is the value of ?"
+    "previewText": "The function f is defined by f(x) = 5x². What is the value of f(8)?"
   },
   "5dd53f73": {
     "id": "5dd53f73",
@@ -23160,7 +23160,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e92e95a8-1aeb-48df-9faf-f24e33a8ce56",
     "externalId": "52214fdf-56c8-448c-ac5e-c62e616b3288",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 34x + 34y?"
   },
   "da602115": {
     "id": "da602115",
@@ -23180,7 +23180,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e9c7d460-326e-4a56-9d1b-700b343e12f0",
     "externalId": "df05bbf9-4751-4ac6-b485-8df58c021387",
-    "previewText": "If , what is the positive value of ?"
+    "previewText": "If | 4x − 4 | = 112, what is the positive value of x − 1?"
   },
   "1e8d7183": {
     "id": "1e8d7183",
@@ -23212,7 +23212,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ea2d85be-756b-43a4-931f-233d2270c78c",
     "externalId": "be5faa6c-0169-41dd-90d9-1eb1a8bdeca1",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 256w² − 676?"
   },
   "044c1cb7": {
     "id": "044c1cb7",
@@ -23244,7 +23244,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ead95c1c-ad49-48ec-9ce4-73a466bb5be3",
     "externalId": "4e837070-2e7d-4f56-993a-9d8d616e345b",
-    "previewText": "Which table gives three values of and their corresponding values of for the given function ?"
+    "previewText": "h(x) = x² − 3 Which table gives three values of x and their corresponding values of h(x) for the given function h?"
   },
   "7e5a3640": {
     "id": "7e5a3640",
@@ -23276,7 +23276,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ebb67cff-0be6-49f6-b0a8-95a8ca9ddcd1",
     "externalId": "af32328c-4e46-4a53-b9c0-f627a4d608f9",
-    "previewText": "How many cells per milliliter will there be hours after the initial observation?"
+    "previewText": "Bacteria are growing in a liquid growth medium. There were 300,000 cells per milliliter during an initial observation. The number of cells per milliliter…"
   },
   "fc2ec559": {
     "id": "fc2ec559",
@@ -23308,7 +23308,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ed03db16-3390-4395-855a-6313e7f5abdc",
     "externalId": "1b6bf314-ce44-468e-8236-7d3efe7c0c5f",
-    "previewText": "At what point do the graphs of the equations in the given system intersect?"
+    "previewText": "x + 5 = 14 y = 4x² + 4 At what point (x, y) do the graphs of the equations in the given system intersect?"
   },
   "faeae876": {
     "id": "faeae876",
@@ -23340,7 +23340,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ed844958-02aa-41f3-8269-1b2be7ed00dc",
     "externalId": "da10ca3e-b5b5-46f6-be6d-751c5687b72a",
-    "previewText": "How many distinct real solutions does the given equation have?"
+    "previewText": "52 (x³ + 64) (x^4 − 81) = 0 How many distinct real solutions does the given equation have?"
   },
   "4d037075": {
     "id": "4d037075",
@@ -23372,7 +23372,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ef4c9cd0-eb20-40dc-915d-9b2e4fe459cf",
     "externalId": "5af7e994-3850-4c5c-987d-1213c4f6baf8",
-    "previewText": "If , which equation could define function ?"
+    "previewText": "The rational function f is defined by an equation in the form f(x) = a/(x + b), where a and b are constants. The partial graph of y = f(x) is shown. If g(x) =…"
   },
   "39652e93": {
     "id": "39652e93",
@@ -23404,7 +23404,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ef971f1c-a9a6-4e0b-94b3-3c189ca54d12",
     "externalId": "b0ead772-4a2d-45aa-95e5-204e1ccfdb59",
-    "previewText": "What is the value of when ?"
+    "previewText": "The function f is defined by f(x) = 16/x. What is the value of f(x) when x = 17?"
   },
   "f25a34aa": {
     "id": "f25a34aa",
@@ -23424,7 +23424,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "f08a3f45-368e-42da-bf5d-e480cb8c2c82",
     "externalId": "6e51407b-255f-4375-91cf-b3145e516d19",
-    "previewText": "What is the value of ?"
+    "previewText": "The area of a triangle is equal to x² square centimeters. The length of the base of the triangle is 2x + 22 centimeters, and the height of the triangle is x −…"
   },
   "4d7064a6": {
     "id": "4d7064a6",
@@ -23456,7 +23456,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f0a35adc-1da3-4beb-9efe-f6362c4566cc",
     "externalId": "65743096-f9d1-4ab0-9a10-3acd3ea46114",
-    "previewText": "For what value of does reach its minimum?"
+    "previewText": "f(x) = (x − 10) (x + 13) The function f is defined by the given equation. For what value of x does f(x) reach its minimum?"
   },
   "4eaf0a3a": {
     "id": "4eaf0a3a",
@@ -23488,7 +23488,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f0b83e7a-34aa-4196-b081-3b114f36d86c",
     "externalId": "34c2743d-443b-43f9-ad72-c43601418315",
-    "previewText": "Which expression is equivalent to , where and are positive?"
+    "previewText": "Which expression is equivalent to RootIndex 7 √(x^9y^9), where x and y are positive?"
   },
   "c8e9a011": {
     "id": "c8e9a011",
@@ -23520,7 +23520,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f0c814b5-8108-4db5-9604-2ceab617e913",
     "externalId": "3a6913de-0959-40fb-980c-a37f8b9ee578",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "12/n − 2/t = − 2/w The given equation relates the variables n, t, and w, where n > 0, t > 0, and w > t. Which expression is equivalent to n?"
   },
   "52e589f9": {
     "id": "52e589f9",
@@ -23552,7 +23552,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f0d4dee6-e49d-48aa-9284-da109fa6f835",
     "externalId": "b790c80c-3eb0-4ef6-8101-d653f1487b32",
-    "previewText": "Which of the following is the best interpretation of the statement \" is approximately equal to \" in this context?"
+    "previewText": "m(t) = − 0.0274 (t/7)² + 7.3873 (t/7) + 75.032 The function m gives the predicted body mass m(t), in kilograms (kg), of a certain animal t days after it was…"
   },
   "7e6ea718": {
     "id": "7e6ea718",
@@ -23584,7 +23584,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f0ffbbf5-5e13-42da-8aa5-a91a9992b049",
     "externalId": "230aed17-3fcc-4941-9290-a69a66f31d95",
-    "previewText": "When the equation is graphed in the xy -plane, how many distinct x -intercepts does the graph have?"
+    "previewText": "y = 2 (x − d) (x + d) (x + g) (x − d) In the given equation, d and g are unique positive constants. When the equation is graphed in the xy-plane, how many…"
   },
   "a58232b7": {
     "id": "a58232b7",
@@ -23616,7 +23616,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f166253f-aa33-46e5-84fa-27e5e1de5714",
     "externalId": "5f865b4c-8ea2-42c5-aae5-8d455a024fd0",
-    "previewText": "Which of the following equations displays, as a constant or coefficient, the minimum value of the function it defines, where ?"
+    "previewText": "The functions g and h are defined by the given equations, where x ≥ 0. Which of the following equations displays, as a constant or coefficient, the minimum…"
   },
   "4993b828": {
     "id": "4993b828",
@@ -23648,7 +23648,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f2b3e339-8f03-4bb4-89a0-2dcadb1538fd",
     "externalId": "98b110ad-3cb9-4925-831e-09572e226fda",
-    "previewText": "Which expression represents the length, in centimeters, of the cutting board?"
+    "previewText": "The area A, in square centimeters, of a rectangular cutting board can be represented by the expression w(w + 9), where w is the width, in centimeters, of the…"
   },
   "508344ac": {
     "id": "508344ac",
@@ -23680,7 +23680,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f310628c-cdcd-47f7-9252-52e9fd1b43b8",
     "externalId": "e31accbd-71ed-4323-82c0-b30186a84861",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 16 (x + 15)?"
   },
   "1853bb35": {
     "id": "1853bb35",
@@ -23712,7 +23712,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f3d0fa6b-38a1-4377-a828-df1e49c5e0c0",
     "externalId": "b76e3ad3-f70a-40d5-b897-a3b5e368da81",
-    "previewText": "If , which equation defines ?"
+    "previewText": "For the function q, the value of q(x) decreases by 45% for every increase in the value of x by 1. If q(0) = 14, which equation defines q?"
   },
   "a54753ca": {
     "id": "a54753ca",
@@ -23744,7 +23744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f411ee4a-ef4d-430c-b3ea-8d1bb99afc65",
     "externalId": "2dabc1f7-ef1b-4948-88ab-4a73835ddf68",
-    "previewText": "What is the value of ?"
+    "previewText": "In the xy-plane, the graph of the equation y = − x² + 9x − 100 intersects the line y = c at exactly one point. What is the value of c?"
   },
   "fcb78856": {
     "id": "fcb78856",
@@ -23776,7 +23776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f519630c-3671-4686-9d4b-5d9200090e72",
     "externalId": "2b61c753-bb12-4153-963a-865282e1a793",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "b = 42c f The given equation relates the positive numbers b, c, and f. Which equation correctly expresses c in terms of b and f?"
   },
   "a8ae0d22": {
     "id": "a8ae0d22",
@@ -23808,7 +23808,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f51c8149-eb58-439d-8c48-043f8442e010",
     "externalId": "0fbeb13e-6775-487f-8f08-a6bf51a5bad6",
-    "previewText": "Which equation represents this relationship?"
+    "previewText": "Two variables, x and y, are related such that for each increase of 1 in the value of x, the value of y increases by a factor of 4. When x = 0, y = 200. Which…"
   },
   "782a8a53": {
     "id": "782a8a53",
@@ -23840,7 +23840,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f53f4c4d-fd5e-48b3-9cb8-56baf39952d4",
     "externalId": "af1af0e8-fb4f-4830-9348-cc9508783406",
-    "previewText": "What is the vertex of the graph?"
+    "previewText": "The graph of the quadratic function y = f(x) is shown. What is the vertex of the graph?"
   },
   "cec36caf": {
     "id": "cec36caf",
@@ -23872,7 +23872,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f658cacd-c9f7-4519-a822-570b93689093",
     "externalId": "79fcfcbb-499f-4f84-979c-55ad908c4878",
-    "previewText": "What is the positive solution to the given equation?"
+    "previewText": "8x² − 40 = 32 What is the positive solution to the given equation?"
   },
   "fd4b2aa0": {
     "id": "fd4b2aa0",
@@ -23904,7 +23904,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f6ae956c-b079-410b-8528-f086f65ae774",
     "externalId": "ff1e479f-7df1-4306-a31d-d9354d96102e",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 12x³ − 5x³?"
   },
   "3e28a622": {
     "id": "3e28a622",
@@ -23936,7 +23936,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f6dfa166-8d60-444c-87f9-82ed7ce80360",
     "externalId": "f827079b-37e0-4696-9873-897b36b24545",
-    "previewText": "What is the value of when ?"
+    "previewText": "The function g is defined by g(x) = √(x) + 300. What is the value of g(x) when x = 81?"
   },
   "981aca65": {
     "id": "981aca65",
@@ -23968,7 +23968,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f75d3af4-8a7c-4f55-a972-23183cc14cc2",
     "externalId": "585130f5-a566-4db1-900e-4f8d08cd67e6",
-    "previewText": "Which equation defines function ?"
+    "previewText": "f(x) = (a − 19)/x + 5 In the given function f, a is a constant. The graph of function f in the xy-plane, where y = f(x), is translated 3 units down and 4 units…"
   },
   "bf704c34": {
     "id": "bf704c34",
@@ -24000,7 +24000,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f7709ac1-e62a-4f63-8785-8b9454dac169",
     "externalId": "c0817724-5c40-441b-9e3b-7d5c5dc9856c",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "c − 7 = 25p + k The given equation relates the positive numbers c, p, and k. Which equation correctly expresses c in terms of p and k?"
   },
   "161126cf": {
     "id": "161126cf",
@@ -24032,7 +24032,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f80fbf37-009c-4d01-866d-a312edb5c9bf",
     "externalId": "c061fa3e-bd9b-463c-94fa-bfb0819fdf17",
-    "previewText": "Which of the following is closest to the value of ?"
+    "previewText": "f(x) = (1.84)^x/4 The function f is defined by the given equation. The equation can be rewritten as f(x) = (1 + p/100)^x, where p is a constant. Which of the…"
   },
   "7a4475df": {
     "id": "7a4475df",
@@ -24064,7 +24064,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f9d52251-4a8e-45e1-8004-c47e276cb84c",
     "externalId": "bcebeee7-1522-4888-bc6b-06a4c5b1dae3",
-    "previewText": "Which equation defines this function, where is the estimated number of animals in the population years after ?"
+    "previewText": "A function p estimates that there were 2,000 animals in a population in 1998. Each year from 1998 to 2010, the function estimates that the number of animals in…"
   },
   "3b4b8831": {
     "id": "3b4b8831",
@@ -24084,7 +24084,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "fa401ee2-77ab-4c65-9dd2-c228e142396e",
     "externalId": "72653ce5-1c87-4942-ba7c-3afa5b87ce0e",
-    "previewText": "What is the negative solution to the given equation?"
+    "previewText": "38x² = 38 (9) What is the negative solution to the given equation?"
   },
   "be1b8c74": {
     "id": "be1b8c74",
@@ -24116,7 +24116,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fb7d479b-f5ef-4329-9495-b1fd445f7f5e",
     "externalId": "a1e6d838-3642-4546-9031-e113b254b3f2",
-    "previewText": "Which equation correctly expresses in terms of and ?"
+    "previewText": "x = 8a(b + 9) The given equation relates the positive numbers a, b, and x. Which equation correctly expresses a in terms of b and x?"
   },
   "3a01a5ee": {
     "id": "3a01a5ee",
@@ -24148,7 +24148,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fc061f84-ea02-4312-9393-e4b3ad9cdb88",
     "externalId": "2ad6a2c3-2e30-4705-883b-851e5cc23933",
-    "previewText": "What is the sum of the solutions to the given equation?"
+    "previewText": "| − 5x + 13 | = 73 What is the sum of the solutions to the given equation?"
   },
   "6e7ae9fc": {
     "id": "6e7ae9fc",
@@ -24168,7 +24168,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "fc4bf10a-34bf-4ead-9501-26d6418c5605",
     "externalId": "f54cf078-dbb9-4605-8b73-28108cb4c7b8",
-    "previewText": "What is the sum of all possible values of ?"
+    "previewText": "The function g is defined by g(x) = x(x − 2) (x + 6)². The value of g(7 − w) is 0, where w is a constant. What is the sum of all possible values of w?"
   },
   "5d93c782": {
     "id": "5d93c782",
@@ -24200,7 +24200,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fcd84555-5e4a-4723-a4a3-da174bb334b0",
     "externalId": "f0feb4ae-ee24-4b97-b265-104550acbce4",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to x² + 3x − 40?"
   },
   "d4d513ff": {
     "id": "d4d513ff",
@@ -24232,7 +24232,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fefd0641-1549-4867-b848-7eaf6422e3c6",
     "externalId": "295f9556-4a27-49ca-b269-fb8917b7e050",
-    "previewText": "Which expression is equivalent to ?"
+    "previewText": "Which expression is equivalent to 12x + 27?"
   },
   "48f83c34": {
     "id": "48f83c34",
@@ -24264,7 +24264,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ffcacade-4401-4427-927a-b69eac55363b",
     "externalId": "917dab83-3019-497d-8e63-5d43c8147242",
-    "previewText": "Which function gives the volume of the prism, in cubic inches, in terms of the length of the prism's base?"
+    "previewText": "A right rectangular prism has a height of 9 inches. The length of the prism's base is x inches, which is 7 inches more than the width of the prism's base.…"
   },
   "58b109d4": {
     "id": "58b109d4",
@@ -24284,7 +24284,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ffff47cc-dc03-44d8-aa01-94f588a44fdb",
     "externalId": "7e4cd51c-5329-4e8b-83dd-1416f04a294f",
-    "previewText": "What is the value of ?"
+    "previewText": "x² + y + 7 = 7 20x + 100 − y = 0 The solution to the given system of equations is (x, y). What is the value of x?"
   },
   "3c8fdc40": {
     "id": "3c8fdc40",
@@ -24304,7 +24304,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0136d17d-58ae-4a82-8a94-ea259b1e8fa7",
     "externalId": "d6f9ca5e-947e-4a5c-a0d0-de08d17d11f5",
-    "previewText": "At what rate, in posters per hour , does the printer produce the posters?"
+    "previewText": "A printer produces posters at a constant rate of 42 posters per minute. At what rate, in posters per hour, does the printer produce the posters?"
   },
   "eccbf957": {
     "id": "eccbf957",
@@ -24336,7 +24336,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "02e8f9d1-b7e9-4468-b903-a16d5b42bd71",
     "externalId": "444b9b7a-9594-422f-b8a2-4e0df96ad5da",
-    "previewText": "If the die is rolled one time, what is the probability of rolling a ?"
+    "previewText": "Each face of a fair 14 -sided die is labeled with a number from 1 through 14, with a different number appearing on each face. If the die is rolled one time…"
   },
   "affb2315": {
     "id": "affb2315",
@@ -24368,7 +24368,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "03227496-d5ae-42f7-a86d-fc2f312edb51",
     "externalId": "f12a8c8c-3eef-4c55-a726-f411ff595181",
-    "previewText": "Based on this survey, which of the following is the best estimate of the total number of Spanish club students who intend to enroll in the study program?"
+    "previewText": "There are 55 students in Spanish club. A sample of the Spanish club students was selected at random and asked whether they intend to enroll in a new study…"
   },
   "1baffbcf": {
     "id": "1baffbcf",
@@ -24400,7 +24400,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "037cbd7d-aace-4b72-aa06-f90d5f41c462",
     "externalId": "65f570ee-64b0-4f20-8200-435cc6939ac8",
-    "previewText": "The expression represents the result of decreasing a positive quantity by what percent?"
+    "previewText": "The expression 0.35x represents the result of decreasing a positive quantity x by what percent?"
   },
   "a5b069b4": {
     "id": "a5b069b4",
@@ -24432,7 +24432,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "04eb532d-089c-49bd-974f-5ecc5c389f17",
     "externalId": "cc8606cf-9fd8-4c61-9cb6-1bcb5b969d36",
-    "previewText": ", , , , , , , What is the median of the data set shown?"
+    "previewText": "4, 10, 18, 4, 4, 5, 6, 5 What is the median of the data set shown?"
   },
   "555939d2": {
     "id": "555939d2",
@@ -24464,7 +24464,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "066c631f-e26b-4e64-af24-c4c18de42476",
     "externalId": "f9b50fe8-25d0-4faa-ad54-7ba7d01af7db",
-    "previewText": "Which of the following is the best estimate of the total number of customers who would be interested in the new service plan?"
+    "previewText": "A cable provider wanted to know how many of its 30,000 customers would be interested in a new service plan. The provider selected 300 customers at random and…"
   },
   "d3b9c8d8": {
     "id": "d3b9c8d8",
@@ -24496,7 +24496,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0871f5e0-b4be-4bab-ae91-b3a5d4a4a97f",
     "externalId": "16b20598-30a0-44b7-8771-8c87e56ec14b",
-    "previewText": "Based on the box plots, which of the following statements must be true?"
+    "previewText": "The box plots summarize the masses, in kilograms, of two groups of gazelles. Based on the box plots, which of the following statements must be true?"
   },
   "825b7490": {
     "id": "825b7490",
@@ -24516,7 +24516,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0b4abda1-4ec2-457b-949a-7f7808f87d98",
     "externalId": "e7ba7b4b-ddc3-498e-9508-402688a85aef",
-    "previewText": "What is the value of ?"
+    "previewText": "The ratio 140 to m is equivalent to the ratio 4 to 28. What is the value of m?"
   },
   "86636d8f": {
     "id": "86636d8f",
@@ -24536,7 +24536,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0b55e8e9-d21c-4061-a4cd-a54c78ca65ba",
     "externalId": "5979deaa-edcc-42e7-8d12-24a01cec2c7a",
-    "previewText": "How many pounds of oranges did the customer purchase?"
+    "previewText": "A customer spent $27 to purchase oranges at $3 per pound. How many pounds of oranges did the customer purchase?"
   },
   "608cf8e2": {
     "id": "608cf8e2",
@@ -24568,7 +24568,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0d9dbf5a-768a-4bd5-8281-233df4715b20",
     "externalId": "d7e43cb0-447a-4672-bf3c-3e744dd7843f",
-    "previewText": "Which of the following must be true?"
+    "previewText": "The histogram summarizes data set A, which represents the number of points per player earned by 50 players of a game. A new player earns 18 points playing the…"
   },
   "fe4c1c9e": {
     "id": "fe4c1c9e",
@@ -24588,7 +24588,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0f199f89-2bc2-4616-af0a-5d9d7e2f53a5",
     "externalId": "eae9c7b8-873d-4ff8-92bd-dffd8ccec2b8",
-    "previewText": "At this rate, how many items will the mechanical device produce in hours?"
+    "previewText": "A mechanical device in a workshop produces items at a constant rate of 60 items per hour. At this rate, how many items will the mechanical device produce in 3…"
   },
   "3310c2ab": {
     "id": "3310c2ab",
@@ -24608,7 +24608,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "114421d9-f807-4b3e-9368-96be3b4029e4",
     "externalId": "d4996faa-e699-48e5-8816-df8bd4c0420c",
-    "previewText": "How many fluid ounces are equivalent to quarts?"
+    "previewText": "How many fluid ounces are equivalent to 76 quarts? (8 fluid ounces = 1 cup and 4 cups = 1 quart)"
   },
   "29fa7970": {
     "id": "29fa7970",
@@ -24640,7 +24640,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "12f211a3-76ed-4336-b6e6-961c9e639f33",
     "externalId": "f5598292-13c4-4d60-8b84-b381d3c86f9c",
-    "previewText": "For how many of these days did the battery receive a charge of ?"
+    "previewText": "The bar graph summarizes the charge, in kilowatt-hours (kWh), a battery received each day for 15 days. For how many of these 15 days did the battery receive a…"
   },
   "52f9a246": {
     "id": "52f9a246",
@@ -24672,7 +24672,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1462e63c-f5ac-4b40-9d95-3e3afaad3a44",
     "externalId": "5028e152-9c24-4fde-a87c-5eb62669957e",
-    "previewText": ", , , , , , , , Which frequency table correctly represents the data listed?"
+    "previewText": "4, 4, 4, 4, 8, 8, 8, 13, 13 Which frequency table correctly represents the data listed?"
   },
   "a456cfd2": {
     "id": "a456cfd2",
@@ -24692,7 +24692,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "16143969-e2a6-40cc-bc0b-00474d8f2dc8",
     "externalId": "d2d90742-b90d-4d9c-b0ec-3254255f86be",
-    "previewText": "What is the maximum data value in the data set?"
+    "previewText": "The frequency table summarizes the 57 data values in a data set. What is the maximum data value in the data set?"
   },
   "3726e079": {
     "id": "3726e079",
@@ -24712,7 +24712,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "1687b1d5-49f4-41bd-907e-cc3d881103fb",
     "externalId": "295c177c-ee26-49e1-8364-8c9b6677b31a",
-    "previewText": "If and , what is the value of ?"
+    "previewText": "If x/y = 4 and (24x)/(n y) = 4, what is the value of n?"
   },
   "8baf2118": {
     "id": "8baf2118",
@@ -24744,7 +24744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "171e5804-96b0-4e3f-95b9-2f4e04ce5eb6",
     "externalId": "77c322ee-efee-4f19-ad6f-03294924b08f",
-    "previewText": "Which of the following equations best represents the line of best fit shown?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. A line of best fit is also shown. Which of the following equations best represents the…"
   },
   "05195d8a": {
     "id": "05195d8a",
@@ -24764,7 +24764,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "1729dbb1-4947-4e19-a531-5c38cf698164",
     "externalId": "ccae50dc-b231-44c5-869e-aacfc573e043",
-    "previewText": "How many total items are in the sample?"
+    "previewText": "In a sample, 80% of the items are faulty. There are 88 faulty items in the sample. How many total items are in the sample?"
   },
   "58a71e06": {
     "id": "58a71e06",
@@ -24796,7 +24796,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "189bca76-815c-4266-9159-5e79f071e9d7",
     "externalId": "058dbe26-68a9-4661-8276-5e77b75ac679",
-    "previewText": "What percentage of the paper clips are size large?"
+    "previewText": "Of 300,000 paper clips, 234,000 are size large. What percentage of the paper clips are size large?"
   },
   "4aaa9c42": {
     "id": "4aaa9c42",
@@ -24828,7 +24828,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "18cdbf8a-6879-4b5b-b00e-5a1840942daa",
     "externalId": "ad721785-5e4c-4d71-bf8a-1acab4691b6c",
-    "previewText": "What percent of is ?"
+    "previewText": "The positive number a is 2,241% of the sum of the positive numbers b and c, and b is 83% of c. What percent of b is a?"
   },
   "fb866265": {
     "id": "fb866265",
@@ -24860,7 +24860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "19150e22-ed7b-409b-a163-c771a0e88221",
     "externalId": "3541703e-0b9d-494a-8a34-38ddbf560b9a",
-    "previewText": "Which of the following is closest to the value of ?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. An equation for the exponential model shown can be written as y = a(b)^x, where a and b…"
   },
   "15d87c0f": {
     "id": "15d87c0f",
@@ -24892,7 +24892,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "19725db5-1dcf-479e-9bf8-5d39a31bbfc0",
     "externalId": "b00de09c-a654-4119-9b48-e0de375ac094",
-    "previewText": "How many more students are in drama than in chess?"
+    "previewText": "The bar graph shows the distribution of the number of students in each of four extracurricular activities at a high school. How many more students are in drama…"
   },
   "312ba47c": {
     "id": "312ba47c",
@@ -24924,7 +24924,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1987da32-b3cc-4447-8cd0-66753b708611",
     "externalId": "d88daa3d-713d-4905-8fc3-540215e519e9",
-    "previewText": "How many red pens are in the box?"
+    "previewText": "In a box of pens, the ratio of black pens to red pens is 8 to 1. There are 40 black pens in the box. How many red pens are in the box?"
   },
   "15617f62": {
     "id": "15617f62",
@@ -24956,7 +24956,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1af3ddc7-bc34-48f5-ab15-2259bf7a1cef",
     "externalId": "69320716-58db-43ad-b02d-1664b3dfb359",
-    "previewText": "What is the area, in square miles, of Worthington?"
+    "previewText": "The population density of Worthington is 290 people per square mile. Worthington has a population of 92,800 people. What is the area, in square miles, of…"
   },
   "be35c117": {
     "id": "be35c117",
@@ -24988,7 +24988,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1c66534a-b6cf-4ab0-883f-c56565677b7c",
     "externalId": "a824dc18-95e2-4efa-b635-884db6f2eeef",
-    "previewText": "At this rate, how many revolutions per minute does this turbine complete?"
+    "previewText": "A wind turbine completes 900 revolutions in 50 minutes. At this rate, how many revolutions per minute does this turbine complete?"
   },
   "4a2264b3": {
     "id": "4a2264b3",
@@ -25020,7 +25020,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1d6340a1-7596-4ba4-af64-134567352749",
     "externalId": "41f938b0-0d18-48ac-b9ea-15cc947faaa2",
-    "previewText": "For what model year is the percent of cars for sale the smallest?"
+    "previewText": "The line graph shows the percent of cars for sale at a used car lot on a given day by model year. For what model year is the percent of cars for sale the…"
   },
   "e3d49511": {
     "id": "e3d49511",
@@ -25052,7 +25052,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1d8f540a-4176-48e1-9820-b0951919ba4a",
     "externalId": "1aadad19-c839-4ddb-aa09-87de2e47212a",
-    "previewText": "What is the estimated population density, in raccoons per square mile, of this area?"
+    "previewText": "The number of raccoons in a 131 -square-mile area is estimated to be 2,358. What is the estimated population density, in raccoons per square mile, of this area?"
   },
   "15ce8207": {
     "id": "15ce8207",
@@ -25084,7 +25084,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1e8f80bc-5808-4025-8ac3-14ee5e0e3e50",
     "externalId": "aee1cc54-9f2e-46de-94fa-2cccbe708d41",
-    "previewText": "Which of the following graphs shows the most appropriate model for the data?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. Which of the following graphs shows the most appropriate model for the data?"
   },
   "0ae37ff3": {
     "id": "0ae37ff3",
@@ -25116,7 +25116,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1fd79eb1-357e-4c47-bb67-cd9efd379e8e",
     "externalId": "82528d01-5c88-4cef-8a3b-5a072a0671dc",
-    "previewText": "If one of these cubes is selected at random, what is the probability of selecting a cube that is neither blue nor yellow?"
+    "previewText": "In a bag, there are 7 red, 4 white, 33 blue, and 33 yellow cubes. If one of these cubes is selected at random, what is the probability of selecting a cube that…"
   },
   "9bb4107c": {
     "id": "9bb4107c",
@@ -25136,7 +25136,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "234bb617-730d-44cc-a9eb-21eadfbaf4e7",
     "externalId": "71a3b42d-82b2-44f5-8a6d-50461b5cbd2f",
-    "previewText": "What is the average rate of change, in newton-seconds per second, in the momentum of the object from to ?"
+    "previewText": "The graph shows the momentum y, in newton-seconds, of an object x seconds after the object started moving, for 0 ≤ x ≤ 8. What is the average rate of change…"
   },
   "993000da": {
     "id": "993000da",
@@ -25168,7 +25168,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "239f9fed-511f-40da-804f-50be52bb1e1d",
     "externalId": "fa595c60-481e-4838-966e-bb53dd5ec839",
-    "previewText": "If is of , which of the following is closest to the value of ?"
+    "previewText": "The positive number a is 230% of the number b, and a is 60% of the number c. If c is p% of b, which of the following is closest to the value of p?"
   },
   "fe6a49d6": {
     "id": "fe6a49d6",
@@ -25200,7 +25200,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "244baf58-e2ce-47c1-9f51-173597672179",
     "externalId": "11e14767-1eaf-4adb-8d85-9e42946ce439",
-    "previewText": "How many of these containers of walnuts contain exactly walnuts?"
+    "previewText": "The bar graph shows the distribution of the number of walnuts per container for 20 containers at a grocery store. How many of these containers of walnuts…"
   },
   "632cf8f9": {
     "id": "632cf8f9",
@@ -25232,7 +25232,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "249a7994-b7e3-4b44-8ae6-a55ba9d163b5",
     "externalId": "3197f818-b46b-411b-ba07-d4d1c811fa29",
-    "previewText": "Which of the following best describes the function ?"
+    "previewText": "The graph of the function f is shown, where y = f(x). Which of the following best describes the function f?"
   },
   "80f1f3a9": {
     "id": "80f1f3a9",
@@ -25264,7 +25264,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "24af9a40-e4d2-40ad-95ed-40d0a25343c3",
     "externalId": "1010b663-23d7-48e5-8a54-02a9c7c6a552",
-    "previewText": "Which color appears times?"
+    "previewText": "A data set consists of 173 colors. The bar graph shows the number of times each color appears in the data set. Which color appears 70 times?"
   },
   "e9fb7774": {
     "id": "e9fb7774",
@@ -25296,7 +25296,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "25b6282e-13d7-4a65-a935-4886cae19b09",
     "externalId": "e06a745d-b077-48ee-8763-fdfcd713b268",
-    "previewText": "What percentage of is ?"
+    "previewText": "What percentage of 300 is 75?"
   },
   "190be2fc": {
     "id": "190be2fc",
@@ -25316,7 +25316,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "271cb234-a6b4-4e9e-8424-67f532b012e3",
     "externalId": "1f3a2144-9cce-41ef-bcb2-8dfc5cc97d8b",
-    "previewText": "If the mean of data set A is an integer that is greater than , what is the value of the largest integer from data set A?"
+    "previewText": "Data set A consists of 10 positive integers less than 60. The list shown gives 9 of the integers from data set A. 43, 45, 44, 43, 38, 39, 40, 46, 40 The mean…"
   },
   "2e74e403": {
     "id": "2e74e403",
@@ -25348,7 +25348,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "283dbc1e-12d1-426d-a74f-8481d22d767c",
     "externalId": "57cffc23-e07d-4acc-9f42-b8eacfd50cd8",
-    "previewText": "Which of the following is closest to the slope of this line of best fit?"
+    "previewText": "In the given scatterplot, a line of best fit for the data is shown. Which of the following is closest to the slope of this line of best fit?"
   },
   "da9ffcf6": {
     "id": "da9ffcf6",
@@ -25380,7 +25380,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "29862eb4-8ed7-4ad8-897a-7d9e287e54e0",
     "externalId": "688b466f-c743-40b5-8bd7-7b8695af38e7",
-    "previewText": "If the length of line segment is inches, what is the length, in inches, of line segment ?"
+    "previewText": "The ratio of the length of line segment X Y to the length of line segment Z V is 6 to 1. If the length of line segment X Y is 102 inches, what is the length…"
   },
   "2e8027b0": {
     "id": "2e8027b0",
@@ -25412,7 +25412,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2c51742f-5d65-4d23-8d76-e0a6ed34ff15",
     "externalId": "1862dad5-fe16-4d8c-8544-3cb91c1fd301",
-    "previewText": "Which of the following could be an equation of a line of best fit for data set F?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y, for data set E. A line of best fit is shown. Data set F is created by multiplying the…"
   },
   "c178d4da": {
     "id": "c178d4da",
@@ -25444,7 +25444,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2d9a050c-7de8-47ac-8e5a-675fc0e70a30",
     "externalId": "45c46b40-e7e6-4f3e-bbb1-22e0862c3911",
-    "previewText": "Which of the following statements best compares the means of the two data sets?"
+    "previewText": "Data set A and data set B each consist of 27 values. The table shows the frequencies of the values for each data set. Which of the following statements best…"
   },
   "2c76bcce": {
     "id": "2c76bcce",
@@ -25476,7 +25476,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2e29edb2-a062-423a-b409-14d8c0a1b9a1",
     "externalId": "e32ac8cc-1200-4ebd-9897-0c30b06a3bdf",
-    "previewText": "Based on this estimate and associated margin of error, which of the following is the most plausible conclusion?"
+    "previewText": "A company designs and makes handbags. To estimate the mean weight of the handbags made by the company on a particular day, a sample of the handbags made by the…"
   },
   "9fa781f8": {
     "id": "9fa781f8",
@@ -25496,7 +25496,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2e3ec21c-6202-4899-b37b-12c0a9d968fa",
     "externalId": "c53c49b5-ed37-4cd3-b08c-7994919f7e09",
-    "previewText": "If the value of is , what is the value of ?"
+    "previewText": "The ratio x to y is equivalent to the ratio 9 to 5. If the value of x is 162, what is the value of y?"
   },
   "022e9894": {
     "id": "022e9894",
@@ -25516,7 +25516,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2f2e95cb-338b-4538-950c-4286560dbfd9",
     "externalId": "9d08821e-6f03-46fa-b7f1-5b1d8c3a6d3f",
-    "previewText": "How many people attended all three information sessions?"
+    "previewText": "An insurance company offers a series of three information sessions. 1,250 people attended the first information session. 72% of the people who attended the…"
   },
   "e24765e6": {
     "id": "e24765e6",
@@ -25536,7 +25536,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "30285a4f-e194-4779-904c-483af757d120",
     "externalId": "86d0b8f2-f99e-4442-b537-5979e3167791",
-    "previewText": "What was the average rate of change, per minute, of the recorded temperature of the air in the chamber from to ?"
+    "previewText": "During a study, the temperature, in° Celsius (° C), of the air in a chamber was recorded to the nearest integer at certain times. The scatterplot shows the…"
   },
   "e438ec3f": {
     "id": "e438ec3f",
@@ -25568,7 +25568,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "31f156e9-d0f0-4688-a04e-d58fe084c3d7",
     "externalId": "436782ee-a8df-4ac5-9605-4f9a32b1d56a",
-    "previewText": "What is the probability of selecting a maple tree, given that the tree is feet or taller?"
+    "previewText": "A grove has 6 rows of birch trees and 5 rows of maple trees. Each row of birch trees has 8 trees 20 feet or taller and 6 trees shorter than 20 feet. Each row…"
   },
   "191d167b": {
     "id": "191d167b",
@@ -25600,7 +25600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "326fbe74-1fad-4a57-a32b-ffd6ac356aea",
     "externalId": "20029b3e-d1cb-42ea-9a4b-f926abe12665",
-    "previewText": "How many students are enrolled in the interior design program this year?"
+    "previewText": "Last year, 200 students enrolled in an interior design program. This year, the number of students enrolled is 147% of last year’s number. How many students are…"
   },
   "03a16790": {
     "id": "03a16790",
@@ -25632,7 +25632,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "32801e2c-27a5-489f-975e-3952ab9d5f7c",
     "externalId": "9b172c91-1885-4bc0-9faa-73425007e043",
-    "previewText": "Which of the following is closest to the slope of the line of best fit shown?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. A line of best fit is also shown. Which of the following is closest to the slope of the…"
   },
   "60caadfd": {
     "id": "60caadfd",
@@ -25664,7 +25664,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "32964a7a-a030-44e8-a904-253d21d3d6ed",
     "externalId": "fecd5e09-6a41-4316-a6b0-2f366f0c940d",
-    "previewText": "If one of these rocks is selected at random, what is the probability of selecting a rock that is igneous?"
+    "previewText": "Each rock in a collection of 70 rocks was classified as either igneous, metamorphic, or sedimentary, as shown in the frequency table. If one of these rocks is…"
   },
   "c3d65f93": {
     "id": "c3d65f93",
@@ -25696,7 +25696,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "32a0cd80-47d1-4856-b9f7-2b18eb17c70d",
     "externalId": "a966fc8b-7920-4a60-ae82-b53184a3ba6c",
-    "previewText": "Which of the following correctly compares the means of the two data sets?"
+    "previewText": "Five Eretmochelys imbricata, a type of sea turtle, each have a nest. The table shows an original data set of the number of eggs that each turtle laid in its…"
   },
   "93724cc6": {
     "id": "93724cc6",
@@ -25728,7 +25728,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "33aa056b-34e2-4030-a87e-14d5c26ab352",
     "externalId": "fc5659d4-90ce-4136-b70e-ac4dd697c151",
-    "previewText": "is of what number?"
+    "previewText": "21 is 21% of what number?"
   },
   "2d16d62c": {
     "id": "2d16d62c",
@@ -25748,7 +25748,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "34542f0e-91d1-45a5-b151-5d0102774456",
     "externalId": "ae2818a7-d027-48ec-a6f6-d9167cb25167",
-    "previewText": "When the camera is at a depth of fathoms, what is the camera's depth in feet ?"
+    "previewText": "A special camera is used for underwater ocean research. When the camera is at a depth of 58 fathoms, what is the camera's depth in feet? (1 fathom = 6 feet)"
   },
   "69f6717f": {
     "id": "69f6717f",
@@ -25780,7 +25780,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "35add8a9-5ab0-4896-8836-e553f5ea3d9d",
     "externalId": "cd36e81a-3f06-40da-ab13-b7cd41cd0e9b",
-    "previewText": "To the nearest whole number, what is the mass, in kilograms, of this sample?"
+    "previewText": "A sample of oak has a density of 807 kilograms per cubic meter. The sample is in the shape of a cube, where each edge has a length of 0.90 meters. To the…"
   },
   "35bec412": {
     "id": "35bec412",
@@ -25800,7 +25800,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "364057bf-5f06-491b-bad2-2c86e9116299",
     "externalId": "db1f16a5-024c-473c-aedc-cdda8967d1c1",
-    "previewText": ", , , , , , , , What is the median of the data shown?"
+    "previewText": "73, 74, 75, 77, 79, 82, 84, 85, 91 What is the median of the data shown?"
   },
   "c3d78831": {
     "id": "c3d78831",
@@ -25832,7 +25832,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "378d1ab4-15dd-462e-9b54-8ccb94218519",
     "externalId": "cefd9f5a-cd0c-4e0f-b298-90f990380e14",
-    "previewText": "If there are coaches at the track meet, which of the following expressions represents the number of athletes at the track meet?"
+    "previewText": "At a particular track meet, the ratio of coaches to athletes is 1 to 26. If there are x coaches at the track meet, which of the following expressions…"
   },
   "b5bc47d5": {
     "id": "b5bc47d5",
@@ -25864,7 +25864,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "38f48b3a-19a1-4bc0-b1a8-a6ef98f6a8be",
     "externalId": "ec4a70f3-71cf-4dca-9776-c588830c5d34",
-    "previewText": "If a length in the actual office building measures feet, which expression represents the corresponding length, in inches, in the model in terms of ?"
+    "previewText": "In a scale model of an office building, a length of 1 inch is equivalent to a length of 17/3 feet in the actual office building. If a length in the actual…"
   },
   "aeeaec96": {
     "id": "aeeaec96",
@@ -25896,7 +25896,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "39f70188-fd9e-4026-ab10-07e6fc852152",
     "externalId": "ee5f324c-581b-4818-b0a7-48d75fb59f22",
-    "previewText": "How many yards are equivalent to inches?"
+    "previewText": "How many yards are equivalent to 612 inches? (1 yard = 36 inches)"
   },
   "6c9444cd": {
     "id": "6c9444cd",
@@ -25916,7 +25916,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3a18fc53-90cd-46e7-b118-f10673777fb8",
     "externalId": "213dee0e-d9eb-4743-be96-e47241c0fb36",
-    "previewText": "What is the positive difference between the ranges of number of books read over the summer for the two classes?"
+    "previewText": "The two box plots show the distribution of number of books read over the summer by the students in two different English classes. What is the positive…"
   },
   "e03f3477": {
     "id": "e03f3477",
@@ -25948,7 +25948,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3bf0ae78-5461-474e-85ff-5f25065119ab",
     "externalId": "c69d7c49-d5b4-474f-92d3-d2ef20e9813a",
-    "previewText": "Which of the following is the most plausible conclusion about all adults who own televisions?"
+    "previewText": "A sample consisting of 720 adults who own televisions was selected at random for a study. Based on the sample, it is estimated that 32% of all adults who own…"
   },
   "d693f563": {
     "id": "d693f563",
@@ -25968,7 +25968,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3cc34195-16f7-4655-82eb-30834118dfb7",
     "externalId": "47d32f6a-d945-4d6e-9f0f-18a983b72be4",
-    "previewText": "How many plants does Cedric have in his garden this year?"
+    "previewText": "Last year, Cedric had 35 plants in his garden. This year, the number of plants in Cedric’s garden is 60% greater than the number of plants in his garden last…"
   },
   "f46139df": {
     "id": "f46139df",
@@ -26000,7 +26000,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3cd3c9d2-d445-498b-aa29-b274adffdded",
     "externalId": "40d9d60a-1c6b-4ed3-82e1-5d956fe9153a",
-    "previewText": "At , which of the following is closest to the y -value predicted by the line of best fit?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. A line of best fit for the data is also shown. At x = 25.5, which of the following is…"
   },
   "d65b9a87": {
     "id": "d65b9a87",
@@ -26032,7 +26032,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "40be99bc-5b6a-4dd7-b23a-535891a0502a",
     "externalId": "bb8df1b9-8ab9-42bb-8b7f-adec3639c7f8",
-    "previewText": "Which of the following statements must be true?"
+    "previewText": "The dot plots represent the distributions of values in data sets A and B. Which of the following statements must be true? The median of data set A is equal to…"
   },
   "1fc4f47b": {
     "id": "1fc4f47b",
@@ -26064,7 +26064,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4103d6be-3b70-4275-a1ce-82c98a6299c7",
     "externalId": "d1cc7727-7dd9-47c7-90eb-06fc0e9b8ce7",
-    "previewText": "How many customers are located in theater C?"
+    "previewText": "At a movie theater, there are a total of 350 customers. Each customer is located in either theater A, theater B, or theater C. If one of these customers is…"
   },
   "e7133228": {
     "id": "e7133228",
@@ -26096,7 +26096,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "414db40c-01a1-4d79-a4a7-a0d90ebd3d18",
     "externalId": "fc00704d-6b53-445f-a379-309a3e911067",
-    "previewText": "What is this rate, in miles per minute squared , rounded to the nearest tenth?"
+    "previewText": "The speed of a vehicle is increasing at a rate of 7.3 meters per second squared. What is this rate, in miles per minute squared, rounded to the nearest tenth?…"
   },
   "2905ded0": {
     "id": "2905ded0",
@@ -26128,7 +26128,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "41ce5348-bbb1-44eb-a39b-2e5e25bece0e",
     "externalId": "d1556090-70eb-478b-8094-77cde55a8a16",
-    "previewText": "If a member of the organization is selected at random, what is the probability that the selected member is at least years old?"
+    "previewText": "The table summarizes members of a local organization by age and whether they live east or west of the river. If a member of the organization is selected at…"
   },
   "bb7c8186": {
     "id": "bb7c8186",
@@ -26160,7 +26160,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4285a31d-7cae-4e30-8989-31eb0ed8813d",
     "externalId": "f0fb6cfb-ea46-4a28-8379-6d0acc914299",
-    "previewText": "What is of ?"
+    "previewText": "What is 23% of 100?"
   },
   "d230e963": {
     "id": "d230e963",
@@ -26192,7 +26192,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "42a460c9-c521-4415-b605-78882dcb898b",
     "externalId": "234d1fe8-4e40-4728-ad3a-674eb0fb9188",
-    "previewText": "Which of the following equations best represents the line of best fit shown?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. A line of best fit is also shown. Which of the following equations best represents the…"
   },
   "241f1db7": {
     "id": "241f1db7",
@@ -26224,7 +26224,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "439bec5f-7bc4-421e-8457-bc113ae1af6b",
     "externalId": "4f4352ff-e0b0-4c52-b1d8-8461b2e5eb6e",
-    "previewText": "Which statement best compares the mean and median of the new data set to the mean and median of the original data set?"
+    "previewText": "The frequency table summarizes a data set of the weights, rounded to the nearest pound, of 71 tortoises. A weight of 39 pounds is added to the original data…"
   },
   "578e26ae": {
     "id": "578e26ae",
@@ -26256,7 +26256,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4409a7bf-4e8c-422d-8739-d873450283ca",
     "externalId": "a1b19718-6d73-483b-ac58-8fda7ec4a928",
-    "previewText": "Which of the following correctly compares the medians and the ranges of data sets A and B?"
+    "previewText": "Data set A has 15 values and is represented by the dot plot shown. Data set B is created by adding 46 to each of the values in data set A. Which of the…"
   },
   "1fbd3b67": {
     "id": "1fbd3b67",
@@ -26288,7 +26288,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "464eaacb-a133-4a53-b6a2-04fb3aeeb3e2",
     "externalId": "8b00175d-6fbb-4911-bbd3-f2a1167fb3e5",
-    "previewText": "What is the value of ?"
+    "previewText": "The number a is 190% greater than the number b. The number b is 80% less than 24. What is the value of a?"
   },
   "1b403590": {
     "id": "1b403590",
@@ -26320,7 +26320,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "47882c33-df3a-4ebf-8681-c081cd2f069b",
     "externalId": "3d00b62c-b08f-45da-ac4b-7750ae794184",
-    "previewText": "What is the density, in grams per cubic centimeter, of the object?"
+    "previewText": "An object has a mass of 168 grams and a volume of 24 cubic centimeters. What is the density, in grams per cubic centimeter, of the object?"
   },
   "c81499e1": {
     "id": "c81499e1",
@@ -26340,7 +26340,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "479579fe-78dc-4b64-a4f5-d7e29078f9e6",
     "externalId": "80f12ef5-a97c-4f43-a382-5d490d55eb90",
-    "previewText": "What is the giant armadillo's mass in grams ?"
+    "previewText": "A giant armadillo has a mass of 39 kilograms. What is the giant armadillo's mass in grams? (1 kilogram = 1,000 grams)"
   },
   "a2162ea1": {
     "id": "a2162ea1",
@@ -26372,7 +26372,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "49c67ca9-8f43-4624-9b4a-34b624718565",
     "externalId": "32ff895c-39e6-4e94-8a41-6783e35bf3ed",
-    "previewText": "Which of the following is the best interpretation of this estimate?"
+    "previewText": "A company fills boxes with approximately 23 pounds of oranges. To test the accuracy of the filling process, 344 boxes of oranges were selected at random and…"
   },
   "ecbdbe84": {
     "id": "ecbdbe84",
@@ -26404,7 +26404,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "49ce6730-dd7c-4b78-a9dc-bbc0c7cd506f",
     "externalId": "27d95f70-58ff-4b21-92f7-c74df5011b3a",
-    "previewText": "Which of the following could be the median number of employees for the restaurants in this town?"
+    "previewText": "The table shown summarizes the number of employees at each of the 17 restaurants in a town. Which of the following could be the median number of employees for…"
   },
   "f8a322d9": {
     "id": "f8a322d9",
@@ -26436,7 +26436,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4a8e6334-f2f2-47e0-932b-501a5e2ae178",
     "externalId": "a4fc06ae-2b85-4830-a27c-e248eebde1f9",
-    "previewText": "What is the smallest possible difference between the mean of data set A and the mean of data set B?"
+    "previewText": "Two data sets of 23 integers each are summarized in the histograms shown. For each of the histograms, the first interval represents the frequency of integers…"
   },
   "2df8f293": {
     "id": "2df8f293",
@@ -26456,7 +26456,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4af89aa1-f7eb-4094-bc0a-a8eb37dfb0b8",
     "externalId": "b38bd503-bc4e-485d-a578-38da101ab31a",
-    "previewText": "If one vertex is selected at random, what is the probability that the letter will be at the selected vertex?"
+    "previewText": "Each vertex of a 14 -sided polygon is labeled with one of the 14 letters A through N, with a different letter at each vertex. If one vertex is selected at…"
   },
   "7cab9fe1": {
     "id": "7cab9fe1",
@@ -26488,7 +26488,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4bceed79-11f6-4bab-aa95-514584d5e9ef",
     "externalId": "0359b97d-4f74-4893-886b-a63458ac15d7",
-    "previewText": "Which expression represents the result of increasing a positive quantity by ?"
+    "previewText": "Which expression represents the result of increasing a positive quantity w by 43%?"
   },
   "0700a2d5": {
     "id": "0700a2d5",
@@ -26508,7 +26508,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4ec3251e-dd14-45a0-91c3-1e628795b346",
     "externalId": "973f54f3-20e6-4be8-a0e8-f04182a1dc93",
-    "previewText": "How many yards are equivalent to rods?"
+    "previewText": "How many yards are equivalent to 77 rods? (5.5 yards = 1 rod)"
   },
   "e17babed": {
     "id": "e17babed",
@@ -26540,7 +26540,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4f1adae8-476d-4ff9-b19a-1d1ee1eb7a47",
     "externalId": "03f22abf-7da2-44d7-9e60-a131e0841a87",
-    "previewText": "For how many of the data points is the actual y -value greater than the y -value predicted by the line of best fit?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. A line of best fit for the data is also shown. For how many of the 10 data points is the…"
   },
   "12dae628": {
     "id": "12dae628",
@@ -26572,7 +26572,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4f63e209-de19-4080-b0d6-cee35a1fd25d",
     "externalId": "43a2c649-5ad6-4d16-9779-da333ff1569a",
-    "previewText": ", , , , What is the mean of the data shown?"
+    "previewText": "2, 9, 14, 23, 32 What is the mean of the data shown?"
   },
   "121dc44f": {
     "id": "121dc44f",
@@ -26604,7 +26604,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "52b4a07f-657d-4b2b-b9e8-cde51e3f2aad",
     "externalId": "db08d5bc-9768-4b87-8642-1033890325ea",
-    "previewText": "If the population is times the population, what is the value of ?"
+    "previewText": "The population of City A increased by 7% from 2015 to 2016. If the 2016 population is k times the 2015 population, what is the value of k?"
   },
   "a29e89fc": {
     "id": "a29e89fc",
@@ -26624,7 +26624,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "52e58ca3-e243-4111-9f1d-a84e19ca1ae2",
     "externalId": "2466799c-cc68-42e1-b0cb-461b4ca5597c",
-    "previewText": "; ; ; ; What is the mean mass, in grams, of these alpine marmots?"
+    "previewText": "The list gives the mass, in grams, of 5 alpine marmots. 4,010; 4,010; 3,030; 4,050; 3,050 What is the mean mass, in grams, of these 5 alpine marmots?"
   },
   "9bedc4a0": {
     "id": "9bedc4a0",
@@ -26656,7 +26656,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "534821ee-4e9d-4491-9bf1-bc9036034bea",
     "externalId": "1d0e4fb4-a269-44f0-b4ed-6434ddb20c94",
-    "previewText": "Based on the estimate and associated margin of error, which of the following is the most appropriate conclusion about all socks produced by the company durin…"
+    "previewText": "A company that produces socks wants to estimate the percent of the socks produced in a typical week that are defective. A random sample of 310 socks produced…"
   },
   "fe1ec415": {
     "id": "fe1ec415",
@@ -26688,7 +26688,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "541e3a68-9dd6-4c37-9aba-c388909678c7",
     "externalId": "c99660ad-c63a-459b-a649-55773967d912",
-    "previewText": "At this rate, how many minutes does it take the machine to pit pounds of cherries?"
+    "previewText": "A cherry pitting machine pits 12 pounds of cherries in 3 minutes. At this rate, how many minutes does it take the machine to pit 96 pounds of cherries?"
   },
   "ba62b0b0": {
     "id": "ba62b0b0",
@@ -26720,7 +26720,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "562f5016-58ba-4cc4-aba7-1652a2bf6dd4",
     "externalId": "c40a706f-ca84-432c-bdb2-58a4920cbaab",
-    "previewText": "What is the kangaroo's mass, in grams ?"
+    "previewText": "A kangaroo has a mass of 28 kilograms. What is the kangaroo's mass, in grams? (1 kilogram = 1,000 grams)"
   },
   "29c177e6": {
     "id": "29c177e6",
@@ -26752,7 +26752,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "58b54bc2-b452-4948-9b24-28eb8f70cd86",
     "externalId": "d82d4647-67d1-4ebf-8750-cf2ccee38a60",
-    "previewText": "What is of ?"
+    "previewText": "What is 10% of 470?"
   },
   "13f67ddc": {
     "id": "13f67ddc",
@@ -26784,7 +26784,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "58c10e05-aec7-4e7d-9d53-0fcbc24a23ea",
     "externalId": "76bc1af1-9e88-4760-961f-db2050ad9091",
-    "previewText": "According to the line graph, for which day during this four-day period is the probability of snow ?"
+    "previewText": "The line graph shows the probability of snow, as a percent, at a certain location for each day during a four-day period. According to the line graph, for which…"
   },
   "ea95087d": {
     "id": "ea95087d",
@@ -26816,7 +26816,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5aa15d8f-6a96-48c7-ae90-5443ed0ba499",
     "externalId": "a76daad9-3856-4e79-95ee-20158581002b",
-    "previewText": "Based on the table, how much greater was the average number of store employees in warehouse stores than in supermarkets?"
+    "previewText": "For a certain region, the table shows the average number of store employees in 2016 by type of store. Based on the table, how much greater was the average…"
   },
   "e7d48c8a": {
     "id": "e7d48c8a",
@@ -26848,7 +26848,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5b306a65-2005-4093-a4c8-441cc2d69507",
     "externalId": "84fea272-2bed-48c4-9ffd-dfe5cc5edb2f",
-    "previewText": "If an additional eruption with bursts is added to this data set to create a new data set of eruptions, which of the following measures will be greater for th…"
+    "previewText": "The dot plot represents a data set of the number of bursts for 13 eruptions of a steam vent. If an additional eruption with 11 bursts is added to this data set…"
   },
   "7cd1c6db": {
     "id": "7cd1c6db",
@@ -26880,7 +26880,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5d3fa538-7440-4ca9-9a59-dec2a9b0d1dc",
     "externalId": "a9c40475-9ebc-41fc-bfa0-50236b060e50",
-    "previewText": "At this speed, what is the time, in seconds, that it would take for the object to travel centimeters?"
+    "previewText": "An object travels at a constant speed of 12 centimeters per second. At this speed, what is the time, in seconds, that it would take for the object to travel…"
   },
   "8784bc84": {
     "id": "8784bc84",
@@ -26912,7 +26912,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5e903a20-e782-4452-9441-5b4f0890db2d",
     "externalId": "8ac6b4d3-1459-4464-8d25-73cd50d43d67",
-    "previewText": "What is of ?"
+    "previewText": "What is 20% of 440?"
   },
   "8637294f": {
     "id": "8637294f",
@@ -26932,7 +26932,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "60024e72-b40e-4cee-aa74-a421a61a5e79",
     "externalId": "837ca3a4-1a14-44b1-84b5-5f2a706e30f9",
-    "previewText": "If and , what is the value of ?"
+    "previewText": "If (4a)/b = 6.7 and a/(b n) = 26.8, what is the value of n?"
   },
   "560fab82": {
     "id": "560fab82",
@@ -26952,7 +26952,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "61843d3d-7cc3-4c11-aac3-e3a021f36a4c",
     "externalId": "ee670944-e520-4f88-880a-a0158fe35ef8",
-    "previewText": "Value Frequency What is the minimum value of the data set?"
+    "previewText": "The table shows the frequency of values in a data set. Value Frequency 19 7 21 1 23 7 25 4 What is the minimum value of the data set?"
   },
   "d94018fd": {
     "id": "d94018fd",
@@ -26984,7 +26984,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "644dc2b2-5114-48cd-ae93-e006528c623d",
     "externalId": "5af384de-ab0c-40e8-8d4d-b12e04a08e8e",
-    "previewText": "Which statement best compares the standard deviations of the numbers of glue sticks brought in by each student for these two classes?"
+    "previewText": "Each of the dot plots shown represents the number of glue sticks brought in by each student for two classes, class A and class B. Which statement best compares…"
   },
   "e635aede": {
     "id": "e635aede",
@@ -27016,7 +27016,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6496a60d-d69c-4b51-81cd-ee4b3f10e90c",
     "externalId": "bd6a0437-de79-407d-a6f8-ad2d753ff04e",
-    "previewText": "If Zinah earned times as much in as in , what is the value of ?"
+    "previewText": "In 2008, Zinah earned 14% more than in 2007, and in 2009 Zinah earned 4% more than in 2008. If Zinah earned y times as much in 2009 as in 2007, what is the…"
   },
   "e21d10a7": {
     "id": "e21d10a7",
@@ -27036,7 +27036,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "65b0028b-10fe-4525-ab7e-627e64f81f93",
     "externalId": "b32d7197-2b76-4429-8221-4e5482d511ae",
-    "previewText": "How many more days does it take the second moon to orbit the planet times than it takes the first moon to orbit the planet times?"
+    "previewText": "One of a planet's moons orbits the planet every 252 days. A second moon orbits the planet every 287 days. How many more days does it take the second moon to…"
   },
   "7d721177": {
     "id": "7d721177",
@@ -27068,7 +27068,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "67cfc8a7-76f7-4383-b803-7aa9fe064a1d",
     "externalId": "933baf7b-cfc3-42f9-a9f8-f184d6f97c27",
-    "previewText": "To the nearest hundredth of a meter , what is the length of one edge of this sample?"
+    "previewText": "The density of a certain type of wood is kilograms per cubic meter. A sample of this type of wood is in the shape of a cube and has a mass of kilograms. To the…"
   },
   "d0d9ede4": {
     "id": "d0d9ede4",
@@ -27088,7 +27088,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "6976163d-6f81-4868-8f4c-fb830e26fb3e",
     "externalId": "313142de-ba5a-45df-9ffe-0993fba11dce",
-    "previewText": "How many feet are equivalent to yards?"
+    "previewText": "How many feet are equivalent to 34 yards? (1 yard = 3 feet)"
   },
   "1d945139": {
     "id": "1d945139",
@@ -27120,7 +27120,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "69afaf5e-4b4f-4202-9ee3-100c1f7b58b5",
     "externalId": "72a6fbc6-5106-42d1-b891-58079546b368",
-    "previewText": "Which expression represents the total mass, in kilograms, of of these objects?"
+    "previewText": "The total mass, in kilograms, of r identical objects is t. Which expression represents the total mass, in kilograms, of 146r of these objects?"
   },
   "4b09f783": {
     "id": "4b09f783",
@@ -27140,7 +27140,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "6a7adf1a-4841-4b41-8024-d5c6dcffd7c1",
     "externalId": "4c64fb61-5036-48e2-a518-1fe34e097aec",
-    "previewText": ", , , , , , , , , What is the mean of these data?"
+    "previewText": "A list of 10 data values is shown. 6, 8, 16, 4, 17, 26, 8, 5, 5, 5 What is the mean of these data?"
   },
   "67c0200a": {
     "id": "67c0200a",
@@ -27160,7 +27160,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "6aa5a987-7ce7-4f4f-87f5-1e94625de146",
     "externalId": "91c12a4d-8406-4ac0-bd8c-732595daf5a4",
-    "previewText": "The number is how many times ?"
+    "previewText": "The number a is 70% less than the positive number b. The number c is 80% greater than a. The number c is how many times b?"
   },
   "f04d40b2": {
     "id": "f04d40b2",
@@ -27192,7 +27192,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6b336560-d7a0-4c38-94e9-dbc1e658a7a2",
     "externalId": "d0c73d6b-6fba-46e6-898b-9debc677ed82",
-    "previewText": "Based on these results, which of the following is a plausible value for the total number of people in the population who support the proposed legislation?"
+    "previewText": "From a population of 50,000 people, 1,000 were chosen at random and surveyed about a proposed piece of legislation. Based on the survey, it is estimated that…"
   },
   "bfa8a85c": {
     "id": "bfa8a85c",
@@ -27224,7 +27224,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6cf052ae-f027-4e97-b162-89e789844f38",
     "externalId": "ee5e0bcd-6e26-4cc7-9ca8-16eab11e3146",
-    "previewText": ", , , , , , Which of the following lists represents a data set that has the same median as the data set shown?"
+    "previewText": "6, 6, 8, 8, 8, 10, 21 Which of the following lists represents a data set that has the same median as the data set shown?"
   },
   "40e7a1a9": {
     "id": "40e7a1a9",
@@ -27244,7 +27244,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "6f47b1ad-ee55-49ea-aa5c-540a3af57856",
     "externalId": "989b4b44-3e81-4a7a-a64c-9ab381c1b983",
-    "previewText": "What is the value of ?"
+    "previewText": "210 is p% greater than 30. What is the value of p?"
   },
   "bf47ad54": {
     "id": "bf47ad54",
@@ -27276,7 +27276,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "70a2dae4-5561-4925-8451-eaa41184d744",
     "externalId": "32297287-d739-4961-acc3-2eed761e3e0d",
-    "previewText": "Which data set has the greatest mean?"
+    "previewText": "Each of the following frequency tables represents a data set. Which data set has the greatest mean?"
   },
   "699af7b3": {
     "id": "699af7b3",
@@ -27296,7 +27296,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "726d5b93-0414-4cc1-b1f1-8fafc4013950",
     "externalId": "36bef1c8-d853-462f-a9e8-7575812e84e9",
-    "previewText": "If the weight of sample C is of the weight of sample B, what is the value of ?"
+    "previewText": "The weight of sample A is 468% of the weight of sample B, and the weight of sample A is 0.780% of the weight of sample C. If the weight of sample C is p% of…"
   },
   "f52123e0": {
     "id": "f52123e0",
@@ -27316,7 +27316,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7284fea0-625a-4390-9706-43ec6ef693ae",
     "externalId": "e556a06b-805c-4238-8c14-3bcafe7e1ddf",
-    "previewText": ", , , , , , What is the range of the scores shown?"
+    "previewText": "23, 27, 27, 32, 35, 36, 52 What is the range of the 7 scores shown?"
   },
   "7d68096f": {
     "id": "7d68096f",
@@ -27348,7 +27348,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "72ae19c1-ca3a-42f7-8174-68187e2fb57b",
     "externalId": "86e6dfb4-d2c8-45de-afe3-b133ed0d88a5",
-    "previewText": "Which of the following is the largest population to which the results of the study can be generalized?"
+    "previewText": "A trivia tournament organizer wanted to study the relationship between the number of points a team scores in a trivia round and the number of hours that a team…"
   },
   "7760c516": {
     "id": "7760c516",
@@ -27368,7 +27368,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "734c4c22-4090-4721-bb5c-b552e659ebad",
     "externalId": "bc57ca71-eb48-4ae7-95a8-3ed00f622ed8",
-    "previewText": ", , , , , , , , , What is the mean height, in centimeters, of these plants?"
+    "previewText": "Each value in the data set shown represents the height, in centimeters, of a plant. 6, 10, 13, 2, 15, 22, 10, 4, 4, 4 What is the mean height, in centimeters…"
   },
   "40f0ee70": {
     "id": "40f0ee70",
@@ -27388,7 +27388,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "763c9bac-4b88-452d-835b-2fdcc7690af7",
     "externalId": "88659c2c-a185-4a2b-b844-b4bdc689c709",
-    "previewText": "What was the mean time, in minutes, for Robert to complete a task for this project?"
+    "previewText": "The table shows the amount of time it took Robert to complete each of the 5 tasks in a project. What was the mean time, in minutes, for Robert to complete a…"
   },
   "ec787383": {
     "id": "ec787383",
@@ -27408,7 +27408,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7aa1101c-f4cf-493e-88b2-d01b7aad1925",
     "externalId": "e2565394-6b89-4d8e-8b02-06a363d8a20f",
-    "previewText": "A distance of furlongs is equivalent to how many feet?"
+    "previewText": "A distance of 61 furlongs is equivalent to how many feet? (1 furlong = 220 yards and 1 yard = 3 feet)"
   },
   "7b52985c": {
     "id": "7b52985c",
@@ -27428,7 +27428,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "7b72e6ce-e377-4fe0-9706-70a2a89e950d",
     "externalId": "66189329-34b5-4940-a091-8d6219efb626",
-    "previewText": "What is the average rate of change, in hours per day, of the length of time the bird spent in flight on January to the length of time the bird spent in fligh…"
+    "previewText": "The scatterplot shows the relationship between the length of time y, in hours, a certain bird spent in flight and the number of days after January 11, x. What…"
   },
   "709e04de": {
     "id": "709e04de",
@@ -27460,7 +27460,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7f75152b-97c9-4919-8ed2-bd4670746c7c",
     "externalId": "f518f607-0819-47bd-b33b-db922ee03cb2",
-    "previewText": "The value of is what percent greater than ?"
+    "previewText": "The value of z is 1.13 times 100. The value of z is what percent greater than 100?"
   },
   "949cd96b": {
     "id": "949cd96b",
@@ -27492,7 +27492,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "800f6e20-b9b7-4d27-bb23-5a4abc4acf61",
     "externalId": "70496145-8af1-415b-9df1-cb281b9bc4d2",
-    "previewText": "Which expression represents the length of the base of the parallelogram, where is the height of the parallelogram?"
+    "previewText": "The length of the base of a certain parallelogram is 89% of the height of the parallelogram. Which expression represents the length of the base of the…"
   },
   "3a6ed720": {
     "id": "3a6ed720",
@@ -27524,7 +27524,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "81ded0e3-b3f3-459b-a631-fe68b783fba4",
     "externalId": "374a0f38-19f3-4644-8e99-cb97adaa27f3",
-    "previewText": "What percentage of the beads are silver?"
+    "previewText": "Of 900,000 beads, 828,000 are silver. What percentage of the beads are silver?"
   },
   "ad7dbb22": {
     "id": "ad7dbb22",
@@ -27544,7 +27544,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "821dc944-05d3-4a71-abc9-ac24f8450f98",
     "externalId": "44d16b54-4d25-47d8-9c06-f7e06ccbc36f",
-    "previewText": "For how many of the data points does the line of best fit predict a greater -value than the actual -value?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. A line of best fit is also shown. For how many of the 11 data points does the line of…"
   },
   "85b33aa8": {
     "id": "85b33aa8",
@@ -27576,7 +27576,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "843735f8-8f4d-4f6c-b019-d29ffddae79b",
     "externalId": "47ff0dd5-480f-4331-b9a9-ee44e9b40d9e",
-    "previewText": "How far did the fish swim, in miles ?"
+    "previewText": "A fish swam a distance of 5,104 yards. How far did the fish swim, in miles? (1 mile = 1,760 yards)"
   },
   "284303f1": {
     "id": "284303f1",
@@ -27608,7 +27608,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "84d94bc3-f77d-4645-8498-54327390fc34",
     "externalId": "d76b8468-eb1c-4309-9278-5eda6d2d9b3e",
-    "previewText": "How many birch trees are in the park?"
+    "previewText": "There are 250 trees in a park. Of these trees, 6% are birch trees. How many birch trees are in the park?"
   },
   "ba61d95f": {
     "id": "ba61d95f",
@@ -27640,7 +27640,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8754179d-a293-40cc-86e7-5e22d53a2fa3",
     "externalId": "c58c16c7-0525-4a20-b6ce-33c59a2d682f",
-    "previewText": "If the population is times the population, what is the value of ?"
+    "previewText": "The population of Greenville increased by 7% from 2015 to 2016. If the 2016 population is k times the 2015 population, what is the value of k?"
   },
   "873d2838": {
     "id": "873d2838",
@@ -27660,7 +27660,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "88b06fdc-8b74-4385-a2c2-20ee5a39da52",
     "externalId": "01f43331-d478-491e-90be-1bf336840ec3",
-    "previewText": "What is the area, in square miles, of Cedar County?"
+    "previewText": "The population density of Cedar County is 230 people per square mile. The county has a population of 85,100 people. What is the area, in square miles, of Cedar…"
   },
   "16988f9c": {
     "id": "16988f9c",
@@ -27692,7 +27692,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "894fe090-8d7e-45ed-9d73-79d59be66aca",
     "externalId": "69235d8f-a27b-49a1-a4e9-e905f8b73ef4",
-    "previewText": "Which equation is the most appropriate linear model for this relationship?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. Which equation is the most appropriate linear model for this relationship?"
   },
   "2cdefcb1": {
     "id": "2cdefcb1",
@@ -27724,7 +27724,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8a29c99c-0c61-4480-9da9-824c08199632",
     "externalId": "9594986d-588a-4127-87f9-41a6f360b9e1",
-    "previewText": "What length, in centimeters , is equivalent to a length of meters?"
+    "previewText": "What length, in centimeters, is equivalent to a length of 51 meters? (1 meter = 100 centimeters)"
   },
   "6a715bed": {
     "id": "6a715bed",
@@ -27744,7 +27744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8a69275d-7b92-4ac4-98ee-f3b858e835c8",
     "externalId": "df56744a-4d13-4df3-a87c-06128770af34",
-    "previewText": "What is the probability of selecting a participant from group A, given that the participant is at least years of age?"
+    "previewText": "The table summarizes the distribution of age and assigned group for 90 participants in a study. One of these participants will be selected at random. What is…"
   },
   "8cbf1415": {
     "id": "8cbf1415",
@@ -27776,7 +27776,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8c91c309-071d-404c-bfd6-4deb9c6f83ea",
     "externalId": "b90e5782-c428-473b-8c51-a587d2c330b9",
-    "previewText": "What percentage of the items in the group are red with stripes?"
+    "previewText": "In a group,% of the items are red. Of all the red items in the group,% also have stripes. What percentage of the items in the group are red with stripes?"
   },
   "58ba7239": {
     "id": "58ba7239",
@@ -27796,7 +27796,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8d8f448f-3780-4f01-a5b9-280a83ef1306",
     "externalId": "101896fa-20f1-44ca-a5ec-1b422cb3fce3",
-    "previewText": "What is the value of ?"
+    "previewText": "The number a is 55% less than the number b. The number b is 320% greater than 160. What is the value of a?"
   },
   "c7c6445f": {
     "id": "c7c6445f",
@@ -27828,7 +27828,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8d9fc9fb-21ee-4180-bdae-12574e7571f4",
     "externalId": "8452380b-8279-44a6-98f5-7b0beb6adc6e",
-    "previewText": "What is the area, in square yards , of this town?"
+    "previewText": "A certain town has an area of 4.36 square miles. What is the area, in square yards, of this town? (1 mile = 1,760 yards)"
   },
   "73ddfdac": {
     "id": "73ddfdac",
@@ -27848,7 +27848,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8e83da63-c27b-4f9a-a8bc-7177b8e32de8",
     "externalId": "e2e5fe90-eac5-48a3-a466-f4a6ead5776e",
-    "previewText": "A distance of furlongs is equivalent to how many feet?"
+    "previewText": "A distance of 112 furlongs is equivalent to how many feet? (1 furlong = 220 yards and 1 yard = 3 feet)"
   },
   "5267c3c7": {
     "id": "5267c3c7",
@@ -27880,7 +27880,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "90cd509b-e9c2-4f7f-a63d-ec6e1c53dd13",
     "externalId": "fb4b074b-8096-42a7-9ab5-1672ab4556c2",
-    "previewText": "What is the value of ?"
+    "previewText": "The result of increasing the quantity x by 400% is 60. What is the value of x?"
   },
   "ae32cc3c": {
     "id": "ae32cc3c",
@@ -27912,7 +27912,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "90f436f8-11b5-405b-8fa6-ddee51ce4e7e",
     "externalId": "bae655f1-291d-420a-881f-02c5d411251b",
-    "previewText": "At , which of the following is closest to the y -value predicted by the line of best fit?"
+    "previewText": "Twelve data points are shown in the scatterplot. A line of best fit for the data is also shown. At x = 1,200, which of the following is closest to the y-value…"
   },
   "c5ee6ac0": {
     "id": "c5ee6ac0",
@@ -27944,7 +27944,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "929f1f52-65d6-45a4-a78a-c7e4e9d291f8",
     "externalId": "6401adca-8126-4887-bcb0-2e7076d6e999",
-    "previewText": "Which of the following equations best represents the line of best fit shown?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. A line of best fit is also shown. Which of the following equations best represents the…"
   },
   "9ce8cbbe": {
     "id": "9ce8cbbe",
@@ -27976,7 +27976,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "92e67d28-d2cd-4376-a3ad-58060942274c",
     "externalId": "8758bc63-f1f1-4ad8-90b7-562482615452",
-    "previewText": "If a number is selected at random from set K, what is the probability of selecting a number that is even and less than or equal to ?"
+    "previewText": "Set K consists of all the positive integers that are less than or equal to 160, where none of the integers are repeated. If a number is selected at random from…"
   },
   "61b87506": {
     "id": "61b87506",
@@ -27996,7 +27996,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "94146940-9197-47af-87d9-9c73971b224b",
     "externalId": "27dab70d-b227-496d-9793-7bbb537c6638",
-    "previewText": "If is multiplied by , what is multiplied by in order to maintain the same ratio?"
+    "previewText": "For the values j and k, the ratio of j to k is 11 to 12. If j is multiplied by 17, what is k multiplied by in order to maintain the same ratio?"
   },
   "30db8f77": {
     "id": "30db8f77",
@@ -28016,7 +28016,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9461d12b-7353-43a8-9cdc-f7efe9afcd8d",
     "externalId": "4d34f7df-14db-4fe8-a6ea-8532d6a8e253",
-    "previewText": "How many attendees are assigned to group C?"
+    "previewText": "At a conference, there are a total of 275 attendees. Each attendee is assigned to either group A, group B, or group C. If one of these attendees is selected at…"
   },
   "66f03086": {
     "id": "66f03086",
@@ -28048,7 +28048,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "94b78671-2c6d-49ff-b46e-af6a30da0a35",
     "externalId": "012a45d5-4b75-4217-b792-5b7d08ece247",
-    "previewText": ", , , , , , , , What is the median of the data shown?"
+    "previewText": "71, 72, 73, 76, 77, 79, 83, 87, 93 What is the median of the data shown?"
   },
   "61f61789": {
     "id": "61f61789",
@@ -28068,7 +28068,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9506b820-fe40-4de2-a321-a9aa10d627b7",
     "externalId": "c084b0a0-2744-443d-9e6a-f230e22fdc88",
-    "previewText": "If this cube has a mass of grams, what is the density of this cube, in grams per cubic centimeter?"
+    "previewText": "To study the moisture content in a group of trees, samples from the trunk of each tree were taken from 25 trees and cut in the shape of a cube. The length of…"
   },
   "c74df824": {
     "id": "c74df824",
@@ -28088,7 +28088,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9563383a-1513-4bb2-8820-6259d21db9bf",
     "externalId": "74b99987-9634-407d-adbe-a305f02a1c5f",
-    "previewText": "To the nearest tenth, what is the value of ?"
+    "previewText": "An area of 46.00 square nautical miles is equivalent to k square kilometers. To the nearest tenth, what is the value of k? (1 nautical mile = 1.852 kilometers)"
   },
   "d1db8def": {
     "id": "d1db8def",
@@ -28120,7 +28120,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "95dd33d4-95d5-412c-b4bd-1dc1ecc31822",
     "externalId": "8183ef2c-57c1-4464-91c3-475ac4162ca1",
-    "previewText": "How many people responded either “never” or “almost never”?"
+    "previewText": "The table gives the results of a survey of 200 people who were asked how often they see a movie in a theater. How many people responded either “never” or…"
   },
   "4626102e": {
     "id": "4626102e",
@@ -28152,7 +28152,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "971ac238-5160-450a-8dbb-f7005873c331",
     "externalId": "f1db57ba-417f-4c96-ae7e-80f171f39606",
-    "previewText": "Which of the following correctly compares the medians and the ranges of data sets A and B?"
+    "previewText": "The dot plot represents the 15 values in data set A. Data set B is created by adding 56 to each of the values in data set A. Which of the following correctly…"
   },
   "55cfaf22": {
     "id": "55cfaf22",
@@ -28184,7 +28184,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "98b85f4b-3df7-4134-ad99-0b24b83bf7f6",
     "externalId": "abb8d90e-7d43-41be-9dae-ad5e692240f5",
-    "previewText": "Which statement correctly compares the mean of data set X and the mean of data set Y?"
+    "previewText": "Data set X: 5, 9, 9, 13 Data set Y: 5, 9, 9, 13, 27 The lists give the values in data sets X and Y. Which statement correctly compares the mean of data set X…"
   },
   "b58dbf88": {
     "id": "b58dbf88",
@@ -28204,7 +28204,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9aa16010-5559-4cb8-9cb0-b7a4bbf9d4e5",
     "externalId": "003efa6a-3fe0-4c5f-ac3d-7589e4ff53ee",
-    "previewText": "What was the weight, to the nearest pound, of all nectarines that grew on the tree during the growing season after the tree's transplantation?"
+    "previewText": "An orchard owner recorded the weight, in pounds, of all nectarines that grew on a dwarf nectarine tree during each growing season after the tree's…"
   },
   "5154615f": {
     "id": "5154615f",
@@ -28224,7 +28224,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9abe7798-0dd3-4f8e-8117-9978a9da2d30",
     "externalId": "86610db9-1732-40a7-a795-6d71991b27f8",
-    "previewText": "What is the mass of this cube, in grams?"
+    "previewText": "To study fluctuations in composition, samples of pumice were taken from 29 locations and cut in the shape of a cube. The length of the edge of one of these…"
   },
   "820d7a73": {
     "id": "820d7a73",
@@ -28244,7 +28244,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9df1cc30-7f60-4779-9489-658c2455088a",
     "externalId": "a6ce86a7-db0b-4ece-b1dc-2fb1ebd4b99b",
-    "previewText": "How many cans were collected by group ?"
+    "previewText": "The bar graph shows the distribution of 419 cans collected by 10 different groups for a food drive. How many cans were collected by group 6?"
   },
   "9c44f828": {
     "id": "9c44f828",
@@ -28276,7 +28276,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9ed52e5b-c1b3-40b3-a2ea-6f6cc5bc5983",
     "externalId": "828689ef-29d6-4a4b-9945-060543cb1150",
-    "previewText": "How many seats did the students occupy during this assembly?"
+    "previewText": "There are a total of 840 seats in a school auditorium. During an assembly, students occupied 50% of the seats in the auditorium. How many seats did the…"
   },
   "eb672707": {
     "id": "eb672707",
@@ -28296,7 +28296,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a14de48a-38bb-4aeb-a48c-5954b24d8404",
     "externalId": "46ab20b9-f632-4d8f-a085-104d8f446b46",
-    "previewText": "How many tablespoons are equivalent to teaspoons?"
+    "previewText": "How many tablespoons are equivalent to 14 teaspoons? (3 teaspoons = 1 tablespoon)"
   },
   "7270d642": {
     "id": "7270d642",
@@ -28328,7 +28328,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a44c9aa1-a2d0-4a32-a119-5feccbc98e83",
     "externalId": "70312974-5b98-4396-b51e-4f590919f407",
-    "previewText": "At this rate, how many meters would this bird species fly in seconds?"
+    "previewText": "A certain bird species can fly at an average speed of 16 meters per second when in continuous flight. At this rate, how many meters would this bird species fly…"
   },
   "6e3ab4bf": {
     "id": "6e3ab4bf",
@@ -28360,7 +28360,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a4a15df8-98a3-4175-a799-a37aca822674",
     "externalId": "1bb852f0-0834-410f-84fd-8636ef74788b",
-    "previewText": "How many volunteers chose gift C?"
+    "previewText": "In April, there were 43 volunteers in a cleanup project. Each volunteer was asked to choose a small gift labeled A, B, C, or D. The bar graph shows the number…"
   },
   "c256b723": {
     "id": "c256b723",
@@ -28380,7 +28380,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a61d57c5-d37d-48c0-8b85-45d986703bcd",
     "externalId": "967c754c-6ed6-4648-9b7b-4a17946cf25f",
-    "previewText": "What is the amount, in dollars, of the tip Hanna gave?"
+    "previewText": "The amount of Hanna's bill for a food order was $50. Hanna gave a tip of 20% of the amount of the bill. What is the amount, in dollars, of the tip Hanna gave?"
   },
   "90ba8f98": {
     "id": "90ba8f98",
@@ -28412,7 +28412,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a65bcbf2-f567-4f7e-b0eb-9f7142927194",
     "externalId": "a3419986-a630-4b5b-9c48-62a85f09b32e",
-    "previewText": "Which of the following is closest to the slope of the line of best fit shown?"
+    "previewText": "In the given scatterplot, a line of best fit for the data is shown. Which of the following is closest to the slope of the line of best fit shown?"
   },
   "273b7f37": {
     "id": "273b7f37",
@@ -28444,7 +28444,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a88b0fef-4b0b-4412-b62e-7866616be3da",
     "externalId": "691ec468-2184-424c-ac94-53b3d07a4270",
-    "previewText": "How many of the harvested potatoes did Isabel save to plant next year?"
+    "previewText": "Isabel grows potatoes in her garden. This year, she harvested 760 potatoes and saved 10% of them to plant next year. How many of the harvested potatoes did…"
   },
   "2e511919": {
     "id": "2e511919",
@@ -28476,7 +28476,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a9b32a89-422d-4861-921c-f8f854bcc858",
     "externalId": "363d5daa-100c-4c65-80bf-bd1ca694191d",
-    "previewText": "Based on the line graph, in which year was the estimated number of chipmunks in the state park the greatest?"
+    "previewText": "The line graph shows the estimated number of chipmunks in a state park on April 1 of each year from 1989 to 1999. Based on the line graph, in which year was…"
   },
   "c141366d": {
     "id": "c141366d",
@@ -28508,7 +28508,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ab28a2cb-0fc5-4bf4-82ea-385b415d6e91",
     "externalId": "f8342a9a-48d1-4fe3-865b-171f9d9f8f72",
-    "previewText": "Which of the following describes function ?"
+    "previewText": "The graph of function f is shown, where y = f(x). Which of the following describes function f?"
   },
   "20845d36": {
     "id": "20845d36",
@@ -28528,7 +28528,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ab2f2da4-40e1-4317-b670-ca003ff21cfd",
     "externalId": "b52952eb-21e9-41d5-ac01-117586367fc5",
-    "previewText": "The number is how many times ?"
+    "previewText": "The number a is 70% less than the positive number b. The number c is 60% greater than a. The number c is how many times b?"
   },
   "8bf3f67a": {
     "id": "8bf3f67a",
@@ -28560,7 +28560,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "adfee42c-7cb1-4a73-8aa2-1b0f0a2f5947",
     "externalId": "bc2db446-6593-43b2-b2b0-2932e35e1153",
-    "previewText": "What is the camera's depth in feet ?"
+    "previewText": "A special camera is used for underwater ocean research. The camera is at a depth of 39 fathoms. What is the camera's depth in feet? (1 fathom = 6 feet)"
   },
   "a478f9f5": {
     "id": "a478f9f5",
@@ -28592,7 +28592,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ae20d26a-bf31-4de8-afad-0013dc869589",
     "externalId": "36608aa9-2ea7-416b-9586-4b5b6735092b",
-    "previewText": "If one of the gemstones is selected at random, what is the probability of selecting a gemstone of color Y?"
+    "previewText": "Each of 157 gemstones can be classified as one of three classifications, as shown in the frequency table. If one of the gemstones is selected at random, what…"
   },
   "dae79de4": {
     "id": "dae79de4",
@@ -28624,7 +28624,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "aec6caea-69d2-4a0f-b239-40df51d1e360",
     "externalId": "9cdf3594-7baa-41d8-b8d5-9f9d041f0b26",
-    "previewText": "If a customer from the last month is selected at random, what is the probability that the selected customer is at least years old?"
+    "previewText": "The table summarizes customers who visited a car dealership in the last month by age and number of visits they made to the dealership. If a customer from the…"
   },
   "cb4894f9": {
     "id": "cb4894f9",
@@ -28644,7 +28644,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b0caf4b7-a451-41ad-a81c-824ad39c9ae3",
     "externalId": "7d9689ed-c13d-4213-a6f7-685ae6b402ee",
-    "previewText": "What was the average speed, in yards per hour, of the participant during the cycling leg?"
+    "previewText": "A triathlon is a multisport race consisting of three different legs. A triathlon participant completed the cycling leg with an average speed of 19.700 miles…"
   },
   "50b99b2d": {
     "id": "50b99b2d",
@@ -28676,7 +28676,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b126173b-5042-45d5-8b28-619c64030045",
     "externalId": "964d5413-e030-4000-a612-54941886f548",
-    "previewText": "Which expression represents the time, in seconds, it takes object S to travel a distance of inches?"
+    "previewText": "Objects R and S each travel at a constant speed. The speed of object R is half the speed of object S. Object R travels a distance of 4x inches in y seconds.…"
   },
   "c47256ca": {
     "id": "c47256ca",
@@ -28708,7 +28708,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b418310a-f5f4-4696-87da-938d4d47f2e4",
     "externalId": "d6f8cc02-96fe-42b9-bfb6-5bd07411ccfc",
-    "previewText": "What is the object's speed, in feet per second?"
+    "previewText": "An object's speed is 64 yards per second. What is the object's speed, in feet per second? (1 yard = 3 feet)"
   },
   "86684ce9": {
     "id": "86684ce9",
@@ -28740,7 +28740,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b46beba9-3c88-4437-9d41-24d6f8623d99",
     "externalId": "af7c40ef-acf4-4f14-9563-4a4d1a99a37d",
-    "previewText": "What is the value of ?"
+    "previewText": "The result of increasing the quantity x by 1,800% is 684. What is the value of x?"
   },
   "551c52b9": {
     "id": "551c52b9",
@@ -28772,7 +28772,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b46c091e-5dd7-4a5c-a2e6-0a9a2c2c7345",
     "externalId": "a1a5d2fd-4a30-4105-b4de-ee544853263c",
-    "previewText": "Which expression represents the amount of money, in dollars, Tilly earns for hours of work?"
+    "previewText": "Tilly earns p dollars for every w hours of work. Which expression represents the amount of money, in dollars, Tilly earns for 39w hours of work?"
   },
   "014c47ab": {
     "id": "014c47ab",
@@ -28792,7 +28792,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b5aee5f6-6347-4f7f-986b-1b5d3c8c34a4",
     "externalId": "3bdb04eb-289a-4c97-b759-9893b1508252",
-    "previewText": "If a flower represented in the table is selected at random, what is the probability of selecting a flower from site A, given that the flower is a tulip?"
+    "previewText": "The table shows the distribution of two types of flowers at two different sites. If a flower represented in the table is selected at random, what is the…"
   },
   "1b8e412e": {
     "id": "1b8e412e",
@@ -28824,7 +28824,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b66eac87-1911-43ca-8432-914f0cd3197f",
     "externalId": "b7ef95ca-02dd-493f-83ea-df8f02986d64",
-    "previewText": "If a number from this data set is selected at random, what is the probability of selecting a positive number?"
+    "previewText": "−11, −9, 26 A data set of three numbers is shown. If a number from this data set is selected at random, what is the probability of selecting a positive number?"
   },
   "568bc2a4": {
     "id": "568bc2a4",
@@ -28856,7 +28856,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b6feb3bc-451d-4525-9adf-c666358b2d8b",
     "externalId": "bc6c4c12-4c9a-4382-963e-957612ede87c",
-    "previewText": "A distance of furlongs is equivalent to how many feet ?"
+    "previewText": "A distance of 354 furlongs is equivalent to how many feet? (1 furlong = 220 yards and 1 yard = 3 feet)"
   },
   "96c3e32d": {
     "id": "96c3e32d",
@@ -28876,7 +28876,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b79782b3-1473-4230-99bf-ad5e894da117",
     "externalId": "65c97795-cef4-4246-9fe9-82f67f8f7823",
-    "previewText": "If a pressure of pounds per square inch of area is exerted on this side of the board, what is the total force, in pounds, exerted on this side of the board?"
+    "previewText": "One side of a flat board has an area of 874 square inches. If a pressure of 19 pounds per square inch of area is exerted on this side of the board, what is the…"
   },
   "98958ae8": {
     "id": "98958ae8",
@@ -28896,7 +28896,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b7e46c87-38b5-4762-8ff1-2d83ff1f2d8d",
     "externalId": "b9761b18-7942-4214-89a5-1726fe26fe75",
-    "previewText": "What is the mean, in meters, of data set C?"
+    "previewText": "Data set A consists of the heights of 75 objects and has a mean of 25 meters. Data set B consists of the heights of 50 objects and has a mean of 65 meters.…"
   },
   "391ae4b2": {
     "id": "391ae4b2",
@@ -28928,7 +28928,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b8fe154b-37b8-4187-863c-dd1005243c95",
     "externalId": "4135b77c-4178-4cdc-8f4a-8f46e634b934",
-    "previewText": "Which of the following must be less for data set F than for data set G?"
+    "previewText": "Data set F consists of 55 integers between 170 and 290. Data set G consists of all the integers in data set F as well as the integer 10. Which of the following…"
   },
   "4096a482": {
     "id": "4096a482",
@@ -28960,7 +28960,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ba5476dc-bbd8-4ec8-95dc-446960da8390",
     "externalId": "f2ee094c-7d77-427f-8375-dbbc8c6aa16b",
-    "previewText": "Which of the following is the most appropriate conclusion?"
+    "previewText": "Based on a random sample from a population, a researcher estimated that the mean value of a certain variable for the population is 20.5, with an associated…"
   },
   "57f45509": {
     "id": "57f45509",
@@ -28992,7 +28992,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ba664366-a929-4500-8d50-7fa7997f51ae",
     "externalId": "da3d86e5-c459-4887-9ed0-fecf17d87773",
-    "previewText": "What is the median of this data set?"
+    "previewText": "The box plot summarizes 15 data values. What is the median of this data set?"
   },
   "2a59eb45": {
     "id": "2a59eb45",
@@ -29012,7 +29012,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "bb791f20-7072-4b03-a56d-34b083361e38",
     "externalId": "b09d507c-3dde-4f24-af93-e07719f875cf",
-    "previewText": "What is the mean, in meters, of data set C?"
+    "previewText": "Data set A consists of the heights of 75 buildings and has a mean of 32 meters. Data set B consists of the heights of 50 buildings and has a mean of 62 meters.…"
   },
   "623dbebb": {
     "id": "623dbebb",
@@ -29032,7 +29032,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "bb812156-24d1-49a9-af95-8b7f023917b6",
     "externalId": "1edfed1c-89c5-4702-a448-e023544a67b4",
-    "previewText": "What is the discounted price of each of the remaining books, in dollars?"
+    "previewText": "A reseller buys certain books for a purchase price of 5.00 dollars each and then marks them each for sale at a consumer price that is 270% of the purchase…"
   },
   "2afd3cec": {
     "id": "2afd3cec",
@@ -29064,7 +29064,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bb89ef6a-ee00-4591-b5ed-ad0dd5ffd276",
     "externalId": "9aa8fbdb-6e32-4b91-81d7-831d0518641e",
-    "previewText": "How many marbles were removed from the group?"
+    "previewText": "After 20% of the original number of marbles in a group were removed from the group, 360 marbles remained in the group. How many marbles were removed from the…"
   },
   "2e92cc21": {
     "id": "2e92cc21",
@@ -29084,7 +29084,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "bb8c34f4-a2e1-40a5-bbbd-9f916a94893c",
     "externalId": "a441304f-3293-46ff-a2c2-cdbb915b8b11",
-    "previewText": "What is the value of ?"
+    "previewText": "The number a is 110% greater than the number b. The number b is 90% less than 47. What is the value of a?"
   },
   "7f84b136": {
     "id": "7f84b136",
@@ -29104,7 +29104,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "bbf83a19-5766-4593-aa5c-933e57a3756b",
     "externalId": "b3f57376-4374-4b2d-ab34-98d991fed767",
-    "previewText": "What is the value of ?"
+    "previewText": "The table summarizes the number of objects in each group. The number of objects in group C is p% of the number of objects in group A. What is the value of p?"
   },
   "77cf4fa6": {
     "id": "77cf4fa6",
@@ -29124,7 +29124,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "bcb927e5-c241-4bcb-9f2a-b6e26af790bb",
     "externalId": "baded933-3db8-4cfd-9e63-74113b894ad5",
-    "previewText": "How many blocks in the container are green?"
+    "previewText": "There are 170 blocks in a container. Of these blocks, 10% are green. How many blocks in the container are green?"
   },
   "94660ba8": {
     "id": "94660ba8",
@@ -29144,7 +29144,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c0585af1-2300-4c01-a4bb-0e2a59c2739d",
     "externalId": "9d4083e9-df43-4c60-9f48-cb64e2d3dc9d",
-    "previewText": "What is this average speed, in miles per hour?"
+    "previewText": "A participant in a bicycle race completes the race with an average speed of 24,816 yards per hour. What is this average speed, in miles per hour? (1 mile =…"
   },
   "ba0e23b0": {
     "id": "ba0e23b0",
@@ -29176,7 +29176,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c19ed306-79f2-494e-94d3-e5fe2c23d46c",
     "externalId": "8edf9775-0d89-4ffa-8b53-27e4265b71f6",
-    "previewText": "What is the value of ?"
+    "previewText": "140 is p% greater than 10. What is the value of p?"
   },
   "c2e7fa6d": {
     "id": "c2e7fa6d",
@@ -29196,7 +29196,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c1d41164-dd36-42e7-8ef2-8b8eca045fcb",
     "externalId": "a9ed5978-3ec1-4d21-966b-82a5c7c417f3",
-    "previewText": "If the total electric flux of the electric field through this surface is , what is the electric flux, in , of the electric field through the larger square?"
+    "previewText": "For an electric field passing through a flat surface perpendicular to it, the electric flux of the electric field through the surface is the product of the…"
   },
   "21e539a0": {
     "id": "21e539a0",
@@ -29228,7 +29228,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c375a3fe-3bab-4e34-96a9-275126508ae6",
     "externalId": "ea65c30d-d2d3-4c66-b79e-881cd28208cf",
-    "previewText": "Which expression represents the number of ounces of water the hose puts in the bucket in minutes at this rate?"
+    "previewText": "A landscaper uses a hose that puts 88x ounces of water in a bucket in 5y minutes. Which expression represents the number of ounces of water the hose puts in…"
   },
   "4837406c": {
     "id": "4837406c",
@@ -29248,7 +29248,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c5b2b684-54a5-4965-9923-d05d5b1e9a14",
     "externalId": "334db357-0b99-4f13-a766-9dde9a462af3",
-    "previewText": "At this speed, what is the time, in seconds, that it would take for the object to travel centimeters?"
+    "previewText": "An object travels at a constant speed of 6 centimeters per second. At this speed, what is the time, in seconds, that it would take for the object to travel 24…"
   },
   "d112bc9d": {
     "id": "d112bc9d",
@@ -29280,7 +29280,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c5c37065-fb0d-40ee-ba41-0841b0d0d8a7",
     "externalId": "c00233af-cadc-465e-9aa2-54ba0b5e6923",
-    "previewText": "During which of the following time periods did the greatest increase in recorded temperature take place?"
+    "previewText": "The scatterplot shows the temperature y, in ° F, recorded by a meteorologist at various times x, in days since June 1. During which of the following time…"
   },
   "3318d37b": {
     "id": "3318d37b",
@@ -29300,7 +29300,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c64eb166-88a6-438d-bcf7-3c2ae2f058ec",
     "externalId": "b5f08f84-0852-405a-b44a-c1ad327e11dd",
-    "previewText": "What is the cost, in dollars, for pounds of the product?"
+    "previewText": "A product costs 11.00 dollars per pound. What is the cost, in dollars, for 6 pounds of the product?"
   },
   "93779b53": {
     "id": "93779b53",
@@ -29332,7 +29332,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c66c6902-d199-4d64-a3c5-e5e579de1d94",
     "externalId": "47edb639-8ebe-471a-ae9d-172195289d2b",
-    "previewText": "How many students chose activity ?"
+    "previewText": "A group of students voted on five after-school activities. The bar graph shows the number of students who voted for each of the five activities. How many…"
   },
   "8c5dbd3e": {
     "id": "8c5dbd3e",
@@ -29352,7 +29352,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c6b1a70a-30b6-4b0f-99f4-f520fbf4aeee",
     "externalId": "29c0769a-6466-4e2e-8793-1978ec02749c",
-    "previewText": "What is the value of ?"
+    "previewText": "The number w is 110% greater than the number z. The number z is 55% less than 50. What is the value of w?"
   },
   "a067c926": {
     "id": "a067c926",
@@ -29384,7 +29384,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c7f6a085-b283-473c-93b7-dc08c62f0c5e",
     "externalId": "ad801a2d-5e09-4c92-b37a-9c8b027d62f2",
-    "previewText": "How many more students were born in August than were born in July?"
+    "previewText": "The bar graph shows the distribution of the number of students from one school who were born in one of four months. How many more students were born in August…"
   },
   "94c65646": {
     "id": "94c65646",
@@ -29404,7 +29404,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c812f352-9f5a-4065-bde3-4f5d4a8e6a70",
     "externalId": "10b6d39c-f6c1-4d7f-a4e7-f4e5220bb807",
-    "previewText": "is of what number?"
+    "previewText": "432 is 96% of what number?"
   },
   "5f3ee607": {
     "id": "5f3ee607",
@@ -29468,7 +29468,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cd9fd868-642c-45c0-bca8-175128a122ab",
     "externalId": "89491281-dcad-499e-8fe5-2563d680985f",
-    "previewText": "Which of the following is closest to the slope of the line of best fit shown?"
+    "previewText": "In the given scatterplot, a line of best fit for the data is shown. Which of the following is closest to the slope of the line of best fit shown?"
   },
   "54cb53cf": {
     "id": "54cb53cf",
@@ -29488,7 +29488,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "ceee96ef-a578-4783-810e-313e3e5120d5",
     "externalId": "5c387bc7-97b0-4bcf-b06a-892858d9b7b1",
-    "previewText": "If the number of zebras in this population in is of the number of zebras in this population in , what is the value of , to the nearest whole number?"
+    "previewText": "The number of zebras in a population in 2018 was 1.27 times the number of zebras in this population in 2014. If the number of zebras in this population in 2014…"
   },
   "7b731fc3": {
     "id": "7b731fc3",
@@ -29508,7 +29508,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "cf164a9d-bae2-4677-a720-a0e9efd13edf",
     "externalId": "3b2762db-3e04-4423-acad-306a8ce4ed60",
-    "previewText": "What number is greater than ?"
+    "previewText": "What number is 40% greater than 115?"
   },
   "e9f4521a": {
     "id": "e9f4521a",
@@ -29528,7 +29528,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "cfdde65f-29b0-4816-9495-317d9c390c25",
     "externalId": "2ac7bdf3-7d6c-4145-a9a6-af9bf15e1765",
-    "previewText": "What is the value of ?"
+    "previewText": "13 is p% of 25. What is the value of p?"
   },
   "89c39d77": {
     "id": "89c39d77",
@@ -29548,7 +29548,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d0af7624-bc24-4e31-bb1f-a06110e72fd2",
     "externalId": "d2f59729-f3aa-4681-adb0-ddf2309976b8",
-    "previewText": "What was this average speed, in yards per hour?"
+    "previewText": "A competition consisted of four different events. One participant completed the first event with an average speed of 20.300 miles per hour. What was this…"
   },
   "dccdb20c": {
     "id": "dccdb20c",
@@ -29568,7 +29568,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d2052bb6-6a47-4153-ba85-c0a5d3b5e385",
     "externalId": "c709983b-f5d2-4f76-8755-5eb306b94baa",
-    "previewText": "How many black tiles are in the box?"
+    "previewText": "There are 450 tiles in a box. Of these tiles, 6% are black. How many black tiles are in the box?"
   },
   "89f20d9e": {
     "id": "89f20d9e",
@@ -29600,7 +29600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d3cd5898-69cf-4a80-9a67-3f191809b685",
     "externalId": "edb435d2-fe23-4422-9f29-3461bdaa70a9",
-    "previewText": "What is the probability of selecting a participant from group A, given that the participant is at least 10 years of age?"
+    "previewText": "The table summarizes the distribution of age and assigned group for 90 participants in a study. One of these participants will be selected at random. What is…"
   },
   "a03b7e02": {
     "id": "a03b7e02",
@@ -29632,7 +29632,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d49542e0-30e3-4895-8dbf-f423bfc3cd6c",
     "externalId": "4c22545c-b1dc-417e-a342-b8115c476ce0",
-    "previewText": "Which of the following is the best description of function ?"
+    "previewText": "The table shows selected values from function f. Which of the following is the best description of function f?"
   },
   "3d73a58b": {
     "id": "3d73a58b",
@@ -29652,7 +29652,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d55aa43a-ebf0-42fb-a63e-55799194560d",
     "externalId": "0e0b2da3-40d6-47ae-8c52-727851d9038b",
-    "previewText": "What is the discounted price of each remaining souvenir, in dollars?"
+    "previewText": "A gift shop buys souvenirs at a wholesale price of 7.00 dollars each and resells them each at a retail price that is 290% of the wholesale price. At the end of…"
   },
   "7b1a3200": {
     "id": "7b1a3200",
@@ -29684,7 +29684,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d6ab4fbb-9c79-4a81-a784-84a3c4985d69",
     "externalId": "32c749f0-91ae-4721-8ecd-9eac7aa1f372",
-    "previewText": "Based on the dot plot, how many sea stars had a diameter, to the nearest inch, of inches?"
+    "previewText": "To study the characteristics of sea stars in a group of tide pools, researchers measured the diameter of the sea stars within the tide pools. The dot plot…"
   },
   "b8150b17": {
     "id": "b8150b17",
@@ -29716,7 +29716,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d7b6e042-1068-4911-953c-ba6791984b53",
     "externalId": "ccd77c85-b9f7-42eb-9d6f-78971c82adf8",
-    "previewText": "What is the probability of selecting a bead that has a defect?"
+    "previewText": "For a particular machine that produces beads, 29 out of every 100 beads it produces have a defect. A bead produced by the machine will be selected at random.…"
   },
   "7d093333": {
     "id": "7d093333",
@@ -29748,7 +29748,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d84535fd-cae5-451b-9b44-52a1e7c6cf4f",
     "externalId": "3a321846-3dc0-4a6d-82e6-2cfcf81ef623",
-    "previewText": "Which of the following is closest to this rate in square meters per minute ?"
+    "previewText": "The area of a rectangular region is increasing at a rate of 250 square feet per hour. Which of the following is closest to this rate in square meters per…"
   },
   "fdfc90e4": {
     "id": "fdfc90e4",
@@ -29780,7 +29780,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d9064bc5-4daf-4023-8435-bb21bfa5a1f3",
     "externalId": "a83d8fcc-ddc5-4441-bd22-76b4ad2b5e1c",
-    "previewText": "At , which of the following is closest to the y -value predicted by the line of best fit?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. A line of best fit for the data is also shown. At x = 32, which of the following is…"
   },
   "674a4084": {
     "id": "674a4084",
@@ -29812,7 +29812,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d97d6045-368d-4400-bc4f-8025d474dac3",
     "externalId": "e098ab1f-ca25-4df4-862e-fe8448392a67",
-    "previewText": "What is this speed, in yards per second?"
+    "previewText": "An insect moves at a speed of three twentieths feet per second. What is this speed, in yards per second? (3 feet = 1 yard)"
   },
   "a0b165f8": {
     "id": "a0b165f8",
@@ -29844,7 +29844,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "da0505fd-727c-46b7-b78c-d4dca9a6593f",
     "externalId": "71e0f3ea-a756-49f9-bc0d-dbe87bc5a198",
-    "previewText": "How many dragonflies were in the habitat on January ?"
+    "previewText": "A scientist studying the life cycle of dragonflies counted the number of dragonflies in a certain habitat each day for 46 days. On February 15, there were 99…"
   },
   "34e18ce4": {
     "id": "34e18ce4",
@@ -29876,7 +29876,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "da42e772-492a-4180-bca7-bbf5c7bb8ae3",
     "externalId": "ee20c3bc-a074-467b-a5ec-dafc0c828d64",
-    "previewText": "How many balls are in the box?"
+    "previewText": "There are 350 objects in a box. Of these objects, 4% are balls. How many balls are in the box?"
   },
   "c943acba": {
     "id": "c943acba",
@@ -29908,7 +29908,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "da9b70b6-3634-4c8e-b810-1cd1cde362fe",
     "externalId": "cbb0b5cc-7884-4efa-9c98-8b2dc77d2668",
-    "previewText": "If a house from this street is selected at random, what is the probability of selecting a house that is blue?"
+    "previewText": "On a street with 7 houses, 2 houses are blue. If a house from this street is selected at random, what is the probability of selecting a house that is blue?"
   },
   "1e562f24": {
     "id": "1e562f24",
@@ -29940,7 +29940,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "db5c21a9-cf35-4099-bd40-7fd4a6e07386",
     "externalId": "993a9eaf-5cb2-4e31-b138-e7b5002d37c5",
-    "previewText": "Based on this estimate and margin of error, which of the following is the most appropriate conclusion about the proportion of the population that has the cha…"
+    "previewText": "To estimate the proportion of a population that has a certain characteristic, a random sample was selected from the population. Based on the sample, it is…"
   },
   "048811bd": {
     "id": "048811bd",
@@ -29972,7 +29972,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dce53468-12d5-4de1-950c-8a7d9a721089",
     "externalId": "ae635e6f-331e-4b53-b528-468662017b4e",
-    "previewText": "What is of ?"
+    "previewText": "What is 10% of 370?"
   },
   "e9129a5c": {
     "id": "e9129a5c",
@@ -30004,7 +30004,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dce5b168-ab57-4cdc-9426-2b307041dcf3",
     "externalId": "e798b8cb-3417-44f6-9cd9-077bb0117c35",
-    "previewText": "Which of the following is closest to the slope of the line of best fit?"
+    "previewText": "In the given scatterplot, a line of best fit for the data is shown. Which of the following is closest to the slope of the line of best fit?"
   },
   "916ffe9b": {
     "id": "916ffe9b",
@@ -30036,7 +30036,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dd10b902-846b-47d1-8a62-0081b58cdf0d",
     "externalId": "ec66cd13-3613-4629-8a7c-c4dbfb4b53f7",
-    "previewText": "According to the poll, if people vote in the election, by how many votes would Angel Cruz be expected to win?"
+    "previewText": "The table shows the results of a poll. A total of 803 voters selected at random were asked which candidate they would vote for in the upcoming election.…"
   },
   "8173f32b": {
     "id": "8173f32b",
@@ -30068,7 +30068,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dd7f6f70-61aa-4a54-b703-cb7a9fede60a",
     "externalId": "c2be4ad8-5127-48a8-8cd4-4a6d2c61e2c6",
-    "previewText": "Which of the following is a plausible statement about the mean price of a carton of grape tomatoes for all locations that sell this product in Utah?"
+    "previewText": "An analyst collected data on the price of a carton of grape tomatoes at 30 locations selected at random in Utah. The mean price of a carton of grape tomatoes…"
   },
   "0a99e5bb": {
     "id": "0a99e5bb",
@@ -30100,7 +30100,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e035f6a3-cdec-42b3-b0c9-1644c7aca3e3",
     "externalId": "3d240b77-f771-4bb8-aa9a-72ee23938503",
-    "previewText": "If a number from this data set is selected at random, what is the probability of selecting a negative number?"
+    "previewText": "−13, 4, 23 A data set of three numbers is shown. If a number from this data set is selected at random, what is the probability of selecting a negative number?"
   },
   "9b5b23fc": {
     "id": "9b5b23fc",
@@ -30132,7 +30132,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e0717857-0c6f-45e8-ae0f-d9b7c985a8a2",
     "externalId": "87f878d4-305d-414f-8da8-f430f23c0bfd",
-    "previewText": "For , the function is defined as follows: equals of Which of the following could describe this function?"
+    "previewText": "For x > 0, the function f is defined as follows: f(x) equals 201% of x Which of the following could describe this function?"
   },
   "4e527894": {
     "id": "4e527894",
@@ -30164,7 +30164,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e085dcde-bd57-4548-b543-5e4afd501273",
     "externalId": "358c4098-f436-45ec-84bc-42d1c0fa62e0",
-    "previewText": "If one of these buttons is selected at random, what is the probability of selecting a white button?"
+    "previewText": "There are 20 buttons in a bag: 8 white buttons, 2 orange buttons, and 10 brown buttons. If one of these buttons is selected at random, what is the probability…"
   },
   "c78bb2b8": {
     "id": "c78bb2b8",
@@ -30196,7 +30196,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e1c55017-182f-4520-b0ff-7865b05c7daa",
     "externalId": "a97f29fd-deb9-4f76-baff-4f4bea70e929",
-    "previewText": "What was the mean length of all gray seals the scientist measured for this study?"
+    "previewText": "A scientist measured the lengths of 240 gray seals from Muskeget Island and 120 gray seals from Sable Island. The scientist determined that the mean length of…"
   },
   "ad1d6adb": {
     "id": "ad1d6adb",
@@ -30228,7 +30228,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e3176ba8-fa53-47f7-935a-0a0a8b579b82",
     "externalId": "cb21253d-b0c2-4157-bf21-8fa351eb6b79",
-    "previewText": "What was the percent increase in the number of coins in this collection?"
+    "previewText": "The number of coins in a collection increased from 9 to 90. What was the percent increase in the number of coins in this collection?"
   },
   "040f2a84": {
     "id": "040f2a84",
@@ -30248,7 +30248,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e3aefe15-3733-4213-bf34-a61dde6c6c02",
     "externalId": "ee0361d9-4c33-463e-a8a8-6830e04fd051",
-    "previewText": "What was the store's cost, in dollars, for the shirt?"
+    "previewText": "The regular price of a shirt at a store is $11.70. The sale price of the shirt is 80% less than the regular price, and the sale price is 30% greater than the…"
   },
   "eaab8bc1": {
     "id": "eaab8bc1",
@@ -30268,7 +30268,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e611c307-ad7d-4abe-8e3a-91a384882a98",
     "externalId": "71ad6fcc-0b8a-4040-a827-1cf9cc1ed910",
-    "previewText": "How many of these seeds sprouted?"
+    "previewText": "Out of 300 seeds that were planted, 80% sprouted. How many of these seeds sprouted?"
   },
   "46b2e169": {
     "id": "46b2e169",
@@ -30288,7 +30288,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e796da1f-19f5-4299-9b11-c6d1a5c28717",
     "externalId": "8ca1b832-2ebe-42a6-8230-1909e855394d",
-    "previewText": "If one of these pens is selected at random, what is the probability of selecting a red pen?"
+    "previewText": "A box contains 13 red pens and 37 blue pens. If one of these pens is selected at random, what is the probability of selecting a red pen? (Express your answer…"
   },
   "8213b1b3": {
     "id": "8213b1b3",
@@ -30308,7 +30308,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e86ba0c6-6b12-498f-b451-8f3c6401b662",
     "externalId": "f3910fb9-490b-407a-b587-704499bf653f",
-    "previewText": "If a sample of this substance has a mass of grams, what is the maximum mass, in grams, of phosphorus the sample can contain to meet these standards?"
+    "previewText": "According to a set of standards, a certain type of substance can contain a maximum of 0.001% phosphorus by mass. If a sample of this substance has a mass of…"
   },
   "ecf8d15f": {
     "id": "ecf8d15f",
@@ -30340,7 +30340,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e98814f4-bca9-4350-ae7d-6cf5159053ca",
     "externalId": "d508e9d9-e929-4af5-bec0-719d24880e3c",
-    "previewText": "If one of these children is selected at random, what is the probability of selecting a child who chose a vegetarian sandwich?"
+    "previewText": "A total of 50 children attended a summer camp and were offered 4 types of sandwiches. The table shows the number of children who chose each type of sandwich.…"
   },
   "bc59c2d9": {
     "id": "bc59c2d9",
@@ -30372,7 +30372,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e9f3c0f6-4cc8-417b-9496-125e7eba5290",
     "externalId": "be404513-86c1-473f-9573-d0ef7f6ac666",
-    "previewText": "At a distance of feet above sea level, what is the temperature, , predicted by the line of best fit?"
+    "previewText": "The scatterplot shows the temperature, in° Fahrenheit (° F), and the distance above sea level, in feet, measured at 6 locations on Mount Jefferson. A line of…"
   },
   "50b2807e": {
     "id": "50b2807e",
@@ -30404,7 +30404,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ebcfa219-9bbe-4ba9-8df5-288f890eae20",
     "externalId": "f1d73552-b37d-4f00-870e-29249c5ffb4b",
-    "previewText": "Which of the following equations is the most appropriate linear model for the data shown?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. Which of the following equations is the most appropriate linear model for the data shown?"
   },
   "34f8cd89": {
     "id": "34f8cd89",
@@ -30436,7 +30436,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ec98d7b7-2c69-420c-b19d-cff5e3723601",
     "externalId": "dabe922d-3778-48a9-88e7-926763881b51",
-    "previewText": "Which of the following is closest to the percentage of the items in the box that are not rectangular green metal items?"
+    "previewText": "37% of the items in a box are green. Of those, 37% are also rectangular. Of the green rectangular items, 42% are also metal. Which of the following is closest…"
   },
   "6fca0144": {
     "id": "6fca0144",
@@ -30468,7 +30468,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ed1883e1-6c73-4c01-9d60-0f3ec131f76d",
     "externalId": "4c42a273-cc25-495c-8315-77ecc0dd2ea9",
-    "previewText": "Based on the design of the study, what is the largest group to which these results can be applied?"
+    "previewText": "For a baobab tree habitat in South Africa, a scientist randomly selected 50 baobab trees that were 17 years old and randomly assigned them to two groups. Each…"
   },
   "24a1e6a7": {
     "id": "24a1e6a7",
@@ -30500,7 +30500,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "eeba629b-94c9-4fe9-b590-c2961a5f98ca",
     "externalId": "59d31da7-fdd1-4c5d-bf7e-1927db0fb130",
-    "previewText": "Which of the following is closest to the slope of this line of best fit?"
+    "previewText": "The scatterplot shows the relationship between two variables, x and y. A line of best fit is also shown. Which of the following is closest to the slope of this…"
   },
   "11b06e35": {
     "id": "11b06e35",
@@ -30532,7 +30532,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ef368fb9-1846-418b-8940-513269e156cd",
     "externalId": "d6f5d386-dd70-4e85-96cc-2c0859c39acc",
-    "previewText": "To the nearest whole number, what is the mass, in kilograms, of this sample?"
+    "previewText": "The density of a certain solid substance is 813 kilograms per cubic meter. A sample of this substance is in the shape of a cube, where each edge has a length…"
   },
   "39aa146d": {
     "id": "39aa146d",
@@ -30564,7 +30564,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f0292b5f-3705-4a8e-bb65-76b8efa19f66",
     "externalId": "62f651c4-37e7-4fa9-8a3d-ff62ceb23066",
-    "previewText": "Which of the following is closest to the slope of the line of best fit shown?"
+    "previewText": "The scatterplot shows the relationship between x and y. A line of best fit is also shown. Which of the following is closest to the slope of the line of best…"
   },
   "58171b5e": {
     "id": "58171b5e",
@@ -30596,7 +30596,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f055e587-6355-4327-997f-d47cbc5762c1",
     "externalId": "741f638a-272e-4982-91a9-50a01668f587",
-    "previewText": "Which of the following functions best models how the value of the investment changes over time?"
+    "previewText": "Each year, the value of an investment increases by 0.49% of its value the previous year. Which of the following functions best models how the value of the…"
   },
   "d7a3179d": {
     "id": "d7a3179d",
@@ -30616,7 +30616,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "f064ed4b-2fe0-499c-a4a8-0833dd90d842",
     "externalId": "4c11262b-41b4-4c46-84a0-c2f957e8f9e5",
-    "previewText": "How many yards are equivalent to inches?"
+    "previewText": "How many yards are equivalent to 1,116 inches? (1 yard = 36 inches)"
   },
   "d6456c7a": {
     "id": "d6456c7a",
@@ -30648,7 +30648,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f07d28da-c2d0-4840-a8f6-41ab9e939fe0",
     "externalId": "56513b01-fe94-443b-8898-f5643702eab1",
-    "previewText": "What is the area, in square miles , of this park?"
+    "previewText": "A certain park has an area of 11,863,808 square yards. What is the area, in square miles, of this park? (1 mile = 1,760 yards)"
   },
   "4347a032": {
     "id": "4347a032",
@@ -30680,7 +30680,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f1037493-022d-4ee3-8226-2b25eb4d9cee",
     "externalId": "f715f428-619d-426d-993d-afd4cdeeb5d5",
-    "previewText": "How many teaspoons are equivalent to tablespoons?"
+    "previewText": "How many teaspoons are equivalent to 44 tablespoons? (3 teaspoons = 1 tablespoon)"
   },
   "51c9d65f": {
     "id": "51c9d65f",
@@ -30712,7 +30712,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f446937b-00fb-4f60-8d0e-e89e628a1907",
     "externalId": "252ab91d-897c-4c0d-8d50-e60456359300",
-    "previewText": "If the width of the rectangular region increases by units, how must the length change to maintain this ratio?"
+    "previewText": "For a certain rectangular region, the ratio of its length to its width is 35 to 10. If the width of the rectangular region increases by 7 units, how must the…"
   },
   "763e6769": {
     "id": "763e6769",
@@ -30744,7 +30744,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f4bd2c4e-357c-42cb-80f2-351c3e4a6a16",
     "externalId": "9ff69db4-88d5-4c3b-ad95-8bd4d0c3f462",
-    "previewText": "When , what is the value of in terms of ?"
+    "previewText": "The ratio x to y is equivalent to the ratio 12 to t. When x = 156, what is the value of y in terms of t?"
   },
   "25faa756": {
     "id": "25faa756",
@@ -30764,7 +30764,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "f53593e5-cca2-499d-a5e9-a3d4e5772478",
     "externalId": "38d4bbcc-99b8-4fc3-8247-5add78d4c1dd",
-    "previewText": "The number is how many times ?"
+    "previewText": "The number a is 60% greater than the positive number b. The number c is 45% less than a. The number c is how many times b?"
   },
   "ad911622": {
     "id": "ad911622",
@@ -30796,7 +30796,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f65322f4-7b1d-4535-afa3-be7fc37f3a13",
     "externalId": "02ff4aa9-be78-434c-a64d-d18b83b4e58a",
-    "previewText": "What was the net percentage increase in the value of the collectible comic book from the end of to the end of ?"
+    "previewText": "The value of a collectible comic book increased by 167% from the end of 2011 to the end of 2012 and then decreased by 16% from the end of 2012 to the end of…"
   },
   "8d63b6f1": {
     "id": "8d63b6f1",
@@ -30828,7 +30828,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f91c402a-d4ae-4fa4-8019-5e3e053a6f44",
     "externalId": "3a14beb2-aad4-426f-afd8-d1bd9dbaf599",
-    "previewText": "How many offspring did the -pound gray wolf produce?"
+    "previewText": "The scatterplot shows the relationship between the weight, in pounds, of each of 9 female gray wolves on April 30 and the number of offspring each gray wolf…"
   },
   "25fc031a": {
     "id": "25fc031a",
@@ -30860,7 +30860,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fa1fbad5-2882-40ab-8fbc-b1b54d0a0d24",
     "externalId": "7d86a5e3-51f9-4e0f-9b63-3de9936e8dd1",
-    "previewText": "Which statement best compares the standard deviations of number of units sold for these companies?"
+    "previewText": "The histograms summarize the distributions of number of units sold, in thousands, for company A and company B. Which statement best compares the standard…"
   },
   "d72a2b4d": {
     "id": "d72a2b4d",
@@ -30892,7 +30892,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fc326aeb-4cf6-4d75-af91-6d0b41c120d3",
     "externalId": "884dde13-7464-48c1-89f7-7a74bb1e025e",
-    "previewText": "What is the value of ?"
+    "previewText": "In March, the price of a collectible card was $15.50. In April, the price of the collectible card was $17.36. The price of the collectible card in April was p%…"
   },
   "4e375d1f": {
     "id": "4e375d1f",
@@ -30924,7 +30924,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fe8cc9c5-3096-4d68-860b-9627f7fb47f7",
     "externalId": "c11c7138-6922-4b01-8ac3-981d24884e18",
-    "previewText": "How many meters are equivalent to centimeters?"
+    "previewText": "How many meters are equivalent to 2,300 centimeters? (100 centimeters = 1 meter)"
   },
   "771ee744": {
     "id": "771ee744",
@@ -30956,7 +30956,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fec108b3-c3d7-492b-8940-83665b9d3107",
     "externalId": "6c847302-0dac-4944-8362-0bed796f6728",
-    "previewText": "How many marbles in the container are red?"
+    "previewText": "There are 320 marbles in a container. Of these marbles, 10% are red. How many marbles in the container are red?"
   },
   "e9ed719f": {
     "id": "e9ed719f",
@@ -30976,7 +30976,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "fefedf83-2871-4ede-9c2d-531f6135dfa9",
     "externalId": "1c586d1c-5c87-4b4c-adf1-b5791827526c",
-    "previewText": "If one of these tiles is selected at random, what is the probability of selecting a red tile?"
+    "previewText": "The table summarizes the distribution of color and shape for 100 tiles of equal area. If one of these tiles is selected at random, what is the probability of…"
   },
   "6d99b141": {
     "id": "6d99b141",
@@ -30996,7 +30996,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0053ca91-ad76-40ab-8f72-b5b3ced85bee",
     "externalId": "dbda3b6a-f820-4919-8708-c6088f04c080",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure, A C = C D. The measure of angle E B C is 45°, and the measure of angle A C D is 104°. What is the value of x?"
   },
   "9912e19f": {
     "id": "9912e19f",
@@ -31028,7 +31028,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0305987d-9096-4899-b1e8-c53a2e9572aa",
     "externalId": "7d655176-161a-479c-b588-adb3cf6c69c2",
-    "previewText": "What is the measure of angle ?"
+    "previewText": "Triangles E F G and J K L are congruent, where E, F, and G correspond to J, K, and L, respectively. The measure of angle E is 45° and the measure of angle F is…"
   },
   "4b7bb316": {
     "id": "4b7bb316",
@@ -31048,7 +31048,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "03228106-76cd-4571-a4a9-46da38a37bc6",
     "externalId": "f59b253c-f13a-4027-850d-9d1abc35bde5",
-    "previewText": "What is the exterior surface area, in square inches, of this box without a lid?"
+    "previewText": "The length of each edge of a box is 29 inches. Each side of the box is in the shape of a square. The box does not have a lid. What is the exterior surface…"
   },
   "e10d8313": {
     "id": "e10d8313",
@@ -31068,7 +31068,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0485784b-588b-4744-8b26-a0d5b3a792ae",
     "externalId": "8a0d3a20-6326-4fe6-a269-38ef70418956",
-    "previewText": "What is the measure, in degrees, of ?"
+    "previewText": "In the figure shown, points Q, R, S, and T lie on line segment P V, and line segment R U intersects line segment S X at point W. The measure of angle S Q X is…"
   },
   "bcb66188": {
     "id": "bcb66188",
@@ -31100,7 +31100,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "04a12a1c-1d2a-43ce-bc5f-609b428a4bb8",
     "externalId": "62bc2dfe-0a0c-45ec-a764-c5f84ddbce67",
-    "previewText": "If , what is the value of ?"
+    "previewText": "Triangle F G H is similar to triangle J K L, where angle F corresponds to angle J and angles G and K are right angles. If sine (F) = 308/317, what is the value…"
   },
   "5207e508": {
     "id": "5207e508",
@@ -31132,7 +31132,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "06b94e29-7b4a-4080-bb35-73d9386187ad",
     "externalId": "7bf2c7eb-d2eb-49db-a4cf-7cd376347a2c",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure, line m is parallel to line n. What is the value of w?"
   },
   "e5c57163": {
     "id": "e5c57163",
@@ -31152,7 +31152,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0c4cf983-0e31-473d-ba75-7107c2754540",
     "externalId": "555b2745-a82f-4231-a6df-c31085a80638",
-    "previewText": "What is the value of ?"
+    "previewText": "Square A has side lengths that are 166 times the side lengths of square B. The area of square A is k times the area of square B. What is the value of k?"
   },
   "33e29881": {
     "id": "33e29881",
@@ -31184,7 +31184,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0cb116a1-df55-4959-878c-cfbff26e1227",
     "externalId": "19da9e4a-267f-405a-bab5-768d4d5c4c29",
-    "previewText": "What is the value of ?"
+    "previewText": "In right triangle R S T, the sum of the measures of angle R and angle S is 90 degrees. The value of sine (R) is (√(15))/4. What is the value of cosine (S)?"
   },
   "93f48423": {
     "id": "93f48423",
@@ -31216,7 +31216,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0df8a010-7169-4b26-a044-1e68e18a5315",
     "externalId": "05f34b6c-f496-4574-bc7b-cffaaa469975",
-    "previewText": "What is the area, in square inches, of a rectangle with a length of inches and a width of inches?"
+    "previewText": "What is the area, in square inches, of a rectangle with a length of 7 inches and a width of 6 inches?"
   },
   "5252e606": {
     "id": "5252e606",
@@ -31248,7 +31248,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0e07dfe3-a42f-41e8-ae86-7ad9a2b6352c",
     "externalId": "21b61a47-8395-41b7-9031-ab756ca63c22",
-    "previewText": "What is the area, , of the square?"
+    "previewText": "The side length of a square is 55 centimeters (cm). What is the area, in cm², of the square?"
   },
   "bb560789": {
     "id": "bb560789",
@@ -31280,7 +31280,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0e473b73-e156-4271-967b-76074b24a270",
     "externalId": "09ef21b2-86ef-4977-8eef-37b47c81624e",
-    "previewText": "What is the total area of triangle R and square S, ?"
+    "previewText": "Triangle R has an area of 80 square centimeters (cm²). Square S has side lengths of 4 cm. What is the total area of triangle R and square S, in cm²?"
   },
   "9342ca50": {
     "id": "9342ca50",
@@ -31312,7 +31312,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0e81d428-6b81-4008-a3d8-8ad7a2d41b71",
     "externalId": "2d07d31c-7627-4c6e-813d-60c0e28346b7",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure shown, line segment B C is parallel to line segment A D and x = 22. Line t passes through points A and C. What is the value of y?"
   },
   "983412ea": {
     "id": "983412ea",
@@ -31332,7 +31332,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "0ec89a9f-21a7-4bc9-a3fd-f3c47ea2dee9",
     "externalId": "bca754b0-4853-461c-a71b-c465e54cbb57",
-    "previewText": "What is the length, in units, of an edge of the base?"
+    "previewText": "A right square prism has a height of 14 units. The volume of the prism is 2,016 cubic units. What is the length, in units, of an edge of the base?"
   },
   "a4c0547f": {
     "id": "a4c0547f",
@@ -31364,7 +31364,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "0f4b236a-c59f-42f3-bdb1-1290f4b38312",
     "externalId": "2124991b-31a9-4ce3-a963-094142d78f70",
-    "previewText": "If , what is the perimeter, in units, of triangle ?"
+    "previewText": "In triangle X Y Z, angle Z is a right angle and the length of line segment Y Z is 24 units. If tangent X = 12/35, what is the perimeter, in units, of triangle…"
   },
   "659cb706": {
     "id": "659cb706",
@@ -31396,7 +31396,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "10a7166c-bf70-4c2f-b07d-01961086f898",
     "externalId": "1673e5c1-c49a-4299-ab8c-5435403ce71d",
-    "previewText": "Which of the following has the same value as ?"
+    "previewText": "Triangle X Y Z shown is a right triangle. Which of the following has the same value as sine X?"
   },
   "1f0b582e": {
     "id": "1f0b582e",
@@ -31428,7 +31428,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1326ec1b-a2df-4ef5-9ebd-148d67354150",
     "externalId": "bf7a641a-e835-4a95-a957-157c3c91e4ca",
-    "previewText": "What is the length, in centimeters, of one side of square Y?"
+    "previewText": "Square X has a side length of 12 centimeters. The perimeter of square Y is 2 times the perimeter of square X. What is the length, in centimeters, of one side…"
   },
   "deff8a2f": {
     "id": "deff8a2f",
@@ -31460,7 +31460,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "14f001eb-da67-431b-97c9-32238c677dcc",
     "externalId": "1f5958dc-ffc1-426c-8358-d8fbb4354de4",
-    "previewText": "What is the volume, in cubic meters, of the cylinder?"
+    "previewText": "The circumference of the base of a right circular cylinder is 20 π meters, and the height of the cylinder is 6 meters. What is the volume, in cubic meters, of…"
   },
   "d5f349b7": {
     "id": "d5f349b7",
@@ -31492,7 +31492,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "16b8a398-2d02-400e-b5e3-f1270f5a9c35",
     "externalId": "dbae1ccb-c727-453d-aad3-d9808097dcfd",
-    "previewText": "If the measure of angle is , what is the measure of angle ?"
+    "previewText": "Right triangles P Q R and S T U are similar, where P corresponds to S. If the measure of angle Q is 18°, what is the measure of angle S?"
   },
   "babd7461": {
     "id": "babd7461",
@@ -31524,7 +31524,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "184aded1-d106-497a-91b7-b7d6aa8fc46b",
     "externalId": "b2842dd1-e205-4ff0-a977-6379b5655857",
-    "previewText": "What is the perimeter of triangle ?"
+    "previewText": "In the figure shown, triangle J K L is similar to triangle R S T, where J corresponds to R and K corresponds to S. The length of line segment J K is 15, and…"
   },
   "686b5212": {
     "id": "686b5212",
@@ -31544,7 +31544,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "19073eba-8dbd-4a20-8045-b61f18ee98ad",
     "externalId": "c39deac6-0f67-4431-b530-e4745624b358",
-    "previewText": "If , what is the value of ?"
+    "previewText": "In the figure, line q is parallel to line r, and both lines are intersected by line s. If y = 2x + 8, what is the value of x?"
   },
   "59cb654c": {
     "id": "59cb654c",
@@ -31576,7 +31576,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1b3ef53d-5955-43a6-8a0b-25caea2d569c",
     "externalId": "4a39e52e-02ea-49d7-a695-87a667bdb785",
-    "previewText": "What is the side length, in inches, of this square?"
+    "previewText": "The area of a square is 64 square inches. What is the side length, in inches, of this square?"
   },
   "e86f0651": {
     "id": "e86f0651",
@@ -31608,7 +31608,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1c42bb18-c593-4b15-bf28-c5f3820098be",
     "externalId": "fc7a142b-274d-4f6f-ab55-5f7708568898",
-    "previewText": "What is the area, in square meters, of the circle?"
+    "previewText": "A circle has a radius of 43 meters. What is the area, in square meters, of the circle?"
   },
   "96467fea": {
     "id": "96467fea",
@@ -31640,7 +31640,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1ce23c3c-71db-4971-999e-8a0239b7dfc3",
     "externalId": "22accec5-7fd4-4bbf-8af1-a6077fe56fc3",
-    "previewText": "What is the total area, in , of circles N and M?"
+    "previewText": "Circle N has a radius of 7 millimeters (mm). Circle M has an area of 64 π m m². What is the total area, in m m², of circles N and M?"
   },
   "858fd1cf": {
     "id": "858fd1cf",
@@ -31672,7 +31672,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1d22ac14-4566-4660-b274-2f7e3cb16be4",
     "externalId": "e7973fae-0e6b-4fe9-bac8-a13801f05c72",
-    "previewText": "Which of the following points also lies on line ?"
+    "previewText": "A circle in the xy-plane has its center at (−1, 1). Line t is tangent to this circle at the point (5, −4). Which of the following points also lies on line t?"
   },
   "9adb86ed": {
     "id": "9adb86ed",
@@ -31704,7 +31704,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1d46e875-8242-41cb-ae1e-49499b25091a",
     "externalId": "22d64b0b-de62-4d03-bfd1-a0f9bfc7fb43",
-    "previewText": "What is the length, in inches, of ?"
+    "previewText": "Points Q and R lie on a circle with center P. The radius of this circle is 9 inches. Triangle P Q R has a perimeter of 31 inches. What is the length, in…"
   },
   "096c7ef5": {
     "id": "096c7ef5",
@@ -31736,7 +31736,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1e504c4c-1eb2-48d4-9fe5-a916cfffb617",
     "externalId": "924fda1b-aa0e-4da6-bd05-7a55e96639dd",
-    "previewText": "What is the value of ?"
+    "previewText": "The three points shown define a circle. The circumference of this circle is k π, where k is a constant. What is the value of k?"
   },
   "9966235e": {
     "id": "9966235e",
@@ -31768,7 +31768,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "1f0e2444-ae3c-4f89-9187-756c4e090a5d",
     "externalId": "01daee35-6a84-4baf-8ed5-3ef4ff55b251",
-    "previewText": "To the nearest cubic inch, what is the volume of the space in the cube not taken up by the sphere?"
+    "previewText": "A cube has an edge length of 68 inches. A solid sphere with a radius of 34 inches is inside the cube, such that the sphere touches the center of each face of…"
   },
   "2b41a4c4": {
     "id": "2b41a4c4",
@@ -31788,7 +31788,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "1f53d76a-689e-4041-b5c6-2071b2956301",
     "externalId": "cdf507c8-4e6e-437e-bae9-d9f6a9e92f13",
-    "previewText": "What is the volume, in cubic meters, of the prism?"
+    "previewText": "A right rectangular prism has a length of 11 meters, a width of 8 meters, and a height of 10 meters. What is the volume, in cubic meters, of the prism?"
   },
   "a0369739": {
     "id": "a0369739",
@@ -31820,7 +31820,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "20928cc3-f440-48bf-90d4-e60e8f4560f1",
     "externalId": "6c28e838-bf2a-4be6-ba95-64b7eb7c520d",
-    "previewText": "What is the value of ?"
+    "previewText": "In triangle A B C, the measure of angle B is 90° and line segment B D is an altitude of the triangle. The length of line segment A B is 15 and the length of…"
   },
   "a07ed090": {
     "id": "a07ed090",
@@ -31852,7 +31852,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "224e737b-b611-442b-af26-ef476da15a5b",
     "externalId": "c1c7e4d7-d6dc-4e54-8b49-cbd88eab7153",
-    "previewText": "Which of the following could represent the radius , in terms of , and the height , in terms of , of the second cylinder?"
+    "previewText": "The figure shown is a right circular cylinder with a radius of r and height of h. A second right circular cylinder (not shown) has a volume that is 392 times…"
   },
   "cbe8ca31": {
     "id": "cbe8ca31",
@@ -31884,7 +31884,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2329cf42-ea2f-4a2f-a69d-609b310dd7ca",
     "externalId": "baefd1d0-91cf-4b82-9c41-2145510636af",
-    "previewText": "What is the measure of ?"
+    "previewText": "In triangle X Y Z, the measure of angle X is 24° and the measure of angle Y is 98°. What is the measure of angle Z?"
   },
   "3b931fb0": {
     "id": "3b931fb0",
@@ -31904,7 +31904,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "232a848c-db72-4553-ba91-72a9d3411796",
     "externalId": "9f8442fc-4e43-48a4-9eda-fd446fd06043",
-    "previewText": "What is the height, in centimeters, of the cylinder?"
+    "previewText": "A right circular cylinder has a volume of 377 cubic centimeters. The area of the base of the cylinder is 13 square centimeters. What is the height, in…"
   },
   "94364a79": {
     "id": "94364a79",
@@ -31936,7 +31936,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "23b79d46-3d44-4137-96b6-94374de3bffd",
     "externalId": "2a19ba5d-f615-44cf-bbf1-badb5fc9d6f7",
-    "previewText": "How tall, in feet, is the other tree?"
+    "previewText": "Two nearby trees are perpendicular to the ground, which is flat. One of these trees is 10 feet tall and has a shadow that is 5 feet long. At the same time, the…"
   },
   "51f26ce8": {
     "id": "51f26ce8",
@@ -31968,7 +31968,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "23d11d57-905b-4710-a41a-152242fa72ca",
     "externalId": "9fe57ebf-964f-4add-9e16-f54cf44c7bf4",
-    "previewText": "What is the length of ?"
+    "previewText": "triangle Q P R is similar to triangle S T R. The lengths represented by line segment S T, line segment Q P, line segment P R, and line segment Q R in the…"
   },
   "c24e1bda": {
     "id": "c24e1bda",
@@ -32000,7 +32000,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2778966f-3a96-4dac-9989-7880fb9881ea",
     "externalId": "9df9e1c7-bfff-4d4e-865f-5cbcb4b24e4c",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure, line m is parallel to line n. What is the value of w?"
   },
   "055aafe7": {
     "id": "055aafe7",
@@ -32032,7 +32032,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "282bf10d-8dc8-4041-bf86-352674ff095d",
     "externalId": "e2fa4379-f216-4286-8c00-6098b985ceea",
-    "previewText": "What is the length of ?"
+    "previewText": "Triangle A B C is similar to triangle X Y Z, where A, B, and C correspond to X, Y, and Z, respectively. In triangle A B C, the length of line segment A B is…"
   },
   "2d2cb85e": {
     "id": "2d2cb85e",
@@ -32052,7 +32052,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "28a89d12-6cf6-4223-aca8-9a9e247b3e75",
     "externalId": "8cc3132c-df20-42a0-a034-412f01a73b1e",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure, R T = T U, the measure of angle V S T is 29°, and the measure of angle R V S is 41°. What is the value of x?"
   },
   "345cc36a": {
     "id": "345cc36a",
@@ -32072,7 +32072,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2aa28e95-5d07-4239-9fa1-53fbaae602d6",
     "externalId": "fb64be41-9c0d-458c-a301-7cdb0ed92404",
-    "previewText": "What is the length of ?"
+    "previewText": "In the figure shown, line segment W Z and line segment X Y intersect at point Q. Y Q = 63, W Q = 70, W X = 60, and X Q = 120. What is the length of line…"
   },
   "901c3215": {
     "id": "901c3215",
@@ -32104,7 +32104,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2c4ce1d4-fff0-4905-979e-6bd2f82a8fbc",
     "externalId": "ce3b6f4f-60f0-4503-b733-4d7804f8a14b",
-    "previewText": "Which additional piece of information is sufficient to determine whether triangle is congruent to triangle ?"
+    "previewText": "In triangles A B C and D E F, angles B and E each have measure 27° and angles C and F each have measure 41°. Which additional piece of information is…"
   },
   "2bddbc1b": {
     "id": "2bddbc1b",
@@ -32136,7 +32136,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2d25f713-8136-43f9-b03a-8a9c5c66f9d1",
     "externalId": "8d9a8a64-b22e-4435-a19b-1ac97f998d7a",
-    "previewText": "What is the value of in the triangle shown?"
+    "previewText": "What is the value of cosine A in the triangle shown?"
   },
   "85f1892d": {
     "id": "85f1892d",
@@ -32156,7 +32156,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2dac0d11-8752-481a-b680-d21a726542f2",
     "externalId": "e8f7d348-9106-4f42-a41c-8400c1758a07",
-    "previewText": "If the area, in square units, of triangle can be represented by the expression , where is a constant, what is the value of ?"
+    "previewText": "In triangle X Y Z, angle Y is a right angle, the measure of angle Z is 33°, and the length of line segment Y Z is 26 units. If the area, in square units, of…"
   },
   "f7dbde16": {
     "id": "f7dbde16",
@@ -32188,7 +32188,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2eb24e21-904d-4690-bc5a-55d9427756bd",
     "externalId": "761b928d-225b-4b73-968f-a9b367e5083e",
-    "previewText": "Which additional piece of information is sufficient to prove that triangle is similar to triangle ?"
+    "previewText": "In triangles L M N and R S T, angles L and R each have measure 60°, L N = 10, and R T = 30. Which additional piece of information is sufficient to prove that…"
   },
   "a4ed5285": {
     "id": "a4ed5285",
@@ -32208,7 +32208,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "2f4e7b33-cc92-46be-9f89-d2ecb2fb6469",
     "externalId": "d341e9e5-5270-4fed-85ea-10d666d20e91",
-    "previewText": "What is the area of the triangle, in square inches?"
+    "previewText": "The figure shows the lengths, in inches, of two sides of a right triangle. What is the area of the triangle, in square inches?"
   },
   "87a9a2d4": {
     "id": "87a9a2d4",
@@ -32240,7 +32240,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "2f7d29cf-6063-4ab4-8508-0182a171754d",
     "externalId": "8d60c337-175f-44ef-817b-67041302a3bd",
-    "previewText": "In the right triangle shown, what is the value of ?"
+    "previewText": "In the right triangle shown, what is the value of sine A?"
   },
   "e6f2ace7": {
     "id": "e6f2ace7",
@@ -32272,7 +32272,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "30741293-55db-4195-8cdf-e7f06ade6fdc",
     "externalId": "a9d7a8cf-fa0b-4706-ba20-8d948b2ba69d",
-    "previewText": "Which of the following is closest to the length of the triangle's hypotenuse?"
+    "previewText": "The lengths of the legs of a right triangle are shown. Which of the following is closest to the length of the triangle's hypotenuse?"
   },
   "b0c5ece5": {
     "id": "b0c5ece5",
@@ -32324,7 +32324,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3254b028-4bc1-4a5d-a56e-32a25fd70df6",
     "externalId": "301edaf1-d774-4eda-96b8-80c08070887f",
-    "previewText": "What is the length of the circle's radius?"
+    "previewText": "The graph of x² + x + y² + y = 199/2 in the xy-plane is a circle. What is the length of the circle’s radius?"
   },
   "58c26db8": {
     "id": "58c26db8",
@@ -32356,7 +32356,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "325d3046-57da-4a42-90d9-d543ffe27745",
     "externalId": "af8e7cb1-d233-45ae-8811-379283e1e3a4",
-    "previewText": "What is the length, in inches, of the hypotenuse of this triangle?"
+    "previewText": "The perimeter of an isosceles right triangle is 18 + 18 √(2) inches. What is the length, in inches, of the hypotenuse of this triangle?"
   },
   "e336a1d2": {
     "id": "e336a1d2",
@@ -32388,7 +32388,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "32c229fd-cbc4-425e-ac88-0905ccf7ed4f",
     "externalId": "b609067c-22bb-404f-a813-9e197c6b487c",
-    "previewText": "What is the volume, in cubic inches, of the cube?"
+    "previewText": "A cube has an edge length of 41 inches. What is the volume, in cubic inches, of the cube?"
   },
   "e4b4e9ea": {
     "id": "e4b4e9ea",
@@ -32420,7 +32420,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "32e171b5-f00e-4f92-a347-23f8e7987dd3",
     "externalId": "9d90d9a2-0084-4cae-be11-73b040f11c9e",
-    "previewText": "What is the height, in units, of the prism?"
+    "previewText": "The length of the edge of the base of a right square prism is 6 units. The volume of the prism is 2,880 cubic units. What is the height, in units, of the prism?"
   },
   "c0586eb5": {
     "id": "c0586eb5",
@@ -32452,7 +32452,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "335873b3-d7a3-4380-9ecf-4e4373d0684e",
     "externalId": "eee80adc-71a4-4db9-8c03-1fddc462909d",
-    "previewText": "What is the volume, in cubic inches, of the cylinder?"
+    "previewText": "A cylinder has a diameter of 8 inches and a height of 12 inches. What is the volume, in cubic inches, of the cylinder?"
   },
   "52f7b898": {
     "id": "52f7b898",
@@ -32484,7 +32484,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "342a1be1-b5cd-4b9f-bb1a-f527fea25ed2",
     "externalId": "5582e974-2bdf-4b46-a406-07c130db3b37",
-    "previewText": "What is the value of ?"
+    "previewText": "Right triangle A B C is shown. What is the value of tangent A?"
   },
   "03c6994f": {
     "id": "03c6994f",
@@ -32516,7 +32516,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "344a0d95-f4eb-4a4a-b06d-e60513d906e7",
     "externalId": "2576e4c1-c4ee-4f32-8350-159f08967b70",
-    "previewText": "What is the value of ?"
+    "previewText": "Square A has side lengths that are 246 times the side lengths of square B. The area of square A is k times the area of square B. What is the value of k?"
   },
   "35d37640": {
     "id": "35d37640",
@@ -32548,7 +32548,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "35d20123-da12-4a4c-9a9e-5f031719e12a",
     "externalId": "1c2c5aa2-c601-4e42-9804-f7298eb7c510",
-    "previewText": "Which of the following could be the positive measure of angle , in radians?"
+    "previewText": "Point F lies on a unit circle in the xy-plane and has coordinates (1, 0). Point G is the center of the circle and has coordinates (0, 0). Point H also lies on…"
   },
   "e50afdd3": {
     "id": "e50afdd3",
@@ -32580,7 +32580,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "36ead275-3e9f-4831-b0ad-e2198a44bf72",
     "externalId": "735dd150-97a4-4853-addc-1b4ab44812db",
-    "previewText": "Which of the following is a possible value for ?"
+    "previewText": "(x + 4)² + (y − 19)² = 121 The graph of the given equation is a circle in the xy-plane. The point (a, b) lies on the circle. Which of the following is a…"
   },
   "167aff9e": {
     "id": "167aff9e",
@@ -32600,7 +32600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "37536a88-8579-4e8b-a034-ea4924de3e90",
     "externalId": "ca49552d-a377-4804-b20d-7b730e15bb99",
-    "previewText": "What is the sum of the volumes, , of right rectangular prism X and right rectangular prism Y?"
+    "previewText": "Right rectangular prism X is similar to right rectangular prism Y. The surface area of right rectangular prism X is 58 square centimeters (cm²), and the…"
   },
   "d0b6d927": {
     "id": "d0b6d927",
@@ -32632,7 +32632,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "38342c1a-7278-4947-9105-960474084b1d",
     "externalId": "0c4e91ab-c388-4002-8b80-16bf6f098d01",
-    "previewText": "What is the width, in meters, of the rectangle?"
+    "previewText": "A rectangle has an area of 63 square meters and a length of 9 meters. What is the width, in meters, of the rectangle?"
   },
   "d621cffb": {
     "id": "d621cffb",
@@ -32664,7 +32664,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3920964c-e2da-45bf-935e-1e834bf86811",
     "externalId": "b7b7672e-ce42-4e19-9094-c2ba6966c496",
-    "previewText": "What is the volume, in cubic feet, of the sphere?"
+    "previewText": "A sphere has a radius of 17/5 feet. What is the volume, in cubic feet, of the sphere?"
   },
   "1429dcdf": {
     "id": "1429dcdf",
@@ -32684,7 +32684,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3984d1d5-9448-4b5b-8a39-095d44bae0eb",
     "externalId": "c66e94ab-e172-4e0b-9609-f3b62ef3f90d",
-    "previewText": "In the triangle shown, what is the value of ?"
+    "previewText": "In the triangle shown, what is the value of sine x°?"
   },
   "5a7e3b46": {
     "id": "5a7e3b46",
@@ -32716,7 +32716,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3bdc5476-845d-4c43-9fbc-0988dd0424ef",
     "externalId": "aa7ee350-2124-4fd5-afe1-f10a1f785d05",
-    "previewText": "If , what is the length, in millimeters, of ?"
+    "previewText": "In triangle A B C, angle B is a right angle and the length of line segment B C is 136 millimeters. If cosine A = three fifths, what is the length, in…"
   },
   "ebbf23ae": {
     "id": "ebbf23ae",
@@ -32736,7 +32736,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "3cabdafb-1ad5-45aa-b597-43ce6f0b0da8",
     "externalId": "58f8a50f-ca96-4d35-9e5d-bb5694488742",
-    "previewText": "What is the value of ?"
+    "previewText": "A circle in the xy-plane has a diameter with endpoints (2, 4) and (2, 14). An equation of this circle is (x − 2)² + (y − 9)² = r², where r is a positive…"
   },
   "d7a8aa9c": {
     "id": "d7a8aa9c",
@@ -32768,7 +32768,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3ccc9424-f44a-49bd-adc2-0c6cb99ea73f",
     "externalId": "009bb623-417f-401a-bef5-57d78eeaaf99",
-    "previewText": "Which of the following could be the value of ?"
+    "previewText": "Each side of equilateral triangle S is multiplied by a scale factor of k to create equilateral triangle T. The length of each side of triangle T is greater…"
   },
   "a2659088": {
     "id": "a2659088",
@@ -32800,7 +32800,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3efb3d9a-651f-4fbf-ae06-0969d5f8d6ec",
     "externalId": "0baecf54-d44d-4084-ba8f-a8fb9f7596bf",
-    "previewText": "What is the volume, , of the cylinder?"
+    "previewText": "A right circular cylinder has a height of 8 meters (m) and a base with a radius of 12m. What is the volume, in m³, of the cylinder?"
   },
   "502d9690": {
     "id": "502d9690",
@@ -32832,7 +32832,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "3fee9ad6-749b-49aa-842c-1ab05b80e786",
     "externalId": "a5e0e74e-362f-4f21-aade-6a5d1b2518e0",
-    "previewText": "What is the length, in inches, of the longest side of rectangle ?"
+    "previewText": "Rectangle italic ABCD is similar to rectangle italic EFGH. The area of rectangle italic ABCD is 648 square inches, and the area of rectangle italic EFGH is 72…"
   },
   "6b4707aa": {
     "id": "6b4707aa",
@@ -32852,7 +32852,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "41bad697-420b-4721-a64a-342ca73e1efa",
     "externalId": "9497dfe2-0a1a-4668-81ab-c2c1ec879a50",
-    "previewText": "What is the value of ?"
+    "previewText": "Circle A in the xy-plane has the equation (x + 5)² + (y − 5)² = 25. Circle B has the same center as circle A. The radius of circle B is two times the radius of…"
   },
   "b8a225ff": {
     "id": "b8a225ff",
@@ -32872,7 +32872,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "42b358f9-789a-4de7-995f-a1c927f41ea9",
     "externalId": "a8b375f5-371f-458f-bca7-e5b78b360f11",
-    "previewText": "What is the value of ?"
+    "previewText": "Circle A in the xy-plane has the equation (x + 5)² + (y − 5)² = 4. Circle B has the same center as circle A. The radius of circle B is two times the radius of…"
   },
   "b0a72bdc": {
     "id": "b0a72bdc",
@@ -32904,7 +32904,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "43d0f475-1558-44cb-803a-d8b8272cd5b7",
     "externalId": "20c5df6f-78ac-41d4-99b0-3fda967fa4b0",
-    "previewText": "What is the diameter of the circle in the xy -plane with equation ?"
+    "previewText": "What is the diameter of the circle in the xy-plane with equation (x − 5)² + (y − 3)² = 16?"
   },
   "64c1f044": {
     "id": "64c1f044",
@@ -32936,7 +32936,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "449dce64-a3d4-4ed2-afe6-0dcc8f5e6314",
     "externalId": "359c6a4b-24df-4f06-8a59-45dbbbb00833",
-    "previewText": "In the triangle shown, what is the value of ?"
+    "previewText": "In the triangle shown, what is the value of tangent x°?"
   },
   "2f7c92ad": {
     "id": "2f7c92ad",
@@ -32968,7 +32968,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "45504b60-0f3c-4856-891d-a480a8d1d35e",
     "externalId": "6a820c4b-cc06-4343-a5bd-fe398a0d2ec6",
-    "previewText": "What is the measure of angle ?"
+    "previewText": "In the figure shown, triangle C A E is similar to triangle C B D. The measure of angle C B D is 57°, and A E = 26 (B D). What is the measure of angle C A E?"
   },
   "c447367f": {
     "id": "c447367f",
@@ -33000,7 +33000,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "45ba7e6a-8fb6-4bc2-96ac-22591ba01e42",
     "externalId": "a8c9a7ac-0d28-45aa-b013-1691f98acb24",
-    "previewText": "Which equation represents this circle?"
+    "previewText": "A circle in the xy-plane has its center at (19, 18) and has a radius of 9k. Which equation represents this circle?"
   },
   "b2528e6b": {
     "id": "b2528e6b",
@@ -33020,7 +33020,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "47227700-e230-41f8-bc5d-cc24d4eafeea",
     "externalId": "e017d068-1e14-45a7-8981-963bc0f7fc9a",
-    "previewText": "What is the value of ?"
+    "previewText": "The three points shown define a circle. The circumference of this circle is k π, where k is a constant. What is the value of k?"
   },
   "9fec9d49": {
     "id": "9fec9d49",
@@ -33052,7 +33052,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "474aa59f-6928-4336-ab35-d1ce8f97f2fc",
     "externalId": "131e158b-3eee-4f01-b713-1985fda38651",
-    "previewText": "What is the area, in square meters, of the scale model?"
+    "previewText": "The floor of a ballroom has an area of 600 square meters. An architect creates a scale model of the floor of the ballroom, where the length of each side of the…"
   },
   "ba8ca563": {
     "id": "ba8ca563",
@@ -33072,7 +33072,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4785f6f3-cb7a-4e93-a8ef-f8f2082d46e1",
     "externalId": "31c28a2a-1001-4c2c-b27f-aa2b2380c77d",
-    "previewText": "What is the surface area, in square units, of the cube?"
+    "previewText": "A cube has a volume of 474,552 cubic units. What is the surface area, in square units, of the cube?"
   },
   "5011b039": {
     "id": "5011b039",
@@ -33092,7 +33092,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "48a95072-4f26-43f0-b2aa-e5fcd2c13f87",
     "externalId": "0d7ac734-4775-44b6-bcf4-405ac5ab2009",
-    "previewText": "What is the radius of the circle in the xy -plane defined by ?"
+    "previewText": "What is the radius of the circle in the xy-plane defined by (x + 2)² + (y + 5)² = 169?"
   },
   "9d078710": {
     "id": "9d078710",
@@ -33124,7 +33124,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4944038a-56ec-4562-bb60-904200e047dc",
     "externalId": "af20e9d4-dd92-4ae0-9ead-3798a3e06b80",
-    "previewText": "Which additional piece of information is sufficient to prove that lines and are parallel?"
+    "previewText": "In the figure shown, line script l intersects lines j and k. Which additional piece of information is sufficient to prove that lines j and k are parallel?"
   },
   "b1e1c2f5": {
     "id": "b1e1c2f5",
@@ -33144,7 +33144,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4aa16904-c269-42e7-97de-96f8a6d00312",
     "externalId": "ece15db3-71cb-4f5a-8d30-df4238c90943",
-    "previewText": "What is the length of line segment ?"
+    "previewText": "In right triangle A B C, angle C is the right angle and B C = 162. Point D on side A B is connected by a line segment with point E on side A C such that line…"
   },
   "0d43db90": {
     "id": "0d43db90",
@@ -33176,7 +33176,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4be04c0a-78e4-498a-b38c-2f832934e0f1",
     "externalId": "c53570c0-9d6b-49d6-8b3f-c45a4ef532db",
-    "previewText": "What is the length, in inches, of side ?"
+    "previewText": "The perimeter of triangle A B C is 17 inches, the length of side A B is 4 inches, and the length of side A C is 7 inches. What is the length, in inches, of…"
   },
   "94f7c9e2": {
     "id": "94f7c9e2",
@@ -33208,7 +33208,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4d07420c-53ed-4755-aff0-a4ef8e622b41",
     "externalId": "60ba6bab-7d16-46f1-9882-e80e2dd3577c",
-    "previewText": "Which expression represents the length of ?"
+    "previewText": "In triangle Q R S shown, Q R < R S. Which expression represents the length of line segment Q S?"
   },
   "e0874bc2": {
     "id": "e0874bc2",
@@ -33240,7 +33240,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "4df70a6b-64e8-4491-909c-8f096179cf3a",
     "externalId": "63912a12-3cfc-4144-bd81-5557667cbb81",
-    "previewText": "What is the length of ?"
+    "previewText": "The table gives the perimeters of similar triangles T U V and X Y Z, where line segment T U corresponds to line segment X Y. The length of line segment T U is…"
   },
   "a4bd60a3": {
     "id": "a4bd60a3",
@@ -33260,7 +33260,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4e0ef4df-94fb-41e7-b8e9-df0d85a6f1ee",
     "externalId": "1dd30616-5d7f-4401-8dd7-811d477d90d8",
-    "previewText": "What is the value of ?"
+    "previewText": "The perimeter of an equilateral triangle is 624 centimeters. The height of this triangle is k √(3) centimeters, where k is a constant. What is the value of k?"
   },
   "899c6042": {
     "id": "899c6042",
@@ -33280,7 +33280,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "4e6f07b5-a8ed-4de9-9a9a-5448ce0c4f2f",
     "externalId": "243579cd-f8bb-4573-bce8-ea57314f3f36",
-    "previewText": "What is the value of ?"
+    "previewText": "A right circular cone has a height of 22 centimeters (cm) and a base with a diameter of 6 cm. The volume of this cone is n π cm³. What is the value of n?"
   },
   "498d6795": {
     "id": "498d6795",
@@ -33312,7 +33312,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5023d182-5f5b-47de-b915-483c6d0aef83",
     "externalId": "ccc97dea-b103-4868-86e4-80b756cd63d7",
-    "previewText": "What is the length of side ?"
+    "previewText": "In triangle A B C, angle B is a right angle. The length of side A B is 10 √(37) and the length of side B C is 24 √(37). What is the length of side A C?"
   },
   "0e40dfb0": {
     "id": "0e40dfb0",
@@ -33344,7 +33344,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "521eca69-8d4c-4c53-a075-c01e4ebc3d03",
     "externalId": "7fb7e2c6-237c-42b9-a178-4810e8c6cd93",
-    "previewText": "Which expression gives the area, in square units, of this rectangle?"
+    "previewText": "A rectangle has a length of 3 units and a width of 39 units. Which expression gives the area, in square units, of this rectangle?"
   },
   "3b225698": {
     "id": "3b225698",
@@ -33376,7 +33376,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "52b4079a-9403-4b02-8918-d369a825a666",
     "externalId": "4e338dff-7649-48c0-89f7-665b5a7d5776",
-    "previewText": "What is the measure of ?"
+    "previewText": "Triangle X Y Z is similar to triangle R S T such that X, Y, and Z correspond to R, S, and T, respectively. The measure of angle Z is 20° and 2 X Y = R S. What…"
   },
   "249d3f80": {
     "id": "249d3f80",
@@ -33396,7 +33396,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "53f8ecd1-73ee-47a9-bc24-87ff42030076",
     "externalId": "84bcf173-28fe-47bf-bf15-075592753ee0",
-    "previewText": "What is the measure, in degrees, of its associated angle ?"
+    "previewText": "Point O is the center of a circle. The measure of arc R S on this circle is 100°. What is the measure, in degrees, of its associated angle R O S?"
   },
   "fc5ef8d3": {
     "id": "fc5ef8d3",
@@ -33428,7 +33428,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "548ba4d3-0906-4b2c-ba5a-8941d1571791",
     "externalId": "b6420961-9ecc-40b1-9203-ca168e783426",
-    "previewText": "What is the length of ?"
+    "previewText": "The table gives the perimeters of similar triangles T U V and X Y Z, where line segment T U corresponds to line segment X Y. The length of line segment T U is…"
   },
   "a4c05a1b": {
     "id": "a4c05a1b",
@@ -33460,7 +33460,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "55876ff8-9620-4837-b454-85791724b4fe",
     "externalId": "57d14ecb-ffd5-4286-be93-6ac79a3d7750",
-    "previewText": "If , which of the following must be true?"
+    "previewText": "In the figure shown, lines r and s are parallel, and line m intersects both lines. If y < 65, which of the following must be true?"
   },
   "98c12e38": {
     "id": "98c12e38",
@@ -33492,7 +33492,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5782c20c-3a57-4ae7-9bc0-d76187ac14e7",
     "externalId": "66a68c59-a01d-4c33-b54e-5a44e513c248",
-    "previewText": "What is the total area, , of circles and ?"
+    "previewText": "Circle K has a radius of 4 millimeters (mm). Circle L has an area of 100 π mm². What is the total area, in mm², of circles K and L?"
   },
   "aa2d36fe": {
     "id": "aa2d36fe",
@@ -33524,7 +33524,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "57dd5c91-a537-4bd0-8ac8-2d469ae6fa47",
     "externalId": "c2d6ad1f-5e60-4cc7-a1e8-cc677271772b",
-    "previewText": "Which of the following gives the center of the circle and its radius?"
+    "previewText": "A circle in the xy-plane has the equation (x − 13)² + (y − k)² = 64. Which of the following gives the center of the circle and its radius?"
   },
   "d3fe472f": {
     "id": "d3fe472f",
@@ -33556,7 +33556,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5959ae23-c767-4eb2-bd53-558bd40ca88e",
     "externalId": "c498bacc-713c-42ba-a2e4-bc873030515a",
-    "previewText": "What is the measure of side ?"
+    "previewText": "Triangle A B C is similar to triangle X Y Z, such that A, B, and C correspond to X, Y, and Z respectively. The length of each side of triangle X Y Z is 2 times…"
   },
   "f9d40000": {
     "id": "f9d40000",
@@ -33588,7 +33588,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "59f64eab-838e-4d87-b604-cf718b6a3e9a",
     "externalId": "b3738b72-9c5a-45b5-986b-00bb9643ab90",
-    "previewText": "What is the measure of ?"
+    "previewText": "In triangle X Y Z, the measure of angle X is 23° and the measure of angle Y is 66°. What is the measure of angle Z?"
   },
   "0d3f51dc": {
     "id": "0d3f51dc",
@@ -33620,7 +33620,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5bcb0fa8-893d-4ddb-bc17-78a114da35cf",
     "externalId": "32a77034-9666-46e7-b78c-a2b1427d5d9b",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure, line m is parallel to line n, and line t intersects both lines. What is the value of x?"
   },
   "fd8745fc": {
     "id": "fd8745fc",
@@ -33640,7 +33640,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "5d3c59ea-291e-45b1-94ae-39dd38130482",
     "externalId": "7ad5d0d9-6334-465a-9284-026de00b1ddf",
-    "previewText": "What is the measure of , in degrees?"
+    "previewText": "In triangle J K L, the measures of angle K and angle L are each 48°. What is the measure of angle J, in degrees? (Disregard the degree symbol when entering…"
   },
   "b434e103": {
     "id": "b434e103",
@@ -33672,7 +33672,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "5f6c9082-71d2-465e-bb59-3d5cbbb61003",
     "externalId": "5ca08c31-e18f-4cb7-837a-0814ebea3a8e",
-    "previewText": "Which of the following could be the measure, in degrees, of ?"
+    "previewText": "In triangle R S T, the measure of angle R is 63°. Which of the following could be the measure, in degrees, of angle S?"
   },
   "3e577e4a": {
     "id": "3e577e4a",
@@ -33704,7 +33704,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "60c77f02-3298-4f35-8572-7c9b1eb475e4",
     "externalId": "bf1e177f-7c4f-4d1a-9d5d-36f0191c1cde",
-    "previewText": "What is the slope of line ?"
+    "previewText": "A circle in the xy-plane has its center at (−4, −6). Line k is tangent to this circle at the point (−7, −7). What is the slope of line k?"
   },
   "62ec6574": {
     "id": "62ec6574",
@@ -33736,7 +33736,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "635e6fcf-2309-4ae9-8146-cb14f14c977d",
     "externalId": "70b95bcc-29ac-4b72-909d-c64fad3c9c1d",
-    "previewText": "Which expression represents the surface area, in , of the right rectangular prism?"
+    "previewText": "A right rectangular prism has a base area of 24t square centimeters (c m²). The length of the base of the rectangular prism is eight thirds c m, and the height…"
   },
   "2085e10e": {
     "id": "2085e10e",
@@ -33768,7 +33768,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "63cd5521-4669-46cb-a347-3c802e65f599",
     "externalId": "c58fbfdc-93b3-4cba-83da-ffc2c85dd427",
-    "previewText": "Which of the following additional pieces of information is needed to determine whether triangle is similar to triangle ?"
+    "previewText": "In triangle D E F, the measure of angle D is 47° and the measure of angle E is 97°. In triangle R S T, the measure of angle R is 47° and the measure of angle S…"
   },
   "689abc2a": {
     "id": "689abc2a",
@@ -33800,7 +33800,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "64b51a05-256b-41cf-96e5-e7d04f4cc420",
     "externalId": "77d41ee0-634a-4578-a6b0-6ec8687d2c0a",
-    "previewText": "If a rectangle with an area of square inches is removed from rectangle P, what is the area, in square inches, of the resulting figure?"
+    "previewText": "Rectangle P has an area of 72 square inches. If a rectangle with an area of 20 square inches is removed from rectangle P, what is the area, in square inches…"
   },
   "fa2771d5": {
     "id": "fa2771d5",
@@ -33832,7 +33832,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6595fdb5-ff86-49e7-ac92-2f8de197064e",
     "externalId": "87f88638-07ba-4370-ae6b-d743f0fba4ad",
-    "previewText": "Which equation represents circle B?"
+    "previewText": "Circle A has equation (x − 7)² + (y + 3)² = 1. In the x y -plane, circle B is obtained by translating circle A to the right 4 units. Which equation represents…"
   },
   "bbaac300": {
     "id": "bbaac300",
@@ -33864,7 +33864,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "659e4ee6-2911-47aa-8723-615d946b4c43",
     "externalId": "924b44e4-dcc1-47ff-ad3e-564a5a1991ef",
-    "previewText": "If , what is the value of ?"
+    "previewText": "Triangle A B C is similar to triangle D E F, where angle A corresponds to angle D, and angles C and F are right angles. If cosine B = one twenty second, what…"
   },
   "c7bed21d": {
     "id": "c7bed21d",
@@ -33896,7 +33896,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "687964a6-2384-4510-986c-46d8bdd8a9ba",
     "externalId": "e99677cc-b481-49aa-b1e3-816b48a49b59",
-    "previewText": "What is the measure of angle ?"
+    "previewText": "Quadrilateral P prime Q prime R prime S prime is similar to quadrilateral P Q R S, where P, Q, R, and S correspond to P prime, Q prime, R prime, and S prime…"
   },
   "fecc446d": {
     "id": "fecc446d",
@@ -33928,7 +33928,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6899c9d2-23d1-48bd-b1bc-83c1618e4caa",
     "externalId": "a8b595d8-c45d-47e6-9ef2-b8a5d7a44e1c",
-    "previewText": "Which of the following could NOT be equivalent to , for all values of ?"
+    "previewText": "A line intersects two parallel lines, forming four acute angles and four obtuse angles. The measure of one of these eight angles is (7x − 250)°. The sum of the…"
   },
   "69f4bbdc": {
     "id": "69f4bbdc",
@@ -33960,7 +33960,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "69c9eb07-9e9a-46ce-93fe-b0c6c70d02d4",
     "externalId": "d14a2fdd-4d09-4911-b363-67cb2fe299e3",
-    "previewText": "In the right triangle shown, what is the value of ?"
+    "previewText": "In the right triangle shown, what is the value of a?"
   },
   "c41eb616": {
     "id": "c41eb616",
@@ -33992,7 +33992,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6b8c0622-c498-4029-a61f-ad16c2bfea44",
     "externalId": "8f2e34ca-40c9-466a-beaf-7b8cda35144d",
-    "previewText": "Which of the following could NOT be the sum of the measures of any two of these angles?"
+    "previewText": "Two lines intersect at exactly one point, forming two acute angles and two obtuse angles. The measure of one of these angles is (9x − 140)°. Which of the…"
   },
   "de550be0": {
     "id": "de550be0",
@@ -34024,7 +34024,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6c6cf715-cc13-43cd-b916-cc3724c5bbff",
     "externalId": "137892dd-a025-491a-a463-42740b162c96",
-    "previewText": "For the triangle shown, which expression represents the value of ?"
+    "previewText": "For the triangle shown, which expression represents the value of a?"
   },
   "f2495de4": {
     "id": "f2495de4",
@@ -34056,7 +34056,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6d602d22-a733-45ad-94ab-d740e6129f3c",
     "externalId": "111ca09a-c599-4fa2-82b2-aee6b59db1ea",
-    "previewText": "What is the value of ?"
+    "previewText": "What is the value of cosine (565 π)/6?"
   },
   "800e71b8": {
     "id": "800e71b8",
@@ -34088,7 +34088,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "6d74e641-2ba8-47d0-b4a3-5884c627bde6",
     "externalId": "b577cfe0-fe0f-4d25-89d2-bdd6eeb5337d",
-    "previewText": "What is the circumference, in centimeters, of the circle shown?"
+    "previewText": "Points M, N, and P lie on the circle shown. On this circle, minor arc M N has a length of 39 centimeters and major arc M P N has a length of 195 centimeters.…"
   },
   "2adbf1b1": {
     "id": "2adbf1b1",
@@ -34120,7 +34120,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "708d8bcd-7279-4914-9a0a-8d369136910a",
     "externalId": "551e10b5-2f0d-4002-a399-823a818766b9",
-    "previewText": "If and , what is the value of ?"
+    "previewText": "In the figure, lines m and n are parallel. If x = 6k + 13 and y = 8k − 29, what is the value of z?"
   },
   "6708546e": {
     "id": "6708546e",
@@ -34152,7 +34152,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "712d1585-79db-452d-ac9b-57931f5f2ae5",
     "externalId": "518073a0-4d7c-48ab-af96-3d1d19b33661",
-    "previewText": "What is the area, in square centimeters, of parallelogram ?"
+    "previewText": "Parallelogram A B C D is similar to parallelogram P Q R S. The length of each side of parallelogram P Q R S is 2 times the length of its corresponding side of…"
   },
   "ffe862a3": {
     "id": "ffe862a3",
@@ -34184,7 +34184,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7150265e-6b41-431e-9bd3-c357faf60fd0",
     "externalId": "4959ea4c-8faf-4a7c-9ef9-60dc6d45d751",
-    "previewText": "What is the perimeter, in inches, of this triangle?"
+    "previewText": "An isosceles right triangle has a hypotenuse of length 58 inches. What is the perimeter, in inches, of this triangle?"
   },
   "24cec8d1": {
     "id": "24cec8d1",
@@ -34204,7 +34204,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "71620d76-9268-47de-85bf-63b4034e053b",
     "externalId": "437a1594-67bd-4051-8026-2a747bd29288",
-    "previewText": "What is the measure of , in degrees?"
+    "previewText": "A circle has center O, and points R and S lie on the circle. In triangle O R S, the measure of angle R O S is 88°. What is the measure of angle R S O, in…"
   },
   "8c1aa743": {
     "id": "8c1aa743",
@@ -34236,7 +34236,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "717cc6d3-36a5-434e-b7a2-564c859a3c6b",
     "externalId": "25288de3-8156-4952-8e45-10506cfad636",
-    "previewText": "What is the area, in square units, of ?"
+    "previewText": "Rectangles italic ABCD and italic EFGH are similar. The length of each side of italic EFGH is 6 times the length of the corresponding side of italic ABCD. The…"
   },
   "7268586c": {
     "id": "7268586c",
@@ -34268,7 +34268,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7264c04d-70a6-4525-9e24-68bc4918430f",
     "externalId": "96a4ec26-6ad9-4b3b-9ae1-693feee5691e",
-    "previewText": "What is the value of ?"
+    "previewText": "In the triangle shown, P Q = Q R. What is the value of x?"
   },
   "44b2b894": {
     "id": "44b2b894",
@@ -34288,7 +34288,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "729375e2-8b8a-4f79-b723-cbd59f67fedb",
     "externalId": "4363b40f-7867-454b-a423-9aa19a6be480",
-    "previewText": "What is the length, in units, of the diameter of the circle?"
+    "previewText": "A rectangle is inscribed in a circle, such that each vertex of the rectangle lies on the circumference of the circle. The diagonal of the rectangle is twice…"
   },
   "7700d098": {
     "id": "7700d098",
@@ -34320,7 +34320,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "74f54331-368f-4e16-afcf-efc1cdd9c7aa",
     "externalId": "076bf06d-2022-480c-ada2-6ea25ff29991",
-    "previewText": "What is the length of the other leg of the triangle, in millimeters?"
+    "previewText": "One leg of a right triangle has a length of 43.2 millimeters. The hypotenuse of the triangle has a length of 196.8 millimeters. What is the length of the other…"
   },
   "54df8076": {
     "id": "54df8076",
@@ -34340,7 +34340,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "79dcecff-beb9-4ee5-8d83-1c0157304190",
     "externalId": "081f3aa6-88ed-4da7-bc3a-e7bbfa7b4fca",
-    "previewText": "What is the value of ?"
+    "previewText": "The perimeter of an equilateral triangle is 852 centimeters. The three vertices of the triangle lie on a circle. The radius of the circle is w √(3)…"
   },
   "014edcb7": {
     "id": "014edcb7",
@@ -34372,7 +34372,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7c078486-a591-4e52-a351-e91119bfa61c",
     "externalId": "2fc71dbf-343a-44f3-80ee-5b7f22a564da",
-    "previewText": "What is the measure of ?"
+    "previewText": "In triangle P Q R, line segment Q R is extended to point S. The measure of angle P Q R is 132°, and the measure of angle P R S is 163°. What is the measure of…"
   },
   "568d66a7": {
     "id": "568d66a7",
@@ -34404,7 +34404,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7d93ab48-f21d-4f63-809d-054c50ef9739",
     "externalId": "16428dd4-6b32-4580-ace2-d2dbf0505a76",
-    "previewText": "What is the length, in inches, of one leg of this triangle?"
+    "previewText": "An isosceles right triangle has a perimeter of 94 + 94 √(2) inches. What is the length, in inches, of one leg of this triangle?"
   },
   "322a6dfe": {
     "id": "322a6dfe",
@@ -34436,7 +34436,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "7eebfed4-4cb4-4faf-8fbb-0d23a5a7cf5d",
     "externalId": "f05a0950-f543-4887-9b76-bb724f91cc50",
-    "previewText": "What is the measure of ?"
+    "previewText": "Quadrilaterals P Q R S and W X Y Z are similar, where P, Q, and R correspond to W, X, and Y, respectively. The measure of angle S is 135°, P S = 45, and W Z =…"
   },
   "0e709a29": {
     "id": "0e709a29",
@@ -34468,7 +34468,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8030f1af-3468-41fa-9db5-43befa97047a",
     "externalId": "49178e05-53a1-4bcb-954a-708fc5b770ff",
-    "previewText": "What is the value of ?"
+    "previewText": "R S = 440 S T = 384 T R = 584 The side lengths of right triangle R S T are given. Triangle R S T is similar to triangle U V W, where S corresponds to V and T…"
   },
   "a6097ec2": {
     "id": "a6097ec2",
@@ -34500,7 +34500,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "815bf5fd-229f-46c4-9e74-13b0e3a87a3d",
     "externalId": "2a386242-ddf5-4a21-9745-32467fe7a279",
-    "previewText": "In the right triangle shown, what is the value of ?"
+    "previewText": "In the right triangle shown, what is the value of sine x°?"
   },
   "5b2b8866": {
     "id": "5b2b8866",
@@ -34520,7 +34520,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "842ea340-7c9a-40d2-b26d-30a08dfc448c",
     "externalId": "c19a1158-3fde-4af0-be5d-79e3722ddf7e",
-    "previewText": "What is the area of the copy, in square inches?"
+    "previewText": "A rectangular poster has an area of 360 square inches. A copy of the poster is made in which the length and width of the original poster are each increased by…"
   },
   "fc8aa563": {
     "id": "fc8aa563",
@@ -34552,7 +34552,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "847326f0-04fa-4e5d-ba32-49487eeab5d6",
     "externalId": "af30d73b-01f0-4546-bd51-0d5af9b64d57",
-    "previewText": "What is the center of the circle in the xy -plane defined by the equation ?"
+    "previewText": "What is the center of the circle in the xy-plane defined by the equation (x − 1)² + (y + 7)² = 1?"
   },
   "9f934297": {
     "id": "9f934297",
@@ -34572,7 +34572,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "84a336da-0788-4ead-a92a-282eaaed544a",
     "externalId": "395e8a55-7af9-456e-a433-3d4a89ade971",
-    "previewText": "What is the surface area, , of the right rectangular prism?"
+    "previewText": "A right rectangular prism has a length of 28 centimeters (cm), a width of 15 cm, and a height of 16 cm. What is the surface area, in cm², of the right…"
   },
   "2855cb58": {
     "id": "2855cb58",
@@ -34604,7 +34604,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "84d789b1-bb6c-4cbe-9d1d-485ceef845c3",
     "externalId": "93083ace-02bf-4d1e-9794-d51ec7697e04",
-    "previewText": "Which equation represents this circle?"
+    "previewText": "A circle in the xy-plane has its center at (16, 17) and has a radius of 7k. Which equation represents this circle?"
   },
   "575f1e12": {
     "id": "575f1e12",
@@ -34624,7 +34624,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "85373606-97b2-4942-b3d4-eb1e3e168829",
     "externalId": "c2922131-fa53-47c8-b19a-4f809b49ffe3",
-    "previewText": "What is the area, in square centimeters, of a rectangle with a length of and a width of ?"
+    "previewText": "What is the area, in square centimeters, of a rectangle with a length of 34 centimeters (cm) and a width of 29 cm?"
   },
   "74d8b897": {
     "id": "74d8b897",
@@ -34644,7 +34644,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "86167346-024a-4f53-873b-68c58887062f",
     "externalId": "408558ac-8ac7-4c5e-ad29-a40f145bdcfb",
-    "previewText": "What is the measure of the angle in degrees ?"
+    "previewText": "An angle has a measure of (9 π)/20 radians. What is the measure of the angle in degrees?"
   },
   "b4767bef": {
     "id": "b4767bef",
@@ -34676,7 +34676,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "87f95af8-5ad5-4492-b535-c8ada8307545",
     "externalId": "f06ed67a-28a2-4bfe-9834-47786c3571e8",
-    "previewText": "If the perimeter of the triangle is centimeters, what is the length, in centimeters, of the third side of this triangle?"
+    "previewText": "The lengths of two sides of a triangle are 4 centimeters and 6 centimeters. If the perimeter of the triangle is 18 centimeters, what is the length, in…"
   },
   "ee540927": {
     "id": "ee540927",
@@ -34708,7 +34708,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "881e383c-096e-454d-8a30-cac174e0d6da",
     "externalId": "6899531e-bbaf-4fee-900a-53c4fc396050",
-    "previewText": "What are the coordinates of the center of the circle?"
+    "previewText": "x² + 58x + y² = 0 In the xy-plane, the graph of the given equation is a circle. What are the coordinates (x, y) of the center of the circle?"
   },
   "a0cacec1": {
     "id": "a0cacec1",
@@ -34728,7 +34728,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8a8c3323-e553-4b4a-b745-fec240211191",
     "externalId": "889ad56f-33a9-4c3b-b4d8-24aba4870171",
-    "previewText": "What is the measure of the angle, in degrees ?"
+    "previewText": "An angle has a measure of (16 π)/15 radians. What is the measure of the angle, in degrees?"
   },
   "1b2b20b9": {
     "id": "1b2b20b9",
@@ -34748,7 +34748,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8b017a0f-8fa9-4f7e-a954-749ae07a231d",
     "externalId": "a60b410d-c043-4ee9-8579-74c1c9e9aad2",
-    "previewText": "If the equation of circle B is , where , , and are constants, what is the value of ?"
+    "previewText": "Circle A shown is defined by the equation x² + (y − 6)² = 7. Circle B (not shown) has the same radius but is translated 96 units to the right. If the equation…"
   },
   "f811d345": {
     "id": "f811d345",
@@ -34768,7 +34768,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8c39fe52-5b23-4791-8465-eb2d6a7a9293",
     "externalId": "ae6da77a-4de7-4375-a532-b00350663a9f",
-    "previewText": "If the length of this triangle's hypotenuse, in centimeters, can be written in the form , where is an integer, what is the value of ?"
+    "previewText": "A right triangle has legs with lengths of 24 centimeters and 21 centimeters. If the length of this triangle's hypotenuse, in centimeters, can be written in the…"
   },
   "c9931030": {
     "id": "c9931030",
@@ -34800,7 +34800,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8c9abab8-de69-4713-93d3-c72423171dc9",
     "externalId": "84b26634-2244-45e6-8504-ea367a0f2049",
-    "previewText": "What is the value of ?"
+    "previewText": "R S = 20 S T = 48 T R = 52 The side lengths of right triangle R S T are given. Triangle R S T is similar to triangle U V W, where S corresponds to V and T…"
   },
   "a456f28c": {
     "id": "a456f28c",
@@ -34832,7 +34832,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "8d26f92c-fb0e-403c-9fd0-06b0ac182c54",
     "externalId": "a79dbc7d-8d01-40c4-8900-15940eeff7d7",
-    "previewText": "What is the measure of angle ?"
+    "previewText": "In the figure, two lines intersect at a point. Angle 1 and angle 2 are vertical angles. The measure of angle 1 is 72°. What is the measure of angle 2?"
   },
   "9823f279": {
     "id": "9823f279",
@@ -34852,7 +34852,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "8d4ff549-eca9-4b1a-af6b-e2f789bc4b7c",
     "externalId": "2ea4a48a-1af7-4130-bdcd-0c54f14d34be",
-    "previewText": "In the triangle shown, what is the value of ?"
+    "previewText": "In the triangle shown, what is the value of x?"
   },
   "6ae1360d": {
     "id": "6ae1360d",
@@ -34872,7 +34872,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "901ae513-7213-4d01-9b9e-99d493210c41",
     "externalId": "7ffcadaa-3611-4602-92ad-c14085a27aef",
-    "previewText": "What is the value of ?"
+    "previewText": "A circle has a radius of 2.1 inches. The area of the circle is b π square inches, where b is a constant. What is the value of b?"
   },
   "c88183f7": {
     "id": "c88183f7",
@@ -34904,7 +34904,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "910025c6-1c1b-4048-bab2-d566dcf2bd01",
     "externalId": "60500dd8-893a-4fea-903d-de896120774c",
-    "previewText": "What is the perimeter of the rectangle?"
+    "previewText": "A rectangle has a length of 13 and a width of 6. What is the perimeter of the rectangle?"
   },
   "afa3c48b": {
     "id": "afa3c48b",
@@ -34936,7 +34936,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "93314f61-de5d-403c-9db1-11e41a438148",
     "externalId": "095e8ea4-b798-4679-8448-1de5fc94090d",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure shown, line m is parallel to line n. What is the value of x?"
   },
   "9ec76b54": {
     "id": "9ec76b54",
@@ -34968,7 +34968,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "93575bc2-615a-40cb-be17-f4d7a6ae1426",
     "externalId": "b479bf47-357b-4283-81e0-02fa0f919256",
-    "previewText": "What is the length of this triangle's hypotenuse, in centimeters?"
+    "previewText": "A right triangle has legs with lengths of 28 centimeters and 20 centimeters. What is the length of this triangle's hypotenuse, in centimeters?"
   },
   "f1747a6a": {
     "id": "f1747a6a",
@@ -35000,7 +35000,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "94ed12e3-a176-401a-8cf0-3a581702d099",
     "externalId": "6145108f-5273-4b08-afde-8e75072e2eef",
-    "previewText": "What is the measure of angle ?"
+    "previewText": "In triangle A B C, the measure of angle B is 52° and the measure of angle C is 17°. What is the measure of angle A?"
   },
   "f1c1e971": {
     "id": "f1c1e971",
@@ -35032,7 +35032,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9605d736-8cf7-47fe-9cbb-7a5151e79bb8",
     "externalId": "0f1a7b12-733e-45ba-a7fc-021a951885f5",
-    "previewText": "What is the measure of angle , in degrees ?"
+    "previewText": "The measure of angle R is (2 π)/3 radians. The measure of angle T is (5 π)/12 radians greater than the measure of angle R. What is the measure of angle T, in…"
   },
   "6ab30ce3": {
     "id": "6ab30ce3",
@@ -35064,7 +35064,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9648fa12-82e1-4e58-9d8e-e7ff78aab75b",
     "externalId": "8c6f39d2-0804-4eb5-8c97-b801dcd8a2e8",
-    "previewText": "If and , what is the length of ?"
+    "previewText": "Triangle A B C is similar to triangle D E F, where A corresponds to D and C corresponds to F. Angles C and F are right angles. If tangent (A) = √(3) and D F =…"
   },
   "2d521ca9": {
     "id": "2d521ca9",
@@ -35096,7 +35096,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "96c6ae0a-1b18-4474-829e-03cb75988f49",
     "externalId": "94dce764-2378-4b26-b4b0-980f97c7224f",
-    "previewText": "What is the measure, in radians , of angle ?"
+    "previewText": "The measure of angle Z is 60°. What is the measure, in radians, of angle Z?"
   },
   "9acd101f": {
     "id": "9acd101f",
@@ -35128,7 +35128,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9852356b-bf9b-48be-ae51-b7d6e192c081",
     "externalId": "a786b147-72b1-4d1e-b373-354a8186f3a8",
-    "previewText": "Which of the following equations represents circle B?"
+    "previewText": "The equation x² + (y − 1)² = 49 represents circle A. Circle B is obtained by shifting circle A down 2 units in the xy-plane. Which of the following equations…"
   },
   "e9c5bfb2": {
     "id": "e9c5bfb2",
@@ -35160,7 +35160,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "986234f7-f67d-4e15-8af2-da8274aabb0b",
     "externalId": "cc551413-74ed-4f97-8552-a6ef542a8584",
-    "previewText": "What is the length, in inches , of ?"
+    "previewText": "Rectangles A B C D and Q R S T shown are similar, where A, B, C, and D correspond to Q, R, S, and T, respectively. What is the length, in inches (in), of line…"
   },
   "48fb6483": {
     "id": "48fb6483",
@@ -35180,7 +35180,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "99b4ba53-8162-4ccb-aeda-30022450d018",
     "externalId": "c7393c8f-4256-438b-bd7c-1da38024e64c",
-    "previewText": "If the measure of angle is , what is the measure, in degrees, of angle ?"
+    "previewText": "In triangle X Y Z, angle Y is a right angle, point P lies on line segment X Z, and point Q lies on line segment Y Z such that line segment P Q is parallel to…"
   },
   "244ff6c4": {
     "id": "244ff6c4",
@@ -35212,7 +35212,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "99c167b3-f443-4d64-ad11-279a2ad1a609",
     "externalId": "97ba1ce7-b7c6-4164-bd91-cbae30d8e22a",
-    "previewText": "What is the value of ?"
+    "previewText": "What is the value of tangent (92 π)/3?"
   },
   "010243e6": {
     "id": "010243e6",
@@ -35244,7 +35244,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9ac4379c-6eeb-444f-bf7f-cff2538dfd26",
     "externalId": "c48a5175-a810-4a78-babf-4e18402eb1a3",
-    "previewText": "If the measure of is , what is the measure of ?"
+    "previewText": "Triangles P Q R and L M N are graphed in the xy-plane. Triangle P Q R has vertices P, Q, and R at (4, 5), (4, 7), and (6, 5), respectively. Triangle L M N has…"
   },
   "08b7a3f5": {
     "id": "08b7a3f5",
@@ -35264,7 +35264,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9b43475c-f945-4a45-8831-bf99ef82f097",
     "externalId": "357b0938-dcf1-4984-934a-7d55d036717a",
-    "previewText": "What is the area, , of the base of the prism?"
+    "previewText": "A triangular prism has a height of 8 centimeters (cm) and a volume of 216 cm³. What is the area, in cm², of the base of the prism? (The volume of a triangular…"
   },
   "1318dfea": {
     "id": "1318dfea",
@@ -35296,7 +35296,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9d780fb5-d9ab-401f-a37b-d4c93f3d16a5",
     "externalId": "4c3d0cff-974b-43c0-be0a-e9085cd5448d",
-    "previewText": "What is the length of ?"
+    "previewText": "In the figure shown, line segment W Z and line segment X Y intersect at point Q, Y Q = 21, W Q = 70, W X = 60, and X Q = 120. What is the length of line…"
   },
   "0acfddb5": {
     "id": "0acfddb5",
@@ -35328,7 +35328,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "9e545943-a365-49b2-976c-17f67e723e2b",
     "externalId": "d5ce6f43-c646-4b30-bf82-ba8eaf2f70bf",
-    "previewText": "If the radius of the circle is millimeters and the perimeter of quadrilateral is millimeters, what is the distance, in millimeters, between points and ?"
+    "previewText": "A circle has center G, and points M and N lie on the circle. Line segments M H and N H are tangent to the circle at points M and N, respectively. If the radius…"
   },
   "7a8ad237": {
     "id": "7a8ad237",
@@ -35348,7 +35348,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "9e8d2590-cc45-4db8-97c3-a07214e24c08",
     "externalId": "e8922caa-569e-45e5-9744-1704932fd187",
-    "previewText": "What is the measure, in degrees, of angle ?"
+    "previewText": "Triangles A B C and D E F are congruent, where A corresponds to D, and B and E are right angles. The measure of angle A is 69°. What is the measure, in…"
   },
   "3b4b5b1e": {
     "id": "3b4b5b1e",
@@ -35368,7 +35368,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a2ea4a99-db87-4c6c-8e2d-e09da892f040",
     "externalId": "823ebf16-5273-4421-aeea-7ddb20cca4fd",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure, line j is parallel to line k. What is the value of x?"
   },
   "29e9b28c": {
     "id": "29e9b28c",
@@ -35400,7 +35400,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a43d8b05-c940-4771-9b4a-c96c643dc5b6",
     "externalId": "2fcb111d-48d0-4ee3-925e-0ffeec3615a4",
-    "previewText": "If units and units, what is the value of , in units?"
+    "previewText": "The triangle shown has a perimeter of 22 units. If x = 9 units and y = 7 units, what is the value of z, in units?"
   },
   "5b4757df": {
     "id": "5b4757df",
@@ -35420,7 +35420,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a4f4a4da-c7a5-418d-8aab-3fc96ce65eb9",
     "externalId": "21c2c201-137b-4fd3-9fa4-520c318b5319",
-    "previewText": "If the length of is units, the length of is units, and the area of triangle is square units, what is the length of , in units?"
+    "previewText": "In triangle R S T, angle T is a right angle, point L lies on line segment R S, point K lies on line segment S T, and line segment L K is parallel to line…"
   },
   "ca2235f6": {
     "id": "ca2235f6",
@@ -35452,7 +35452,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a52c7729-5c50-4b44-a343-6f941232a4b8",
     "externalId": "1597b05c-5fdb-4f34-a5b2-e92fa92dc557",
-    "previewText": "What is the circumference, in inches, of the circle?"
+    "previewText": "A circle has center, and points and lie on the circle. The measure of arc is and the length of arc is inches. What is the circumference, in inches, of the…"
   },
   "cf0d3050": {
     "id": "cf0d3050",
@@ -35472,7 +35472,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "a80b022b-78dc-4c0b-a2cb-71fe0e04a189",
     "externalId": "b09e0918-6dfc-4b50-b503-bbdd89fe3480",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure shown, line c intersects parallel lines s and t. What is the value of x?"
   },
   "0bb39de4": {
     "id": "0bb39de4",
@@ -35504,7 +35504,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a81b6c36-0ac1-43de-89f3-4aa74c354238",
     "externalId": "4d53ed15-713b-4aa2-8943-17060404b617",
-    "previewText": "What is the measure of angle ?"
+    "previewText": "Triangles A B C and D E F are congruent, where A corresponds to D, and B and E are right angles. The measure of angle A is 18°. What is the measure of angle F?"
   },
   "1be8b6b2": {
     "id": "1be8b6b2",
@@ -35536,7 +35536,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a82b405f-882b-44c1-9407-a0443a36d322",
     "externalId": "aa19a0c6-76f9-4d66-b105-5e444ac3faec",
-    "previewText": "What is the slant height, in centimeters, of this cone?"
+    "previewText": "A right circular cone has a volume of 71,148 π cubic centimeters and the area of its base is 5,929 π square centimeters. What is the slant height, in…"
   },
   "9c0a0eca": {
     "id": "9c0a0eca",
@@ -35568,7 +35568,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a8f28bca-3681-49bc-bf09-dfa29384fac2",
     "externalId": "7c5d80a9-e593-4cf8-b36b-bd89ed6226c7",
-    "previewText": "What is the area, in square centimeters, of the triangle?"
+    "previewText": "A triangle has a base length of 10 centimeters and a corresponding height of 70 centimeters. What is the area, in square centimeters, of the triangle?"
   },
   "9d159400": {
     "id": "9d159400",
@@ -35600,7 +35600,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a904ec9c-4c1f-447f-91ee-8fef470bedbb",
     "externalId": "78306704-22d8-4501-a060-e7b7995c3ceb",
-    "previewText": "Which of the following equations represents a circle in the xy -plane that intersects the y -axis at exactly one point?"
+    "previewText": "Which of the following equations represents a circle in the xy-plane that intersects the y-axis at exactly one point?"
   },
   "379ffefb": {
     "id": "379ffefb",
@@ -35632,7 +35632,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a9345f27-9f79-44bb-a60c-02e63589e882",
     "externalId": "c15bdfb8-01a8-4d34-9cc6-822ca3108767",
-    "previewText": "What is the length of this triangle's hypotenuse, in centimeters?"
+    "previewText": "A right triangle has legs with lengths of 11 centimeters and 9 centimeters. What is the length of this triangle's hypotenuse, in centimeters?"
   },
   "3453aafc": {
     "id": "3453aafc",
@@ -35664,7 +35664,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "a957899c-b352-4a94-91c8-7fcade652f9d",
     "externalId": "f5e0aefd-1908-42ec-9072-52390bef3063",
-    "previewText": "What is the area, in square centimeters, of a rectangle with a length of centimeters and a width of centimeters?"
+    "previewText": "What is the area, in square centimeters, of a rectangle with a length of 36 centimeters and a width of 34 centimeters?"
   },
   "aef4fd8a": {
     "id": "aef4fd8a",
@@ -35696,7 +35696,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ac336dcc-143d-449f-8dfc-0f7c64467811",
     "externalId": "d1c64540-1ef9-4449-9ccf-d158b23af654",
-    "previewText": "Which expression gives the area, in , of the square?"
+    "previewText": "The length of each side of a square is 94 centimeters (cm). Which expression gives the area, in c m², of the square?"
   },
   "196e8e6e": {
     "id": "196e8e6e",
@@ -35728,7 +35728,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b3664d46-d2bc-4bf6-8fe2-3df4be9b23ad",
     "externalId": "f85fd217-961b-4d79-9d31-21aca15bd9e2",
-    "previewText": "What is the length of ?"
+    "previewText": "In the xy-plane, a circle has center C with coordinates (h, k). Points A and B lie on the circle. Point A has coordinates (h + 1, k + √(102)), and angle A C B…"
   },
   "d03e29f1": {
     "id": "d03e29f1",
@@ -35760,7 +35760,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b4c8cf08-87b3-4e01-91bc-ecbfa39ec1e1",
     "externalId": "5235bd99-6451-4d06-9e8e-2810669a0c43",
-    "previewText": "What is the length of the radius of this circle?"
+    "previewText": "(x − 6)² + (y − 3)² = 81 The graph of the given equation in the xy-plane is a circle. What is the length of the radius of this circle?"
   },
   "7c25b0dc": {
     "id": "7c25b0dc",
@@ -35780,7 +35780,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b5bcc30b-9e5e-4dba-b348-a589fe3c479c",
     "externalId": "575135d8-2a82-4346-993f-f5d9b5921696",
-    "previewText": "What is the length of the rectangle's longer side?"
+    "previewText": "The length of a rectangle’s diagonal is 3 √(17), and the length of the rectangle’s shorter side is 3. What is the length of the rectangle’s longer side?"
   },
   "e80d62c6": {
     "id": "e80d62c6",
@@ -35812,7 +35812,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b7b0d6a8-65ae-4fda-94cb-cf4865d8725d",
     "externalId": "29baf634-1e61-4b33-9cbd-19d88be26e72",
-    "previewText": "Which of the following equations represents circle B?"
+    "previewText": "The equation x² + (y − 2)² = 36 represents circle A. Circle B is obtained by shifting circle A down 4 units in the xy-plane. Which of the following equations…"
   },
   "f243c383": {
     "id": "f243c383",
@@ -35844,7 +35844,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b8a3b472-476e-4b02-8ee3-147abc15ccea",
     "externalId": "5c9efc7d-a1db-4027-b9b5-a10ca2abedcd",
-    "previewText": "What is the side length, in , of each square base?"
+    "previewText": "Two identical rectangular prisms each have a height of 90 centimeters (cm). The base of each prism is a square, and the surface area of each prism is K cm². If…"
   },
   "adae6543": {
     "id": "adae6543",
@@ -35876,7 +35876,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b8f6d6fc-73d6-491b-b97d-d28ef5570595",
     "externalId": "9f3f179f-7ad7-4230-8a40-f348dbb4881a",
-    "previewText": "What is the length of ?"
+    "previewText": "In the figure, line segment L Q intersects line segment M P at point R, and line segment L M is parallel to line segment P Q. The lengths of line segment M R…"
   },
   "0815a5af": {
     "id": "0815a5af",
@@ -35908,7 +35908,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "b99464f1-d5c9-41d9-87f7-b453fffd29f2",
     "externalId": "28b7a76a-9194-4446-b1c9-e00fb73bc3c8",
-    "previewText": "What is the length of arc ?"
+    "previewText": "The circle shown has center O, circumference 144 π, and diameters line segment P R and line segment Q S. The length of arc P S is twice the length of arc P Q.…"
   },
   "f731d88b": {
     "id": "f731d88b",
@@ -35928,7 +35928,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "b9c9461f-526c-4449-a22d-dd3ce43f5eba",
     "externalId": "23141598-61c1-4eb9-a3fc-9ffb6c807ef1",
-    "previewText": "What is the measure, in degrees, of angle ?"
+    "previewText": "In convex pentagon A B C D E, segment A B is parallel to segment D E. The measure of angle B is 139 degrees, and the measure of angle D is 174 degrees. What is…"
   },
   "16d66178": {
     "id": "16d66178",
@@ -35960,7 +35960,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bc1bdcbd-1016-4499-b0a3-a726e5c434ac",
     "externalId": "5bf76a41-5cb0-4d02-8d3a-4c2fc8668b3a",
-    "previewText": "Which of the following expressions is equivalent to ?"
+    "previewText": "Which of the following expressions is equivalent to (sine 24°) (cosine 66°) + (cosine 24°) (sine 66°)?"
   },
   "5b918ebb": {
     "id": "5b918ebb",
@@ -35980,7 +35980,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "bc8a4320-634b-42c2-a130-8ce40743e473",
     "externalId": "8d0aca2e-6014-42d2-adde-c7e271bac2be",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure, line n intersects lines r and s. Line r is parallel to line s. What is the value of x?"
   },
   "c9f8d1e9": {
     "id": "c9f8d1e9",
@@ -36012,7 +36012,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bc979c74-87d2-4dfa-a584-4ba351d97752",
     "externalId": "5466f88b-12d1-4e2d-a8ae-304ba95ffcae",
-    "previewText": "Which expression represents the value of ?"
+    "previewText": "For the right triangle shown, a = 4 and b = 5. Which expression represents the value of c?"
   },
   "f60bb551": {
     "id": "f60bb551",
@@ -36044,7 +36044,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bccb6500-2979-4783-a862-979a7e0050c4",
     "externalId": "2cc3f845-5222-4c22-8764-9d19c7b188fb",
-    "previewText": "What is the width, in inches, of this rectangle?"
+    "previewText": "The area of a rectangle is 630 square inches. The length of the rectangle is 70 inches. What is the width, in inches, of this rectangle?"
   },
   "d2047497": {
     "id": "d2047497",
@@ -36076,7 +36076,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bdce88fb-6140-4f35-82a4-89854e66b5df",
     "externalId": "a5cc3d06-5c10-40d6-bfec-b01230ec82b8",
-    "previewText": "What is the area of a rectangle with a length of and a width of ?"
+    "previewText": "What is the area of a rectangle with a length of 17 centimeters (cm) and a width of 7 cm?"
   },
   "a71617d3": {
     "id": "a71617d3",
@@ -36096,7 +36096,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "be8ff4df-7dd4-4f85-b3ad-48fef616cf79",
     "externalId": "c9527c06-e018-47ad-b3bf-4779309e09b7",
-    "previewText": "In the triangle shown, what is the value of ?"
+    "previewText": "In the triangle shown, what is the value of x?"
   },
   "a5aee181": {
     "id": "a5aee181",
@@ -36128,7 +36128,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "bf37bde6-6a48-49e9-ab8c-98f6afe5f1d6",
     "externalId": "ef234bbf-719d-4bc2-a841-937a532d135b",
-    "previewText": "What is the length of the rectangle's longer side?"
+    "previewText": "The length of a rectangle’s diagonal is, and the length of the rectangle’s shorter side is. What is the length of the rectangle’s longer side?"
   },
   "4efea6a3": {
     "id": "4efea6a3",
@@ -36148,7 +36148,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c0652b03-9db3-4311-a9fc-75f008693976",
     "externalId": "2bde9f21-d49c-42af-b7ec-38c87b242d02",
-    "previewText": "What is the length, in inches, of the shortest side of this rectangle?"
+    "previewText": "The area of a rectangle is 57 square inches. The length of the longest side of the rectangle is 19 inches. What is the length, in inches, of the shortest side…"
   },
   "ae041e52": {
     "id": "ae041e52",
@@ -36180,7 +36180,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c2fe1960-f342-48d1-b55a-a5eb7f983f34",
     "externalId": "fa02652e-89a4-4784-990e-fd5f06d65862",
-    "previewText": "What is the side length, in inches, of the square?"
+    "previewText": "A square is inscribed in a circle. The radius of the circle is (20 √(2))/2 inches. What is the side length, in inches, of the square?"
   },
   "c6dff223": {
     "id": "c6dff223",
@@ -36200,7 +36200,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c305f449-2384-4a03-9630-d376958ac357",
     "externalId": "2ec14ac8-bf5b-46cc-8993-b907b006b31c",
-    "previewText": "If , what is the value of ?"
+    "previewText": "Triangle A B C is similar to triangle D E F, where angle A corresponds to angle D and angles C and F are right angles. The length of line segment A B is 2.9…"
   },
   "eb70d2d0": {
     "id": "eb70d2d0",
@@ -36252,7 +36252,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c47f9914-475f-4079-8cfd-53f90ba08715",
     "externalId": "c6b681f6-504a-4e3a-8c73-a1cc8632d86b",
-    "previewText": "If , what is the value of ?"
+    "previewText": "In the figure, two lines intersect at a point. If w = 136, what is the value of z?"
   },
   "f329442c": {
     "id": "f329442c",
@@ -36284,7 +36284,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c6ca457a-497f-45a8-847f-fd110769f249",
     "externalId": "64a7c0bf-065d-47a5-a938-4a1fabad6933",
-    "previewText": "The area of circle is how many times the area of circle ?"
+    "previewText": "Circle A has a radius of 3n and circle B has a radius of 129n, where n is a positive constant. The area of circle B is how many times the area of circle A?"
   },
   "f39f88b7": {
     "id": "f39f88b7",
@@ -36304,7 +36304,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "c767f21d-3f84-4ab2-bf35-e022e7c09ba3",
     "externalId": "7b4cffc9-9565-413b-810d-67d7f92aa56e",
-    "previewText": "What is the area, in square centimeters, of the triangle?"
+    "previewText": "A triangle has a base length of 40 centimeters and a height of 90 centimeters. What is the area, in square centimeters, of the triangle?"
   },
   "ae33e0a1": {
     "id": "ae33e0a1",
@@ -36336,7 +36336,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "c927bff7-4dba-4c9b-99e4-a6d7c6481372",
     "externalId": "f60d8609-7495-41f1-a588-c1fdce04101d",
-    "previewText": "What is the volume, in cubic centimeters, of the cylinder?"
+    "previewText": "A right circular cylinder has a base diameter of 22 centimeters and a height of 6 centimeters. What is the volume, in cubic centimeters, of the cylinder?"
   },
   "76670c80": {
     "id": "76670c80",
@@ -36356,7 +36356,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "cad77a43-0fdd-4c67-8802-3394ebde3285",
     "externalId": "1e523d74-12a9-4f3a-8279-13ec77276c13",
-    "previewText": "What is the perimeter of this square?"
+    "previewText": "Each side of a square has a length of 45. What is the perimeter of this square?"
   },
   "4420e500": {
     "id": "4420e500",
@@ -36388,7 +36388,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cce9833e-d584-45b2-87ca-c6dc9bd39d92",
     "externalId": "76f07394-0a95-4e65-86b8-e42618d65c92",
-    "previewText": "What is the area of a rectangle with a length of and a width of ?"
+    "previewText": "What is the area of a rectangle with a length of 4 centimeters (cm) and a width of 2 cm?"
   },
   "099526fc": {
     "id": "099526fc",
@@ -36420,7 +36420,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "cdd1c172-886c-469b-af08-fdb886d0a3ca",
     "externalId": "c682f49c-ee6e-439a-a3c9-64f6aab47176",
-    "previewText": "What is the length, in units, of the other leg of this triangle?"
+    "previewText": "The line segment shown in the xy-plane represents one of the legs of a right triangle. The area of this triangle is 36 √(13) square units. What is the length…"
   },
   "c4e5e23c": {
     "id": "c4e5e23c",
@@ -36452,7 +36452,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d10ceeab-0b0d-4e22-a54f-11b7eeef0f28",
     "externalId": "0103767c-8ef7-4ec8-a9fb-3a3fa9a5469f",
-    "previewText": "What is the area, in square feet, of square M?"
+    "previewText": "The length of one side of square M is 6 times the length of one side of square N. The area of square N is 49 square feet. What is the area, in square feet, of…"
   },
   "a67b9f88": {
     "id": "a67b9f88",
@@ -36472,7 +36472,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d1cc1412-356d-4c6b-9d41-a47dc5b9a150",
     "externalId": "3e66c309-612d-4f4e-90d5-3132cd7909e6",
-    "previewText": "What is the value of ?"
+    "previewText": "In the triangle shown, R S = √(105). What is the value of sine R?"
   },
   "165c30c4": {
     "id": "165c30c4",
@@ -36492,7 +36492,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d3a76f8b-0072-4a93-9f87-b8aabf61d41d",
     "externalId": "7ce3a2e8-bebb-4040-84e7-3f30170327e3",
-    "previewText": "What is the area, in square inches, of the rectangle?"
+    "previewText": "A rectangle has a length of 64 inches and a width of 32 inches. What is the area, in square inches, of the rectangle?"
   },
   "694b7fce": {
     "id": "694b7fce",
@@ -36512,7 +36512,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d3d1433f-32b3-44d9-a767-115056595dac",
     "externalId": "017fc25c-1859-481d-88b6-98502365109e",
-    "previewText": "What is the area, in square units, of triangle ?"
+    "previewText": "In the figure shown, A B = √(34) units, A C = 3 units, and C E = 21 units. What is the area, in square units, of triangle A D E?"
   },
   "585a9138": {
     "id": "585a9138",
@@ -36532,7 +36532,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d56c9e2b-70f7-4bbd-8c41-f3be5b94c8f1",
     "externalId": "715c4c96-5aac-4b8c-9adb-e5f7c886e5e6",
-    "previewText": "What is the measure, in degrees, of angle ?"
+    "previewText": "Triangles A B C and D E F are congruent, where A corresponds to D, and B and E are right angles. The measure of angle A is 27°. What is the measure, in…"
   },
   "2be01bd9": {
     "id": "2be01bd9",
@@ -36552,7 +36552,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "d5f36b76-e82c-4053-94a5-25c3b947e15d",
     "externalId": "ddfe8011-1fec-4e7d-81bb-e842017e4525",
-    "previewText": "If , what is the value of ?"
+    "previewText": "Triangle A B C is similar to triangle D E F, where angle A corresponds to angle D and angle C corresponds to angle F. Angles C and F are right angles. If…"
   },
   "a38c0183": {
     "id": "a38c0183",
@@ -36584,7 +36584,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d687ed55-730c-4fc7-baa4-16c2035915ef",
     "externalId": "a17099a6-ebb4-4a44-aaf9-5dd8051a2c25",
-    "previewText": "Which equation defines circle B ?"
+    "previewText": "Circle A (shown) is defined by the equation (x + 2)² + y² = 9. Circle B (not shown) is the result of shifting circle A down 6 units and increasing the radius…"
   },
   "739f1bbc": {
     "id": "739f1bbc",
@@ -36616,7 +36616,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d785c8fd-df1a-41c8-a9f2-f0097230e717",
     "externalId": "b693eec7-7a41-4127-adf6-bb6bf263019b",
-    "previewText": "Which statement is sufficient to prove that triangle is equilateral?"
+    "previewText": "In triangle A B C, A B = 4,680 millimeters (mm) and B C = 4,680 mm. Which statement is sufficient to prove that triangle A B C is equilateral?"
   },
   "c984f1a5": {
     "id": "c984f1a5",
@@ -36648,7 +36648,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "d9cb19da-b8a1-4a38-904b-6d3edde56460",
     "externalId": "5b086c61-e308-4d87-b595-7b21a6d05163",
-    "previewText": "If a hemisphere has a radius of inches, which of the following is closest to the volume, in cubic inches, of this hemisphere?"
+    "previewText": "A hemisphere is half of a sphere. If a hemisphere has a radius of 27 inches, which of the following is closest to the volume, in cubic inches, of this…"
   },
   "4ff7b652": {
     "id": "4ff7b652",
@@ -36680,7 +36680,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dc2406de-15b4-4152-9a3f-c10992d5a6bc",
     "externalId": "64da6245-4314-4da9-817e-46dcdd9dc29d",
-    "previewText": "What is the measure of angle ?"
+    "previewText": "Right triangles L M N and P Q R are similar, where L and M correspond to P and Q, respectively. Angle M has a measure of 53°. What is the measure of angle Q?"
   },
   "8027db3f": {
     "id": "8027db3f",
@@ -36700,7 +36700,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "dcb161a3-c40c-4077-bb00-4eb0e55d5e76",
     "externalId": "13cc44bf-f2ac-4f02-ac05-440e4b894f96",
-    "previewText": "What is the value of ?"
+    "previewText": "In triangle J K L, cosine (K) = 24/51 and angle J is a right angle. What is the value of cosine (L)?"
   },
   "e0d2e21a": {
     "id": "e0d2e21a",
@@ -36732,7 +36732,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "dcef6a0d-5a14-46c2-b671-7d542bcbda49",
     "externalId": "c6d50efa-46fb-4406-9c84-8c8d2ab9e927",
-    "previewText": "What is the measure, in degrees, of angle ?"
+    "previewText": "For the triangles shown, triangle A B C is dilated by a scale factor of 3 to obtain triangle X Y Z, where d = 16. What is the measure, in degrees, of angle X?"
   },
   "cecbdeba": {
     "id": "cecbdeba",
@@ -36764,7 +36764,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e0d2b69d-4ff2-49ac-8117-0d62a4d46fd6",
     "externalId": "d0ab21dc-5c27-4da2-a45b-fa400982d6bc",
-    "previewText": "What is the height, in centimeters, of the cylinder?"
+    "previewText": "A right circular cylinder has a volume of 432 cubic centimeters. The area of the base of the cylinder is 24 square centimeters. What is the height, in…"
   },
   "42b4493b": {
     "id": "42b4493b",
@@ -36796,7 +36796,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e3c0454d-db7f-4b1a-be39-c12164fc3943",
     "externalId": "2b0e8838-4d1b-4eaf-9a92-439aa05ee874",
-    "previewText": "What is the measure, in degrees, of the other acute angle?"
+    "previewText": "In a right triangle, the measure of one of the acute angles is 51°. What is the measure, in degrees, of the other acute angle?"
   },
   "1bf809b5": {
     "id": "1bf809b5",
@@ -36816,7 +36816,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "e8b0ddce-aa75-4294-af20-abda74ba28bb",
     "externalId": "9312f237-66e1-4380-a28d-185ceec5d2ab",
-    "previewText": "In the triangle shown, what is the value of ?"
+    "previewText": "In the triangle shown, what is the value of cosine x°?"
   },
   "14e7c1f4": {
     "id": "14e7c1f4",
@@ -36848,7 +36848,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "e9dbf29b-e790-40bc-b026-fae5bd340a22",
     "externalId": "889dae43-01c0-449b-abd7-1a385a85c6a7",
-    "previewText": "What is the value of ?"
+    "previewText": "For two acute angles, angle Q and angle R, cosine (Q) = sine (R). The measures, in degrees, of angle Q and angle R are x + 61 and 4x + 4, respectively. What is…"
   },
   "468613c0": {
     "id": "468613c0",
@@ -36880,7 +36880,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ec3b9eac-b45e-4808-9a85-1f68c0a53bb6",
     "externalId": "ea4fb9f5-47ef-4d74-89e2-5f8e44710904",
-    "previewText": "What is the area, in square centimeters, of the triangle?"
+    "previewText": "A triangle has a base length of 56 centimeters and a height of 112 centimeters. What is the area, in square centimeters, of the triangle?"
   },
   "145337bc": {
     "id": "145337bc",
@@ -36912,7 +36912,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "ed1fc850-11d4-4c77-a35a-a2d48724b115",
     "externalId": "7e480092-1ead-484d-8b6f-5c6417fa9d9f",
-    "previewText": "In the triangle shown, what is the value of ?"
+    "previewText": "In the triangle shown, what is the value of x?"
   },
   "a490003a": {
     "id": "a490003a",
@@ -36944,7 +36944,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "eebae2a4-fba0-4254-8949-4bba793dd326",
     "externalId": "ca7c086a-76e8-4959-b23f-94d448a1c1c3",
-    "previewText": "What is the area, in square centimeters, of this rectangle?"
+    "previewText": "The width of a rectangle is 7 centimeters. The length of the rectangle is 40 centimeters longer than the width. What is the area, in square centimeters, of…"
   },
   "95ca2683": {
     "id": "95ca2683",
@@ -36976,7 +36976,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "eef7f619-d5bf-4597-a21d-065a7d2fb0a0",
     "externalId": "05a3c218-67ad-4fcc-a95c-61a1756c68c5",
-    "previewText": "What is the value of ?"
+    "previewText": "In triangle A B C, the measure of angle A is 54°, the measure of angle B is 90°, and the measure of angle C is (k/2)°. What is the value of k?"
   },
   "306264ab": {
     "id": "306264ab",
@@ -37008,7 +37008,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "eef88f14-05ab-49cc-a68b-d45c42c8de02",
     "externalId": "95dd10f0-9b55-4202-a756-91f1ede906ac",
-    "previewText": "What is the area of the triangle, in square units?"
+    "previewText": "A right triangle has sides of length 2 √(2), 6 √(2), and √(80) units. What is the area of the triangle, in square units?"
   },
   "f67255ea": {
     "id": "f67255ea",
@@ -37028,7 +37028,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "f26bdbc2-0264-4d25-a130-056b7c39dba0",
     "externalId": "3d5eb413-328a-4e40-88e5-debcb6d91aad",
-    "previewText": "What is the value of ?"
+    "previewText": "A line intersects two parallel lines, forming four acute angles and four obtuse angles. The measure of one of the acute angles is (9x − 560)°. The sum of the…"
   },
   "02b02213": {
     "id": "02b02213",
@@ -37060,7 +37060,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f305513e-c068-453f-a83a-4eb7529501b0",
     "externalId": "cde76af2-5837-4a16-aae2-109dd079e384",
-    "previewText": "What is the perimeter, in inches, of a rectangle with a length of inches and a width of inches?"
+    "previewText": "What is the perimeter, in inches, of a rectangle with a length of 4 inches and a width of 9 inches?"
   },
   "82c8325f": {
     "id": "82c8325f",
@@ -37092,7 +37092,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f38efee1-107c-4b23-acc9-7a96ab256b59",
     "externalId": "10d4dc39-2d6d-4fb6-8cc4-828292d3cbe0",
-    "previewText": "Which equation represents this circle?"
+    "previewText": "A circle in the xy-plane has its center at (−4, 5) and the point (−8, 8) lies on the circle. Which equation represents this circle?"
   },
   "459dd6c5": {
     "id": "459dd6c5",
@@ -37112,7 +37112,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "f4faa03d-f945-42dc-9431-8c867b3862a1",
     "externalId": "9657587b-66c2-4743-91d3-22e3bf8ab94e",
-    "previewText": "What is the area, in square inches, of triangle ?"
+    "previewText": "Triangles italic A italic B italic C and italic D italic E italic F are similar. Each side length of triangle italic A italic B italic C is 4 times the…"
   },
   "603c18ad": {
     "id": "603c18ad",
@@ -37144,7 +37144,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f5c25cfa-2238-4cac-be40-dba33713cce1",
     "externalId": "8ee41a37-b82e-4974-ab8e-ab0531faca66",
-    "previewText": "What is the value of ?"
+    "previewText": "In triangle X Y Z, the measure of angle X is 90°. Point W lies on segment Y Z, and segment W X is perpendicular to segment Y Z. The length of segment W Y is…"
   },
   "6585d841": {
     "id": "6585d841",
@@ -37176,7 +37176,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f5fcd851-07af-4676-baff-a697686fbf73",
     "externalId": "cf2ac41c-6770-4663-bc5c-fdcc886db696",
-    "previewText": "What is the length of the circle's radius?"
+    "previewText": "x² + 14x + y² = 6y + 109 In the xy-plane, the graph of the given equation is a circle. What is the length of the circle's radius?"
   },
   "3b44439b": {
     "id": "3b44439b",
@@ -37208,7 +37208,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f817a095-fea0-4f88-a9a3-6b6d1f3eb5b3",
     "externalId": "2e29358e-5d5c-485d-bea8-cb085eba5056",
-    "previewText": "What is the value of ?"
+    "previewText": "In the figure, line p is parallel to line q, and line t intersects both lines. What is the value of x + 142?"
   },
   "1efd7ef3": {
     "id": "1efd7ef3",
@@ -37240,7 +37240,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "f83a216f-bf71-4119-82ea-99e53385f017",
     "externalId": "8440c7b5-f1af-40ac-839d-ad1fdfe3d955",
-    "previewText": "What is the value of ?"
+    "previewText": "What is the value of sine 42 π?"
   },
   "9d2e7037": {
     "id": "9d2e7037",
@@ -37272,7 +37272,7 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "mcq",
     "uId": "fb1e3adb-3c22-4961-89ee-0fe2391aae40",
     "externalId": "5a173e5b-ac90-4f05-806e-fe38d80fcfd9",
-    "previewText": "What is the area, in square inches, of the rectangle?"
+    "previewText": "A rectangle has a length of 56 inches and a width of 28 inches. What is the area, in square inches, of the rectangle?"
   },
   "b96ff36e": {
     "id": "b96ff36e",
@@ -37292,6 +37292,6 @@ export const mathQuestions: Record<string, LocalCatalogQuestion> = {
     "itemType": "spr",
     "uId": "fec0e54e-516c-4941-b486-f0766e66d080",
     "externalId": "d79e2a0a-e6b4-473c-86f6-8d246a9ae3e9",
-    "previewText": "What is the value of ?"
+    "previewText": "In the xy-plane, the graph of the equation (x − 3)² + (y − 5)² = 9 is a circle. The point (6, c), where c is a constant, lies on this circle. What is the value…"
   }
 } as Record<string, LocalCatalogQuestion>

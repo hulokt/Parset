@@ -24,7 +24,7 @@ sequenceDiagram
   participant Supa as SupabaseAuth
   participant Router as ReactRouter
 
-  Browser->>IndexHTML: Load thinklytics.org or localhost
+  Browser->>IndexHTML: Load the production site or localhost
   IndexHTML->>IndexHTML: Decode GH Pages ?/path if present
   IndexHTML->>Main: Module /src/app/main.jsx
   Main->>Main: Import CSS tokens
@@ -42,7 +42,7 @@ sequenceDiagram
 
 ### 1. HTML shell — `index.html`
 
-- Sets Pesco meta tags, fonts (Fraunces/Inter from Google Fonts), PWA manifest link.
+- Uses Parset metadata from `src/branding/brand.js` and links to the web app manifest.
 - Inline script rewrites GitHub Pages SPA URLs from `?/path` back to `/path` (pairs with `public/404.html`).
 - Loads the Vite module: `/src/app/main.jsx`.
 

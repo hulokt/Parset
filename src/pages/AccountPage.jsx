@@ -3,7 +3,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Navigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../app/routes';
+import '../styles/pages/account.css';
 import { brand } from '../branding/brand';
+import ThemeSwitch from '../components/ui/ThemeSwitch';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { supabase } from '../lib/supabaseClient';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
@@ -33,7 +35,7 @@ import {
   FileText,
   ChevronRight,
   MessageCircle,
-} from 'lucide-react';
+} from '../components/ui/icons';
 import AccountChatSettings from '../components/account/AccountChatSettings';
 import { loadUserStatsForRank } from '../lib/userStatsLoader';
 
@@ -186,6 +188,7 @@ const AccountPage = () => {
     if (user) {
       const joinDate = user.created_at ? new Date(user.created_at).toLocaleDateString() : 'Unknown';
       setUserData((prev) => ({
+        ...prev,
         name: user.user_metadata?.name || user.email?.split('@')[0] || 'User',
         email: user.email || '',
         joinDate,
@@ -203,7 +206,9 @@ const AccountPage = () => {
         },
       }));
     }
-  }, [user]);
+    // Only when the account changes: a refreshed session is a new object for the same student,
+    // and must not overwrite the saved profile loaded below.
+  }, [user?.id, user?.email]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const applyProfileAvatarFromRow = (row, authUser = user) => {
     const avatarPath = row?.avatar_url ?? getProviderAvatarUrl(authUser) ?? null;
@@ -470,29 +475,16 @@ const AccountPage = () => {
   ];
 
   return (
-    <div className="account-page relative flex h-full min-h-0 flex-col overflow-hidden" style={{ background: 'var(--paper)' }}>
-      <div
-        className="page-hero page-hero--account flex-shrink-0"
-        style={{ margin: 0, padding: 'var(--shell-pad-y) var(--shell-pad-x)' }}
-      >
-        <div>
-          <span className="eyebrow">Workspace · Account</span>
-          <h1 className="headline-lg">
-            Your <em>account</em>.
-          </h1>
-          <p style={{ maxWidth: 480, margin: 0 }}>
-            Profile, messages, security, data export, and notification controls.
-          </p>
-        </div>
-      </div>
+    <div className="account-page study-surface relative flex h-full min-h-0 flex-col overflow-hidden" style={{ background: 'var(--paper)' }}>
+      <header className="ps-header ps-header--bar"><h1 className="ps-title">Account</h1></header>
 
       <div className="account-page__main flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
         <nav
-          className="account-page__nav tl-account-nav shrink-0 border-b border-[var(--line)] bg-[var(--paper)] md:border-b-0 md:border-r"
+          className="account-page__nav account-nav"
           aria-label="Account sections"
         >
           <div
-            className="tl-account-profile-in-nav flex items-center gap-3 border-b border-[var(--line)]"
+            className="account-nav__person"
             aria-label="Signed-in profile"
           >
             <ChatAvatar
@@ -503,7 +495,7 @@ const AccountPage = () => {
               size={44}
             />
             <div className="min-w-0">
-              <p className="truncate font-[family-name:var(--font-display)] text-[17px] font-light leading-tight text-[var(--ink)]">
+              <p className="truncate text-[17px] font-medium leading-tight text-[var(--ink)]">
                 {userData.name}
               </p>
               <p className="truncate text-[13px] text-[var(--muted)]">{userData.email}</p>
@@ -512,7 +504,7 @@ const AccountPage = () => {
               </p>
             </div>
           </div>
-          {accountSections.map((item) => {
+          <div className="account-nav__items">{accountSections.map((item) => {
             const Icon = item.icon;
             const slug = ACCOUNT_TAB_TO_SLUG[item.id];
             return (
@@ -520,7 +512,7 @@ const AccountPage = () => {
                 key={item.id}
                 to={routes.accountSection(slug)}
                 className={({ isActive }) =>
-                  `tl-account-nav__item${isActive ? ' is-active' : ''}`
+                  `account-nav__item${isActive ? ' is-active' : ''}`
                 }
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden />
@@ -528,9 +520,9 @@ const AccountPage = () => {
                 <ChevronRight aria-hidden />
               </NavLink>
             );
-          })}
-          <div className="border-t border-[var(--line)] px-[var(--shell-pad-x)] py-4 md:px-5">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+          })}</div>
+          <div className="account-nav__support">
+            <p className="mb-2 text-[13px] font-medium text-[var(--muted)]">
               Support &amp; legal
             </p>
             <div className="flex flex-col">
@@ -549,8 +541,8 @@ const AccountPage = () => {
           </div>
         </nav>
 
-        <div className="account-page__content tl-account-content min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="account-page__content-inner tl-account-content__frame">
+        <div className="account-page__content min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="account-page__content-inner">
             {activeTab === 'settings' && (
               <div className="w-full max-w-[960px]">
                 {settingsDirty ? (
@@ -558,7 +550,7 @@ const AccountPage = () => {
                 ) : null}
 
                 <section className="max-w-xl">
-                  <h2 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
+                  <h2 className="text-[18px] font-medium text-[var(--ink)]">
                     Profile
                   </h2>
                   <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">Photo, bio, display name, and sound.</p>
@@ -599,7 +591,7 @@ const AccountPage = () => {
                     </label>
                     <textarea
                       id="account-bio"
-                      className="app-input w-full min-h-[88px] resize-y"
+                      className="app-textarea w-full resize-y"
                       maxLength={BIO_MAX}
                       value={settingsDraft.bio}
                       onChange={(e) => setSettingsDraft((d) => ({ ...d, bio: e.target.value }))}
@@ -620,15 +612,22 @@ const AccountPage = () => {
                       value={settingsDraft.name}
                       onChange={(e) => setSettingsDraft((d) => ({ ...d, name: e.target.value }))}
                       className="app-input w-full"
-                      placeholder="Your name as shown in Pesco"
+                      placeholder="Your name as shown in Parset"
                     />
                   </div>
                   <div className="mb-4">
                     <label className="app-label">Email</label>
-                    <div className="flex min-h-[42px] items-center border border-[var(--line)] bg-[var(--surface-header)] px-3.5 text-[14px] text-[var(--muted)]">
+                    <div className="account-readonly">
                       {userData.email}
                     </div>
                     <p className="mt-1 text-[12px] text-[var(--muted)]">Read-only.</p>
+                  </div>
+                  <div className="tl-settings-row">
+                    <div>
+                      <p className="tl-settings-row__label">Appearance</p>
+                      <p className="tl-settings-row__hint">Follow this device, or stay light or dark.</p>
+                    </div>
+                    <ThemeSwitch />
                   </div>
                   <div className="tl-settings-row">
                     <div>
@@ -678,11 +677,11 @@ const AccountPage = () => {
 
             {activeTab === 'chat' && (
               <div className="w-full max-w-[640px]">
-                <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light text-[var(--ink)]">
+                <h2 className="text-[20px] font-medium text-[var(--ink)]">
                   Messages
                 </h2>
                 <p className="mt-1 mb-6 text-[13px] text-[var(--muted)]">
-                  Privacy, notifications, and presence for Pesco chat.
+                  Privacy, notifications, and presence for Parset chat.
                 </p>
                 <AccountChatSettings />
               </div>
@@ -690,7 +689,7 @@ const AccountPage = () => {
 
             {activeTab === 'security' && (
               <div className="w-full max-w-xl">
-                <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light text-[var(--ink)]">
+                <h2 className="text-[20px] font-medium text-[var(--ink)]">
                   Password
                 </h2>
                 <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">Update your sign-in password.</p>
@@ -791,7 +790,7 @@ const AccountPage = () => {
 
                 <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-10">
                 <section>
-                  <h2 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
+                  <h2 className="text-[18px] font-medium text-[var(--ink)]">
                     Export
                   </h2>
                   <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">
@@ -959,7 +958,7 @@ const AccountPage = () => {
                 </section>
 
                 <section>
-                  <h2 className="font-[family-name:var(--font-display)] text-[18px] font-light text-[var(--ink)]">
+                  <h2 className="text-[18px] font-medium text-[var(--ink)]">
                     Import
                   </h2>
                   <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">
@@ -976,7 +975,7 @@ const AccountPage = () => {
 
             {activeTab === 'notifications' && (
               <div className="w-full max-w-[640px]">
-                <h2 className="font-[family-name:var(--font-display)] text-[20px] font-light text-[var(--ink)]">
+                <h2 className="text-[20px] font-medium text-[var(--ink)]">
                   Notifications
                 </h2>
                 <p className="mt-1 mb-6 text-[13px] text-[var(--muted)]">

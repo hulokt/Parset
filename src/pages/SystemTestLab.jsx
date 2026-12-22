@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useRef, useCallback, useMemo } from 'react';
+import { brand } from '../branding/brand';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useCatalogGlobal';
 import { buildTestRegistry } from '../features/system-test-lab/testRegistry';
@@ -35,7 +36,7 @@ import {
   Shield,
   Database,
   Server,
-} from 'lucide-react';
+} from '../components/ui/icons';
 
 export default function SystemTestLab() {
   const { user } = useAuth();
@@ -199,7 +200,7 @@ export default function SystemTestLab() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `system-test-lab-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`;
+    a.download = `${brand.slug}-system-test-lab-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }, [summary, categoryStats, results]);
@@ -214,7 +215,7 @@ export default function SystemTestLab() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `system-test-lab-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.md`;
+    a.download = `${brand.slug}-system-test-lab-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.md`;
     a.click();
     URL.revokeObjectURL(url);
   }, [summary, categoryStats, results]);

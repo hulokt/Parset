@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Supabase data layer for quizzes, answers, calendar events, and question-bank summaries.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   clearQuestionBankSummaryCache,
   getQuestionBankSummaryCache,
@@ -30,6 +30,7 @@ import { getQuestionImageSignedUrl } from '../lib/questionImageStorage'
 import {
   clearAllQuizDetailCacheEntries,
   deleteQuizDetailCached,
+  getCoachingCached,
   getQuizDetailCached,
   putQuizDetailCached,
 } from '../lib/quizDetailCache'
@@ -45,6 +46,7 @@ import {
   mergeUserAnswersOntoQuestions,
 } from '../lib/quizSummary'
 import { upsertQuizSummaryIntoCaches } from '../lib/quizCacheSync'
+import { normalizeQuizNumber } from '../lib/quizNumbering'
 import {
   CATALOG_VERSION,
   canonicalCatalogIdForWrite,
@@ -68,7 +70,7 @@ const QUIZ_RESPONSE_SELECT_COLUMNS =
   'id,user_id,quiz_id,quiz_question_id,question_id,question_source,user_answer,correct_answer,is_correct,answered_at,time_spent_seconds,metadata'
 const QUIZ_LEGACY_ID_SELECT_COLUMNS = 'id,legacy_quiz_id'
 const CALENDAR_SELECT_COLUMNS =
-  'id,user_id,legacy_event_id,title,event_type,start_at,end_at,linked_quiz_id,metadata,created_at,updated_at,quizzes(legacy_quiz_id)'
+  'id,user_id,legacy_event_id,title,event_type,start_at,end_at,linked_quiz_id,metadata,created_at,updated_at,quizzes(id,user_id,legacy_quiz_id,quiz_number,status,total_questions,metadata)'
 
 // Quiz history answer freshness invalidation.
 // `useRelationalQuestionAnswers` keeps an in-memory cache; this revision map
@@ -246,6 +248,8 @@ async function mergeQuizAiAnalysisFromDb(userId: string, relationalId: string, q
   const completedLike =
     quiz?.status === 'completed' || (quiz?.score != null && quiz?.endTime != null)
   if (!completedLike) return quiz
+  const known = getCoachingCached(userId, relationalId)
+  if (known) return { ...quiz, aiAnalysisJson: known }
 
   const { data: aiRow } = await supabase
     .from('quizzes')
@@ -784,13 +788,13 @@ export function useRelationalAllQuizzes(options?: {
         const payload = {
           user_id: uid,
           legacy_quiz_id: legacyId,
-          quiz_number: Number.isFinite(Number(summarized.quizNumber)) ? Number(summarized.quizNumber) : null,
+          quiz_number: normalizeQuizNumber(summarized.quizNumber),
           status: statusToDb(summarized.status),
           planned_for: isoOrNull(summarized.plannedDate),
           started_at: isoOrNull(summarized.startTime),
           completed_at: isoOrNull(summarized.endTime),
           last_saved_at: isoOrNull(summarized.lastUpdated) ?? new Date().toISOString(),
-          score: Number.isFinite(Number(summarized.score)) ? Number(summarized.score) : null,
+          score: summarized.score != null && Number.isFinite(Number(summarized.score)) ? Number(summarized.score) : null,
           total_questions: totalQuestions > 0 ? totalQuestions : null,
           correct_count: questions.filter((q: any) => q?.isCorrect === true).length || null,
           time_spent_seconds: Number.isFinite(Number(summarized.timeSpent)) ? Math.round(Number(summarized.timeSpent)) : null,
@@ -870,17 +874,21 @@ export function useRelationalAllQuizzes(options?: {
           const responses = (insertedQuestions ?? []).flatMap((qq: any) => {
             const q = questions[qq.position]
             const answer = q?.userAnswer ?? summarized.userAnswers?.[q?.id]
-            if (answer == null && typeof q?.isCorrect !== 'boolean') return []
+            const hasAnswer = answer != null && String(answer).trim() !== ''
+            const timeSpent = Number(q?.timeSpent ?? q?.time_spent_seconds ?? 0)
+            const recordedSeconds = Number.isFinite(timeSpent) && timeSpent > 0 ? Math.round(timeSpent) : null
+            if (answer == null && typeof q?.isCorrect !== 'boolean' && recordedSeconds == null) return []
             return [{
               user_id: uid,
               quiz_id: quizId,
               quiz_question_id: qq.id,
               question_id: qq.question_id,
               question_source: questionSource(q),
-              user_answer: answer == null ? null : String(answer),
+              user_answer: hasAnswer ? String(answer) : null,
               correct_answer: q?.correctAnswer ?? null,
-              is_correct: typeof q?.isCorrect === 'boolean' ? q.isCorrect : null,
-              answered_at: responseTimestamp,
+              is_correct: hasAnswer && typeof q?.isCorrect === 'boolean' ? q.isCorrect : null,
+              answered_at: (hasAnswer ? isoOrNull(q?.answeredAt) : null) ?? responseTimestamp,
+              time_spent_seconds: recordedSeconds,
               metadata: { app_source: 'relational', draft: payload.status !== 'completed' },
             }]
           })
@@ -915,6 +923,7 @@ export function useRelationalAllQuizzes(options?: {
           }
         }
       }
+      invalidateCalendarEvents(uid)
       if (shouldInvalidateQuestionAnswers) {
         const nextRev = bumpQuizResponsesRevision(uid, { clearOfficialPractice: false })
         if (completionResponseRows.length) {
@@ -983,6 +992,7 @@ export function useRelationalAllQuizzes(options?: {
       }
 
       deleteQuizDetailCached(uid, String(relationalId))
+      invalidateCalendarEvents(uid)
       bumpQuizResponsesRevision(uid)
       clearQuizListCache(uid)
       setData((prev) => {
@@ -1008,6 +1018,7 @@ export function useRelationalAllQuizzes(options?: {
     }
     setData([])
     dataRef.current = []
+    invalidateCalendarEvents(uid)
     bumpQuizResponsesRevision(uid)
     clearAllQuizDetailCacheEntries()
     clearQuizListCache(uid)
@@ -1335,16 +1346,41 @@ export function useRelationalQuestionAnswers(options?: { enabled?: boolean }): H
   }
 }
 
+/* Calendar events are held once for the whole app. The calendar page and the question bank
+   both read this copy, so a quiz scheduled in one appears in the other without a refetch.
+   A quiz change marks the copy stale, because each event carries its quiz's status. */
+type CalendarStore = { userId: string | null; data: any[] | null; stale: boolean; error: string | null; loading: boolean }
+const EMPTY_CALENDAR: CalendarStore = { userId: null, data: null, stale: true, error: null, loading: false }
+let calendarStore: CalendarStore = EMPTY_CALENDAR
+let calendarRequest: { userId: string; promise: Promise<void> } | null = null
+const calendarListeners = new Set<() => void>()
+const readCalendar = () => calendarStore
+const subscribeCalendar = (listener: () => void) => {
+  calendarListeners.add(listener)
+  return () => calendarListeners.delete(listener)
+}
+function publishCalendar(patch: Partial<CalendarStore>) {
+  calendarStore = { ...calendarStore, ...patch }
+  calendarListeners.forEach((listener) => listener())
+}
+function invalidateCalendarEvents(userId: string) {
+  if (calendarStore.userId === userId) calendarStore = { ...calendarStore, stale: true }
+}
+export function clearCalendarEvents() {
+  calendarRequest = null
+  publishCalendar(EMPTY_CALENDAR)
+}
+
 export function useRelationalCalendarEvents(options?: { enabled?: boolean }): HookResult<any[]> {
   const { user } = useAuth()
   const userId = user?.id
   const enabled = options?.enabled ?? true
-  const [data, setData] = useState<any[] | null>(null)
-  const dataRef = useRef<any[] | null>(null)
-  const loadedForUserRef = useRef<string | null>(null)
+  const store = useSyncExternalStore(subscribeCalendar, readCalendar, readCalendar)
   const mutationUserIdRef = useRef<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const setData = useCallback((next: any) => {
+    publishCalendar({ data: typeof next === 'function' ? next(calendarStore.data) : next })
+  }, [])
+  const setError = useCallback((message: string) => publishCalendar({ error: message }), [])
 
   const resolveMutationUserId = useCallback(async () => {
     if (userId) return userId
@@ -1356,52 +1392,59 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
     return uid
   }, [userId])
 
-  useEffect(() => {
-    dataRef.current = data
-  }, [data])
-
-  const load = useCallback(async (opts?: { force?: boolean; reason?: string }) => {
-    if (!userId) return
-    const force = Boolean(opts?.force)
-    if (!force && loadedForUserRef.current === userId && dataRef.current !== null) {
-      setLoading(false)
-      return
+  const load = useCallback((opts?: { force?: boolean; reason?: string }): Promise<void> => {
+    if (!userId) return Promise.resolve()
+    if (calendarStore.userId !== userId) publishCalendar({ ...EMPTY_CALENDAR, userId })
+    if (!opts?.force) {
+      if (calendarRequest?.userId === userId) return calendarRequest.promise
+      if (calendarStore.data !== null && !calendarStore.stale) return Promise.resolve()
     }
-    setLoading(true)
-    // (debug logs removed)
+    const request = { userId, promise: Promise.resolve() }
+    calendarRequest = request
+    publishCalendar({ loading: calendarStore.data === null, stale: false })
+    request.promise = (async () => {
     const { data: rows, error: err } = await supabase
       .from('calendar_events')
       .select(CALENDAR_SELECT_COLUMNS)
       .eq('user_id', userId)
       .order('start_at', { ascending: true })
+    // A newer request, or a different account, owns the store now.
+    if (calendarRequest !== request) return
+    calendarRequest = null
     if (err) {
-      setError(err.message)
-      setData([])
+      publishCalendar({ error: err.message, loading: false, stale: true, data: calendarStore.data ?? [] })
     } else {
-      setData((rows ?? []).map((r: any) => ({
-        id: r.legacy_event_id ?? r.id,
-        relationalId: r.id,
-        type: r.metadata?.type ?? (r.event_type === 'quiz' ? 'quiz' : r.event_type),
-        title: r.title,
-        date: r.start_at?.slice(0, 10),
-        startAt: r.start_at,
-        endAt: r.end_at,
-        quizId: r.quizzes?.legacy_quiz_id ?? r.metadata?.legacy_quiz_id ?? null,
-        quizNumber: r.metadata?.quiz_number ?? null,
-        status: r.metadata?.status ?? null,
-        totalQuestions: r.metadata?.total_questions ?? null,
-        content: r.metadata?.content ?? '',
-        metadata: r.metadata ?? null,
-        lastUpdated: r.updated_at,
-      })))
-      loadedForUserRef.current = userId
+      publishCalendar({ error: null, loading: false, data: (rows ?? []).map((r: any) => {
+        const quiz = r.quizzes?.user_id === userId ? r.quizzes : null
+        return {
+          id: r.legacy_event_id ?? r.id,
+          relationalId: r.id,
+          type: r.metadata?.type ?? r.event_type,
+          title: r.title,
+          date: r.metadata?.date ?? r.start_at?.slice(0, 10),
+          startAt: r.start_at,
+          endAt: r.end_at,
+          quizId: quiz?.legacy_quiz_id ?? quiz?.id ?? null,
+          legacyQuizId: r.metadata?.legacy_quiz_id ?? r.metadata?.quizId ?? null,
+          quizNumber: normalizeQuizNumber(quiz?.quiz_number) ?? normalizeQuizNumber(r.metadata?.quiz_number),
+          quizTitle: quiz?.metadata?.quiz_title ?? null,
+          status: quiz?.status === 'in_progress' ? 'in-progress' : quiz?.status ?? r.metadata?.status ?? null,
+          linkedQuizId: quiz?.id ?? null,
+          allDay: r.metadata?.all_day === true,
+          recurrence: r.metadata?.recurrence ?? null,
+          totalQuestions: quiz?.total_questions ?? r.metadata?.total_questions ?? null,
+          content: r.metadata?.content ?? '',
+          metadata: r.metadata ?? null,
+          lastUpdated: r.updated_at,
+        }
+      }) })
     }
-    setLoading(false)
+    })()
+    return request.promise
   }, [userId])
 
   const upsertData = useCallback(async (events: any[]) => {
     const uid = await resolveMutationUserId()
-    dataRef.current = events
     setData(events)
     const seen = new Set<string>()
     try {
@@ -1478,29 +1521,13 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
     const uid = await resolveMutationUserId()
     if (!event) return
     const legacyId = String(event.id)
-    // Optimistic local update first (prevents UI flicker)
-    setData((prev) => {
-      const list = Array.isArray(prev) ? [...prev] : []
-      const idx = list.findIndex((e) => String(e?.id) === legacyId)
-      const next = {
-        ...(idx >= 0 ? list[idx] : {}),
-        ...event,
-        id: legacyId,
-        lastUpdated: event.lastUpdated ?? new Date().toISOString(),
-      }
-      if (idx >= 0) list[idx] = next
-      else list.push(next)
-      dataRef.current = list
-      return list
-    })
-
     let linkedQuizId = null
-    if (event.quizId) {
+    if (event.linkedQuizId || event.quizId) {
       const { data: quiz } = await supabase
         .from('quizzes')
         .select('id')
         .eq('user_id', uid)
-        .eq('legacy_quiz_id', String(event.quizId))
+        .eq(event.linkedQuizId ? 'id' : 'legacy_quiz_id', String(event.linkedQuizId ?? event.quizId))
         .maybeSingle()
       linkedQuizId = quiz?.id ?? null
     }
@@ -1534,6 +1561,9 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
               : event.metadata?.totalQuestions ?? event.metadata?.total_questions ?? null,
         content: typeof event.content === 'string' ? event.content : null,
         content_length: typeof event.content === 'string' ? event.content.length : null,
+        date: event.date ?? null,
+        all_day: event.allDay === true,
+        recurrence: event.recurrence ?? null,
       },
     }
 
@@ -1549,13 +1579,23 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
       setError(lookupErr.message)
       throw lookupErr
     }
-    const { error: saveErr } = existing?.id
-      ? await supabase.from('calendar_events').update(payload).eq('id', existing.id)
-      : await supabase.from('calendar_events').insert(payload)
+    const { data: saved, error: saveErr } = existing?.id
+      ? await supabase.from('calendar_events').update(payload).eq('id', existing.id).eq('user_id', uid).select('id').single()
+      : await supabase.from('calendar_events').insert(payload).select('id').single()
     if (saveErr) {
       setError(saveErr.message)
       throw saveErr
     }
+    // Scheduling before the list has ever loaded: leave it empty so the first visit fetches everything.
+    if (calendarStore.data !== null) setData(prev => {
+      const list = Array.isArray(prev) ? [...prev] : []
+      const index = list.findIndex(item => String(item.id) === legacyId)
+      const next = { ...list[index], ...event, id: legacyId, relationalId: saved.id, linkedQuizId, lastUpdated: new Date().toISOString() }
+      if (index < 0) list.push(next)
+      else list[index] = next
+      return list
+    })
+    return saved.id
   }, [resolveMutationUserId])
 
   /** Single-row delete by `legacy_event_id` (matches UI `event.id`). No list sweep. */
@@ -1573,9 +1613,7 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
         throw error
       }
       setData((prev) => {
-        const list = Array.isArray(prev) ? prev.filter((e) => String(e?.id) !== id) : []
-        dataRef.current = list
-        return list
+        return Array.isArray(prev) ? prev.filter((e) => String(e?.id) !== id) : prev
       })
     },
     [resolveMutationUserId],
@@ -1593,26 +1631,14 @@ export function useRelationalCalendarEvents(options?: { enabled?: boolean }): Ho
   }, [userId])
 
   useEffect(() => {
-    if (!enabled) {
-      // Route-scoped hook (e.g. Calendar page off): drop the load guard so the next
-      // enable refetches `calendar_events` — otherwise scheduling from Question Bank
-      // (different hook instance) never appears until a full browser refresh.
-      loadedForUserRef.current = null
-      setLoading(false)
-      return
-    }
-    if (userId) void load()
-    else {
-      setData(null)
-      loadedForUserRef.current = null
-      setLoading(false)
-    }
+    if (enabled && userId) void load()
   }, [load, userId, enabled])
 
+  const current = store.userId === userId ? store : EMPTY_CALENDAR
   return {
-    data,
-    loading,
-    error,
+    data: current.data,
+    loading: enabled && (current.loading || (current.data === null && !current.error)),
+    error: current.error,
     upsertData,
     upsertOne,
     deleteOne,

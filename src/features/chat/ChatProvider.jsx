@@ -8,7 +8,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { routes } from '../../app/routes';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   getAblyClient,
@@ -68,8 +69,8 @@ import {
   patchCacheMessages,
   shouldFetchDelta,
 } from '../../lib/chat/convCacheUtils';
-import ChatFloatingButton from './ChatFloatingButton';
 import ChatPanel from './ChatPanel';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import ChatInbox from './ChatInbox';
 import ChatRequests from './ChatRequests';
 import ChatPeople from './ChatPeople';
@@ -138,14 +139,19 @@ export function useChat() {
 }
 
 export default function ChatProvider({ children }) {
+  const reduceMotion = useReducedMotion();
   const { user, session } = useAuth();
   const location = useLocation();
   // Hide chat on quiz routes so the panel does not cover question UI.
   const hideChat = /^\/quiz(\/|$)/.test(location.pathname);
-  const hasWorkspaceChat = /^\/(questionBank|drills|history)(\/|$)/i.test(location.pathname);
 
-  const [open, setOpen] = useState(false);
-  const [minimized, setMinimized] = useState(false);
+  const navigate = useNavigate();
+  // Messages is a page first. The floating panel only exists after "Minimise".
+  const expanded = location.pathname === routes.messages;
+  const [minimised, setMinimised] = useState(false);
+  const open = expanded || minimised;
+  const returnPathRef = useRef(null);
+  const currentPath = location.pathname + location.search;
   const [tab, setTab] = useState('chats');
   const [peopleSection, setPeopleSection] = useState('contacts');
   const [screen, setScreen] = useState('main');
@@ -621,8 +627,8 @@ export default function ChatProvider({ children }) {
 
   useEffect(() => {
     if (!user?.id || !session || hideChat) return;
-    if (open && !minimized) loadBootstrap();
-  }, [user?.id, session, open, minimized, hideChat, loadBootstrap]);
+    if (open) loadBootstrap();
+  }, [user?.id, session, open, hideChat, loadBootstrap]);
 
   const openConversation = useCallback(
     async (conversationId) => {
@@ -747,11 +753,9 @@ export default function ChatProvider({ children }) {
   }, [closeProfile]);
 
   useEffect(() => {
-    if (hideChat) {
-      setOpen(false);
-      setMinimized(false);
-    }
-  }, [hideChat]);
+    if (hideChat || expanded) setMinimised(false);
+    if (!hideChat && !expanded) returnPathRef.current = currentPath;
+  }, [hideChat, expanded, currentPath]);
 
   const unreadTotal = useMemo(() => {
     const chatUnread = conversations.reduce((s, c) => s + (c.unread_count ?? 0), 0);
@@ -780,19 +784,21 @@ export default function ChatProvider({ children }) {
   };
 
   const nav = screen === 'main' && (
-    <nav className="chat-nav">
+    <nav className="chat-nav" aria-label="Message sections"><LayoutGroup id="parset-messages">
       {NAV.map((t) => (
         <button
           key={t.id}
           type="button"
           className={`chat-nav-btn ${tab === t.id ? 'active' : ''}`}
+          aria-pressed={tab === t.id}
           onClick={() => setTab(t.id)}
         >
           {t.label}
+          {tab === t.id && <motion.span className="chat-nav-indicator" layoutId={reduceMotion ? undefined : 'current-tab'} aria-hidden="true" />}
           {t.id === 'requests' && unreadTotal > 0 && tab !== 'requests' && ' •'}
         </button>
       ))}
-    </nav>
+    </LayoutGroup></nav>
   );
 
   let body = null;
@@ -1237,17 +1243,13 @@ export default function ChatProvider({ children }) {
 
   const value = {
     unreadTotal,
-    openChat: () => {
-      setOpen(true);
-      setMinimized(false);
-    },
+    openChat: () => navigate(routes.messages),
     openPeopleSection: (section = 'contacts') => {
-      setOpen(true);
-      setMinimized(false);
       setScreen('main');
       setTab('people');
       setPeopleSection(section);
       setShowCreateGroup(false);
+      navigate(routes.messages);
     },
   };
 
@@ -1259,35 +1261,28 @@ export default function ChatProvider({ children }) {
     return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
   }
 
-  return (
-    <ChatContext.Provider value={value}>
-      {children}
-      <ChatFloatingButton
-        hidden={hasWorkspaceChat || (open && !minimized)}
-        onClick={() => {
-          if (minimized) {
-            setMinimized(false);
-            setOpen(true);
-            return;
-          }
-          setOpen((v) => {
-            if (v) setMinimized(false);
-            return !v;
-          });
-        }}
-        unreadTotal={unreadTotal}
-      />
+  const surface = (
       <ChatPanel
         open={open}
-        minimized={minimized}
-        onMinimize={() => setMinimized(true)}
+        expanded={expanded}
+        onExpand={() => navigate(routes.messages)}
+        onMinimise={() => { setMinimised(true); navigate(returnPathRef.current || routes.selector); }}
         onClose={() => {
-          setOpen(false);
-          setMinimized(false);
+          setMinimised(false);
           backToMain();
         }}
         title={panelTitle}
         nav={nav}
+        inboxView={screen === 'main' && tab === 'chats' && !showCreateGroup}
+        conversationList={screen === 'conversation' && <div className="chat-rail-list">
+          <h3>Conversations</h3>
+          <ChatInbox conversations={conversations} profiles={profiles} currentUserId={user.id}
+            activeId={activeConversationId} onSelect={openConversation}
+            onStartChat={() => { backToMain(); setTab('people'); setPeopleSection('find'); }}
+            onOpenContacts={() => { backToMain(); setTab('people'); setPeopleSection('contacts'); }}
+            onFindPeople={() => { backToMain(); setTab('people'); setPeopleSection('find'); }}
+            onCreateGroup={() => { backToMain(); setTab('chats'); setShowCreateGroup(true); }} />
+        </div>}
         toast={toast}
       >
         {loading && screen === 'main' && tab === 'chats' && !conversations.length ? (
@@ -1344,6 +1339,8 @@ export default function ChatProvider({ children }) {
           />
         )}
       </ChatPanel>
-    </ChatContext.Provider>
   );
+  return <ChatContext.Provider value={{ ...value, surface, expanded }}>
+    {children}
+  </ChatContext.Provider>;
 }

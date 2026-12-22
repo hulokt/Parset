@@ -1,0 +1,31 @@
+/* A small window over the page. The page underneath keeps working. */
+.video-window { position: fixed; inset: 0 auto auto 0; z-index: 240; pointer-events: auto; border-radius: 14px; background: #17181c; color: #fff; box-shadow: 0 0 0 1px #ffffff1f, 0 2px 6px #0000002e, 0 24px 56px -12px #00000073; font-family: var(--ps-font); animation: video-window-in 200ms var(--ps-ease); }
+@keyframes video-window-in { from { opacity: 0; } }
+.video-window[data-busy] { user-select: none; }
+.video-window[data-busy] iframe { pointer-events: none; }
+.video-window__bar { display: flex; align-items: center; gap: 2px; height: 44px; box-sizing: border-box; padding: 0 6px 0 4px; cursor: grab; touch-action: none; }
+.video-window[data-busy] .video-window__bar { cursor: grabbing; }
+.video-window__grip { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 9px; font: 500 14px/20px var(--ps-font); outline: none; }
+.video-window__grip span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.video-window__bar :is(button, a) { display: grid; place-items: center; width: 34px; height: 34px; flex: none; margin: 0; padding: 0; border: 0; border-radius: 9px; background: transparent; color: #c9ccd4; cursor: pointer; transition: background-color 140ms, color 140ms; }
+.video-window__bar :is(button, a):hover { background: #ffffff1f; color: #fff; }
+.video-window__bar :is(button, a, .video-window__grip):focus-visible { outline: 2px solid #8fb0ff; outline-offset: -2px; }
+.video-window__bar svg { width: 17px; height: 17px; }
+.video-window__player { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0 0 14px 14px; background: #000; font: 400 14px/20px var(--ps-font); color: #c9ccd4; }
+.video-window__player > * { grid-area: 1 / 1; }
+.video-window__player iframe { width: 100%; height: 100%; border: 0; }
+/* Folding hides the player without unloading it, so the video keeps its place. */
+.video-window[data-folded] .video-window__player { position: absolute; width: 1px; height: 1px; opacity: 0; aspect-ratio: auto; }
+.video-window > i { position: absolute; touch-action: none; }
+.video-window > i[data-edge="n"], .video-window > i[data-edge="s"] { left: 14px; right: 14px; height: 9px; cursor: ns-resize; }
+.video-window > i[data-edge="e"], .video-window > i[data-edge="w"] { top: 14px; bottom: 14px; width: 9px; cursor: ew-resize; }
+.video-window > i[data-edge^="n"] { top: -5px; }
+.video-window > i[data-edge^="s"] { bottom: -5px; }
+.video-window > i[data-edge$="e"] { right: -5px; }
+.video-window > i[data-edge$="w"] { left: -5px; }
+.video-window > i:is([data-edge="ne"], [data-edge="se"], [data-edge="sw"], [data-edge="nw"]) { width: 20px; height: 20px; }
+.video-window > i:is([data-edge="ne"], [data-edge="sw"]) { cursor: nesw-resize; }
+.video-window > i:is([data-edge="se"], [data-edge="nw"]) { cursor: nwse-resize; }
+.video-window > i[data-edge="se"]::after { content: ""; position: absolute; right: 9px; bottom: 9px; width: 9px; height: 9px; border: solid #ffffffb3; border-width: 0 2px 2px 0; border-radius: 0 0 4px; }
+@media (pointer: coarse) { .video-window__bar :is(button, a) { width: 40px; height: 44px; } .video-window > i:is([data-edge="ne"], [data-edge="se"], [data-edge="sw"], [data-edge="nw"]) { width: 32px; height: 32px; } }
+@media (prefers-reduced-motion: reduce) { .video-window { animation: none; } }

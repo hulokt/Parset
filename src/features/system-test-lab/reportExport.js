@@ -3,6 +3,7 @@
  * Export test results as JSON or Markdown.
  */
 
+import { brand } from '../../branding/brand';
 import { formatDuration } from './testUtils';
 
 export function exportJsonReport(summary, categories, tests) {
@@ -35,7 +36,7 @@ export function exportJsonReport(summary, categories, tests) {
 
 export function exportMarkdownReport(summary, categories, tests) {
   const lines = [
-    '# System Test Lab Report',
+    `# ${brand.name} System Test Lab Report`,
     '',
     `Generated: ${new Date().toISOString()}`,
     '',

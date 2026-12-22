@@ -1,0 +1,38 @@
+.note-field { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--ps-line-strong); border-radius: 16px; background: var(--ps-raised); overflow: hidden; transition: border-color 150ms, box-shadow 150ms; }
+.note-field:hover { border-color: var(--ps-blank); }
+.note-field:focus-within { border-color: var(--ps-brand); box-shadow: 0 0 0 3px var(--ps-ring); }
+.note-field__tools { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-height: 34px; padding: 6px; border-bottom: 1px solid var(--ps-line); background: var(--ps-tray); }
+.note-field__group { display: inline-flex; gap: 1px; }
+.note-tool { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: var(--ps-text-2); }
+.note-tool:hover, .note-tool[data-state="open"] { background: var(--ps-well); color: var(--ps-ink); }
+.note-tool[aria-pressed="true"] { background: var(--ps-brand-soft-hover); color: var(--ps-brand-hover); }
+.note-tool svg { width: 18px; height: 18px; }
+.note-tool--style { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; width: 92px; padding: 0 8px 0 10px; font: 500 13px/20px var(--ps-font); color: var(--ps-ink); }
+.note-tool--style svg { width: 12px; height: 12px; }
+.note-field__tools input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 0; background: none; outline: none; color: var(--ps-ink); font: 400 14px/20px var(--ps-font); }
+.note-field__tools .note-field__add { height: 32px; padding: 0 10px; font: 500 13px/20px var(--ps-font); color: var(--ps-brand); }
+.note-style[data-tag="h2"] { font: 600 19px/24px var(--ps-font); }
+.note-style[data-tag="h3"] { font: 600 16px/22px var(--ps-font); }
+.note-style[data-tag="blockquote"] { font: italic 400 15px/22px var(--ps-reading); }
+.note-style[data-tag="pre"] { font: 400 13px/20px ui-monospace, "Cascadia Mono", Menlo, monospace; }
+.note-swatches { display: grid; grid-template-columns: repeat(4, 32px); gap: 8px; }
+.note-swatches button { width: 32px; height: 32px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--ps-shade); }
+.note-swatches button[data-none] { background: linear-gradient(135deg, transparent 47%, var(--ps-incorrect) 47% 53%, transparent 53%); box-shadow: inset 0 0 0 1.5px var(--ps-line-strong); }
+
+.note-field__text { flex: 1; min-height: 280px; padding: 16px 18px; overflow: auto; outline: none !important; font: 400 15px/25px var(--ps-font); color: var(--ps-ink); overflow-wrap: anywhere; }
+.note-field__text[data-empty]:not(:focus)::before { content: attr(data-placeholder); float: left; height: 0; color: var(--ps-text-3); pointer-events: none; }
+.note-field__text :is(p, div) { color: inherit; margin: 0; }
+.note-field__text h2 { margin: 6px 0 4px; font: 600 22px/30px var(--ps-font); letter-spacing: -.016em; color: inherit; }
+.note-field__text h3 { margin: 6px 0 2px; font: 600 17px/26px var(--ps-font); color: inherit; }
+.note-field__text ul { margin: 4px 0; padding-left: 22px; list-style: disc; }
+.note-field__text ol { margin: 4px 0; padding-left: 22px; list-style: decimal; }
+.note-field__text a { color: var(--ps-brand); text-decoration: underline; }
+.note-field__text blockquote { margin: 8px 0; padding: 10px 14px; border-radius: 10px; background: var(--ps-tray); font: italic 400 16px/25px var(--ps-reading); }
+.note-field__text pre { margin: 8px 0; padding: 10px 14px; border-radius: 10px; background: var(--ps-tray); font: 400 13px/21px ui-monospace, "Cascadia Mono", Menlo, monospace; white-space: pre-wrap; }
+.note-field__text [style*="background-color"]:not([style*="transparent"]) { padding: 1px 2px; border-radius: 3px; color: #14171f; }
+
+.note-dialog { height: min(820px, calc(100dvh - 48px)); }
+.note-dialog .ps-dialog__body { display: flex; flex: 1; min-height: 0; }
+.note-dialog .note-field { flex: 1; }
+.note-dialog .note-field__text { padding: 28px max(28px, 7%); font-size: 17px; line-height: 29px; }
+@media (pointer: coarse) { .note-tool { width: 40px; height: 44px; } .note-tool--style { width: 96px; } .note-field__tools input { height: 44px; font-size: 16px; } }

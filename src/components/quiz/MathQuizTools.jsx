@@ -1,6 +1,6 @@
 // Bluebook-style draggable calculator, graphing tool, and reference sheet modals.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Calculator, ChartLine, GripHorizontal, Maximize, Minimize, X } from 'lucide-react'
+import { BookOpen, Calculator, ChartLine, GripHorizontal, Maximize, Minimize, X } from '../ui/icons'
 import DesmosGraphingCalculator from './DesmosGraphingCalculator'
 import SatReferenceSheet from './SatReferenceSheet'
 import ScientificCalculator from './ScientificCalculator'
@@ -114,8 +114,8 @@ function BluebookToolModal({
         top: pos.y,
         width: size.w,
         height: size.h,
-        background: '#fff',
-        border: '1px solid #dcdde1',
+        background: 'var(--ps-surface)',
+        border: '1px solid var(--ps-line-strong)',
       }}
       role="dialog"
       aria-modal="false"
@@ -123,7 +123,7 @@ function BluebookToolModal({
     >
       <div
         className="flex items-center flex-shrink-0 cursor-move select-none"
-        style={{ background: '#f7f7f8', color: '#202124', minHeight: 44 }}
+        style={{ background: 'var(--ps-tray)', color: 'var(--ps-ink)', minHeight: 44 }}
         onMouseDown={onHeaderMouseDown}
       >
         {tabs ? (
@@ -138,9 +138,9 @@ function BluebookToolModal({
                   className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium"
                   aria-pressed={active}
                   style={{
-                    background: active ? '#fff' : 'transparent',
-                    color: active ? '#2846b8' : '#414653',
-                    borderBottom: active ? '2px solid #2846b8' : '2px solid transparent',
+                    background: active ? 'var(--ps-surface)' : 'transparent',
+                    color: active ? 'var(--ps-brand)' : 'var(--ps-text-2)',
+                    borderBottom: active ? '2px solid var(--ps-brand)' : '2px solid transparent',
                   }}
                 >
                   <tab.icon size={16} aria-hidden="true" />
@@ -159,7 +159,7 @@ function BluebookToolModal({
           <button
             type="button"
             onClick={toggleExpand}
-            className="p-2 hover:bg-black/5"
+            className="p-2 hover:bg-[var(--ps-well)]"
             aria-label={expanded ? 'Restore size' : 'Expand'}
           >
             {expanded ? <Minimize size={17} aria-hidden="true" /> : <Maximize size={17} aria-hidden="true" />}
@@ -167,17 +167,17 @@ function BluebookToolModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 hover:bg-black/5"
+            className="p-2 hover:bg-[var(--ps-well)]"
             aria-label={`Close ${title}`}
           >
             <X size={17} aria-hidden="true" />
           </button>
         </div>
       </div>
-      <div className="flex-1 overflow-hidden min-h-0 p-0 bg-white">{children}</div>
+      <div className="flex-1 overflow-hidden min-h-0 p-0 bg-[var(--ps-surface)]">{children}</div>
       <div
         className="absolute right-0 bottom-0 w-4 h-4 cursor-se-resize"
-        style={{ background: 'linear-gradient(135deg, transparent 50%, #666 50%)' }}
+        style={{ background: 'linear-gradient(135deg, transparent 50%, var(--ps-text-3) 50%)' }}
         onMouseDown={onResizeMouseDown}
         aria-hidden="true"
       />
@@ -244,7 +244,7 @@ export function MathReferenceModal({ open, onClose, quizSessionKey }) {
       defaultSize={DEFAULT_REF}
       expandedSize={EXPANDED_REF}
     >
-      <div className="h-full overflow-auto p-1 bg-white">
+      <div className="h-full overflow-auto p-1 bg-[var(--ps-surface)]">
         <SatReferenceSheet />
       </div>
     </BluebookToolModal>

@@ -1,7 +1,7 @@
 // Turns catalog rows, quiz snapshots, and user questions into one app question shape.
 import { catalogIdAliases } from '../data/catalog/idAliases'
 import { mcqOptionsFromChoices, resolveMcqCorrectLetter } from './quiz/mcqAnswerMapping'
-import { computePreviewTextClient, extractPlainPreviewFromHtml } from './previewText'
+import { computePreviewTextClient } from './previewText'
 
 export type AppQuestion = {
   id: string

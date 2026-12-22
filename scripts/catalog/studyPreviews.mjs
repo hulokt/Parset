@@ -26,6 +26,8 @@ export function createStudyPreview(question) {
   const content = document.createElement('template')
   content.innerHTML = [question.passageText, question.questionText].filter(Boolean).join('<br>')
   const visual = Boolean(question.passageImagePath || question.passageImage || content.content.querySelector(visualContent))
+  // The visible blank is marked aria-hidden, with the word "blank" beside it for screen readers. Keep the line.
+  content.content.querySelectorAll('[aria-hidden="true"]').forEach(node => { if (/^\s*_{3,}\s*$/.test(node.textContent)) node.replaceWith(' ______ ') })
   content.content.querySelectorAll(hiddenContent).forEach(node => node.remove())
   content.content.querySelectorAll(visualContent).forEach(node => node.remove())
   const parts = []
@@ -55,7 +57,7 @@ export function createStudyPreview(question) {
   }
 
   visit(content.content)
-  const html = parts.join('').replace(/ {2,}/g, ' ').trim()
+  const html = parts.join('').replace(/ {2,}/g, ' ').replace(/ ([,.;:?!])/g, '$1').trim()
   return { html: html && truncated ? html + '…' : html, visual }
 }
 

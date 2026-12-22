@@ -1,6 +1,6 @@
 // Active conversation thread: messages, attachments, typing, and edits.
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { Settings, MoreVertical, Check, CheckCheck, Paperclip, FileText } from 'lucide-react';
+import { Settings, MoreVertical, Check, CheckCheck, Paperclip, FileText } from '../../components/ui/icons';
 import ChatAvatar from './ChatAvatar';
 import { profileLabel, formatFullTime } from '../../lib/chat/chatProfile';
 import { canModifyMessage } from '../../lib/chat/messageUtils';
@@ -9,6 +9,9 @@ import { MAX_ATTACHMENTS_PER_MESSAGE } from '../../lib/chat/convCacheUtils';
 import ChatImagePreviewModal from './ChatImagePreviewModal';
 
 const MAX_LEN = 2000;
+
+// Unsent text survives switching conversations, minimising and page changes. Memory only.
+const drafts = new Map();
 
 const CHAT_BUBBLE_KEYS = new Set(['Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape']);
 
@@ -349,7 +352,14 @@ export default function ChatConversation({
   sendError,
   loading,
 }) {
-  const [text, setText] = useState('');
+  const draftKey = `${currentUserId}:${conversation?.id}`;
+  const [draft, setDraft] = useState(() => ({ key: draftKey, value: drafts.get(draftKey) || '' }));
+  const text = draft.key === draftKey ? draft.value : drafts.get(draftKey) || '';
+  const setText = (value) => {
+    if (value) drafts.set(draftKey, value);
+    else drafts.delete(draftKey);
+    setDraft({ key: draftKey, value });
+  };
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');
   const [actionError, setActionError] = useState(null);
@@ -359,10 +369,17 @@ export default function ChatConversation({
   const bottomRef = useRef(null);
   const listRef = useRef(null);
   const fileInputRef = useRef(null);
+  const composerRef = useRef(null);
   const nearBottomRef = useRef(true);
   const focusedRef = useRef(false);
 
   const messagingBlocked = !isGroup && blockStatus !== 'none';
+  useEffect(() => {
+    const input = composerRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+  }, [text, messagingBlocked]);
 
   const pendingRef = useRef([]);
   pendingRef.current = pendingAttachments;
@@ -394,16 +411,14 @@ export default function ChatConversation({
 
   let subtitle = isGroup
     ? `${conversation?.member_count ?? conversation?.members?.length ?? 0} members`
-    : peer?.email || '';
+    : '';
 
   if (isGroup && onlineCount > 0) {
     subtitle += ` · ${onlineCount} online`;
   } else if (!isGroup && messagingBlocked) {
     subtitle = blockStatus === 'you_blocked' ? 'Blocked' : 'Unavailable';
-    if (peer?.email) subtitle += ` · ${peer.email}`;
   } else if (!isGroup && peerOnline != null) {
     subtitle = peerOnline ? 'Online' : 'Offline';
-    if (peer?.email) subtitle += ` · ${peer.email}`;
   }
 
   const syncTyping = (value, focused) => {
@@ -488,6 +503,7 @@ export default function ChatConversation({
 
   const handleKeyDown = (e) => {
     stopChatKeyBubble(e);
+    if (e.nativeEvent.isComposing) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       handleSend();
     }
@@ -585,8 +601,17 @@ export default function ChatConversation({
         {loading && !messages.length && (
           <p className="text-center text-xs text-[var(--chat-muted)] py-4">Loading…</p>
         )}
-        {messages.map((m) => {
+        {messages.map((m, index) => {
           const own = m.sender_id === currentUserId;
+          const created = new Date(m.created_at);
+          const before = messages[index - 1];
+          const after = messages[index + 1];
+          const day = created.toDateString();
+          const newDate = !before || new Date(before.created_at).toDateString() !== day;
+          const sameRun = other => other?.sender_id === m.sender_id && new Date(other.created_at).toDateString() === day &&
+            Math.abs(created.getTime() - Date.parse(other.created_at)) < 300_000 && !other.deleted_at && !m.deleted_at;
+          const continued = sameRun(before);
+          const lastInRun = !sameRun(after);
           const sender = profiles[m.sender_id] ?? {
             display_name: m.sender_name,
             email: m.sender_email,
@@ -594,27 +619,28 @@ export default function ChatConversation({
           const deleted = !!m.deleted_at;
           const modifiable = own && canModifyMessage(m) && !editingId;
           const isEditing = editingId === m.id;
-          const senderLabel = own ? 'You' : (m.sender_name || profileLabel(sender, currentUserId));
+          const senderLabel = m.sender_name || profileLabel(sender, currentUserId);
 
           return (
-            <div key={m.id || m.client_id} className={`chat-msg-row ${own ? 'own' : 'other'}`}>
-              {!own && (
+            <React.Fragment key={m.id || m.client_id}>
+            {newDate && <div className="chat-date-divider">{created.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</div>}
+            <div className={`chat-msg-row ${own ? 'own' : 'other'}`} data-continued={continued}>
+              {!own && !continued && (
                 <button
                   type="button"
                   className="chat-msg-avatar-btn"
+                  aria-label={`View ${senderLabel}'s profile`}
                   onClick={() => onOpenProfile?.(m.sender_id)}
                 >
                   <ChatAvatar profile={sender} size={28} />
                 </button>
               )}
               <div className="chat-msg-bubble">
-                <div className="chat-msg-header">
-                  {!own && isGroup ? (
+                {((!own && isGroup && !continued) || (modifiable && !isEditing && !deleted)) && <div className="chat-msg-header">
+                  {!own && isGroup && !continued && (
                     <button type="button" className="chat-msg-sender chat-msg-sender-btn" onClick={() => onOpenProfile?.(m.sender_id)}>
                       {senderLabel}
                     </button>
-                  ) : (
-                    <span className="chat-msg-sender">{senderLabel}</span>
                   )}
                   {modifiable && !isEditing && !deleted && (
                     <MessageMenu
@@ -625,7 +651,7 @@ export default function ChatConversation({
                       onDelete={() => handleDelete(m.id)}
                     />
                   )}
-                </div>
+                </div>}
                 {deleted ? (
                   <p className="chat-msg-deleted">Message deleted</p>
                 ) : isEditing ? (
@@ -661,8 +687,8 @@ export default function ChatConversation({
                     {m.body?.trim() ? <p className="chat-msg-body">{m.body}</p> : null}
                   </>
                 )}
-                <div className="chat-msg-meta">
-                  <time className="chat-msg-time">{formatFullTime(m.created_at)}</time>
+                {(lastInRun || m.edited_at) && <div className="chat-msg-meta">
+                  <time className="chat-msg-time" dateTime={m.created_at} title={formatFullTime(m.created_at)}>{created.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</time>
                   {m.edited_at && !deleted && <span className="chat-msg-edited">edited</span>}
                   {own && !isGroup && (
                     <MessageReceipt
@@ -671,9 +697,10 @@ export default function ChatConversation({
                       deliveredAtByMessageId={deliveredAtByMessageId}
                     />
                   )}
-                </div>
+                </div>}
               </div>
             </div>
+            </React.Fragment>
           );
         })}
         <TypingBubble names={typingNames} isGroup={isGroup} />
@@ -741,8 +768,10 @@ export default function ChatConversation({
               </button>
             </>
             <textarea
+              ref={composerRef}
               className="chat-textarea flex-1"
-              rows={2}
+              aria-label="Message"
+              rows={1}
               maxLength={MAX_LEN}
               value={text}
               placeholder="Message…"
@@ -766,7 +795,7 @@ export default function ChatConversation({
               {sending || preparingAttachment ? '…' : 'Send'}
             </button>
           </div>
-          <p className="chat-compose-meta">{text.length}/{MAX_LEN}</p>
+          {text.length > MAX_LEN * .85 && <p className="chat-compose-meta">{text.length}/{MAX_LEN}</p>}
         </div>
       )}
     </div>

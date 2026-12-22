@@ -6,6 +6,7 @@ import { normalizeToAppQuestion } from '../canonicalQuestion';
 import { resolveMcqCorrectLetter } from '../quiz/mcqAnswerMapping';
 import { getSatQuestionId } from '../catalog/satQuestionId';
 import { fetchImageAsDataUrl, htmlToPdfmakeContent } from './questionBankPdfContent';
+import { loadPdfWordmark } from './pdfAssets';
 
 if (pdfFonts?.pdfMake?.vfs) {
   pdfMake.vfs = pdfFonts.pdfMake.vfs;
@@ -213,8 +214,17 @@ export async function downloadSatQuestionBankPdf(questions, options = {}) {
     }
   }
 
+  const logo = await loadPdfWordmark();
   const docDefinition = {
-    info: { title: `${brand.name} SAT Question Bank`, creator: brand.name },
+    info: { title: `${brand.name} SAT Question Bank`, creator: brand.name, author: brand.name },
+    images: logo ? { wordmark: logo } : {},
+    header: {
+      columns: [
+        logo ? { image: 'wordmark', width: 44 } : { text: brand.name, width: 'auto', margin: [0, 2, 0, 0] },
+        { text: 'SAT Question Bank', margin: [0, 2, 0, 0] },
+      ],
+      columnGap: 5, fontSize: 9, color: '#555555', margin: [PAGE_MARGIN, 8, PAGE_MARGIN, 0],
+    },
     pageSize: 'LETTER',
     pageMargins: [PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN, PAGE_MARGIN],
     defaultStyle: {

@@ -2,7 +2,7 @@
 
 ## High-level architecture
 
-Pesco is a **static SPA** talking to a **managed Supabase backend**, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.
+Parset is a **static SPA** talking to a **managed Supabase backend**, plus two specialized external APIs (Ably, Groq) reached primarily through Edge Functions.
 
 ```mermaid
 flowchart LR
@@ -164,7 +164,7 @@ flowchart TB
 | SPA host | GitHub Pages | `vite` / `vite preview` |
 | Supabase | Hosted project | `infra/docker-compose.yml` |
 | Edge functions | Deployed to Supabase | Local functions service in compose |
-| Domain | thinklytics.org | localhost |
+| Domain | Hostname in `public/CNAME` | localhost |
 
 ## What this architecture is not
 

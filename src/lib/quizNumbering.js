@@ -1,6 +1,12 @@
 // Next quiz number from server RPC; falls back when migration is not deployed yet.
 import { supabase } from './supabaseClient';
 
+export function normalizeQuizNumber(value) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
+}
+
 /**
  * Atomically allocate the next quiz number for the signed-in user (server-side).
  * Falls back to client-side max+1 when the migration/RPC is not deployed yet.
@@ -14,15 +20,15 @@ export async function fetchNextQuizNumber(userId, clientFallback) {
       p_user_id: userId ?? undefined,
     });
     if (error) throw error;
-    const n = Number(data);
-    if (!Number.isFinite(n) || n < 1) {
+    const n = normalizeQuizNumber(data);
+    if (n === null) {
       throw new Error('Invalid quiz number from server');
     }
-    return Math.round(n);
+    return n;
   } catch (err) {
     if (typeof clientFallback === 'function') {
-      const n = Number(clientFallback());
-      if (Number.isFinite(n) && n >= 1) return Math.round(n);
+      const n = normalizeQuizNumber(clientFallback());
+      if (n !== null) return n;
     }
     throw err;
   }

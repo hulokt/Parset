@@ -1,0 +1,30 @@
+.pick-summary { display: grid; gap: 14px; font: 400 14px/20px var(--ps-font); color: var(--ps-text-2); }
+.pick-summary p { display: grid; font: 400 15px/20px var(--ps-font); }
+.pick-summary p strong { font: 500 44px/48px var(--ps-font); letter-spacing: -.04em; font-variant-numeric: tabular-nums; color: var(--ps-ink); }
+.pick-summary dl { display: grid; gap: 6px; margin: 0; }
+.pick-summary dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.pick-summary dt { display: inline-flex; align-items: center; gap: 8px; }
+.pick-summary dt i { width: 8px; height: 8px; border-radius: 50%; }
+.pick-summary dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ps-ink); }
+.pick-summary__levels { display: flex; gap: 3px; height: 8px; }
+.pick-summary__levels i { min-width: 6px; border-radius: 4px; }
+.pick-summary [data-level="Easy"] { background: var(--ps-correct); }
+.pick-summary [data-level="Medium"] { background: var(--ps-medium); }
+.pick-summary [data-level="Hard"] { background: var(--ps-incorrect); }
+
+.time-picker { display: grid; gap: 14px; margin-top: 16px; animation: ps-rise 260ms var(--ps-ease); }
+.time-picker > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; }
+.time-picker button { display: grid; justify-items: start; gap: 2px; padding: 12px 14px; border: 1.5px solid var(--ps-line-strong); border-radius: 16px; background: var(--ps-raised); text-align: left; transition: border-color 160ms, background-color 160ms; }
+.time-picker button:hover { border-color: var(--ps-blank); }
+.time-picker button[aria-checked="true"] { border-color: var(--ps-brand-fill); background: var(--ps-brand-soft); box-shadow: 0 0 0 1px var(--ps-brand-fill); }
+.time-picker strong { font: 500 22px/26px var(--ps-font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ps-ink); }
+.time-picker span { font: 400 13px/18px var(--ps-font); color: var(--ps-text-2); }
+.time-picker .ps-field { max-width: 160px; }
+
+.schedule-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.schedule-quick button { height: 38px; padding: 0 16px; border: 1px solid var(--ps-line-strong); border-radius: 19px; font: 500 14px/20px var(--ps-font); color: var(--ps-ink); transition: background-color 150ms, color 150ms; }
+.schedule-quick button:hover { background: var(--ps-tray); }
+.schedule-quick button[aria-pressed="true"] { border-color: var(--ps-ink); background: var(--ps-ink); color: var(--ps-page); }
+.step-dialog .ps-notice { margin-top: 16px; }
+@media (max-width: 640px) { .schedule-quick button { height: 44px; border-radius: 22px; } }
+@media (prefers-reduced-motion: reduce) { .time-picker { animation: none; } }

@@ -1,5 +1,6 @@
 // Conversation list with last message preview and unread state.
-import React from 'react';
+import React, { useState } from 'react';
+import { Search } from '../../components/ui/icons';
 import ChatAvatar from './ChatAvatar';
 import ChatInboxAddMenu from './ChatInboxAddMenu';
 import { profileLabel, formatChatTime } from '../../lib/chat/chatProfile';
@@ -23,6 +24,7 @@ export default function ChatInbox({
   onFindPeople,
   onCreateGroup,
 }) {
+  const [query, setQuery] = useState('');
   const addMenu = (
     <ChatInboxAddMenu
       onOpenContacts={onOpenContacts}
@@ -52,7 +54,7 @@ export default function ChatInbox({
   return (
     <div className="chat-inbox-wrap">
       <div className="chat-inbox-toolbar">
-        <span className="chat-inbox-toolbar__label">Chats</span>
+        <label className="chat-inbox-search"><Search size={15} aria-hidden="true" /><input type="search" aria-label="Search conversations" placeholder="Search chats" value={query} onChange={event => setQuery(event.target.value)} /></label>
         {addMenu}
       </div>
       <div className="chat-scroll">
@@ -69,6 +71,8 @@ export default function ChatInbox({
         const preview = last
           ? `${isGroup && last.sender_id !== currentUserId ? `${profileLabel(senderProfile, currentUserId)}: ` : ''}${last.body}`
           : 'No messages yet';
+        const needle = query.trim().toLocaleLowerCase();
+        if (needle && !`${title} ${preview}`.toLocaleLowerCase().includes(needle)) return null;
 
         return (
           <button
@@ -85,7 +89,7 @@ export default function ChatInbox({
               <div className="chat-card-top">
                 <p className="chat-card-name">
                   {title}
-                  <span className="chat-tag ml-2">{isGroup ? 'Group' : 'Direct'}</span>
+                  {isGroup && <span className="chat-tag ml-2">Group</span>}
                 </p>
                 <span className="chat-card-time">
                   {formatChatTime(last?.created_at ?? c.updated_at)}

@@ -1,6 +1,6 @@
 // Metadata popup for a catalog or logged question (section, domain, difficulty).
 import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X } from '../ui/icons';
 import { getSatQuestionId } from '../../lib/catalog/satQuestionId';
 
 const DETAIL_ROWS = [
