@@ -1,6 +1,6 @@
 // Turns recordings into the files the Learning Center plays.   npm run render -- getting-started [more ids] [--captions]
 // For each: public/tutorials/<id>.mp4, .vtt (captions), .jpg (thumbnail), and its entry in src/features/tutorials/library.js and transcripts.js.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { bundle } from '@remotion/bundler';
 import { renderMedia, selectComposition } from '@remotion/renderer';
 import { spelled, vtt } from './lib/captions.mjs';
@@ -15,11 +15,16 @@ function keep(name, id, value) {
 }
 mkdirSync(out, { recursive: true }); mkdirSync(folder, { recursive: true });
 let failed = 0;
+// The video project is built once. Each tutorial's recording is then put in the build's public folder before its render.
+const empty = here('../work/empty/'); mkdirSync(empty, { recursive: true });
+const serveUrl = await bundle({ entryPoint: here('../src/index.jsx'), publicDir: empty }), assets = `${serveUrl}/public`;
 for (const tutorial of await pick(args.filter(value => !value.startsWith('--')))) {
   const publicDir = here(`../work/${tutorial.id}`), begun = Date.now();
   if (!existsSync(`${publicDir}/data.json`)) { console.log(`skip ${tutorial.id}: record it first`); failed++; continue; }
   try {
-    const serveUrl = await bundle({ entryPoint: here('../src/index.jsx'), publicDir }), inputProps = { captions: burned }, name = burned ? here(`../work/${tutorial.id}-captions.mp4`) : here(`../work/${tutorial.id}/video.mp4`);
+    rmSync(assets, { recursive: true, force: true }); mkdirSync(assets, { recursive: true });
+    for (const item of ['frames', 'data.json', 'voice.wav']) cpSync(`${publicDir}/${item}`, `${assets}/${item}`, { recursive: true });
+    const inputProps = { captions: burned }, name = burned ? here(`../work/${tutorial.id}-captions.mp4`) : here(`../work/${tutorial.id}/video.mp4`);
     await renderMedia({ composition: await selectComposition({ serveUrl, id: 'Tutorial', inputProps }), serveUrl, inputProps, codec: 'h264', crf: 28, x264Preset: 'slow', audioBitrate: '96k', pixelFormat: 'yuv420p', colorSpace: 'bt709', imageFormat: 'jpeg', jpegQuality: 92, concurrency: Number(process.env.WORKERS) || 5, outputLocation: name });
     if (burned) { console.log(`ok   ${name}`); continue; }
     // Another program, such as a sync client or a dev server, may be reading the old file.

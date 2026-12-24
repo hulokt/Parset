@@ -6,31 +6,31 @@ export default {
   "description": "One minute through the whole app, from your plan to your first session with a friend.",
   "page": "/today",
   "open": "Go to Home",
-  "seconds": 65,
-  "version": "tqj2r5",
+  "seconds": 69,
+  "version": "tqj6m1",
   "chapters": [
    {
     "at": 0,
     "title": "Home"
    },
    {
-    "at": 7.1,
+    "at": 8,
     "title": "Your plan"
    },
    {
-    "at": 17.9,
+    "at": 19.9,
     "title": "Practice"
    },
    {
-    "at": 34.2,
+    "at": 35.2,
     "title": "Your progress"
    },
    {
-    "at": 42.9,
+    "at": 43.7,
     "title": "Plan your time"
    },
    {
-    "at": 47.1,
+    "at": 47.6,
     "title": "Study with friends"
    }
   ]
@@ -41,8 +41,8 @@ export default {
   "description": "Your photo and name, light or dark, who can find you, and which emails you get.",
   "page": "/account/preferences",
   "open": "Open your account",
-  "seconds": 36,
-  "version": "tqj2r5",
+  "seconds": 33,
+  "version": "tqj6tv",
   "chapters": []
  },
  "dashboard": {
@@ -51,8 +51,8 @@ export default {
   "description": "What each part of Home tells you, from your next session to your topics.",
   "page": "/today",
   "open": "Go to Home",
-  "seconds": 37,
-  "version": "tqj2r5",
+  "seconds": 36,
+  "version": "tqj6v1",
   "chapters": []
  },
  "score-report": {
@@ -61,8 +61,8 @@ export default {
   "description": "Upload the PDF from College Board so your plan starts from your real level.",
   "page": "/plan",
   "open": "Open your study plan",
-  "seconds": 39,
-  "version": "tqj2r5",
+  "seconds": 37,
+  "version": "tqj6wb",
   "chapters": []
  },
  "first-plan": {
@@ -72,7 +72,7 @@ export default {
   "page": "/plan",
   "open": "Open your study plan",
   "seconds": 42,
-  "version": "tqj2r5",
+  "version": "tqj6y7",
   "chapters": []
  },
  "daily-recommendations": {
@@ -81,8 +81,8 @@ export default {
   "description": "Why Parset picks the sessions it picks, and what to do when one does not fit.",
   "page": "/today",
   "open": "See today’s sessions",
-  "seconds": 41,
-  "version": "tqj2r5",
+  "seconds": 43,
+  "version": "tqj6zo",
   "chapters": []
  },
  "adjust-schedule": {
@@ -91,8 +91,8 @@ export default {
   "description": "Move a session, change your test date or study days, or pause the whole plan.",
   "page": "/plan",
   "open": "Open your study plan",
-  "seconds": 36,
-  "version": "tqj2r5",
+  "seconds": 35,
+  "version": "tqj715",
   "chapters": []
  },
  "question-bank": {
@@ -101,8 +101,8 @@ export default {
   "description": "Filter by topic, skill and difficulty to find exactly what you want to practice.",
   "page": "/questionBank",
   "open": "Open the Question Bank",
-  "seconds": 41,
-  "version": "tqj2r5",
+  "seconds": 40,
+  "version": "tqj8n6",
   "chapters": []
  },
  "custom-practice": {
@@ -111,8 +111,8 @@ export default {
   "description": "Choose your own questions, a mode and a timer, and use the tools inside a quiz.",
   "page": "/questionBank",
   "open": "Build a quiz",
-  "seconds": 42,
-  "version": "tqj2r5",
+  "seconds": 40,
+  "version": "tqj8ob",
   "chapters": []
  },
  "practice-drills": {
@@ -121,8 +121,8 @@ export default {
   "description": "Short timed sets that Parset puts together for you.",
   "page": "/drills",
   "open": "Start a drill",
-  "seconds": 33,
-  "version": "tqj2r5",
+  "seconds": 31,
+  "version": "tqj75a",
   "chapters": []
  },
  "quiz-results": {
@@ -131,8 +131,8 @@ export default {
   "description": "Read your score, skills, difficulty and time, and find the questions worth another look.",
   "page": "/history",
   "open": "Open Quiz History",
-  "seconds": 37,
-  "version": "tqj2r5",
+  "seconds": 36,
+  "version": "tqj76h",
   "chapters": []
  },
  "review-mistakes": {
@@ -142,7 +142,7 @@ export default {
   "page": "/review-mistakes",
   "open": "Review your mistakes",
   "seconds": 35,
-  "version": "tqj2r5",
+  "version": "tqj77p",
   "chapters": []
  },
  "analytics": {
@@ -151,8 +151,8 @@ export default {
   "description": "The numbers, the dates, the filters, and the report you can download.",
   "page": "/analytics",
   "open": "Open Analytics",
-  "seconds": 40,
-  "version": "tqj2r5",
+  "seconds": 42,
+  "version": "tqj78u",
   "chapters": []
  },
  "strengths": {
@@ -161,8 +161,8 @@ export default {
   "description": "Go from a topic to the exact skill that needs work, and start practicing it.",
   "page": "/analytics",
   "open": "Open Analytics",
-  "seconds": 31,
-  "version": "tqj2r5",
+  "seconds": 35,
+  "version": "tqj7av",
   "chapters": []
  },
  "pacing": {
@@ -171,8 +171,8 @@ export default {
   "description": "See whether you are fast enough for the real test, and where the time goes.",
   "page": "/analytics",
   "open": "Open Analytics",
-  "seconds": 43,
-  "version": "tqj2r5",
+  "seconds": 46,
+  "version": "tqj7c5",
   "chapters": []
  },
  "improvement": {
@@ -181,8 +181,8 @@ export default {
   "description": "The charts that show whether the work is paying off.",
   "page": "/analytics",
   "open": "Open Analytics",
-  "seconds": 37,
-  "version": "tqj2r5",
+  "seconds": 39,
+  "version": "tqj7dm",
   "chapters": []
  },
  "planning-sessions": {
@@ -191,8 +191,8 @@ export default {
   "description": "Your plan is already in the calendar. Add your own events around it.",
   "page": "/calendar",
   "open": "Open the Calendar",
-  "seconds": 35,
-  "version": "tqj2r5",
+  "seconds": 33,
+  "version": "tqj8pi",
   "chapters": []
  },
  "daily-notes": {
@@ -201,8 +201,8 @@ export default {
   "description": "A page for every day, for formulas, questions and reminders.",
   "page": "/calendar",
   "open": "Open the Calendar",
-  "seconds": 26,
-  "version": "tqj2r5",
+  "seconds": 25,
+  "version": "tqj7ft",
   "chapters": []
  },
  "google-calendar": {
@@ -211,8 +211,8 @@ export default {
   "description": "See your classes and plans beside your study sessions.",
   "page": "/calendar",
   "open": "Open the Calendar",
-  "seconds": 31,
-  "version": "tqj2r5",
+  "seconds": 35,
+  "version": "tqj7gk",
   "chapters": []
  },
  "friends": {
@@ -221,8 +221,8 @@ export default {
   "description": "Add someone by their exact username, and answer the people who add you.",
   "page": "/messages",
   "open": "Add a friend",
-  "seconds": 33,
-  "version": "tqj2r5",
+  "seconds": 31,
+  "version": "tqj7hw",
   "chapters": []
  },
  "messages": {
@@ -231,8 +231,8 @@ export default {
   "description": "Write, reply, send a picture of your work, and keep a chat open while you study.",
   "page": "/messages",
   "open": "Open Messages",
-  "seconds": 33,
-  "version": "tqj2r5",
+  "seconds": 30,
+  "version": "tqj7iu",
   "chapters": []
  },
  "calls": {
@@ -241,8 +241,8 @@ export default {
   "description": "Talk inside Parset, show what you are working on, and keep studying during the call.",
   "page": "/messages",
   "open": "Open Messages",
-  "seconds": 35,
-  "version": "tqj2sb",
+  "seconds": 34,
+  "version": "tqj7jr",
   "chapters": []
  },
  "study-together": {
@@ -251,8 +251,8 @@ export default {
   "description": "Open a room, invite people, and join one when somebody invites you.",
   "page": "/study-together",
   "open": "Open a room",
-  "seconds": 33,
-  "version": "tqj2r5",
+  "seconds": 30,
+  "version": "tqj7ly",
   "chapters": []
  },
  "solving-together": {
@@ -261,8 +261,8 @@ export default {
   "description": "Pick your own answer, see what your friends picked, and reveal it together.",
   "page": "/study-together",
   "open": "Open a room",
-  "seconds": 34,
-  "version": "tqj2r5",
+  "seconds": 33,
+  "version": "tqj7mv",
   "chapters": []
  },
  "whiteboard-notes": {
@@ -271,8 +271,8 @@ export default {
   "description": "Draw on the same board, and write one page of notes that everyone keeps.",
   "page": "/study-together",
   "open": "Open a room",
-  "seconds": 39,
-  "version": "tqj2r5",
+  "seconds": 35,
+  "version": "tqj7ns",
   "chapters": []
  },
  "room-settings": {
@@ -281,8 +281,8 @@ export default {
   "description": "Work side by side or race, choose exact questions, and decide what everyone can see.",
   "page": "/study-together",
   "open": "Open a room",
-  "seconds": 42,
-  "version": "tqj2r5",
+  "seconds": 39,
+  "version": "tqj7ou",
   "chapters": []
  }
 };
