@@ -10,10 +10,10 @@
   <script>
     // GitHub Pages serves this document for deep links into the app.
     const path = location.pathname.replace(/\/+$/, "");
-    const appRoute = /^\/(?:home|today|plan|login|signup|forgot-password|reset-password|auth\/callback|questionBank|mistakeLog|review-mistakes|drills|analytics|calendar|messages|myRank|adminQuestionLog|system-test-lab)(?:\/?$)|^\/(?:study-together|quiz|history|account|coming-soon)(?:\/[^/]+)?$/;
+    const appRoute = /^\/(?:home|today|plan|login|signup|forgot-password|reset-password|auth\/callback|questionBank|mistakeLog|review-mistakes|drills|analytics|calendar|messages|myRank|learn|adminQuestionLog|system-test-lab)(?:\/?$)|^\/(?:study-together|quiz|history|account|learn|coming-soon)(?:\/[^/]+)?$/;
     if (appRoute.test(path)) {
       const search = location.search ? "&" + location.search.slice(1).replace(/&/g, "~and~") : "";
-      location.replace("/?" + location.pathname.replace(/&/g, "~and~") + search + location.hash);
+      location.replace("/app/?" + location.pathname.replace(/&/g, "~and~") + search + location.hash);
     }
   </script>
   <style>

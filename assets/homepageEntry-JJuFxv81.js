@@ -1,0 +1,1 @@
+import{j as n,C as o,m as s}from"./system-DikLiP4C.js";import{H as r}from"./Homepage-CSVQQZvK.js";import"./index-CDszBvKP.js";function e(){return n.jsxs(n.Fragment,{children:[n.jsx(o,{}),n.jsx(r,{})]})}s(n.jsx(e,{}));
