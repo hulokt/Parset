@@ -1,7 +1,7 @@
 // Question Bank — filter, select, export, and start quizzes from the catalog.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, CalendarDays, Download, Play } from '../components/ui/icons';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Bookmark, CalendarDays, Download, Play, UsersThree } from '../components/ui/icons';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { routes } from '../app/routes';
 import QuestionPreview from '../components/quiz/QuestionPreview';
 import QuestionTable from '../components/quiz/QuestionTable';
@@ -19,6 +19,7 @@ import { applyQuestionBankParam, clearQuestionBankParams, loadSavedQuestionBankS
 import { fetchCatalogQuestionDetail, hydrateFullQuestionsInOrderForQuiz, hydrateQuestionImagesForQuestion } from '../lib/questionDetailFetch';
 import { prepareQuestionsForQuiz } from '../lib/quiz/questionPrep';
 import { formatRelativeTime } from '../lib/utils';
+import { WatchLink } from '../features/tutorials/Watch';
 import '../styles/pages/bank.css';
 
 const STATUS_LABEL = { 'not-attempted': 'Unattempted', correct: 'Correct', incorrect: 'Incorrect', mixed: 'Mixed results' };
@@ -39,6 +40,7 @@ const QuestionSelector = ({
   questionBankLatestAttempts = null,
 }) => {
   const [isStartingQuiz, setIsStartingQuiz] = useState(false);
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [filtersReady, setFiltersReady] = useState(false);
   const urlState = useMemo(() => parseQuestionBankParams(searchParams), [searchParams]);
@@ -762,7 +764,7 @@ const QuestionSelector = ({
 
   return (
     <div className="ps-page bank">
-      <header className="ps-header"><h1 className="ps-title">Question Bank</h1>
+      <header className="ps-header"><div className="watch-title"><h1 className="ps-title">Question Bank</h1><WatchLink id="question-bank" /></div>
         <SearchInput label="Search by keyword or question ID" value={searchQuery} onChange={handleSearchChange} onKeyDown={handleSearchKeyDown} /></header>
       <div className="bank__filters" role="group" aria-label="Filters">
         <SegmentedControl label="Section" value={filters.section} onChange={value => handleFilterChange('section', value)} options={sections.map(value => ({ value, label: value }))} />
@@ -781,6 +783,7 @@ const QuestionSelector = ({
             <Button size="sm" variant="ghost" disabled={selectedCount >= filteredQuestions.length} onClick={handleSelectAll}><span className="q-table__wide">Select all</span> {filteredQuestions.length.toLocaleString()}</Button>
             {selectedCount > 0 && <Button size="sm" variant="ghost" onClick={handleDeselectAll}>Clear</Button>}
             <span className="q-table__actions"><Button icon={CalendarDays} disabled={!selectedCount} aria-label="Schedule" onClick={handleAddToCalendar}><span>Schedule</span></Button>
+              <Button icon={UsersThree} disabled={!selectedCount} aria-label="Study together" onClick={() => navigate(routes.studyTogether, { state: { newRoom: { chosen: selectedQuestions.map(String) } } })}><span>Study together</span></Button>
               <Button icon={Download} disabled={!selectedCount} aria-label="Export" onClick={() => { setExportError(''); setShowExportModal(true); }}><span>Export</span></Button>
               <Button variant="primary" icon={Play} disabled={!selectedCount} busy={isStartingQuiz} onClick={handleOpenQuizSetup}>Start quiz</Button></span></>} />
       </> : loading ? <div className="bank__loading" role="status"><span className="ps-sr">Loading questions</span>{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} height={52} />)}</div>

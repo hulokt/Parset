@@ -140,7 +140,7 @@ function StepValue({ value, seen }) { const shown = useCount(value, seen); retur
 export function SkillHeat({ groups, levels }) {
   return <div className="ps-table-wrap"><table className="ps-table pi-heat"><thead><tr><th scope="col">Skill</th>{[...levels, 'Overall'].map(name => <th key={name} scope="col">{name}</th>)}<th scope="col">Usual time</th></tr></thead>
     {groups.map(group => <tbody key={group.name}><tr><th scope="rowgroup" colSpan={levels.length + 3}>{group.name}</th></tr>{group.skills.map(skill => <tr key={skill.skill}><td>{skill.skill}</td>
-      {[...skill.levels, skill].map((stats, index) => <td key={index}><span className={cn('pi-heat__cell', index === levels.length && 'pi-heat__cell--all')} data-zone={zoneOf(stats.accuracy) ?? undefined}>{stats.graded ? <>{stats.accuracy}%<small>{stats.correct} of {stats.graded}</small></> : <span aria-label="Not practised">—</span>}</span></td>)}
+      {[...skill.levels, skill].map((stats, index) => <td key={index}><span className={cn('pi-heat__cell', index === levels.length && 'pi-heat__cell--all')} data-zone={zoneOf(stats.accuracy) ?? undefined}>{stats.graded ? <>{stats.accuracy}%<small>{stats.correct} of {stats.graded}</small></> : <span aria-label="Not practiced">—</span>}</span></td>)}
       <td className="ps-num">{studyTime(skill.seconds)}</td></tr>)}</tbody>)}</table></div>;
 }
 

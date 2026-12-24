@@ -108,7 +108,22 @@ export type AuthContext = {
   supabase: SupabaseClient;
   admin: SupabaseClient;
   corsHeaders: Record<string, string>;
+  /** A salted hash of the caller's address, only for counting contact requests. */
+  network: string | null;
 };
+
+export class ChatError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+async function networkKey(req: Request, salt: string): Promise<string | null> {
+  const address = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (!address) return null;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${address}:${salt}`));
+  return [...new Uint8Array(digest)].slice(0, 16).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 // Validates Bearer JWT with anon client; admin client bypasses RLS for chat tables.
 export async function authenticateRequest(req: Request): Promise<AuthContext | Response> {
@@ -137,7 +152,7 @@ export async function authenticateRequest(req: Request): Promise<AuthContext | R
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey);
-  return { user, supabase, admin, corsHeaders };
+  return { user, supabase, admin, corsHeaders, network: await networkKey(req, serviceRoleKey) };
 }
 
 export async function parseJsonBody(req: Request): Promise<Record<string, unknown>> {
@@ -236,7 +251,8 @@ export async function createAblyTokenRequest(
   const tokenRequest = await rest.auth.createTokenRequest({
     clientId: userId,
     capability: JSON.stringify(capability),
-    ttl: 60 * 60 * 1000,
+    // Someone removed from a chat keeps typing and presence for at most this long. Messages never use these channels.
+    ttl: 10 * 60 * 1000,
   });
   return tokenRequest as unknown as Record<string, unknown>;
 }
@@ -287,7 +303,7 @@ export async function getMemberUserIds(
 
 export type ChatUserProfile = {
   user_id: string;
-  email: string | null;
+  handle: string | null;
   display_name: string | null;
   first_name: string | null;
   last_name: string | null;
@@ -333,14 +349,14 @@ export function splitDisplayName(displayName: string | null): {
 }
 
 export function profileDisplayLabel(profile: ChatUserProfile | undefined): string {
-  if (!profile) return "User";
+  if (!profile) return "Parset student";
   if (profile.first_name && profile.last_name) {
     return `${profile.first_name} ${profile.last_name}`;
   }
   if (profile.first_name) return profile.first_name;
   if (profile.display_name?.trim()) return profile.display_name.trim();
-  if (profile.email) return profile.email;
-  return "User";
+  if (profile.handle) return `@${profile.handle}`;
+  return "Parset student";
 }
 
 export function profilesToJson(
@@ -378,41 +394,55 @@ export async function fetchPublicProfiles(
   return map;
 }
 
+/** People who are active in one of this person's chats. */
+async function sharesChatWith(admin: SupabaseClient, viewerId: string, ids: string[]): Promise<Set<string>> {
+  const conversations = await getActiveConversationIds(admin, viewerId);
+  if (!conversations.length) return new Set();
+  const { data } = await admin.from("chat_conversation_members").select("user_id")
+    .in("conversation_id", conversations).in("user_id", ids).eq("status", "active");
+  return new Set((data ?? []).map((row) => row.user_id as string));
+}
+
+/**
+ * Names and photos as the viewer may see them. People in a shared chat show their name;
+ * anyone else shows only a username. Email addresses never leave this function.
+ */
 export async function enrichUserProfiles(
   admin: SupabaseClient,
   userIds: string[],
+  viewerId: string | null,
 ): Promise<Record<string, ChatUserProfile>> {
   const unique = [...new Set(userIds.filter(Boolean))];
   if (!unique.length) return {};
-  const profiles = await fetchPublicProfiles(admin, unique);
+  const [profiles, handleRows, shared] = await Promise.all([
+    fetchPublicProfiles(admin, unique),
+    admin.from("user_handles").select("user_id, handle").in("user_id", unique),
+    viewerId ? sharesChatWith(admin, viewerId, unique) : Promise.resolve(new Set(unique)),
+  ]);
+  const handles = new Map((handleRows.data ?? []).map((row) => [row.user_id as string, row.handle as string]));
   const map: Record<string, ChatUserProfile> = {};
   await Promise.all(
     unique.map(async (id) => {
+      const handle = handles.get(id) ?? null;
+      if (id !== viewerId && !shared.has(id)) {
+        map[id] = { user_id: id, handle, display_name: null, first_name: null, last_name: null, avatar_url: null, bio: null };
+        return;
+      }
       const p = profiles[id];
       const { data: authData } = await admin.auth.admin.getUserById(id);
-      const authUser = authData?.user;
-      const meta = (authUser?.user_metadata ?? {}) as Record<string, unknown>;
-      const email = authUser?.email ?? null;
-      const display_name =
-        (p?.display_name as string | null) ??
-        (typeof meta.display_name === "string" ? meta.display_name : null) ??
-        (typeof meta.name === "string" ? meta.name : null) ??
-        (typeof meta.full_name === "string" ? meta.full_name : null);
+      const meta = (authData?.user?.user_metadata ?? {}) as Record<string, unknown>;
+      const text = (...keys: string[]) => {
+        for (const key of keys) if (typeof meta[key] === "string" && (meta[key] as string).trim()) return (meta[key] as string).trim();
+        return null;
+      };
+      const display_name = p?.display_name ?? text("display_name", "name", "full_name");
       const fromDisplay = splitDisplayName(display_name);
-      const first_name =
-        (typeof meta.first_name === "string" ? meta.first_name : null) ??
-        (typeof meta.given_name === "string" ? meta.given_name : null) ??
-        fromDisplay.first_name;
-      const last_name =
-        (typeof meta.last_name === "string" ? meta.last_name : null) ??
-        (typeof meta.family_name === "string" ? meta.family_name : null) ??
-        fromDisplay.last_name;
       map[id] = {
         user_id: id,
-        email,
+        handle,
         display_name,
-        first_name,
-        last_name,
+        first_name: text("first_name", "given_name") ?? fromDisplay.first_name,
+        last_name: text("last_name", "family_name") ?? fromDisplay.last_name,
         avatar_url: p?.avatar_url ?? null,
         bio: p?.bio ?? null,
       };
@@ -463,126 +493,4 @@ export async function getChatUserSettings(
     mute_notifications: data?.mute_notifications ?? false,
     show_online_status: data?.show_online_status ?? true,
   };
-}
-
-function authUserDisplayName(meta: Record<string, unknown>): string {
-  for (const key of ["full_name", "display_name", "name"]) {
-    const v = meta[key];
-    if (typeof v === "string" && v.trim()) return v.trim();
-  }
-  const first = typeof meta.first_name === "string" ? meta.first_name.trim() : "";
-  const last = typeof meta.last_name === "string" ? meta.last_name.trim() : "";
-  if (first || last) return `${first} ${last}`.trim();
-  return "";
-}
-
-function authUserMatchesQuery(
-  email: string | undefined,
-  displayName: string,
-  query: string,
-): boolean {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return false;
-
-  if (query.includes("@")) {
-    const em = (email ?? "").toLowerCase();
-    return em === normalized || em.includes(normalized);
-  }
-
-  const parts = normalized.split(/\s+/).filter(Boolean);
-  const name = displayName.toLowerCase();
-  if (!name) return false;
-  if (name.includes(normalized)) return true;
-  return parts.every((p) => name.includes(p));
-}
-
-/** Scan auth users — names often live in user_metadata, not profiles.display_name. */
-export async function searchAuthUserIds(
-  admin: SupabaseClient,
-  query: string,
-  excludeUserId: string,
-  limit = 25,
-): Promise<string[]> {
-  const ids: string[] = [];
-  let page = 1;
-  const perPage = 200;
-  const maxPages = 25;
-  const isExactEmail = query.includes("@") && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(query.trim());
-
-  while (ids.length < limit && page <= maxPages) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
-    if (error) break;
-    const users = data?.users ?? [];
-    for (const u of users) {
-      if (!u.id || u.id === excludeUserId) continue;
-      const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
-      const displayName = authUserDisplayName(meta);
-      if (authUserMatchesQuery(u.email, displayName, query)) {
-        ids.push(u.id);
-        if (ids.length >= limit) break;
-      }
-    }
-    if (isExactEmail && ids.length) break;
-    if (users.length < perPage) break;
-    page += 1;
-  }
-
-  return [...new Set(ids)];
-}
-
-export async function searchProfileUserIds(
-  admin: SupabaseClient,
-  query: string,
-  excludeUserId: string,
-  limit = 25,
-): Promise<string[]> {
-  if (query.includes("@")) return [];
-
-  const trimmed = query.trim();
-  const normalized = trimmed.toLowerCase();
-  const parts = trimmed.split(/\s+/).filter(Boolean);
-  const fuzzyPattern = `%${parts.join("%")}%`;
-
-  const { data: rows } = await admin
-    .from("profiles")
-    .select("user_id, display_name")
-    .neq("user_id", excludeUserId)
-    .not("display_name", "is", null)
-    .ilike("display_name", fuzzyPattern)
-    .limit(limit * 3);
-
-  const scored = new Map<string, number>();
-
-  const scoreRow = (id: string, displayName: string | null) => {
-    const name = (displayName ?? "").toLowerCase();
-    if (!name) return;
-    let score = 10;
-    if (name === normalized) score = 100;
-    else if (name.startsWith(normalized)) score = 85;
-    else if (parts.every((p) => name.includes(p.toLowerCase()))) score = 65;
-    else score = 40;
-    scored.set(id, Math.max(scored.get(id) ?? 0, score));
-  };
-
-  for (const row of rows ?? []) {
-    scoreRow(row.user_id as string, row.display_name as string | null);
-  }
-
-  if (parts.length === 1 && parts[0].length >= 2) {
-    const { data: broad } = await admin
-      .from("profiles")
-      .select("user_id, display_name")
-      .neq("user_id", excludeUserId)
-      .not("display_name", "is", null)
-      .ilike("display_name", `%${parts[0]}%`)
-      .limit(limit * 2);
-    for (const row of broad ?? []) {
-      scoreRow(row.user_id as string, row.display_name as string | null);
-    }
-  }
-
-  return [...scored.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .slice(0, limit)
-    .map(([id]) => id);
 }

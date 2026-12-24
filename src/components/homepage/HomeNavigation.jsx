@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, X } from '../ui/icons';
+import { Menu, X } from '../ui/publicIcons';
 import { routes } from '../../app/routes';
 import { brand } from '../../branding/brand';
 import BrandLogo from '../../branding/BrandLogo';
+import { GoLink } from './HomeEffects';
 
 const LINKS = [['Explore', 'study-loop'], ['Try a question', 'try-question'], ['Performance', 'performance'], ['Product', 'product-gallery'], ['Getting started', 'getting-started'], ['FAQ', 'faq']];
 const BAR = 72;
@@ -39,13 +40,13 @@ export default function HomeNavigation({ onGetStarted, onLogin }) {
     <div className="home-wrap home-nav__bar">
       <a href={routes.home} aria-label={brand.homeLabel}><BrandLogo variant={solid && !dark ? 'theme' : 'white'} decorative width={96} /></a>
       <nav aria-label="Main">{links()}</nav>
-      <div className="home-nav__actions"><button type="button" className="home-nav__login" onClick={onLogin}>Sign in</button><button type="button" className="home-btn home-btn--small" onClick={onGetStarted}>Get started</button></div>
+      <div className="home-nav__actions"><GoLink to={routes.login} className="home-nav__login" onGo={onLogin}>Sign in</GoLink><GoLink className="home-btn home-btn--small" onGo={onGetStarted}>Get started</GoLink></div>
       <button type="button" className="home-nav__menu" aria-label="Open menu" aria-haspopup="dialog" onClick={() => dialog.current.showModal()}><Menu aria-hidden="true" /></button>
     </div>
     <dialog ref={dialog} className="home-menu" aria-label="Menu">
       <div className="home-menu__top"><BrandLogo width={96} /><button type="button" aria-label="Close menu" onClick={closeMenu}><X aria-hidden="true" /></button></div>
       <nav aria-label="Main">{links(closeMenu)}</nav>
-      <div className="home-menu__actions"><button type="button" className="home-btn" onClick={onGetStarted}>Get started</button><button type="button" className="home-btn home-btn--outline" onClick={onLogin}>Sign in</button></div>
+      <div className="home-menu__actions"><GoLink className="home-btn" onGo={onGetStarted}>Get started</GoLink><GoLink to={routes.login} className="home-btn home-btn--outline" onGo={onLogin}>Sign in</GoLink></div>
     </dialog>
   </header>;
 }

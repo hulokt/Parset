@@ -58,7 +58,7 @@ export default function InsightSections({ rows, sessions, periods, timeZone, sec
       </ChartCard>
     </Group>
     <Group title="Speed">
-      <ChartCard className="span-7" heading="h3" title="Speed and accuracy by skill" caption="Each dot is a skill, larger when you have practised it more. Select one to drill it.">
+      <ChartCard className="span-7" heading="h3" title="Speed and accuracy by skill" caption="Each dot is a skill, larger when you have practiced it more. Select one to drill it.">
         <SkillScatter height={410} items={data.scatter} onSelect={item => navigate(drillLink(item))} />
         {names.length > 1 && <div className="chart-legend"><SectionLegend /></div>}
       </ChartCard>

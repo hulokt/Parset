@@ -1,0 +1,135 @@
+/* Calls. One round button, three sizes of the same call: the full window, a strip inside a page, and a small floating bar. */
+.call-btn { flex: none; display: inline-grid; grid-auto-flow: column; place-items: center; gap: 8px; box-sizing: border-box; min-width: 44px; height: 44px; padding: 0 11px; border: 0; border-radius: 22px; background: var(--ps-well); color: var(--ps-ink); font: 500 15px/20px var(--ps-font); white-space: nowrap; cursor: pointer; transition: background-color 140ms, color 140ms; }
+.call-btn svg { width: 22px; height: 22px; }
+.call-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--ps-ink) 14%, var(--ps-page)); }
+.call-btn:disabled { opacity: .5; cursor: default; }
+.call-btn[aria-disabled] { opacity: .5; }
+.call-btn:focus-visible, .call-tile__more:focus-visible, .room-call__join:focus-visible, .call-pill button:focus-visible { outline: 2px solid var(--ps-brand); outline-offset: 2px; }
+.call-btn[data-tone="off"] { background: var(--ps-incorrect-soft); color: var(--ps-incorrect-text); }
+.call-btn[data-tone="on"] { background: var(--ps-brand-fill); color: #fff; }
+.call-btn[data-tone="on"]:hover { background: var(--ps-brand-fill-hover); }
+.call-btn[data-tone="end"] { background: var(--ps-danger-fill); color: #fff; }
+.call-btn[data-tone="end"]:hover:not(:disabled) { background: var(--ps-danger-fill-hover); }
+.call-btn[data-tone="answer"] { background: #0a7d5b; color: #fff; }
+.call-btn[data-tone="answer"]:hover:not(:disabled) { background: #086a4d; }
+.call-btn--plain { background: none; }
+.call-status { display: inline-flex; min-width: 0; font-variant-numeric: tabular-nums; }
+.call-status span:empty { display: none; }
+.call-trouble { margin: 0; padding: 10px 16px; border-radius: 12px; background: var(--ps-incorrect-soft); color: var(--ps-incorrect-text); font: 400 14px/20px var(--ps-font); }
+.call-faces { flex: none; display: inline-flex; }
+.call-faces > span { border-radius: 50%; box-shadow: 0 0 0 2px var(--ps-surface); transition: box-shadow 160ms; }
+.call-faces > span + span { margin-left: -8px; }
+.call-faces > span[data-speaking] { box-shadow: 0 0 0 2px var(--ps-surface), 0 0 0 4px var(--ps-correct); }
+
+/* The full window. It fills the workspace beside the navigation, so the rest of Parset stays one click away. */
+.app-main { position: relative; }
+.call-stage { position: absolute; z-index: 40; inset: 12px 0 0; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; padding: 20px 24px 24px; border-top-left-radius: 32px; background: var(--ps-page); color: var(--ps-ink); font: 400 15px/22px var(--ps-font); outline: 0; animation: call-open 300ms var(--ps-ease); }
+.app-shell[data-immersive] .call-stage { inset: 0; border-radius: 0; }
+.call-stage > header { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.call-stage h2 { margin: 0; font: 600 20px/28px var(--ps-font); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.call-stage > header .call-status { color: var(--ps-text-2); }
+.call-stage__body { flex: 1; min-height: 0; display: flex; gap: 14px; }
+.call-tiles { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 14px; min-width: 0; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.call-tile { --tint: #ffb066; } .call-tile[data-tone="1"] { --tint: #6fcfa8; } .call-tile[data-tone="2"] { --tint: #f58ba0; } .call-tile[data-tone="3"] { --tint: #86b4f5; } .call-tile[data-tone="4"] { --tint: #c3d254; } .call-tile[data-tone="5"] { --tint: #6cc4d3; }
+.call-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-width: 0; min-height: 0; padding: 16px; box-sizing: border-box; border-radius: 24px; background: color-mix(in srgb, var(--tint) 20%, var(--ps-page)); box-shadow: inset 0 0 0 0 var(--ps-correct); transition: box-shadow 160ms; overflow: hidden; }
+.call-tile[data-speaking] { box-shadow: inset 0 0 0 3px var(--ps-correct); }
+.call-tile__face { position: relative; border-radius: 50%; }
+.call-tile[data-link="ringing"] .call-tile__face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--ps-brand); animation: call-ring 1.8s var(--ps-ease) infinite; }
+.call-tile:is([data-link="connecting"], [data-link="failed"]) .call-tile__face { opacity: .5; }
+.call-tile__name { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.call-tile__name strong { font: 500 17px/24px var(--ps-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call-tile__name svg { flex: none; width: 18px; height: 18px; color: var(--ps-text-2); }
+.call-tile small { margin-top: -10px; font: 400 14px/20px var(--ps-font); color: var(--ps-text-2); }
+.call-tile__more { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--ps-text-2); cursor: pointer; }
+.call-tile__more:hover { background: var(--ps-well); color: var(--ps-ink); }
+.call-tile__more svg { width: 20px; height: 20px; }
+.call-tiles[data-count="1"], .call-tiles[data-count="2"] { max-width: 1120px; margin-inline: auto; }
+.call-stage[data-screen] .call-tiles { flex: 0 0 176px; grid-template-columns: 1fr; grid-auto-rows: 116px; align-content: start; overflow: auto; }
+.call-stage[data-screen] .call-tile { gap: 8px; padding: 10px; border-radius: 18px; }
+.call-stage[data-screen] .call-tile strong { font-size: 14px; line-height: 20px; }
+.call-stage[data-screen] .call-tile__more { top: 4px; right: 4px; width: 32px; height: 32px; }
+.call-screen { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0; border-radius: 20px; background: var(--ps-tray); overflow: hidden; }
+.call-screen video { flex: 1; width: 100%; min-height: 0; object-fit: contain; }
+.call-screen figcaption { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; font: 500 14px/20px var(--ps-font); color: var(--ps-ink); }
+.call-screen figcaption > span { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.call-screen figcaption i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ps-correct); }
+.call-sharing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 24px; border-radius: 20px; background: var(--ps-brand-soft); text-align: center; }
+.call-sharing > svg { width: 44px; height: 44px; margin-bottom: 6px; color: var(--ps-brand); }
+.call-sharing h3 { margin: 0; font: 600 20px/28px var(--ps-font); letter-spacing: -.015em; }
+.call-sharing p { margin: 0 0 12px; color: var(--ps-text-2); }
+.call-bar { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.call-bar .call-btn { min-width: 54px; height: 54px; border-radius: 27px; padding: 0 15px; }
+.call-bar .call-btn svg { width: 24px; height: 24px; }
+.call-bar .call-btn[data-tone="end"] { min-width: 76px; }
+.call-pair { display: inline-flex; gap: 2px; }
+.call-pair .call-btn:first-child { border-radius: 27px 6px 6px 27px; }
+.call-pair .call-btn--more { min-width: 34px; padding: 0 8px; border-radius: 6px 27px 27px 6px; }
+.call-pair .call-btn--more svg { width: 15px; height: 15px; transform: rotate(180deg); }
+.call-devices { max-width: min(340px, calc(100vw - 24px)); }
+
+/* Inside a chat. */
+.call-strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; box-sizing: border-box; margin: 0 16px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--ps-brand-soft); color: var(--ps-ink); font: 500 15px/22px var(--ps-font); animation: call-in 260ms var(--ps-ease); }
+.call-strip > .call-status { flex: 1; }
+.call-strip__buttons { display: flex; align-items: center; gap: 6px; }
+.call-strip .call-btn:not([data-tone]) { background: var(--ps-surface); }
+.call-strip__screen { width: 78px; height: 44px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--ps-well); cursor: pointer; }
+.call-strip .call-trouble { flex-basis: 100%; }
+.call-preview { display: block; width: 100%; height: 100%; object-fit: contain; background: var(--ps-tray); }
+
+/* Inside a study room. */
+.room-call { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.room-call__join { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--ps-well); color: var(--ps-ink); font: 500 14px/20px var(--ps-font); white-space: nowrap; cursor: pointer; transition: background-color 140ms; }
+.room-call__join:hover:not(:disabled) { background: var(--ps-brand-soft-hover); }
+.room-call__join[data-on] { background: #0a7d5b; color: #fff; }
+.room-call__join[data-on]:hover { background: #086a4d; }
+.room-call__join:disabled { opacity: .55; cursor: default; }
+.room-call__join svg { width: 19px; height: 19px; }
+
+/* On every other page. */
+.call-pill { position: fixed; z-index: 150; top: 0; left: 0; display: flex; flex-direction: column; box-sizing: border-box; border-radius: 30px; background: var(--ps-raised); color: var(--ps-ink); box-shadow: 0 0 0 1px var(--ps-line-strong), 0 16px 40px -14px #0e111655; font: 400 15px/20px var(--ps-font); cursor: grab; touch-action: none; user-select: none; overflow: hidden; transition: transform 320ms var(--ps-ease), width 200ms var(--ps-ease), height 200ms var(--ps-ease); animation: call-fade 240ms; }
+.call-pill[data-held] { cursor: grabbing; transition: none; }
+.call-pill[data-kind="preview"] { border-radius: 22px; }
+.call-pill__row { flex: none; display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: 60px; padding: 0 9px 0 13px; }
+.call-pill__row > div { flex: 1; display: grid; min-width: 0; margin-left: 6px; }
+.call-pill__row > .call-status { flex: 1; }
+.call-pill__row strong { font: 500 14px/18px var(--ps-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call-pill__row div .call-status { font-size: 13px; line-height: 17px; color: var(--ps-text-2); white-space: nowrap; overflow: hidden; }
+.call-pill .call-btn { min-width: 42px; height: 42px; padding: 0 10px; }
+.call-pill .call-btn:not([data-tone]) { background: none; }
+.call-pill .call-btn:not([data-tone]):hover { background: var(--ps-well); }
+.call-pill__dot { display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border: 0; background: none; cursor: pointer; }
+.call-pill__screen { position: relative; flex: 1; min-height: 0; }
+.call-pill__screen span { position: absolute; left: 10px; bottom: 6px; padding: 2px 8px; border-radius: 8px; background: var(--ps-raised); font: 500 12px/18px var(--ps-font); }
+.call-pill__screen button { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--ps-raised); color: var(--ps-ink); cursor: pointer; }
+.call-pill__screen button svg { width: 14px; height: 14px; }
+.call-pill__show { justify-self: start; padding: 0; border: 0; background: none; color: var(--ps-brand); font: 500 12px/16px var(--ps-font); cursor: pointer; }
+
+/* Someone is calling. */
+.ring-card { position: fixed; z-index: 171; top: 20px; right: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; box-sizing: border-box; width: min(400px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 24px; background: var(--ps-raised); color: var(--ps-ink); box-shadow: 0 0 0 1px var(--ps-line-strong), 0 24px 60px -20px #0e111670; font: 400 15px/22px var(--ps-font); animation: call-in 380ms var(--ps-ease); }
+.ring-card__face { position: relative; border-radius: 50%; }
+.ring-card[data-ringing] .ring-card__face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px #0a7d5b; animation: call-ring 1.8s var(--ps-ease) infinite; }
+.ring-card__who { flex: 1 1 120px; min-width: 0; }
+.ring-card__who strong { display: block; font: 600 17px/24px var(--ps-font); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ring-card__who p { margin: 0; color: var(--ps-text-2); overflow-wrap: anywhere; }
+.ring-card__answer { display: flex; gap: 10px; }
+.ring-card__answer .call-btn { min-width: 50px; height: 50px; border-radius: 25px; }
+
+@keyframes call-in { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes call-open { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+@keyframes call-fade { from { opacity: 0; } }
+@keyframes call-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
+@media (max-width: 900px) {
+  .call-stage { inset: 0; border-radius: 0; padding: 14px 14px max(18px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 700px) {
+  .call-stage[data-screen] .call-stage__body { flex-direction: column; }
+  .call-tiles[data-count="1"], .call-tiles[data-count="2"] { max-width: 1120px; margin-inline: auto; }
+.call-stage[data-screen] .call-tiles { flex: none; grid: 92px / auto-flow minmax(110px, 1fr); }
+  .call-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .call-tiles[data-count="2"] { grid-template-columns: 1fr; }
+  .call-strip { margin: 0 8px; }
+  .ring-card { top: 12px; right: 16px; }
+}
+@media (max-width: 400px) { .call-bar { gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .call-stage, .call-strip, .call-pill, .ring-card, .call-tile__face::after, .ring-card__face::after { animation: none !important; transition: none; } }
+@media print { .call-pill, .ring-card, .call-stage { display: none; } }

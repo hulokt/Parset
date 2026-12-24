@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ArrowLeft, Eye, EyeOff } from "../components/ui/icons";
+import { ArrowLeft, Eye, EyeOff } from "../components/ui/publicIcons";
 import { Link } from "react-router-dom";
 import { routes } from "../app/routes";
 import { brand } from "../branding/brand";

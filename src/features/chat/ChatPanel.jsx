@@ -1,7 +1,8 @@
-// Draggable, resizable shell for the chat UI (hidden on quiz routes).
+// The Messages shell: a full page, or a floating window that can be dragged. Hidden on quiz routes.
+// chat.css lays the panes out by the shell's own width, so the window and phones share one column.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, PictureInPicture2, X } from '../../components/ui/icons';
-import { Button, IconButton } from '../../components/ui/controls';
+import { Maximize2, X } from '../../components/ui/icons';
+import { IconButton } from '../../components/ui/controls';
 import { motion, useReducedMotion } from 'motion/react';
 import ChatToast from './ChatToast';
 import './chat.css';
@@ -14,13 +15,12 @@ export default function ChatPanel({
   open,
   expanded,
   onExpand,
-  onMinimise,
   onClose,
-  title,
-  nav,
-  inboxView,
-  conversationList,
-  children,
+  view,
+  list,
+  thread,
+  details,
+  home,
   toast,
 }) {
   const panelRef = useRef(null);
@@ -94,7 +94,7 @@ export default function ChatPanel({
   const onPointerDown = useCallback((e) => {
     if (isMobile || expanded) return;
     if (e.button !== 0) return;
-    if (e.target.closest?.('.chat-panel-actions, .chat-icon-btn, button, a, input, textarea, select')) {
+    if (e.target.closest?.('.chat-panel-actions, button, a, input, textarea, select')) {
       return;
     }
     const el = panelRef.current;
@@ -166,30 +166,21 @@ export default function ChatPanel({
         ref={panelRef}
         layout={!reduceMotion && !dragRef.current.active && !isMobile}
         transition={{ layout: { duration: 0.26, ease: [0.22, 1, 0.36, 1] } }}
-        className={`chat-root chat-panel${expanded ? ' chat-panel-expanded' : ''}`}
+        className={`chat-root ${expanded ? 'chat-page' : 'chat-window'}`}
         style={style}
         role={expanded ? 'region' : 'dialog'}
         aria-label="Messages"
+        data-view={view}
         onKeyDown={handleKeyDown}
       >
-        <header
-          className="chat-panel-header chat-panel-drag-handle"
-          onPointerDown={onPointerDown}
-        >
-          {expanded ? <h1 className="ps-title chat-page-title">Messages</h1> : <h2 className="chat-panel-title">{title}</h2>}
-          <div className="chat-panel-actions">
-            {expanded
-              ? !isMobile && <Button variant="ghost" size="sm" icon={PictureInPicture2} onClick={onMinimise}>Minimise</Button>
-              : <><IconButton label="Open full page" icon={Maximize2} onClick={onExpand} /><IconButton label="Close" icon={X} onClick={handleClose} data-chat-close /></>}
-          </div>
-        </header>
-        {nav}
-        <div className={`chat-panel-workspace${expanded && inboxView ? ' chat-panel-workspace--inbox' : ''}`}>
-          {expanded && conversationList && <aside className="chat-conversation-rail" aria-label="Conversations">{conversationList}</aside>}
-          <div className="chat-panel-body">{children}</div>
-          {expanded && inboxView && <div className="chat-workspace-empty">
-            <h3>Select a conversation</h3><p>Choose someone on the left, or start a new chat.</p>
-          </div>}
+        {!expanded && <header className="chat-window-bar" onPointerDown={onPointerDown}>
+          <h2>Messages</h2>
+          <div className="chat-panel-actions"><IconButton label="Open full page" icon={Maximize2} onClick={onExpand} /><IconButton label="Close" icon={X} onClick={handleClose} data-chat-close /></div>
+        </header>}
+        <div className="chat-panes">
+          <div className="chat-pane chat-pane--list">{list}</div>
+          <div className="chat-pane chat-pane--thread">{thread || home}</div>
+          {details && <div className="chat-pane chat-pane--details">{details}</div>}
         </div>
         <ChatToast toast={toast} />
       </motion.section>

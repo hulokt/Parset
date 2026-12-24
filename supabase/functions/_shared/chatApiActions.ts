@@ -5,8 +5,8 @@
 import { type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import {
   CHAT_MAX_GROUP_MEMBERS,
+  ChatError,
   CHAT_MAX_MESSAGE_LENGTH,
-  CHAT_REQUEST_MESSAGE_MAX_LENGTH,
   GROUP_DESC_MAX,
   GROUP_INVITE_MSG_MAX,
   GROUP_NAME_MAX,
@@ -24,14 +24,25 @@ import {
   notifyUser,
   profileDisplayLabel,
   profilesToJson,
-  publishAblyEvent,
-  searchAuthUserIds,
-  searchProfileUserIds,
   trimText,
-  conversationMessagesChannel,
 } from "./chat.ts";
 
 type Ctx = AuthContext;
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
+
+/** Runs after the response, so how long it takes tells the caller nothing. */
+function later(promise: Promise<unknown>) {
+  const safe = promise.catch(() => {});
+  if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(safe);
+}
+
+/** Message content goes to each current member's own channel, so a removed member stops receiving it at once. */
+async function notifyMembers(memberIds: string[], eventName: string, data: Record<string, unknown>) {
+  await Promise.all(memberIds.map((id) => notifyUser(id, eventName, data).catch(() => {})));
+}
 
 async function countActiveMembers(
   admin: SupabaseClient,
@@ -55,7 +66,7 @@ export async function actionFetchInbox(ctx: Ctx) {
   const { user, admin } = ctx;
   const { data: memberships } = await admin
     .from("chat_conversation_members")
-    .select("conversation_id, last_read_at, role, status")
+    .select("*")
     .eq("user_id", user.id)
     .eq("status", "active");
 
@@ -125,19 +136,36 @@ export async function actionFetchInbox(ctx: Ctx) {
     return new Date(tb).getTime() - new Date(ta).getTime();
   });
 
-  const profiles = profilesToJson(await enrichUserProfiles(admin, [...profileIds]));
+  const profiles = profilesToJson(await enrichUserProfiles(admin, [...profileIds], user.id));
   return { conversations: inbox, profiles };
+}
+
+/** What this person sent, as they typed it. It never says whether the account exists, or whether it was declined. */
+async function sentContacts({ user, admin }: Ctx) {
+  const { data: attempts } = await admin.from("contact_attempts").select("id, label, created_at, request_id")
+    .eq("sender_id", user.id).is("canceled_at", null)
+    .gt("created_at", new Date(Date.now() - 30 * 864e5).toISOString())
+    .order("created_at", { ascending: false }).limit(30);
+  const requestIds = (attempts ?? []).map((row) => row.request_id).filter(Boolean) as string[];
+  const { data: accepted } = requestIds.length
+    ? await admin.from("chat_direct_requests").select("id").in("id", requestIds).eq("status", "accepted")
+    : { data: [] };
+  const answered = new Set((accepted ?? []).map((row) => row.id as string));
+  return (attempts ?? []).filter((row) => !answered.has(row.request_id as string))
+    .map(({ id, label, created_at }) => ({ id, label, created_at }));
 }
 
 export async function actionFetchRequests(ctx: Ctx) {
   const { user, admin } = ctx;
-  const [{ data: direct }, { data: invites }] = await Promise.all([
+  const [{ data: direct }, sent, { data: invites }] = await Promise.all([
     admin
       .from("chat_direct_requests")
       .select("*")
-      .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+      .eq("recipient_id", user.id)
+      .eq("status", "pending")
       .order("created_at", { ascending: false })
       .limit(50),
+    sentContacts(ctx),
     admin
       .from("chat_group_invites")
       .select("*")
@@ -156,26 +184,18 @@ export async function actionFetchRequests(ctx: Ctx) {
   const profileIds = new Set<string>([user.id]);
   for (const r of direct ?? []) {
     profileIds.add(r.sender_id as string);
-    profileIds.add(r.recipient_id as string);
   }
   for (const i of invites ?? []) {
     profileIds.add(i.invited_by as string);
     profileIds.add(i.invited_user_id as string);
   }
 
-  const rawProfiles = await enrichUserProfiles(admin, [...profileIds]);
+  const rawProfiles = await enrichUserProfiles(admin, [...profileIds], user.id);
   const profiles = profilesToJson(rawProfiles);
 
   const enrichedDirect = (direct ?? []).map((r) => {
     const sender = rawProfiles[r.sender_id as string];
-    const recipient = rawProfiles[r.recipient_id as string];
-    return {
-      ...r,
-      sender_name: profileDisplayLabel(sender),
-      sender_email: sender?.email ?? null,
-      recipient_name: profileDisplayLabel(recipient),
-      recipient_email: recipient?.email ?? null,
-    };
+    return { ...r, sender_name: profileDisplayLabel(sender), sender_handle: sender?.handle ?? null };
   });
 
   const enrichedInvites = (invites ?? []).map((inv) => {
@@ -187,12 +207,12 @@ export async function actionFetchRequests(ctx: Ctx) {
       group_name: g?.name ?? null,
       member_count: memberCounts[inv.conversation_id as string] ?? 0,
       inviter_name: profileDisplayLabel(inviter),
-      inviter_email: inviter?.email ?? null,
     };
   });
 
   return {
     direct_requests: enrichedDirect,
+    sent_requests: sent,
     group_invites: enrichedInvites,
     profiles,
   };
@@ -207,7 +227,7 @@ export async function actionFetchSettings(ctx: Ctx) {
     .eq("blocker_id", user.id);
   const blockedIds = (blockedRows ?? []).map((b) => b.blocked_id as string);
   const profiles = profilesToJson(
-    await enrichUserProfiles(admin, [...blockedIds, user.id]),
+    await enrichUserProfiles(admin, [...blockedIds, user.id], user.id),
   );
   return { settings: { user_id: user.id, ...settings }, blocked: blockedRows ?? [], profiles };
 }
@@ -229,12 +249,12 @@ export async function actionFetchBootstrap(ctx: Ctx) {
     .map((c) => {
       const peerId = (c.members ?? []).find((m) => m.user_id !== user.id)?.user_id as string | undefined;
       if (!peerId) return null;
-      const p = profiles[peerId];
+      const p = profiles[peerId] as { label?: string; handle?: string; display_name?: string; avatar_url?: string } | undefined;
       return {
         user_id: peerId,
         conversation_id: c.id as string,
         label: p?.label ?? peerId,
-        email: p?.email ?? null,
+        handle: p?.handle ?? null,
         display_name: p?.display_name ?? null,
         avatar_url: p?.avatar_url ?? null,
       };
@@ -245,6 +265,7 @@ export async function actionFetchBootstrap(ctx: Ctx) {
     conversations: inbox.conversations,
     contacts,
     direct_requests: requests.direct_requests,
+    sent_requests: requests.sent_requests,
     group_invites: requests.group_invites,
     settings: settings.settings,
     blocked: settings.blocked,
@@ -272,12 +293,14 @@ export async function actionFetchConversation(ctx: Ctx, payload: Record<string, 
     .eq("conversation_id", conversationId)
     .in("status", ["active", "invited"]);
 
-  const { data: messages } = await admin
+  // Newest first so the limit keeps the latest messages, then back into reading order.
+  const { data: newest } = await admin
     .from("chat_messages")
     .select("*")
     .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(150);
+  const messages = (newest ?? []).reverse();
 
   const { data: pendingInvites } = await admin
     .from("chat_group_invites")
@@ -293,15 +316,15 @@ export async function actionFetchConversation(ctx: Ctx, payload: Record<string, 
     profileIds.add(inv.invited_by as string);
   }
 
-  const rawProfiles = await enrichUserProfiles(admin, [...profileIds]);
+  const rawProfiles = await enrichUserProfiles(admin, [...profileIds], user.id);
   const profiles = profilesToJson(rawProfiles);
   const messagesWithSender = (messages ?? []).map((m) => {
     const s = rawProfiles[m.sender_id as string];
     return {
       ...m,
-      attachments: m.attachments ?? [],
+      ...(m.deleted_at ? { body: "" } : {}),
+      attachments: m.deleted_at ? [] : m.attachments ?? [],
       sender_name: profileDisplayLabel(s),
-      sender_email: s?.email ?? null,
     };
   });
 
@@ -315,17 +338,14 @@ export async function actionFetchConversation(ctx: Ctx, payload: Record<string, 
     ? (members ?? []).find((m) => m.user_id === peerId && m.status === "active")
     : null;
 
-  let block_status: "none" | "you_blocked" | "blocked_you" = "none";
-  if (peerId) {
-    const { data: iBlocked } = await admin.from("chat_blocked_users").select("id")
-      .eq("blocker_id", user.id).eq("blocked_id", peerId as string).maybeSingle();
-    if (iBlocked) {
-      block_status = "you_blocked";
-    } else {
-      const { data: theyBlocked } = await admin.from("chat_blocked_users").select("id")
-        .eq("blocker_id", peerId as string).eq("blocked_id", user.id).maybeSingle();
-      if (theyBlocked) block_status = "blocked_you";
-    }
+  // "unavailable" covers a block, a closed account and a removed connection alike, so none of them is revealed.
+  let block_status: "none" | "you_blocked" | "unavailable" = "none";
+  if (conversation?.type === "direct") {
+    const { data: iBlocked } = peerId
+      ? await admin.from("chat_blocked_users").select("id").eq("blocker_id", user.id).eq("blocked_id", peerId as string).maybeSingle()
+      : { data: null };
+    if (iBlocked) block_status = "you_blocked";
+    else if (!peerId || await isBlockedEitherWay(admin, user.id, peerId as string)) block_status = "unavailable";
   }
 
   const ownMessageIds = (messages ?? [])
@@ -355,9 +375,8 @@ export async function actionFetchConversation(ctx: Ctx, payload: Record<string, 
     profiles,
     peer_id: peerId,
     peer_label: peerProfile ? profileDisplayLabel(peerProfile) : null,
-    peer_email: peerProfile?.email ?? null,
-    peer_show_online: peerSettings?.show_online_status ?? true,
-    peer_last_read_at: peerMembership?.last_read_at ?? null,
+    peer_show_online: block_status === "none" && (peerSettings?.show_online_status ?? true),
+    peer_last_read_at: block_status === "none" ? peerMembership?.last_read_at ?? null : null,
     block_status,
     delivery_receipts,
     fetched_at: new Date().toISOString(),
@@ -384,6 +403,14 @@ export async function actionDeleteDirectChat(ctx: Ctx, payload: Record<string, u
   return { status: "deleted", conversation_id: conversationId };
 }
 
+export async function actionMuteConversation(ctx: Ctx, payload: Record<string, unknown>) {
+  const { user, admin } = ctx;
+  const { data } = await admin.from("chat_conversation_members").update({ muted: payload.muted === true })
+    .eq("conversation_id", trimText(payload.conversation_id)).eq("user_id", user.id).eq("status", "active").select("muted");
+  if (!data?.length) throw new Error("Forbidden");
+  return { muted: data[0].muted };
+}
+
 async function groupInviteStatus(
   admin: SupabaseClient,
   me: string,
@@ -396,7 +423,7 @@ async function groupInviteStatus(
   if (iBlocked) return "you_blocked";
   const { data: theyBlocked } = await admin.from("chat_blocked_users").select("id")
     .eq("blocker_id", other).eq("blocked_id", me).maybeSingle();
-  if (theyBlocked) return "blocked_you";
+  if (theyBlocked) return "unavailable";
 
   const { data: member } = await admin.from("chat_conversation_members").select("id")
     .eq("conversation_id", groupId).eq("user_id", other).eq("status", "active").maybeSingle();
@@ -409,158 +436,11 @@ async function groupInviteStatus(
   return "can_invite";
 }
 
-async function getDirectConversationId(
-  admin: SupabaseClient,
-  me: string,
-  other: string,
-): Promise<string | null> {
-  const { data: myConvs } = await admin.from("chat_conversation_members").select("conversation_id")
-    .eq("user_id", me).eq("status", "active");
-  const myIds = (myConvs ?? []).map((r) => r.conversation_id as string);
-  if (!myIds.length) return null;
-
-  const { data: shared } = await admin.from("chat_conversation_members").select("conversation_id")
-    .eq("user_id", other).eq("status", "active").in("conversation_id", myIds);
-
-  for (const row of shared ?? []) {
-    const { data: conv } = await admin.from("chat_conversations").select("type")
-      .eq("id", row.conversation_id as string).maybeSingle();
-    if (conv?.type === "direct") return row.conversation_id as string;
-  }
-  return null;
-}
-
-async function resolveSearchTargets(
-  admin: SupabaseClient,
-  userId: string,
-  query: string,
-  limit = 25,
-): Promise<string[]> {
-  const [profileIds, authIds] = await Promise.all([
-    searchProfileUserIds(admin, query, userId, limit),
-    searchAuthUserIds(admin, query, userId, limit),
-  ]);
-
-  const merged = [...new Set([...profileIds, ...authIds])];
-  return merged.slice(0, limit);
-}
-
-export async function actionSearchUsers(ctx: Ctx, payload: Record<string, unknown>) {
-  const { user, admin } = ctx;
-  const query = trimText(payload.query);
-  const groupId = trimText(payload.conversation_id) || undefined;
-
-  if (!query || query.length < 2) throw new Error("Enter at least 2 characters to search");
-  const isEmail = query.includes("@");
-
-  const targetIds = await resolveSearchTargets(admin, user.id, query, 25);
-  if (!targetIds.length) return { users: [], status: "not_found" };
-
-  const { data: settingsRows } = await admin
-    .from("chat_user_settings")
-    .select("user_id, allow_name_search, allow_email_search, allow_direct_requests")
-    .in("user_id", targetIds);
-
-  const settingsMap = new Map<string, {
-    allow_name_search: boolean;
-    allow_email_search: boolean;
-    allow_direct_requests: boolean;
-  }>();
-  for (const row of settingsRows ?? []) {
-    settingsMap.set(row.user_id as string, {
-      allow_name_search: row.allow_name_search ?? true,
-      allow_email_search: row.allow_email_search ?? true,
-      allow_direct_requests: row.allow_direct_requests ?? true,
-    });
-  }
-
-  const visibleIds = targetIds.filter((id) => {
-    const s = settingsMap.get(id) ?? {
-      allow_name_search: true,
-      allow_email_search: true,
-      allow_direct_requests: true,
-    };
-    if (isEmail) return s.allow_email_search;
-    return s.allow_name_search;
-  });
-
-  if (!visibleIds.length) return { users: [], status: "not_found" };
-
-  const profiles = await enrichUserProfiles(admin, visibleIds);
-  const users = [];
-
-  for (const targetId of visibleIds) {
-    const profile = profiles[targetId];
-    if (!profile) continue;
-
-    let relStatus: string;
-    if (groupId) {
-      relStatus = await groupInviteStatus(admin, user.id, targetId, groupId);
-    } else {
-      relStatus = await dmSearchStatus(admin, user.id, targetId);
-    }
-
-    const targetSettings = settingsMap.get(targetId) ?? {
-      allow_name_search: true,
-      allow_email_search: true,
-      allow_direct_requests: true,
-    };
-    const finalStatus = !groupId && relStatus === "available" && !targetSettings.allow_direct_requests
-      ? "requests_disabled"
-      : relStatus;
-
-    const conversation_id = !groupId && finalStatus === "connected"
-      ? await getDirectConversationId(admin, user.id, targetId)
-      : null;
-
-    users.push({
-      ...profile,
-      label: profileDisplayLabel(profile),
-      status: finalStatus,
-      conversation_id,
-    });
-  }
-
-  return {
-    users,
-    status: users.length ? "found" : "not_found",
-  };
-}
-
-async function dmSearchStatus(admin: SupabaseClient, me: string, other: string): Promise<string> {
-  if (other === me) return "self";
-  if (await isBlockedEitherWay(admin, me, other)) {
-    const { data: iBlocked } = await admin.from("chat_blocked_users").select("id")
-      .eq("blocker_id", me).eq("blocked_id", other).maybeSingle();
-    if (iBlocked) return "you_blocked";
-    return "blocked_you";
-  }
-  const { data: pendingReq } = await admin.from("chat_direct_requests").select("id, sender_id")
-    .eq("status", "pending")
-    .or(`and(sender_id.eq.${me},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${me})`)
-    .maybeSingle();
-  if (pendingReq) return pendingReq.sender_id === me ? "request_sent" : "request_received";
-
-  const { data: myConvs } = await admin.from("chat_conversation_members").select("conversation_id")
-    .eq("user_id", me).eq("status", "active");
-  const myIds = (myConvs ?? []).map((r) => r.conversation_id as string);
-  if (!myIds.length) return "available";
-
-  const { data: shared } = await admin.from("chat_conversation_members").select("conversation_id")
-    .eq("user_id", other).eq("status", "active").in("conversation_id", myIds);
-
-  for (const row of shared ?? []) {
-    const { data: conv } = await admin.from("chat_conversations").select("type")
-      .eq("id", row.conversation_id as string).maybeSingle();
-    if (conv?.type === "direct") return "connected";
-  }
-  return "available";
-}
-
 export async function actionFetchContactsForGroupInvite(ctx: Ctx, payload: Record<string, unknown>) {
   const { user, admin } = ctx;
   const groupId = trimText(payload.conversation_id);
   if (!groupId) throw new Error("conversation_id required");
+  if (!(await isActiveMember(admin, groupId, user.id))) throw new Error("Forbidden");
 
   const { data: myMemberships } = await admin.from("chat_conversation_members").select("conversation_id")
     .eq("user_id", user.id).eq("status", "active");
@@ -576,7 +456,7 @@ export async function actionFetchContactsForGroupInvite(ctx: Ctx, payload: Recor
     .in("conversation_id", directIds).eq("status", "active").neq("user_id", user.id);
 
   const contactIds = [...new Set((peers ?? []).map((p) => p.user_id as string))];
-  const profiles = await enrichUserProfiles(admin, contactIds);
+  const profiles = await enrichUserProfiles(admin, contactIds, user.id);
   const contacts = await Promise.all(
     contactIds.map(async (id) => ({
       user_id: id,
@@ -629,11 +509,16 @@ export async function actionSendMessage(ctx: Ctx, payload: Record<string, unknow
     });
   }
 
+  const { count: recent } = await admin.from("chat_messages").select("id", { count: "exact", head: true })
+    .eq("sender_id", user.id).gt("created_at", new Date(Date.now() - 60_000).toISOString());
+  if ((recent ?? 0) >= 40) throw new ChatError("You're sending messages very quickly. Wait a moment.", 429);
+
   const memberIds = await getMemberUserIds(admin, conversationId);
-  for (const mid of memberIds) {
-    if (mid !== user.id && await isBlockedEitherWay(admin, user.id, mid)) {
-      throw new Error("Cannot send message");
-    }
+  const { data: chat } = await admin.from("chat_conversations").select("type, is_archived").eq("id", conversationId).maybeSingle();
+  if (!chat || chat.is_archived) throw new Error("Cannot send message");
+  if (chat.type === "direct") {
+    const peer = memberIds.find((id) => id !== user.id);
+    if (!peer || await isBlockedEitherWay(admin, user.id, peer)) throw new Error("Cannot send message");
   }
 
   const messageType = attachments.length && text ? "mixed" : attachments.length ? "attachment" : "text";
@@ -649,13 +534,12 @@ export async function actionSendMessage(ctx: Ctx, payload: Record<string, unknow
 
   await admin.from("chat_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId);
 
-  const sender = (await enrichUserProfiles(admin, [user.id]))[user.id];
+  const sender = (await enrichUserProfiles(admin, [user.id], null))[user.id];
   const enriched = {
     ...message,
     attachments: message.attachments ?? attachments,
     client_id: clientId,
     sender_name: profileDisplayLabel(sender),
-    sender_email: sender?.email ?? null,
   };
 
   const eventPayload = {
@@ -676,13 +560,9 @@ export async function actionSendMessage(ctx: Ctx, payload: Record<string, unknow
       deleted_at: message.deleted_at,
       client_id: clientId,
       sender_name: enriched.sender_name,
-      sender_email: enriched.sender_email,
     },
   };
-  await notifyConversation(conversationId, "new-message", eventPayload);
-  for (const mid of memberIds) {
-    if (mid !== user.id) await notifyUser(mid, "new-message", eventPayload);
-  }
+  await notifyMembers(memberIds, "new-message", eventPayload);
 
   return { message: enriched };
 }
@@ -692,9 +572,10 @@ export async function actionEditMessage(ctx: Ctx, payload: Record<string, unknow
   const messageId = trimText(payload.message_id);
   const text = trimText(payload.body);
   if (!messageId || !text) throw new Error("message_id and body required");
+  if (text.length > CHAT_MAX_MESSAGE_LENGTH()) throw new Error("Invalid message: it is too long");
 
   const { data: msg } = await admin.from("chat_messages").select("*").eq("id", messageId).maybeSingle();
-  if (!msg || msg.sender_id !== user.id) throw new Error("Forbidden");
+  if (!msg || msg.sender_id !== user.id || !(await isActiveMember(admin, msg.conversation_id as string, user.id))) throw new Error("Forbidden");
   if (msg.deleted_at) throw new Error("Message is deleted");
   const age = Date.now() - new Date(msg.created_at as string).getTime();
   if (age > MESSAGE_EDIT_WINDOW_MS) throw new Error("Edit window expired");
@@ -711,11 +592,7 @@ export async function actionEditMessage(ctx: Ctx, payload: Record<string, unknow
     edited_at: updated.edited_at,
     message: updated,
   };
-  await publishAblyEvent(
-    conversationMessagesChannel(msg.conversation_id as string),
-    "message-edited",
-    editedPayload,
-  );
+  await notifyMembers(await getMemberUserIds(admin, msg.conversation_id as string), "message-edited", editedPayload);
 
   return { message: updated };
 }
@@ -726,7 +603,7 @@ export async function actionDeleteMessage(ctx: Ctx, payload: Record<string, unkn
   if (!messageId) throw new Error("message_id required");
 
   const { data: msg } = await admin.from("chat_messages").select("*").eq("id", messageId).maybeSingle();
-  if (!msg || msg.sender_id !== user.id) throw new Error("Forbidden");
+  if (!msg || msg.sender_id !== user.id || !(await isActiveMember(admin, msg.conversation_id as string, user.id))) throw new Error("Forbidden");
   const age = Date.now() - new Date(msg.created_at as string).getTime();
   if (age > MESSAGE_EDIT_WINDOW_MS) throw new Error("Delete window expired");
 
@@ -739,13 +616,9 @@ export async function actionDeleteMessage(ctx: Ctx, payload: Record<string, unkn
     conversation_id: msg.conversation_id,
     message_id: messageId,
     deleted_at: updated.deleted_at,
-    message: updated,
+    message: { ...updated, body: "", attachments: [] },
   };
-  await publishAblyEvent(
-    conversationMessagesChannel(msg.conversation_id as string),
-    "message-deleted",
-    deletedPayload,
-  );
+  await notifyMembers(await getMemberUserIds(admin, msg.conversation_id as string), "message-deleted", deletedPayload);
 
   return { message: updated };
 }
@@ -764,6 +637,7 @@ export async function actionRespondGroupInvite(ctx: Ctx, payload: Record<string,
 
   if (action === "cancel") {
     if (!isInviter) throw new Error("Forbidden");
+    later(notifyUser(invite.invited_user_id as string, "group-invite-updated", { invite_id: inviteId, status: "canceled" }));
     await admin.from("chat_group_invites")
       .update({ status: "canceled", responded_at: new Date().toISOString() }).eq("id", inviteId);
     return { status: "canceled" };
@@ -783,6 +657,9 @@ export async function actionRespondGroupInvite(ctx: Ctx, payload: Record<string,
   const { data: conv } = await admin.from("chat_conversations")
     .select("max_members, is_archived").eq("id", conversationId).maybeSingle();
   if (!conv || conv.is_archived) throw new Error("Group not available");
+  if (invite.expires_at && new Date(invite.expires_at as string) < new Date()) throw new Error("Invite expired");
+  if (await isBlockedEitherWay(admin, user.id, invite.invited_by as string)
+    || !(await isActiveMember(admin, conversationId, invite.invited_by as string))) throw new Error("Invite not found");
 
   const { count } = await admin.from("chat_conversation_members")
     .select("id", { count: "exact", head: true })
@@ -792,6 +669,9 @@ export async function actionRespondGroupInvite(ctx: Ctx, payload: Record<string,
   }
 
   const now = new Date().toISOString();
+  const { data: won } = await admin.from("chat_group_invites")
+    .update({ status: "accepted", responded_at: now }).eq("id", inviteId).eq("status", "pending").select("id");
+  if (!won?.length) throw new Error("Invite not found");
   await admin.from("chat_conversation_members").upsert({
     conversation_id: conversationId,
     user_id: user.id,
@@ -800,22 +680,19 @@ export async function actionRespondGroupInvite(ctx: Ctx, payload: Record<string,
     joined_at: now,
   }, { onConflict: "conversation_id,user_id" });
 
-  await admin.from("chat_group_invites")
-    .update({ status: "accepted", responded_at: now }).eq("id", inviteId);
-
   const { count: memberCount } = await admin
     .from("chat_conversation_members")
     .select("id", { count: "exact", head: true })
     .eq("conversation_id", conversationId)
     .eq("status", "active");
 
-  const profiles = await enrichUserProfiles(admin, [user.id]);
+  const profiles = await enrichUserProfiles(admin, [user.id], null);
   const newMember = profiles[user.id];
   const memberPayload = {
     conversation_id: conversationId,
     new_member_id: user.id,
     new_member_name: profileDisplayLabel(newMember),
-    new_member_email: newMember?.email ?? null,
+    new_member_handle: newMember?.handle ?? null,
     member_count: memberCount ?? 0,
     accepted_invite_id: inviteId,
     member: {
@@ -824,18 +701,10 @@ export async function actionRespondGroupInvite(ctx: Ctx, payload: Record<string,
       status: "active",
       joined_at: now,
       label: profileDisplayLabel(newMember),
-      email: newMember?.email ?? null,
     },
   };
 
-  await notifyConversation(conversationId, "member-added", memberPayload);
-
-  const activeMemberIds = await getMemberUserIds(admin, conversationId);
-  for (const mid of activeMemberIds) {
-    if (mid !== user.id) {
-      await notifyUser(mid, "member-added", memberPayload);
-    }
-  }
+  await notifyMembers((await getMemberUserIds(admin, conversationId)).filter((id) => id !== user.id), "member-added", memberPayload);
 
   return { status: "accepted", conversation_id: conversationId, ...memberPayload };
 }
@@ -844,7 +713,7 @@ export async function actionBlockUser(ctx: Ctx, payload: Record<string, unknown>
   const { user, admin } = ctx;
   const blockedId = trimText(payload.blocked_id);
   if (!blockedId) throw new Error("blocked_id is required");
-  if (blockedId === user.id) throw new Error("Cannot block yourself");
+  if (blockedId === user.id || !UUID.test(blockedId)) throw new Error("Invalid person");
 
   const { error } = await admin.from("chat_blocked_users").upsert({
     blocker_id: user.id,
@@ -852,21 +721,15 @@ export async function actionBlockUser(ctx: Ctx, payload: Record<string, unknown>
   }, { onConflict: "blocker_id,blocked_id" });
   if (error) throw new Error("Failed to block user");
 
-  const { data: pendingReqs } = await admin.from("chat_direct_requests").select("*")
-    .eq("status", "pending")
-    .or(`and(sender_id.eq.${user.id},recipient_id.eq.${blockedId}),and(sender_id.eq.${blockedId},recipient_id.eq.${user.id})`);
-
+  const now = new Date().toISOString();
   await admin.from("chat_direct_requests")
-    .update({ status: "canceled", responded_at: new Date().toISOString() })
+    .update({ status: "canceled", responded_at: now })
     .eq("status", "pending")
     .or(`and(sender_id.eq.${user.id},recipient_id.eq.${blockedId}),and(sender_id.eq.${blockedId},recipient_id.eq.${user.id})`);
-
-  for (const req of pendingReqs ?? []) {
-    await publishDirectRequestEvent(admin, "direct-request-blocked", req, {
-      blocker_id: user.id,
-      blocked_id: blockedId,
-    });
-  }
+  await admin.from("chat_group_invites")
+    .update({ status: "canceled", responded_at: now })
+    .eq("status", "pending")
+    .or(`and(invited_by.eq.${user.id},invited_user_id.eq.${blockedId}),and(invited_by.eq.${blockedId},invited_user_id.eq.${user.id})`);
 
   return { status: "blocked" };
 }
@@ -875,6 +738,7 @@ export async function actionMarkRead(ctx: Ctx, payload: Record<string, unknown>)
   const { user, admin } = ctx;
   const conversationId = trimText(payload.conversation_id);
   if (!conversationId) throw new Error("conversation_id required");
+  if (!(await isActiveMember(admin, conversationId, user.id))) throw new Error("Forbidden");
   const now = new Date().toISOString();
   await admin.from("chat_conversation_members")
     .update({ last_read_at: now })
@@ -928,14 +792,14 @@ export async function actionFetchMessagesDelta(ctx: Ctx, payload: Record<string,
   const { data: messages } = await msgQuery;
   const profileIds = new Set<string>([user.id]);
   for (const msg of messages ?? []) profileIds.add(msg.sender_id as string);
-  const rawProfiles = await enrichUserProfiles(admin, [...profileIds]);
+  const rawProfiles = await enrichUserProfiles(admin, [...profileIds], user.id);
   const messagesWithSender = (messages ?? []).map((m) => {
     const s = rawProfiles[m.sender_id as string];
     return {
       ...m,
-      attachments: m.attachments ?? [],
+      ...(m.deleted_at ? { body: "" } : {}),
+      attachments: m.deleted_at ? [] : m.attachments ?? [],
       sender_name: profileDisplayLabel(s),
-      sender_email: s?.email ?? null,
     };
   });
 
@@ -1033,27 +897,57 @@ export async function actionGetAttachmentSignedUrl(ctx: Ctx, payload: Record<str
   return { signed_url: data.signedUrl, expires_in: 3600 };
 }
 
-export async function actionSendDirectRequest(ctx: Ctx, payload: Record<string, unknown>) {
-  const { user, admin } = ctx;
-  const recipientId = trimText(payload.recipient_id);
-  if (!recipientId) throw new Error("recipient_id is required");
-  if (recipientId === user.id) throw new Error("Cannot message yourself");
-  let message = payload.message != null ? trimText(payload.message) : "";
-  if (message.length > CHAT_REQUEST_MESSAGE_MAX_LENGTH()) throw new Error("Message too long");
-  if (await isBlockedEitherWay(admin, user.id, recipientId)) {
-    throw new Error("User blocked you or cannot be contacted");
+const CONTACT_ERRORS: Record<string, [string, number]> = {
+  username_required: ["Choose a username first, so people know who is asking.", 400],
+  message_too_long: ["Your note is too long.", 400],
+  invalid: ["Enter a full username or a full email address.", 400],
+  rate_limited: ["You've sent a lot of requests. Try again in an hour.", 429],
+};
+
+/** The answer is the same whether or not anyone has that username or email. */
+export async function actionRequestContact(ctx: Ctx, payload: Record<string, unknown>) {
+  const { data, error } = await ctx.admin.rpc("request_contact", {
+    p_sender: ctx.user.id,
+    p_target: trimText(payload.target).slice(0, 320),
+    p_message: trimText(payload.message) || null,
+    p_network: ctx.network,
+  });
+  if (error || !data) throw new Error("Requests are unavailable right now. Try again later.");
+  if (data.error) {
+    const [message, status] = CONTACT_ERRORS[data.error as string] ?? ["That did not work. Try again.", 400];
+    throw new ChatError(message, status);
   }
-  const recipientSettings = await getChatUserSettings(admin, recipientId);
-  if (!recipientSettings.allow_direct_requests) throw new Error("User does not allow direct requests");
-  const { data: existing } = await admin.from("chat_direct_requests").select("id")
-    .eq("sender_id", user.id).eq("recipient_id", recipientId).eq("status", "pending").maybeSingle();
-  if (existing) throw new Error("Request already pending");
-  const { data: row, error } = await admin.from("chat_direct_requests").insert({
-    sender_id: user.id, recipient_id: recipientId, message: message || null, status: "pending",
-  }).select("*").single();
-  if (error || !row) throw new Error("Failed to send request");
-  await notifyUser(recipientId, "request-created", { request: row });
-  return { request: row };
+  if (data.recipient) later(notifyUser(data.recipient as string, "request-created", { request_id: data.request_id }));
+  return { status: "sent" };
+}
+
+export async function actionCancelContact(ctx: Ctx, payload: Record<string, unknown>) {
+  const { user, admin } = ctx;
+  const now = new Date().toISOString();
+  const { data: attempts } = await admin.from("contact_attempts").update({ canceled_at: now })
+    .eq("id", trimText(payload.id)).eq("sender_id", user.id).is("canceled_at", null).select("request_id");
+  const requestId = attempts?.[0]?.request_id as string | undefined;
+  if (requestId) {
+    later((async () => {
+      const { data: requests } = await admin.from("chat_direct_requests").update({ status: "canceled", responded_at: now })
+        .eq("id", requestId).eq("sender_id", user.id).eq("status", "pending").select("recipient_id");
+      if (requests?.length) await notifyUser(requests[0].recipient_id as string, "direct-request-canceled", { request_id: requestId });
+    })());
+  }
+  return { status: "canceled" };
+}
+
+/** The direct chat these two already had, even if one of them removed it. */
+async function findDirectChat(admin: SupabaseClient, a: string, b: string): Promise<string | null> {
+  const { data: mine } = await admin.from("chat_conversation_members").select("conversation_id").eq("user_id", a);
+  const ids = (mine ?? []).map((row) => row.conversation_id as string);
+  if (!ids.length) return null;
+  const { data: shared } = await admin.from("chat_conversation_members").select("conversation_id").eq("user_id", b).in("conversation_id", ids);
+  const sharedIds = (shared ?? []).map((row) => row.conversation_id as string);
+  if (!sharedIds.length) return null;
+  const { data: direct } = await admin.from("chat_conversations").select("id").eq("type", "direct").in("id", sharedIds)
+    .order("updated_at", { ascending: false }).limit(1);
+  return (direct?.[0]?.id as string | undefined) ?? null;
 }
 
 function buildDirectConversationRow(
@@ -1076,112 +970,57 @@ function buildDirectConversationRow(
   };
 }
 
-async function publishDirectRequestEvent(
-  admin: SupabaseClient,
-  eventName: string,
-  requestRow: Record<string, unknown>,
-  extra: Record<string, unknown> = {},
-) {
-  const senderId = requestRow.sender_id as string;
-  const recipientId = requestRow.recipient_id as string;
-  const payload = {
-    request_id: requestRow.id,
-    sender_id: senderId,
-    recipient_id: recipientId,
-    ...extra,
-  };
-  await notifyUser(senderId, eventName, payload);
-  if (senderId !== recipientId) {
-    await notifyUser(recipientId, eventName, payload);
-  }
-}
-
 export async function actionRespondDirectRequest(ctx: Ctx, payload: Record<string, unknown>) {
   const { user, admin } = ctx;
   const requestId = trimText(payload.request_id);
   const act = trimText(payload.action);
-  if (!requestId || !act) throw new Error("request_id and action required");
-  const { data: requestRow } = await admin.from("chat_direct_requests").select("*").eq("id", requestId).maybeSingle();
-  if (!requestRow || requestRow.status !== "pending") throw new Error("Request not found");
-  const isRecipient = requestRow.recipient_id === user.id;
-  const isSender = requestRow.sender_id === user.id;
-  if (act === "cancel") {
-    if (!isSender) throw new Error("Forbidden");
-    const now = new Date().toISOString();
-    await admin.from("chat_direct_requests")
-      .update({ status: "canceled", responded_at: now }).eq("id", requestId);
-    await publishDirectRequestEvent(admin, "direct-request-canceled", requestRow, {
-      status: "canceled",
-      responded_at: now,
-    });
-    return { status: "canceled", request_id: requestId };
-  }
-  if (act === "decline") {
-    if (!isRecipient) throw new Error("Forbidden");
-    const now = new Date().toISOString();
-    await admin.from("chat_direct_requests")
-      .update({ status: "declined", responded_at: now }).eq("id", requestId);
-    await publishDirectRequestEvent(admin, "direct-request-declined", requestRow, {
-      status: "declined",
-      responded_at: now,
-    });
-    return { status: "declined", request_id: requestId };
-  }
-  if (act !== "accept" || !isRecipient) throw new Error("Invalid action");
+  if (!requestId || !["accept", "decline"].includes(act)) throw new Error("request_id and action required");
+  const { data: request } = await admin.from("chat_direct_requests").select("*")
+    .eq("id", requestId).eq("recipient_id", user.id).maybeSingle();
+  if (!request || request.status !== "pending") throw new Error("Request not found");
+  const senderId = request.sender_id as string;
   const now = new Date().toISOString();
-  const { data: conversation, error: convErr } = await admin.from("chat_conversations").insert({
-    type: "direct", created_by: requestRow.sender_id, owner_id: null, max_members: 2,
-  }).select("id").single();
-  if (convErr || !conversation) throw new Error("Failed to create conversation");
-  const conversationId = conversation.id as string;
-  await admin.from("chat_conversation_members").insert([
-    { conversation_id: conversationId, user_id: requestRow.sender_id, role: "member", status: "active", joined_at: now },
-    { conversation_id: conversationId, user_id: requestRow.recipient_id, role: "member", status: "active", joined_at: now },
-  ]);
-  await admin.from("chat_direct_requests")
-    .update({ status: "accepted", responded_at: now }).eq("id", requestId);
+  if (act === "accept" && await isBlockedEitherWay(admin, user.id, senderId)) throw new Error("Request not found");
+  const { data: won } = await admin.from("chat_direct_requests")
+    .update({ status: act === "accept" ? "accepted" : "declined", responded_at: now })
+    .eq("id", requestId).eq("status", "pending").select("id");
+  if (!won?.length) throw new Error("Request not found");
+  // Nobody is told about a declined request.
+  if (act === "decline") return { status: "declined", request_id: requestId };
 
-  const profileIds = [requestRow.sender_id as string, requestRow.recipient_id as string];
-  const rawProfiles = await enrichUserProfiles(admin, profileIds);
-  const convRow = buildDirectConversationRow(
-    conversationId,
-    requestRow.sender_id as string,
-    requestRow.recipient_id as string,
-    now,
+  let conversationId = await findDirectChat(admin, senderId, user.id);
+  if (!conversationId) {
+    const { data: conversation, error } = await admin.from("chat_conversations").insert({
+      type: "direct", created_by: senderId, owner_id: null, max_members: 2,
+    }).select("id").single();
+    if (error || !conversation) throw new Error("Failed to create conversation");
+    conversationId = conversation.id as string;
+  }
+  const { error: joinError } = await admin.from("chat_conversation_members").upsert(
+    [senderId, user.id].map((id) => ({ conversation_id: conversationId, user_id: id, role: "member", status: "active", joined_at: now })),
+    { onConflict: "conversation_id,user_id" },
   );
-  const contactForSender = {
-    user_id: requestRow.recipient_id as string,
-    conversation_id: conversationId,
-    label: profileDisplayLabel(rawProfiles[requestRow.recipient_id as string]),
-    email: rawProfiles[requestRow.recipient_id as string]?.email ?? null,
-  };
-  const contactForRecipient = {
-    user_id: requestRow.sender_id as string,
-    conversation_id: conversationId,
-    label: profileDisplayLabel(rawProfiles[requestRow.sender_id as string]),
-    email: rawProfiles[requestRow.sender_id as string]?.email ?? null,
-  };
-  const acceptedPayload = {
-    request_id: requestId,
-    sender_id: requestRow.sender_id,
-    recipient_id: requestRow.recipient_id,
-    accepted_at: now,
-    conversation: convRow,
-    contact_for_sender: contactForSender,
-    contact_for_recipient: contactForRecipient,
-    profiles: profilesToJson(rawProfiles),
-  };
-  await publishDirectRequestEvent(admin, "direct-request-accepted", requestRow, acceptedPayload);
+  if (joinError) throw new Error("Failed to create conversation");
+  // A request in the other direction is answered too.
+  await admin.from("chat_direct_requests").update({ status: "accepted", responded_at: now })
+    .eq("sender_id", user.id).eq("recipient_id", senderId).eq("status", "pending");
 
-  return {
-    status: "accepted",
-    conversation_id: conversationId,
+  const people = await enrichUserProfiles(admin, [senderId, user.id], null);
+  const contact = (id: string) => ({
+    user_id: id, conversation_id: conversationId, label: profileDisplayLabel(people[id]), handle: people[id]?.handle ?? null,
+  });
+  const accepted = {
     request_id: requestId,
-    conversation: convRow,
-    contact: contactForRecipient,
-    profiles: profilesToJson(rawProfiles),
-    ...acceptedPayload,
+    sender_id: senderId,
+    recipient_id: user.id,
+    accepted_at: now,
+    conversation: buildDirectConversationRow(conversationId, senderId, user.id, now),
+    contact_for_sender: contact(user.id),
+    contact_for_recipient: contact(senderId),
+    profiles: profilesToJson(people),
   };
+  await notifyMembers([senderId, user.id], "direct-request-accepted", accepted);
+  return { status: "accepted", conversation_id: conversationId, contact: accepted.contact_for_recipient, ...accepted };
 }
 
 export async function actionCreateGroup(ctx: Ctx, payload: Record<string, unknown>) {
@@ -1195,7 +1034,7 @@ export async function actionCreateGroup(ctx: Ctx, payload: Record<string, unknow
     if (Number.isFinite(n) && n >= 2) maxMembers = Math.min(n, CHAT_MAX_GROUP_MEMBERS());
   }
   if (!name || !/\S/.test(name)) throw new Error("Group name is required");
-  if (name.length > GROUP_NAME_MAX) throw new Error("Group name too long");
+  if (name.length > GROUP_NAME_MAX || description.length > GROUP_DESC_MAX) throw new Error("Invalid group name or description");
   const now = new Date().toISOString();
   const { data: conversation, error: convErr } = await admin.from("chat_conversations").insert({
     type: "group", name, description: description || null, created_by: user.id, owner_id: user.id,
@@ -1216,13 +1055,14 @@ export async function actionInviteToGroup(ctx: Ctx, payload: Record<string, unkn
   if (!conversationId || !invitedUserId) throw new Error("conversation_id and invited_user_id required");
   if (message.length > GROUP_INVITE_MSG_MAX) throw new Error("Invite message too long");
   const { data: conv } = await admin.from("chat_conversations")
-    .select("id, type, max_members, allow_member_invites, is_archived").eq("id", conversationId).maybeSingle();
+    .select("id, name, type, max_members, allow_member_invites, is_archived").eq("id", conversationId).maybeSingle();
   if (!conv || conv.type !== "group" || conv.is_archived) throw new Error("Group not found");
   const membership = await getMemberRole(admin, conversationId, user.id);
   const canInvite = membership?.status === "active" &&
     (membership.role === "owner" || membership.role === "admin" || conv.allow_member_invites);
   if (!canInvite) throw new Error("Forbidden");
-  if (await isBlockedEitherWay(admin, user.id, invitedUserId)) throw new Error("User unavailable");
+  const { data: connected } = await admin.rpc("chat_connected", { a: user.id, b: invitedUserId });
+  if (!connected) throw new ChatError("You can only invite people you're connected with.", 403);
   const status = await groupInviteStatus(admin, user.id, invitedUserId, conversationId);
   if (status === "already_member") throw new Error("User is already in this group");
   if (status === "invite_pending") throw new Error("Invite already pending");
@@ -1234,12 +1074,11 @@ export async function actionInviteToGroup(ctx: Ctx, payload: Record<string, unkn
     message: message || null, status: "pending",
   }).select("*").single();
   if (error || !invite) throw new Error("Failed to create invite");
-  const inviter = (await enrichUserProfiles(admin, [user.id]))[user.id];
+  const inviter = (await enrichUserProfiles(admin, [user.id], null))[user.id];
   const enriched = {
     ...invite,
     group_name: conv.name ?? null,
     inviter_name: profileDisplayLabel(inviter),
-    inviter_email: inviter?.email ?? null,
     member_count: count ?? 0,
   };
   await notifyUser(invitedUserId, "group-invite-created", { invite: enriched });
@@ -1257,10 +1096,10 @@ export async function actionUpdateGroup(ctx: Ctx, payload: Record<string, unknow
   const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (payload.name !== undefined) {
     const n = trimText(payload.name);
-    if (!n) throw new Error("Name cannot be empty");
+    if (!n || n.length > GROUP_NAME_MAX) throw new Error("Invalid group name");
     updates.name = n;
   }
-  if (payload.description !== undefined) updates.description = trimText(payload.description) || null;
+  if (payload.description !== undefined) updates.description = trimText(payload.description).slice(0, GROUP_DESC_MAX) || null;
   if (payload.allow_member_invites !== undefined) {
     updates.allow_member_invites = payload.allow_member_invites === true;
   }
@@ -1314,7 +1153,7 @@ export async function actionLeaveGroup(ctx: Ctx, payload: Record<string, unknown
   if (!conv || conv.type !== "group") throw new Error("Group not found");
   if (conv.owner_id === user.id) throw new Error("Owner cannot leave; archive instead");
   await admin.from("chat_conversation_members")
-    .update({ status: "left" }).eq("conversation_id", conversationId).eq("user_id", user.id);
+    .update({ status: "left", role: "member" }).eq("conversation_id", conversationId).eq("user_id", user.id).eq("status", "active");
   return { status: "left" };
 }
 
@@ -1347,6 +1186,19 @@ export async function actionUnblockUser(ctx: Ctx, payload: Record<string, unknow
   return { status: "unblocked" };
 }
 
+async function actionManageMember({ user, admin }: Ctx, action: string, payload: Record<string, unknown>) {
+  const conversationId = trimText(payload.conversation_id);
+  const targetId = trimText(payload.user_id);
+  const [me, target] = await Promise.all([getMemberRole(admin, conversationId, user.id), getMemberRole(admin, conversationId, targetId)]);
+  const isOwner = me?.role === "owner";
+  if (me?.status !== "active" || !isGroupAdmin(me.role) || target?.status !== "active" || target.role === "owner" || targetId === user.id
+    || (!isOwner && (action !== "removeMember" || target.role === "admin"))) throw new Error("Forbidden");
+  const change = action === "removeMember" ? { status: "removed", role: "member" } : { role: action === "promoteMember" ? "admin" : "member" };
+  await admin.from("chat_conversation_members").update(change).eq("conversation_id", conversationId).eq("user_id", targetId);
+  if (action === "removeMember") later(notifyUser(targetId, "removed-from-group", { conversation_id: conversationId }));
+  return { status: "ok" };
+}
+
 // Route string action names from the client to handler functions.
 export async function dispatchChatAction(
   ctx: Ctx,
@@ -1366,12 +1218,14 @@ export async function dispatchChatAction(
       return actionFetchConversation(ctx, payload);
     case "fetchMessagesDelta":
       return actionFetchMessagesDelta(ctx, payload);
-    case "searchUsers":
-      return actionSearchUsers(ctx, payload);
+    case "muteConversation":
+      return actionMuteConversation(ctx, payload);
     case "fetchContactsForGroupInvite":
       return actionFetchContactsForGroupInvite(ctx, payload);
-    case "sendDirectRequest":
-      return actionSendDirectRequest(ctx, payload);
+    case "requestContact":
+      return actionRequestContact(ctx, payload);
+    case "cancelContact":
+      return actionCancelContact(ctx, payload);
     case "respondDirectRequest":
       return actionRespondDirectRequest(ctx, payload);
     case "createGroup":
@@ -1386,23 +1240,8 @@ export async function dispatchChatAction(
       return actionRespondGroupInvite(ctx, payload);
     case "removeMember":
     case "promoteMember":
-    case "demoteMember": {
-      const conversationId = trimText(payload.conversation_id);
-      const targetId = trimText(payload.user_id);
-      const membership = await getMemberRole(ctx.admin, conversationId, ctx.user.id);
-      if (!membership || !isGroupAdmin(membership.role)) throw new Error("Forbidden");
-      if (action === "removeMember") {
-        await ctx.admin.from("chat_conversation_members")
-          .update({ status: "removed" }).eq("conversation_id", conversationId).eq("user_id", targetId);
-      } else if (action === "promoteMember") {
-        await ctx.admin.from("chat_conversation_members")
-          .update({ role: "admin" }).eq("conversation_id", conversationId).eq("user_id", targetId);
-      } else {
-        await ctx.admin.from("chat_conversation_members")
-          .update({ role: "member" }).eq("conversation_id", conversationId).eq("user_id", targetId);
-      }
-      return { status: "ok" };
-    }
+    case "demoteMember":
+      return actionManageMember(ctx, action, payload);
     case "sendMessage":
       return actionSendMessage(ctx, payload);
     case "editMessage":

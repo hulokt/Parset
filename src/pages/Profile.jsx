@@ -64,7 +64,7 @@ export default function Profile() {
       <div className="rank-hero__copy"><div className="rank-hero__who"><ChatAvatar profile={{ display_name: name, avatar_url: profile?.avatarPreviewUrl || profile?.avatar_url }} size={36} /><span>{name}</span></div>
         <h2>{rank.tier.title}</h2>
         <p>{plural(rank.toNext, 'point')} to level {rank.level + 1}{rank.nextTier && <>, {plural(rank.levelsToTier, 'level')} to {rank.nextTier.title}</>}.</p>
-        <dl><div><dt>Total points</dt><dd><CountUp value={rank.points} format={value => Math.round(value).toLocaleString()} /></dd></div><div><dt>Current streak</dt><dd>{rowsLoading ? '…' : plural(run.current, 'day')}</dd></div><div><dt>Days practised</dt><dd>{rowsLoading ? '…' : run.active.toLocaleString()}</dd></div></dl></div>
+        <dl><div><dt>Total points</dt><dd><CountUp value={rank.points} format={value => Math.round(value).toLocaleString()} /></dd></div><div><dt>Current streak</dt><dd>{rowsLoading ? '…' : plural(run.current, 'day')}</dd></div><div><dt>Days practiced</dt><dd>{rowsLoading ? '…' : run.active.toLocaleString()}</dd></div></dl></div>
     </section>
 
     <section className="ps-section" aria-label="Ranks"><ol className="rank-path" style={{ '--at': rank.tierIndex, '--part': rank.nextTier ? (rank.level - rank.tier.level + rank.into / 100) / (rank.nextTier.level - rank.tier.level) : 0, '--steps': TIERS.length }}>{TIERS.map((tier, index) => <li key={tier.title} data-state={index < rank.tierIndex ? 'done' : index === rank.tierIndex ? 'now' : undefined} aria-current={index === rank.tierIndex ? 'step' : undefined}>

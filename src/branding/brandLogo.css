@@ -5,3 +5,5 @@
   flex-shrink: 0;
   vertical-align: middle;
 }
+/* A prerendered page starts with the black wordmark; a dark page shows the white one before any script runs. */
+html[data-theme="dark"] .parset-logo[data-logo] { content: url("/branding/parset-logo-white-288.webp"); }

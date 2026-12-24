@@ -51,7 +51,7 @@ function change(now, before, unit = '') {
 
 /** One row of headline figures, ruled like a table so it prints cleanly in black and white. */
 function figures({ now, before }) {
-  const items = [['Accuracy', percentText(now.stats.accuracy), before ? change(now.stats.accuracy, before.stats.accuracy, 'points') : ''], ['Questions', now.stats.answered.toLocaleString('en-US'), change(now.stats.answered, before?.stats.answered)], ['Sessions', now.sessions.length, change(now.sessions.length, before?.sessions.length)], ['Study time', now.time ? studyTime(now.time) : '0m', change(now.time, before?.time, 'time')], ['Days practised', now.days.size, change(now.days.size, before?.days.size)]];
+  const items = [['Accuracy', percentText(now.stats.accuracy), before ? change(now.stats.accuracy, before.stats.accuracy, 'points') : ''], ['Questions', now.stats.answered.toLocaleString('en-US'), change(now.stats.answered, before?.stats.answered)], ['Sessions', now.sessions.length, change(now.sessions.length, before?.sessions.length)], ['Study time', now.time ? studyTime(now.time) : '0m', change(now.time, before?.time, 'time')], ['Days practiced', now.days.size, change(now.days.size, before?.days.size)]];
   const earlier = items.some(item => item[2]);
   return { stack: [{ table: { widths: items.map(() => '*'), body: [items.map(([name, value, note]) => ({ stack: [{ text: name, color: INK.soft, fontSize: 9 }, { text: String(value), fontSize: 21, bold: true, characterSpacing: -.7, lineHeight: 1.15, noWrap: true }, earlier && { text: note.replace(' on the period before', '').replace('Same as the period before', 'No change') || ' ', color: INK.soft, fontSize: 8.5 }].filter(Boolean) }))] },
     layout: { hLineWidth: () => .75, hLineColor: () => INK.strong, vLineWidth: (index, node) => index && index < node.table.widths.length ? .5 : 0, vLineColor: () => INK.line, paddingLeft: index => index ? 12 : 0, paddingRight: () => 6, paddingTop: () => 9, paddingBottom: () => 8 } },
@@ -78,8 +78,8 @@ export function reportDocument(data, { rangeLabel, student, memberSince, coach, 
   const active = periods.filter(period => period.rows.length), half = Math.floor(active.length / 2), rate = list => summarizeOutcomes(list.flatMap(period => period.rows)).accuracy, first = half ? rate(active.slice(0, half)) : null, later = half ? rate(active.slice(-half)) : null;
   const findings = {
     progress: first == null || later == null ? `${count(now.stats.answered, 'answer')} so far in this range.` : first === later ? `Accuracy held at ${later}% from the first half of this range to the second.` : `Accuracy ${later > first ? 'rose' : 'fell'} from ${first}% in the first half of this range to ${later}% in the second.`,
-    topics: topicStats.length > 1 ? `${topicStats[0].name} is the strongest topic at ${topicStats[0].accuracy}%. ${topicStats.at(-1).name} is the weakest at ${topicStats.at(-1).accuracy}%.` : 'Accuracy in every topic practised, weakest first.',
-    skills: `${count(skillStats.length, 'skill')} practised: ${secure} above 80% and ${weak} below 60%. Green is above 80%, amber is 60 to 80%, red is below 60%.`,
+    topics: topicStats.length > 1 ? `${topicStats[0].name} is the strongest topic at ${topicStats[0].accuracy}%. ${topicStats.at(-1).name} is the weakest at ${topicStats.at(-1).accuracy}%.` : 'Accuracy in every topic practiced, weakest first.',
+    skills: `${count(skillStats.length, 'skill')} practiced: ${secure} above 80% and ${weak} below 60%. Green is above 80%, amber is 60 to 80%, red is below 60%.`,
     speed: used.map(name => { const median = timingStats(rows.filter(row => row.section === name))?.median; return median ? `${name} questions usually take ${studyTime(median)}, against a SAT pace of ${clock(SAT_PACE[name])}.` : ''; }).filter(Boolean).join(' ') || 'No timed answers in this range.',
   };
   let part = 0;
@@ -117,11 +117,11 @@ export function reportDocument(data, { rangeLabel, student, memberSince, coach, 
 
     chapter('Pacing', findings.speed),
     pair(...SECTIONS.map(name => block(`${name} pace`, `The bar covers the middle half of your times. The black line is SAT pace, ${clock(SAT_PACE[name])}.`, paceRange(periods.map(period => ({ ...period, timing: timingStats(period.rows.filter(row => row.section === name)) })), SAT_PACE[name], HALF, 118)))),
-    block('Speed and accuracy by skill', 'Each dot is a skill, larger when you have practised it more.', scatter(skillScatter(rows), FULL, 178), legend(SECTIONS.map(name => [SECTION_INK[name], name]))),
+    block('Speed and accuracy by skill', 'Each dot is a skill, larger when you have practiced it more.', scatter(skillScatter(rows), FULL, 178), legend(SECTIONS.map(name => [SECTION_INK[name], name]))),
     pair(block('How speed affects accuracy', 'Accuracy by how long you took, against SAT pace.', columns(speedBuckets(rows).map((item, index) => ({ label: ['Under ½', 'On pace', 'To 1.5×', 'To 2×', 'Over 2×'][index], value: item.accuracy })), HALF, 116)),
       block('Time on right and wrong answers', 'Your usual time by difficulty.', rightWrong(timeByOutcome(rows), HALF), legend([[ZONE.high.mark, 'When right'], [ZONE.low.mark, 'When wrong']]))),
 
-    chapter('Habits and mistakes', streak.longest > 1 ? `You practised on ${count(days.size, 'day')} in this range. Your longest run ever is ${streak.longest} days.` : `You practised on ${count(days.size, 'day')} in this range.`),
+    chapter('Habits and mistakes', streak.longest > 1 ? `You practiced on ${count(days.size, 'day')} in this range. Your longest run ever is ${streak.longest} days.` : `You practiced on ${count(days.size, 'day')} in this range.`),
     block('Practice days', 'Stronger blue means more questions that day.', calendar(days, data.to, FULL)),
     pair(block('When you do your best work', 'Accuracy by weekday and time of day.', rhythm(studyRhythm(rows, clockOf), HALF)), block('Staying power', 'Accuracy by where the question came in the session.', columns(positionBuckets(rows).map(item => ({ label: item.label, value: item.accuracy })), HALF, 118))),
     pair(block('Turning mistakes around', 'Questions you missed, went back to, and got right.', steps([{ name: 'Missed', value: mistakes.missed, color: ZONE.low.mark }, { name: 'Tried again', value: mistakes.retried, color: ZONE.mid.mark }, { name: 'Corrected', value: mistakes.recovered, color: ZONE.high.mark }], HALF, 150)),

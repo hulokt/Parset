@@ -5,6 +5,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {
   authenticateRequest,
+  ChatError,
   jsonResponse,
   parseJsonBody,
   trimText,
@@ -36,7 +37,8 @@ Deno.serve(async (req: Request) => {
   // Map thrown errors to HTTP status without leaking internals.
   } catch (e) {
     const message = e instanceof Error ? e.message : "Request failed";
-    const status = message === "Forbidden" ? 403
+    const status = e instanceof ChatError ? e.status
+      : message === "Forbidden" ? 403
       : message.includes("not found") || message.includes("Not found") ? 404
       : message.includes("required") || message.includes("Invalid") || message.includes("expired") ? 400
       : 500;

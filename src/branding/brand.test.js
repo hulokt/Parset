@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import { getPublicMeta, staticPublicPaths } from '../publicSite/metadata';
 import { brand, currentBrandText } from './brand';
+import { routes } from '../app/routes';
 
 const read = path => readFileSync(path, 'utf8');
 
@@ -47,6 +48,12 @@ it('returns GitHub Pages sign-ins to the production callback and preserves local
   };
   expect(run('https://example.github.io')).toBe('https://parset.org/auth/callback?code=sample#state');
   expect(run('http://localhost:5173')).toBe('http://localhost:5173/auth/callback?code=sample#state');
+});
+
+it('lets GitHub Pages reopen every signed-in route on refresh', () => {
+  const source = read('public/404.html').match(/const appRoute = \/(.+)\/;/)[1], appRoute = new RegExp(source);
+  for (const path of [routes.authCallback, routes.resetPassword, routes.selector, routes.drills, routes.messages, routes.calendar, routes.accountSection('preferences'), routes.historyById('1'), routes.quizById('1')])
+    expect(appRoute.test(path), path).toBe(true);
 });
 
 it('updates old product names in generated text without changing unrelated words', () => {

@@ -1,26 +1,33 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { clearReturnTo, returnTo } from "../app/returnTo";
 import { routes } from "../app/routes";
+import { loadStudy, savePreferences, studySnapshot } from "../features/study/studyStore";
 import { supabase } from "../lib/supabaseClient";
 import { syncProviderProfile } from "../lib/syncProviderProfile";
 import { AuthLayout, FormMessage } from "../publicSite/AuthLayout";
+import SetupSteps from "../publicSite/SetupSteps";
+
+const STEPS = ["Checking your sign-in", "Setting up your profile", "Getting your study space ready"];
 
 export default function AuthCallbackPage() {
   const navigate = useNavigate();
   const { search, hash } = useLocation();
-  const [state, setState] = useState("checking");
+  const [failed, setFailed] = useState(false);
+  const [step, setStep] = useState(0);
+  const [isNew, setIsNew] = useState(false);
+  const target = useRef(null);
 
   useEffect(() => {
     const params = new URLSearchParams(search);
     const fragment = new URLSearchParams(hash.slice(1));
     const code = params.get("code");
     let active = true;
-    let redirect;
 
     async function finish() {
       try {
         if ([params, fragment].some((part) => part.has("error") || part.has("error_code"))) {
-          setState("error");
+          setFailed(true);
           return;
         }
         const initial = await supabase.auth.getSession();
@@ -35,31 +42,45 @@ export default function AuthCallbackPage() {
         }
         if (!active) return;
         if (!user) {
-          setState("error");
+          setFailed(true);
           return;
         }
-        await syncProviderProfile(user);
+        target.current ??= returnTo();
+        const fresh = Date.now() - new Date(user.created_at ?? 0).getTime() < 864e5;
+        setIsNew(fresh);
+        setStep(1);
+        // Neither step below may keep someone out of their account. Both run again later if they fail here.
+        await syncProviderProfile(user).catch(() => {});
         if (!active) return;
-        setState("complete");
-        redirect = setTimeout(() => navigate(routes.selector, { replace: true }), 750);
+        if (fresh) {
+          setStep(2);
+          await loadStudy(user.id).catch(() => {});
+          const study = studySnapshot();
+          if (study.status === "ready" && !study.saved) await savePreferences(user.id, {}).catch(() => {});
+          if (!active) return;
+          setStep(3);
+        }
+        clearReturnTo();
+        navigate(target.current, { replace: true });
       } catch {
-        if (active) setState("error");
+        if (active) setFailed(true);
       }
     }
 
     void finish();
-    return () => { active = false; clearTimeout(redirect); };
+    return () => { active = false; };
   }, [search, hash, navigate]);
 
-  if (state === "error") return <AuthLayout title="We couldn’t complete sign-in"
-    description="The link may be expired or the sign-in request may have been canceled.">
+  if (failed) return <AuthLayout title="We couldn’t complete sign-in"
+    description="The link may have expired, or the request was canceled. If you opened it on a different device, your email may already be confirmed, so try signing in.">
     <div className="auth-actions">
       <Link className="auth-button" to={routes.login}>Return to sign in</Link>
       <Link className="auth-button auth-button--outline" to={routes.help}>Get help</Link>
     </div>
   </AuthLayout>;
-  return <AuthLayout title={state === "complete" ? "You’re signed in" : "Finishing sign-in"}>
-    <FormMessage>{state === "complete" ? "Opening your Question Bank…" : "Checking your sign-in link…"}</FormMessage>
-    {state === "complete" && <div className="auth-actions"><Link className="auth-button" to={routes.selector} replace>Open Question Bank</Link></div>}
+  if (!isNew) return <AuthLayout title="Finishing sign-in"><FormMessage>{step ? "Opening your account…" : "Checking your sign-in link…"}</FormMessage></AuthLayout>;
+  return <AuthLayout title="Setting up your account">
+    <SetupSteps label="Account setup" steps={STEPS.map((name, index) => ({ name, state: index < step ? "done" : index === step ? "now" : undefined }))} />
+    <div className="auth-actions"><Link className="auth-button auth-button--outline" to={routes.today} replace>Open Home now</Link></div>
   </AuthLayout>;
 }

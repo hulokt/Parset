@@ -11,6 +11,7 @@ import {
 } from './LazyPages';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import ChatProvider from '../features/chat/ChatProvider';
+import { CallProvider } from '../features/calls/CallProvider';
 import NewtonsCradle from '../components/ui/NewtonsCradle';
 import { UndoProvider, useUndo } from '../contexts/UndoContext';
 import { SoundSettingsProvider } from '../contexts/SoundSettingsContext';
@@ -21,6 +22,7 @@ import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 import { useQuizManager, QUIZ_STATUS } from '../features/quiz/QuizManager';
 import { fetchUserQuestionDetail, fetchUserQuestionDetails } from '../lib/questionDetailFetch';
 import { routes } from './routes';
+import { clearReturnTo, forgetPage, rememberReturnTo, returnTo } from './returnTo';
 import { getSavedResumeQuizId } from './quizResumeStorage';
 import PageTitleSync from './PageTitleSync';
 import { informationPages } from '../publicSite/metadata';
@@ -38,6 +40,11 @@ const AccountPage = lazy(() => import('../pages/AccountPage'));
 const Profile = lazy(() => import('../pages/Profile'));
 const QuestionSelector = lazy(() => import('../pages/QuestionSelector'));
 const ReviewMistakesPage = lazy(() => import('../pages/ReviewMistakesPage'));
+const TodayPage = lazy(() => import('../pages/TodayPage'));
+const PlanPage = lazy(() => import('../pages/PlanPage'));
+const StudyTogetherPage = lazy(() => import('../pages/StudyTogetherPage'));
+const StudyRoomPage = lazy(() => import('../pages/StudyRoomPage'));
+const LearnPage = lazy(() => import('../pages/LearnPage'));
 const DrillsPage = lazy(() => import('../pages/DrillsPage'));
 const QuizHistory = lazy(() => import('../pages/QuizHistory'));
 const PublicContent = lazy(() => import('../publicSite/PublicContent'));
@@ -107,7 +114,7 @@ function App() {
           <SoundSettingsProvider>
             <UndoProvider>
               <Suspense fallback={<div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-slate-900"><NewtonsCradle size="lg" text="Loading..." /></div>}>
-                <AppContent />
+                <CallProvider><AppContent /></CallProvider>
               </Suspense>
             </UndoProvider>
           </SoundSettingsProvider>
@@ -119,6 +126,11 @@ function App() {
 // Protected Route Component
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
+  const { pathname, search, hash } = useLocation();
+  useEffect(() => {
+    if (loading) return;
+    if (user) clearReturnTo(); else rememberReturnTo(pathname + search + hash);
+  }, [user, loading, pathname, search, hash]);
 
   if (loading) {
     return (
@@ -160,7 +172,7 @@ function ProtectedAdminRoute({ children }) {
             You don’t have permission to view this page.
           </p>
           <button
-            onClick={() => window.history.length > 1 ? window.history.back() : window.location.assign(routes.selector)}
+            onClick={() => window.history.length > 1 ? window.history.back() : window.location.assign(routes.today)}
             className="w-full py-3 px-4 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors duration-200"
             type="button"
           >
@@ -171,16 +183,15 @@ function ProtectedAdminRoute({ children }) {
     );
   }
 
-  return children;
+  return <ChatProvider>{children}</ChatProvider>;
 }
 
 // Redirect authenticated users away from login/signup.
 function RedirectIfAuthed({ children }) {
   const { user, loading } = useAuth();
-  const location = useLocation();
   if (loading) return children;
   if (user) {
-    return <Navigate to={routes.selector} replace state={{ from: location }} />;
+    return <Navigate to={returnTo()} replace />;
   }
   return children;
 }
@@ -438,6 +449,8 @@ function AppContent() {
     Boolean(user) &&
     (
       location.pathname === routes.questions ||
+      location.pathname === routes.today ||
+      location.pathname === routes.plan ||
       location.pathname === routes.selector ||
       location.pathname === routes.analytics ||
       location.pathname === routes.calendar ||
@@ -466,6 +479,8 @@ function AppContent() {
     Boolean(user) &&
     (
       location.pathname === routes.selector ||
+      location.pathname === routes.today ||
+      location.pathname === routes.plan ||
       location.pathname === routes.drills ||
       location.pathname.startsWith(`${routes.quiz}/`) ||
       location.pathname === routes.quiz
@@ -484,7 +499,7 @@ function AppContent() {
   const needsQuizData = needsActiveQuizData || needsFullQuizData;
   const quizListScope = needsFullQuizData ? 'all' : 'active';
 
-  const needsCalendarData = isAuthedArea && location.pathname === routes.calendar;
+  const needsCalendarData = isAuthedArea && [routes.calendar, routes.plan].includes(location.pathname);
 
   const needsQuestionBankAnswerSummary =
     needsCatalogPreviewCaches &&
@@ -629,10 +644,7 @@ function AppContent() {
 
   const handleLogin = async (formData = null) => {
     // If the user is already authenticated, don't create another session.
-    if (user) {
-      navigateWithScroll(routes.selector);
-      return { success: true, reusedSession: true };
-    }
+    if (user) return { success: true, reusedSession: true };
 
 
     const { email, password } = formData ?? {};
@@ -641,8 +653,7 @@ function AppContent() {
     const { error } = await signIn(email, password);
     if (error) throw error;
 
-    // After login we always land in Question Bank (not Mistake Log).
-    navigateWithScroll(routes.selector);
+    // The sign-in page redirects once the session is live: to the page they asked for, or Home.
     return { success: true };
   };
 
@@ -691,6 +702,7 @@ function AppContent() {
     setCurrentQuiz(null);
     setIsResumingQuiz(false);
     setResumingQuizData(null);
+    forgetPage();
     try { await signOut(); } catch { /* the local session is cleared either way */ }
     // A full page load, so the public homepage starts without the app's styles or the login redirect.
     window.location.replace(routes.home);
@@ -904,12 +916,21 @@ function AppContent() {
     }
   };
 
-  const handleStartQuiz = async (selectedQuestions, options = {}) => {
+  /** `attach` ties the saved quiz to a study task and returns the session to open, which differs when another device started first. */
+  const handleStartQuiz = async (selectedQuestions, options = {}, attach = null) => {
     if (!quizManager || !Array.isArray(selectedQuestions) || selectedQuestions.length === 0) {
       return;
     }
     const newQuiz = quizManager.createNewQuiz(selectedQuestions, undefined, options);
     const savedQuiz = await quizManager.addQuiz(newQuiz);
+    if (attach) {
+      const winner = await attach(savedQuiz).catch(() => null);
+      if (winner && String(winner) !== String(savedQuiz.id)) {
+        await quizManager.deleteQuiz(savedQuiz.id).catch(() => {});
+        await handleResumeQuiz({ id: winner });
+        return;
+      }
+    }
     setCurrentQuiz(savedQuiz.questions);
     setIsResumingQuiz(true);
     setResumingQuizData(savedQuiz);
@@ -1087,13 +1108,14 @@ function AppContent() {
     if (fallbackActiveQuiz) {
       return <Navigate to={routes.quizById(fallbackActiveQuiz.id)} replace />;
     }
-    return <Navigate to={routes.selector} replace />;
+    return <Navigate to={routes.today} replace />;
   };
 
+  const quizCameFromHome = resumingQuizData?.startedFrom === 'home';
   const handleQuizRouteBack = useCallback(() => {
     clearQuizState();
-    navigateWithScroll(routes.selector);
-  }, [navigate]);
+    navigateWithScroll(quizCameFromHome ? routes.today : routes.selector);
+  }, [navigate, quizCameFromHome]);
 
   return (
     <>
@@ -1106,8 +1128,8 @@ function AppContent() {
         <Route path={routes.home} element={
           <PublicRoute>
             <Homepage 
-              onGetStarted={() => navigateWithScroll(user ? routes.selector : routes.signup)} 
-              onLogin={() => navigateWithScroll(user ? routes.selector : routes.login)} 
+              onGetStarted={() => navigateWithScroll(user ? routes.today : routes.signup)} 
+              onLogin={() => navigateWithScroll(user ? routes.today : routes.login)} 
             />
           </PublicRoute>
         } />
@@ -1161,6 +1183,35 @@ function AppContent() {
                   enableCopyId={true}
                 />
               )}
+            </SidebarLayout>
+          </ProtectedRoute>
+        } />
+
+        <Route path={routes.today} element={
+          <ProtectedRoute>
+            <SidebarLayout onLogout={handleLogout}>
+              <TodayPage key={user?.id} onStartQuiz={handleStartQuiz} onResumeQuiz={handleResumeQuiz} inProgressQuizzes={inProgressQuizzes} />
+            </SidebarLayout>
+          </ProtectedRoute>
+        } />
+        <Route path={routes.plan} element={
+          <ProtectedRoute>
+            <SidebarLayout onLogout={handleLogout}>
+              <PlanPage key={user?.id} onStartQuiz={handleStartQuiz} onResumeQuiz={handleResumeQuiz} />
+            </SidebarLayout>
+          </ProtectedRoute>
+        } />
+        <Route path={routes.studyTogether} element={
+          <ProtectedRoute>
+            <SidebarLayout onLogout={handleLogout}>
+              <StudyTogetherPage key={user?.id} />
+            </SidebarLayout>
+          </ProtectedRoute>
+        } />
+        <Route path={routes.studyRoom(':roomId')} element={
+          <ProtectedRoute>
+            <SidebarLayout onLogout={handleLogout}>
+              <StudyRoomPage key={user?.id} calendarEvents={calendarEvents} upsertCalendarEvent={upsertCalendarEvent} />
             </SidebarLayout>
           </ProtectedRoute>
         } />
@@ -1350,6 +1401,8 @@ function AppContent() {
               <CalendarPage
                 key={user?.id}
                 onStartQuiz={handleStartQuizFromCalendar}
+                onStartSession={handleStartQuiz}
+                onResumeQuiz={handleResumeQuiz}
                 calendarEvents={calendarEvents}
                 upsertCalendarEvents={upsertCalendarEvents}
                 upsertCalendarEvent={upsertCalendarEvent}
@@ -1375,6 +1428,14 @@ function AppContent() {
               onHomeClick={handleLogoClick}
             >
               <Profile onBack={() => navigateWithScroll(routes.questions)} />
+            </SidebarLayout>
+          </ProtectedRoute>
+        } />
+
+        <Route path={`${routes.learn}/:id?`} element={
+          <ProtectedRoute>
+            <SidebarLayout onLogout={handleLogout}>
+              <LearnPage />
             </SidebarLayout>
           </ProtectedRoute>
         } />
@@ -1432,7 +1493,7 @@ function AppContent() {
         <Route path={routes.comingSoonBySlug(':slug')} element={<PublicContent />} />
 
         {/* Redirect any unknown routes */}
-         <Route path={routes.notFound} element={user ? <Navigate to={routes.selector} replace /> : <PublicContent />} />
+         <Route path={routes.notFound} element={user ? <Navigate to={routes.today} replace /> : <PublicContent />} />
       </Routes>
       
       {/* Undo Toast */}

@@ -280,7 +280,9 @@ const FlexCarousel = ({
   autoplay = false,
   interval = 4,
   captions = true,
+  loop = true,
   onChange,
+  onReady,
   onSelect,
   controlsRef,
   scrollActiveRef,
@@ -294,7 +296,7 @@ const FlexCarousel = ({
   const itemsRef = useRef(items);
   const engineRef = useRef(null);
   const initialIndexRef = useRef(initialIndex);
-  const callbacksRef = useRef({ onChange, onSelect, onScrollNavigate });
+  const callbacksRef = useRef({ onChange, onReady, onSelect, onScrollNavigate });
   const [active, setActive] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
@@ -307,7 +309,7 @@ const FlexCarousel = ({
 
   useEffect(() => {
     itemsRef.current = list;
-    callbacksRef.current = { onChange, onSelect, onScrollNavigate };
+    callbacksRef.current = { onChange, onReady, onSelect, onScrollNavigate };
     settingsRef.current = {
       intro,
       cardHeight,
@@ -328,6 +330,7 @@ const FlexCarousel = ({
       focusOnClick,
       autoplay,
       interval,
+      loop
     };
     engineRef.current?.wake();
   });
@@ -595,11 +598,16 @@ const FlexCarousel = ({
       return { cardH, widths, centers, gap: s.gap, loop: Math.max(cursor, 1) };
     };
 
+    // With loop off the row has a first and a last card, like a slider.
+    const endless = () => settingsRef.current?.loop !== false;
+    const turn = (value, size) => (endless() ? wrap(value, size) : value);
+    const within = (m, at) => (endless() ? at : Math.min(Math.max(at, m.centers[0]), m.centers[m.centers.length - 1]));
+
     const nearest = (m, at) => {
       let best = 0;
       let bestDist = Infinity;
       for (let i = 0; i < m.centers.length; i++) {
-        const dist = Math.abs(wrap(m.centers[i] - at, m.loop));
+        const dist = Math.abs(turn(m.centers[i] - at, m.loop));
         if (dist < bestDist) {
           bestDist = dist;
           best = i;
@@ -610,12 +618,12 @@ const FlexCarousel = ({
 
     const snapPoint = (m, at) => {
       const i = nearest(m, at);
-      return at + wrap(m.centers[i] - at, m.loop);
+      return at + turn(m.centers[i] - at, m.loop);
     };
 
     const remap = (from, to, at) => {
       const i = nearest(from, at);
-      const offset = wrap(at - from.centers[i], from.loop);
+      const offset = turn(at - from.centers[i], from.loop);
       const cycles = Math.round((at - offset - from.centers[i]) / from.loop);
       return cycles * to.loop + to.centers[i] + offset * (to.widths[i] / from.widths[i]);
     };
@@ -625,6 +633,7 @@ const FlexCarousel = ({
       let index = nearest(m, at);
       const n = m.centers.length;
       for (let k = 0; k < Math.abs(delta); k++) {
+        if (!endless() && (delta > 0 ? index === n - 1 : index === 0)) break;
         const next = (index + (delta > 0 ? 1 : n - 1)) % n;
         const distance =
           delta > 0
@@ -641,7 +650,7 @@ const FlexCarousel = ({
 
     const goTo = (m, index) => {
       const i = ((index % m.centers.length) + m.centers.length) % m.centers.length;
-      goal = goal + wrap(m.centers[i] - goal, m.loop);
+      goal = goal + turn(m.centers[i] - goal, m.loop);
       mode = 'spring';
       dirty = true;
       start();
@@ -723,6 +732,7 @@ const FlexCarousel = ({
       introState.done = !introState.running;
       introState.t = 0;
       if (introState.done) setRevealed(true);
+      if (slots.every(slot => slot.loaded)) callbacksRef.current.onReady?.(true);
       if (introState.kind === 'spin') {
         const distance = m.loop * 1.6 + width;
         pos = goal + distance;
@@ -956,8 +966,9 @@ const FlexCarousel = ({
         const draws = [];
         for (let i = 0; i < n; i++) {
           const w = m.widths[i];
-          const baseRel = wrap(m.centers[i] - pos, m.loop);
-          for (let k = -3; k <= 3; k++) {
+          const baseRel = turn(m.centers[i] - pos, m.loop);
+          const copies = endless() ? 3 : 0;
+          for (let k = -copies; k <= copies; k++) {
             const rel = baseRel + k * m.loop;
             if (Math.abs(rel) - w / 2 > width + 40) continue;
             const fx = effects.card ? effects.card(rel) : null;
@@ -1109,6 +1120,8 @@ const FlexCarousel = ({
         }
         if (pointer.dragging) {
           pos = pointer.startPos - (x - pointer.startX);
+          const edge = within(layout ?? metrics(settingsRef.current), pos);
+          pos = edge + (pos - edge) * 0.3;
           goal = pos;
           vel = 0;
           const now = performance.now();
@@ -1187,7 +1200,7 @@ const FlexCarousel = ({
       interactedAt = performance.now();
       if (closeFocus()) return;
       const delta = Math.max(-120, Math.min(120, e.deltaX * unit));
-      goal += delta * 1.25;
+      goal = within(metrics(s), goal + delta * 1.25);
       mode = 'wheel';
       wheelAt = performance.now();
       start();
@@ -1244,6 +1257,9 @@ const FlexCarousel = ({
       if (!document.hidden) start();
     };
 
+    // The browser may take the graphics card away. The page then shows its still pictures again.
+    const onLost = () => callbacksRef.current.onReady?.(false);
+    canvas.addEventListener('webglcontextlost', onLost);
     container.addEventListener('pointerdown', onPointerDown);
     container.addEventListener('pointermove', onPointerMove);
     container.addEventListener('pointerup', onPointerUp);
@@ -1305,6 +1321,7 @@ const FlexCarousel = ({
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
+      canvas.removeEventListener('webglcontextlost', onLost);
       container.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerup', onPointerUp);

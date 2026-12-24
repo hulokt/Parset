@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bookmark, Check, ChevronDown, Pause, Pencil, Play, Undo2, X } from '../ui/icons';
+import { Bookmark, Check, ChevronDown, Pause, Pencil, Play, Undo2, X } from '../ui/publicIcons';
 import { clock } from '../charts/chartUtils';
 import { FocusText } from './HomeEffects';
 
 const QUESTIONS = [
   { section: 'Reading & Writing', passage: 'The campus library recently extended its opening hours, ______ students more time to study.', prompt: 'Which choice completes the text so that it conforms to the conventions of Standard English?', choices: ['giving', 'gives', 'gave', 'give'], answer: 'A', why: '“Giving” starts a participial phrase that describes the result of extending the library’s hours. The other choices would add a second verb without a subject or a conjunction.' },
-  { section: 'Math', prompt: 'If 3x + 7 = 22, what is the value of 6x − 4?', choices: ['5', '15', '26', '30'], answer: 'C', why: 'Subtracting 7 from both sides gives 3x = 15. Doubling both sides gives 6x = 30, so 6x − 4 = 26.' },
+  { section: 'Reading & Writing', passage: 'The new museum guide is very ______: in just two pages, it tells visitors everything they need to plan a visit.', prompt: 'Which choice completes the text with the most logical and precise word or phrase?', choices: ['confusing', 'concise', 'expensive', 'ancient'], answer: 'B', why: '“Concise” means giving a lot of information in few words, which matches a guide that covers everything in just two pages.' },
   { section: 'Reading & Writing', passage: 'Many desert plants store water in thick stems and lose very little of it through their leaves. ______ they can survive for months without rain.', prompt: 'Which choice completes the text with the most logical transition?', choices: ['For example,', 'As a result,', 'However,', 'Similarly,'], answer: 'B', why: 'Surviving without rain is a consequence of storing water and losing little of it, so the sentence needs a transition that shows a result.' },
 ];
 const LETTERS = ['A', 'B', 'C', 'D'], EMPTY = { chosen: null, struck: [], checked: null, flagged: false, shown: false, marked: [] };

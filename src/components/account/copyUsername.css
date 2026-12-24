@@ -1,0 +1,5 @@
+.copy-name { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; box-sizing: border-box; padding: 0 12px 0 14px; border: 0; border-radius: 12px; background: var(--ps-brand-soft); font: 400 14px/20px var(--ps-font); color: var(--ps-ink); text-align: left; cursor: pointer; transition: background-color 160ms; }
+.copy-name:hover { background: var(--ps-brand-soft-hover); }
+.copy-name b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.copy-name span { display: flex; align-items: center; gap: 6px; flex: none; color: var(--ps-brand); font-weight: 500; }
+.copy-name svg { width: 15px; height: 15px; }

@@ -1,5 +1,6 @@
 import { Component, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowRight } from '../ui/icons';
+import { ArrowRight } from '../ui/publicIcons';
+import { routes } from '../../app/routes';
 
 let canRender;
 export function supportsGraphics() {
@@ -38,9 +39,10 @@ export class Effect extends Component {
 /** Plays once when the element scrolls in. Content stays visible if the observer never runs. */
 export function useEntered(threshold = .15) {
   const ref = useRef(null);
-  const [entered, setEntered] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [entered, setEntered] = useState(false);
   useEffect(() => {
     if (entered || !ref.current) return undefined;
+    if (typeof IntersectionObserver === 'undefined') { setEntered(true); return undefined; }
     const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting || entry.boundingClientRect.top < 0) { observer.disconnect(); setEntered(true); } }, { threshold });
     observer.observe(ref.current);
     return () => observer.disconnect();
@@ -53,13 +55,18 @@ export function Reveal({ as: Tag = 'div', effect = 'rise', delay = 0, className 
   return <Tag ref={ref} className={`reveal ${className}`} data-effect={effect} data-entered={entered} style={{ '--delay': `${delay}ms`, ...style }} {...props}>{children}</Tag>;
 }
 
-/** Each word comes into focus in turn. Screen readers get the plain sentence. */
-export function FocusText({ as: Tag = 'h2', text, delay = 0, step = 70, ...props }) {
+/** Each word comes into focus in turn. Screen readers get the plain sentence. With `atOnce` it starts with the page and needs no script. */
+export function FocusText({ as: Tag = 'h2', text, delay = 0, step = 70, atOnce = false, ...props }) {
   const [ref, entered] = useEntered(.4);
-  return <Tag ref={ref} className="focus-text" data-entered={entered} {...props}><span className="ps-sr">{text}</span><span aria-hidden="true">{text.split(' ').map((word, index) => <span key={index} className="focus-text__word" style={{ '--delay': `${delay + index * step}ms` }}>{word}{' '}</span>)}</span></Tag>;
+  return <Tag ref={ref} className="focus-text" {...(atOnce ? { 'data-at-once': '' } : { 'data-entered': entered })} {...props}><span className="ps-sr">{text}</span><span aria-hidden="true">{text.split(' ').map((word, index) => <span key={index} className="focus-text__word" style={{ '--delay': `${delay + index * step}ms` }}>{word}{' '}</span>)}</span></Tag>;
+}
+
+/** A real link, so it works before any script does. Inside the app `onGo` takes over a plain click. */
+export function GoLink({ to = routes.signup, onGo, ...props }) {
+  return <a href={to} onClick={onGo && (event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onGo(); })} {...props} />;
 }
 
 /** The arrow leaves on the right as a second one arrives from the left. */
 export function HomeButton({ children, className = '', ...props }) {
-  return <button type="button" className={`home-btn home-btn--arrow ${className}`} {...props}><span>{children}</span><span className="home-btn__arrow" aria-hidden="true"><ArrowRight weight="bold" /><ArrowRight weight="bold" /></span></button>;
+  return <GoLink className={`home-btn home-btn--arrow ${className}`} {...props}><span>{children}</span><span className="home-btn__arrow" aria-hidden="true"><ArrowRight weight="bold" /><ArrowRight weight="bold" /></span></GoLink>;
 }

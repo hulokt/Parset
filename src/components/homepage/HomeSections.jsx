@@ -1,65 +1,20 @@
-import { lazy, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Pause, Play, Plus, Star } from '../ui/icons';
+import { lazy, useEffect, useState } from 'react';
+import { ArrowUpRight, Pause, Play, Plus } from '../ui/publicIcons';
+import { prerendered } from '../../app/prerendered';
 import { routes } from '../../app/routes';
 import { ActivityGrid, ChartCard, OutcomeLegend, PaceLegend, PaceRange, StackedOutcomeBars, TimeDonut, ZoneTrack } from '../charts';
 import { sample } from '../charts/sampleData';
-import { testimonials } from '../../publicSite/testimonials';
 import { admissionsPolicies } from './academicAssets';
 import { academicPhotos } from './homepageAssets';
 import { Effect, FocusText, Reveal, useVisualStage } from './HomeEffects';
 import PracticeExample from './PracticeExample';
 import ProductGallery from './ProductGallery';
-import Screen from './Screen';
+import Reviews from './Reviews';
+import StartTimeline from './StartTimeline';
+import ToolShow from './ToolShow';
+import '../../styles/pages/homeStories.css';
 
 const CrystalizedBall = lazy(() => import('./vendor/CrystalizedBall'));
-
-const TOOLS = [
-  ['bank', 'Practice', 'Build custom quizzes from questions filtered by section, skill, and difficulty.', 'Question Bank with two questions selected for a quiz'],
-  ['review', 'Review', 'Revisit missed questions or turn a set of mistakes into a new quiz.', 'Review Mistakes with totals by topic and a list of missed questions'],
-  ['explain', 'Understand', 'Compare your answer with the explanation after a quiz.', 'A missed question with the correct choice and its explanation'],
-  ['analytics', 'Analyze', 'Compare accuracy by SAT section, domain, and question type.', 'Analytics with answers over time, pacing and topics'],
-  ['calendar', 'Plan', 'Schedule practice and keep notes on what you want to revisit.', 'A month of finished and planned practice'],
-];
-const TURN = 6000;
-
-/** Turns by itself until the visitor points at it, focuses it or picks a tool. */
-function StudyTools() {
-  const [selected, setSelected] = useState(0), [chosen, setChosen] = useState(false), [held, setHeld] = useState(false), [visible, setVisible] = useState(false), [motion, setMotion] = useState(false);
-  const tabs = useRef(null), stage = useRef(null), [view, , detail] = TOOLS[selected];
-  const running = motion && visible && !chosen && !held;
-
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return undefined;
-    const query = window.matchMedia('(prefers-reduced-motion: no-preference)'), update = () => setMotion(query.matches);
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: .45 });
-    observer.observe(stage.current); update(); query.addEventListener('change', update);
-    return () => { observer.disconnect(); query.removeEventListener('change', update); };
-  }, []);
-  useEffect(() => {
-    if (!running) return undefined;
-    const timer = setTimeout(() => setSelected(value => (value + 1) % TOOLS.length), TURN);
-    return () => clearTimeout(timer);
-  }, [running, selected]);
-
-  const choose = index => { setSelected(index); setChosen(true); };
-  const onKeyDown = event => {
-    const next = { ArrowRight: selected + 1, ArrowLeft: selected - 1, Home: 0, End: TOOLS.length - 1 }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    const index = (next + TOOLS.length) % TOOLS.length;
-    choose(index);
-    tabs.current.children[index].focus();
-  };
-  return <section className="home-section" id="study-loop" aria-labelledby="tools-title"><div className="home-wrap">
-    <FocusText id="tools-title" text="Explore your SAT study tools" />
-    <div className="home-tools" onPointerEnter={event => setHeld(event.pointerType === 'mouse')} onPointerLeave={() => setHeld(false)} onFocusCapture={() => setHeld(true)} onBlurCapture={() => setHeld(false)}>
-      <div className="home-tabs" role="tablist" aria-label="Study tools" ref={tabs} onKeyDown={onKeyDown} style={{ '--turn': `${TURN}ms` }}>{TOOLS.map(([key, name, text], index) => <button key={key} type="button" role="tab" id={`tool-${key}`} aria-label={name} aria-selected={index === selected} aria-controls="tool-panel" tabIndex={index === selected ? 0 : -1} data-running={(index === selected && running) || undefined} onClick={() => choose(index)}><b>{name}</b><span>{text}</span></button>)}</div>
-      <p className="home-tools__detail" aria-live={running ? 'off' : 'polite'}>{detail}</p>
-      <Reveal className="home-tools__stage"><div role="tabpanel" id="tool-panel" aria-labelledby={`tool-${view}`} tabIndex={0} ref={stage}>{TOOLS.map(([key, , , alt], index) => <Screen key={key} name={key} alt={alt} aria-hidden={index !== selected} data-shown={index === selected || undefined} />)}</div>
-        {motion && <button type="button" className="home-round" aria-label={chosen ? 'Turn through the tools automatically' : 'Stop turning automatically'} onClick={() => setChosen(!chosen)}>{chosen ? <Play weight="fill" aria-hidden="true" /> : <Pause weight="fill" aria-hidden="true" />}</button>}</Reveal>
-    </div>
-  </div></section>;
-}
 
 const SPARKS = Array.from({ length: 64 }, (_, index) => { const angle = index * Math.PI * (3 - Math.sqrt(5)), radius = 144 * Math.sqrt((index + .5) / 64); return [230 + Math.cos(angle) * radius, 230 + Math.sin(angle) * radius, .9 + index % 7 * .23, .34 + index % 5 * .11]; });
 const SKILLS = [['Reading & Writing', sample.reading], ['Math', sample.math]], NEXT = [...sample.reading, ...sample.math].sort((a, b) => a.value - b.value)[0];
@@ -67,10 +22,12 @@ const SKILLS = [['Reading & Writing', sample.reading], ['Math', sample.math]], N
 function SkillSphere() {
   const [stage, animate] = useVisualStage();
   return <Reveal className="home-sphere" effect="focus">
-    <div className="home-sphere__ball" ref={stage} aria-hidden="true"><svg viewBox="0 0 460 460" data-hidden={animate || undefined}><circle cx="230" cy="230" r="154" fill="none" stroke="#cdbd98" />{SPARKS.map(([x, y, radius, opacity], index) => <circle key={index} cx={x} cy={y} r={radius} opacity={opacity} fill="#f3e7cb" />)}</svg>
-      {animate && <Effect><CrystalizedBall preset="abyss" color="#f1dfb6" size={.82} particleCount={9000} strands={5} speed={.5} haze={.3} glow={.5} hoverStrength={.45} /></Effect>}</div>
+    <div className="home-sphere__ball" ref={stage} aria-hidden="true"><svg viewBox="0 0 460 460" data-hidden={animate || undefined}><circle cx="230" cy="230" r="154" fill="none" stroke="#b9b7b2" />{SPARKS.map(([x, y, radius, opacity], index) => <circle key={index} cx={x} cy={y} r={radius} opacity={opacity} fill="#efece4" />)}</svg>
+      {animate && <Effect><CrystalizedBall preset="abyss" color="#ece8de" size={.82} particleCount={9000} strands={5} speed={.5} haze={.3} glow={.5} hoverStrength={.45} /></Effect>}</div>
     <div className="home-sphere__copy"><h3>Every skill, one picture</h3><p>Accuracy by domain and question type gathers as you practice, so the skill that needs you next is never hard to find.</p>
-      <div className="home-skills">{SKILLS.map(([section, items]) => <div key={section}><h4>{section}</h4><ul>{items.map(item => <li key={item.name} data-next={item === NEXT || undefined}><span>{item.name}{item === NEXT && <small>Practice this next</small>}</span><b>{item.value}<small>%</small></b><i aria-hidden="true" style={{ '--value': item.value / 100 }} /></li>)}</ul></div>)}</div></div></Reveal>;
+      <div className="home-skills">{SKILLS.map(([section, items]) => <div key={section}><h4>{section}</h4><ul>{items.map(item => <li key={item.name} data-next={item === NEXT || undefined}>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" pathLength="100" /><circle cx="24" cy="24" r="20" pathLength="100" style={{ '--value': item.value }} /></svg><b>{item.value}<small className="ps-sr">%</small></b>
+        <span>{item.name}{item === NEXT && <small>Practice this next</small>}</span></li>)}</ul></div>)}</div></div></Reveal>;
 }
 
 function Performance() {
@@ -87,19 +44,7 @@ function Performance() {
   </div></section>;
 }
 
-const STEPS = [
-  ['step-choose', 'bank', 'Choose your questions', 'Search or filter by section, domain, question type, and difficulty, then select the questions you want in a quiz.', 'The Question Bank with filters and two questions selected'],
-  ['step-timed', 'quiz', 'Take a timed quiz', 'Eliminate answers and flag questions as you go. Pause and resume as needed, then review explanations and results.', 'The test screen with one choice selected and one crossed out'],
-  ['step-coach', 'coach', 'See what to practice next', 'Read a coaching report on the quiz you just finished, then start a drill on the skill that cost you points.', 'A coaching report beside accuracy before and after the quiz'],
-  ['step-plan', 'calendar', 'Plan the next session', 'Schedule practice on your calendar and add notes on what to revisit.', 'The study calendar with planned sessions and notes'],
-];
-
-const GettingStarted = () => <section className="home-section home-start" id="getting-started" aria-labelledby="start-title"><div className="home-wrap">
-  <FocusText id="start-title" text="Getting started with Parset" />
-  <ol>{STEPS.map(([view, phone, title, copy, alt]) => <Reveal as="li" key={view}><div><h3>{title}</h3><p>{copy}</p></div><Screen name={view} phone={phone} alt={alt} plain /></Reveal>)}</ol>
-</div></section>;
-
-const Photo = ({ photo, className }) => <figure className={className}><Reveal effect="focus"><img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" /></Reveal><figcaption><a href={photo.source}>Photo by {photo.author}</a></figcaption></figure>;
+const Photo = ({ photo, className }) => <figure className={className}><Reveal effect="focus"><img src={photo.src} srcSet={photo.srcSet} sizes={photo.sizes} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" /></Reveal><figcaption><a href={photo.source}>Photo by {photo.author}</a></figcaption></figure>;
 
 const TestDay = () => <section className="home-section home-day" id="college-prep" aria-labelledby="day-title"><div className="home-wrap">
   <div className="home-day__grid"><div className="home-day__copy"><FocusText id="day-title" text="From practice to test day." /><p>Review missed questions after each quiz and return to the topics that need more practice.</p><Photo photo={academicPhotos.library} /></div><Photo photo={academicPhotos.study} className="home-day__main" /></div>
@@ -114,21 +59,15 @@ function Schools() {
     <p>These universities consider SAT scores under their own admissions policies. Parset is not affiliated with the listed universities.</p></div>;
 }
 
-const Stars = ({ count }) => <span className="home-stars" role="img" aria-label={`${count} out of 5 stars`}>{Array.from({ length: 5 }, (_, index) => <Star key={index} weight="fill" data-off={index >= count || undefined} aria-hidden="true" />)}</span>;
-const LEAD = 'Jessica P.', REVIEWS = [...testimonials].sort((a, b) => (b.name === LEAD) - (a.name === LEAD));
-function Reviews() {
-  if (!REVIEWS.length) return null;
-  return <section className="home-section" id="testimonials" aria-labelledby="reviews-title"><div className="home-wrap">
-    <FocusText id="reviews-title" text="From students and educators" />
-    <Reveal as="ul" className="home-reviews">{REVIEWS.map(review => <li key={review.name}><figure><Stars count={review.stars} /><blockquote>{review.quote}</blockquote><figcaption><b>{review.name}</b><span>{review.title}</span></figcaption></figure></li>)}</Reveal>
-  </div></section>;
-}
-
 const FAQ = [
   ['Who is Parset for?', 'Students preparing for the SAT who want to practice specific skills, review missed questions, and keep track of their progress.'],
   ['Can I build my own SAT quiz?', 'Yes. Filter the question bank by section, domain, question type, or difficulty, then select the questions you want to practice.'],
-  ['How does mistake review work?', 'Use the mistake log to record missed questions and your reasoning. Reopen them in review, then make a quiz from the questions you want to revisit.'],
-  ['What can I track over time?', 'Quiz history records completed sessions. Analytics break down accuracy by section and domain, and the study calendar brings planned quizzes and daily notes together.'],
+  ['How does mistake review work?', 'Questions you miss are kept for you and come back after a couple of days, then after longer gaps as you get them right. You can also log a mistake from anywhere else and write down what went wrong.'],
+  ['How does a study plan choose what I practice?', 'It uses your test date, the days you can study, your recent answers and any scores you add. Each session says why it was chosen. A plan is a suggestion for what to practice and does not predict your score.'],
+  ['What happens to my score report?', 'The file is read in your browser and is not uploaded. You check the scores first, and only the numbers you confirm are saved to your account. You can also type them in, or delete them later.'],
+  ['Can I study with friends?', 'Yes. Connect with someone by their exact username or email, then open a study room and work on the same questions. They see how far along you are, and your score only if you share it.'],
+  ['Can I call friends or share my screen?', 'Yes, in Messages and in study rooms, with up to six people. Anyone can watch a shared screen, but sharing yours takes a computer. Calls go straight between browsers, so a few school or work networks may block them.'],
+  ['What can I track over time?', 'Quiz History keeps every session. Analytics break down accuracy and pace by section and topic, and the calendar holds planned quizzes and your notes.'],
   ['Is Parset free?', <>Yes. See the <a href={routes.pricing}>pricing page</a> for details.</>],
 ];
 
@@ -137,10 +76,22 @@ function Questions() {
   return <section className="home-faq" id="faq" aria-labelledby="faq-title"><div className="home-wrap"><FocusText id="faq-title" text="Questions about Parset" />
     <div>{FAQ.map(([question, answer], index) => <div key={question} className="home-faq__row" data-open={open === index || undefined}>
       <h3><button type="button" id={`faq-control-${index}`} aria-expanded={open === index} aria-controls={`faq-answer-${index}`} onClick={() => setOpen(open === index ? null : index)}>{question}<Plus aria-hidden="true" /></button></h3>
-      <div className="home-faq__answer" id={`faq-answer-${index}`} role="region" aria-labelledby={`faq-control-${index}`} inert={open === index ? undefined : ''}><div><p>{answer}</p></div></div></div>)}</div></div></section>;
+      <div className="home-faq__answer" id={`faq-answer-${index}`} role="region" aria-labelledby={`faq-control-${index}`}><div><p>{answer}</p></div></div></div>)}</div></div></section>;
 }
 
-export default function HomeSections() {
-  useEffect(() => { const id = window.location.hash.slice(1); if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' }); }, []);
-  return <><StudyTools /><PracticeExample /><Performance /><ProductGallery /><GettingStarted /><TestDay /><Reviews /><Questions /></>;
+const PLACE = 'parset:home-place';
+export default function HomeSections({ onGetStarted }) {
+  // Drawn in the browser, these sections arrive after the page does, so it cannot return to a place inside them by itself.
+  useEffect(() => {
+    if (prerendered) return undefined;
+    const id = window.location.hash.slice(1), kind = performance.getEntriesByType?.('navigation')[0]?.type;
+    let saved = 0;
+    try { saved = Number(sessionStorage.getItem(PLACE)) || 0; sessionStorage.removeItem(PLACE); } catch { /* storage may be blocked */ }
+    if (saved && ['reload', 'back_forward'].includes(kind)) window.scrollTo({ top: saved, behavior: 'instant' });
+    else if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+    const keep = () => { try { sessionStorage.setItem(PLACE, String(Math.round(window.scrollY))); } catch { /* storage may be blocked */ } };
+    window.addEventListener('pagehide', keep);
+    return () => window.removeEventListener('pagehide', keep);
+  }, []);
+  return <><ToolShow /><PracticeExample /><Performance /><ProductGallery /><StartTimeline onGetStarted={onGetStarted} /><TestDay /><Reviews /><Questions /></>;
 }

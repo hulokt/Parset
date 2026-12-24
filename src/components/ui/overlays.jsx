@@ -66,7 +66,7 @@ export const PopoverClose = RadixPopover.Close;
 export function Tooltip({ label, children, side = 'top', disabled }) {
   if (disabled) return children;
   return <RadixTooltip.Provider delayDuration={350}><RadixTooltip.Root>
-    <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
+    <RadixTooltip.Trigger asChild onFocus={event => { if (!event.currentTarget.matches(':focus-visible')) event.preventDefault(); /* focus given back after a dialog closes is not a request for the label */ }}>{children}</RadixTooltip.Trigger>
     <RadixTooltip.Portal><RadixTooltip.Content side={side} sideOffset={6} collisionPadding={8} className="ps-tip">{label}</RadixTooltip.Content></RadixTooltip.Portal>
   </RadixTooltip.Root></RadixTooltip.Provider>;
 }

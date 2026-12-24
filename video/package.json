@@ -1,0 +1,27 @@
+{
+  "name": "parset-video",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Records, narrates and renders the tutorials in the Learning Center. Separate from the website: nothing here is part of its build.",
+  "scripts": {
+    "app": "cd .. && vite build --outDir video/work/app --emptyOutDir",
+    "list": "node scripts/list.mjs",
+    "record": "node scripts/record.mjs",
+    "render": "node scripts/render.mjs",
+    "make": "node scripts/make.mjs",
+    "posters": "node scripts/posters.mjs",
+    "look": "node scripts/look.mjs",
+    "preview": "node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/media": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  }
+}

@@ -10,6 +10,11 @@ export const routes = {
   notFoundPage: "/404",
   questions: "/mistakeLog",
   reviewMistakes: "/review-mistakes",
+  /** The signed-in Home. "/home" is the public homepage. */
+  today: "/today",
+  plan: "/plan",
+  studyTogether: "/study-together",
+  studyRoom: (roomId) => `/study-together/${roomId}`,
   drills: "/drills",
   selector: "/questionBank",
   quiz: "/quiz",
@@ -43,6 +48,8 @@ export const routes = {
   gdpr: "/gdpr",
   community: "/community",
   tutorials: "/tutorials",
+  /** The same tutorials inside the app. */
+  learn: "/learn",
   apiDocs: "/api-docs",
   status: "/status",
   features: "/features",

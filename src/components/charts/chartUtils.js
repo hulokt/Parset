@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export const COLORS = {
   correct: { Hard: 'var(--ps-correct)', Medium: 'var(--ps-correct-2)', Easy: 'var(--ps-correct-3)', Unrated: 'var(--ps-correct-2)' },
@@ -52,8 +52,10 @@ export function useSeen(threshold = .2) {
 
 /** Counts from the previous value to the next one. */
 export function useCount(target, active = true, length = 650) {
-  const [shown, setShown] = useState(() => prefersReducedMotion() ? target : 0);
-  const from = useRef(shown);
+  // The real number is in the prerendered page. In the browser it goes back to zero before anything is drawn, ready to count.
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useLayoutEffect(() => { if (!prefersReducedMotion()) { from.current = 0; setShown(0); } }, []);
   useEffect(() => {
     if (!active || target == null) return undefined;
     if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function') { from.current = target; setShown(target); return undefined; }

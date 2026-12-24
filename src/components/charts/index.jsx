@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '../../lib/utils';
+import { clsx as cn } from 'clsx';
 import { shiftDay, studyTime, weekStart } from '../../features/analytics/studyPerformance';
 import { Collapse, Skeleton } from '../ui/controls';
 import { axisTicks, clock, COLORS, dayLabel, periodLabel, timeTicks, useCount, useMarks, useSeen, ZONE_COLORS, zoneOf } from './chartUtils';

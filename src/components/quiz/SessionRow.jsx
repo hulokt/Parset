@@ -6,9 +6,9 @@ import { ChevronRight } from '../ui/icons';
 import './sessionRow.css';
 
 /** One quiz. A finished one links to its results; pass `onResume` for one still in progress. */
-export default function SessionRow({ to, date, weekday, title, mode, number, detail, correct, incorrect, unanswered = 0, answered = 0, score, total, seconds, menu, onClick, onResume, busy }) {
+export default function SessionRow({ to, date, weekday, title, mode, number, detail, correct, incorrect, unanswered = 0, answered = 0, score, total, seconds, menu, onClick, onResume, busy, sameDay }) {
   const open = Boolean(onResume), name = `${title}, ${date}`;
-  return <li className="session-row" data-open={open || undefined}>
+  return <li className="session-row" data-open={open || undefined} data-same-day={sameDay || undefined}>
     {open ? <button type="button" className="ps-row-link" onClick={onResume} disabled={busy} aria-label={`Resume ${name}, ${answered} of ${total || 'unknown'} answered`} />
       : <Link className="ps-row-link" to={to} onClick={onClick} aria-label={`${name}${score == null ? '' : `, ${score}%`}`} />}
     <span className="session-row__date"><strong>{date}</strong><small>{weekday}</small></span>

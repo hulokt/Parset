@@ -1,3 +1,4 @@
+import { brand } from '../branding/brand.js';
 /**
  * Terms of Service body — rendered only on /terms (Admin does not import this).
  * Plain structures → LegalArticle renders them.
@@ -580,7 +581,7 @@ export const TERMS_SECTIONS = [
   {
     title: '33. Contact',
     blocks: [
-      { type: 'contact', text: 'Check Parset support options for questions about these Terms' },
+      { type: 'contact', text: 'Email questions about these Terms to', email: brand.emails.support },
       { type: 'p', text: 'Location: Florida, United States' },
     ],
   },

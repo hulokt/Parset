@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../app/routes';
 import '../styles/pages/account.css';
 import { brand } from '../branding/brand';
+import { isMissingFeature } from '../lib/identity';
 import ThemeSwitch from '../components/ui/ThemeSwitch';
 import { useSoundSettings } from '../contexts/SoundSettingsContext';
 import { supabase } from '../lib/supabaseClient';
@@ -27,7 +28,6 @@ import {
   Settings,
   Bell,
   Download,
-  Upload,
   Eye,
   EyeOff,
   Lock,
@@ -794,7 +794,7 @@ const AccountPage = () => {
                     Export
                   </h2>
                   <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">
-                    Download a portable copy of your questions, quizzes, calendar, and analytics snapshot.
+                    Download a copy of your questions, quizzes, calendar, scores, study plan and analytics.
                   </p>
                     <div className="space-y-2">
                       <button
@@ -846,6 +846,16 @@ const AccountPage = () => {
                               .eq('user_id', userId)
                               .maybeSingle();
 
+                            // Study data appears once the server has these tables.
+                            const optionalRows = async (table) => {
+                              const { data, error } = await supabase.from(table).select('*').eq('user_id', userId).limit(5000);
+                              if (error && !isMissingFeature(error)) throw error;
+                              return data ?? [];
+                            };
+                            const [studyPreferences, scoreReports, studyPlans, studyTasks] = await Promise.all(
+                              ['study_preferences', 'score_reports', 'study_plans', 'study_tasks'].map(optionalRows),
+                            );
+
                             const payload = {
                               profile: profileData || null,
                               user_questions: questionsData,
@@ -854,6 +864,10 @@ const AccountPage = () => {
                               quiz_responses: quizResponsesData,
                               calendar_events: calendarData,
                               user_stats: statsData || null,
+                              study_preferences: studyPreferences,
+                              score_reports: scoreReports,
+                              study_plans: studyPlans,
+                              study_tasks: studyTasks,
                             };
 
                             const filename = `${brand.slug}_export_${new Date()
@@ -957,18 +971,6 @@ const AccountPage = () => {
                     </div>
                 </section>
 
-                <section>
-                  <h2 className="text-[18px] font-medium text-[var(--ink)]">
-                    Import
-                  </h2>
-                  <p className="mt-1 mb-4 text-[13px] text-[var(--muted)]">
-                    Restore from CSV or JSON backups when you migrate devices or recover data.
-                  </p>
-                    <div className="space-y-2">
-                      <button type="button" className="app-btn-secondary w-full justify-center text-[13px]"><Upload className="w-3.5 h-3.5" />Import Questions (CSV)</button>
-                      <button type="button" className="app-btn-secondary w-full justify-center text-[13px]"><Database className="w-3.5 h-3.5" />Import Data (JSON)</button>
-                    </div>
-                </section>
                 </div>
               </div>
             )}

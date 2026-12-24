@@ -11,6 +11,7 @@ import { drillLink } from '../drillLink';
 import { describeQuiz } from '../quizDisplay';
 import CoachingReport from './CoachingReport';
 import QuestionReview from './QuestionReview';
+import { WatchLink } from '../../tutorials/Watch';
 import '../../../styles/pages/results.css';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -59,7 +60,7 @@ export default function QuizResults({ quiz, questions, history, date, mode, jump
 
   return <div className="ps-page results">
     <Link className="ps-link results__back" to={routes.history}><ArrowLeft size={16} aria-hidden="true" />Quiz History</Link>
-    <header className="ps-header"><div><h1 className="ps-title">{name.title}</h1><p className="ps-body">{[`${mode}${name.number && !name.title.endsWith(name.number) ? ` ${name.number}` : ''}`, date].filter(Boolean).join(', ')}</p></div></header>
+    <header className="ps-header"><div><div className="watch-title"><h1 className="ps-title">{name.title}</h1><WatchLink id="quiz-results" /></div><p className="ps-body">{[`${mode}${name.number && !name.title.endsWith(name.number) ? ` ${name.number}` : ''}`, date].filter(Boolean).join(', ')}</p></div></header>
 
     <section className="results-summary" aria-label="Score">
       <ScoreRing value={stats.score} size={148} stroke={12} />
@@ -68,7 +69,7 @@ export default function QuizResults({ quiz, questions, history, date, mode, jump
         {difference != null && <p className="ps-body">{difference === 0 ? `Right at your usual ${usual}%.` : `${plural(Math.abs(difference), 'point')} ${difference > 0 ? 'above' : 'below'} your usual ${usual}%.`}</p>}
         <div className="results-summary__actions">
           {missed > 0 && <Button variant="primary" onClick={() => { setFilter(stats.incorrect ? 'incorrect' : 'unanswered'); setTarget({ id: rows.find(row => row.outcome === (stats.incorrect ? 'incorrect' : 'unanswered'))?.id, stamp: ++jumps.current }); }} disabled={!rows.length}>Review mistakes</Button>}
-          {weakest?.section && <Button as={Link} variant={missed ? 'secondary' : 'primary'} to={drillLink(weakest)}>Practise weak skills</Button>}
+          {weakest?.section && <Button as={Link} variant={missed ? 'secondary' : 'primary'} to={drillLink(weakest)}>Practice weak skills</Button>}
         </div></div>
     </section>
 

@@ -63,21 +63,6 @@
       })();
     </script>
 
-    <script>
-      // Match the hero picture sources so Chrome can request the image before React mounts.
-      if (/^\/(?:home\/?)?$/.test(location.pathname)) {
-        const mobile = matchMedia("(max-width: 700px)").matches;
-        const widths = mobile ? [480, 960] : [1280, 1920, 2560];
-        const preload = document.createElement("link");
-        preload.rel = "preload";
-        preload.as = "image";
-        preload.type = "image/avif";
-        preload.imageSrcset = widths.map(width => "/images/homepage/hero-library-" + (mobile ? "mobile-" : "") + width + ".avif " + width + "w").join(", ");
-        preload.imageSizes = "100vw";
-        preload.fetchPriority = "high";
-        document.head.append(preload);
-      }
-    </script>
     <link rel="ard" href="/.well-known/ard.json" />
     <script type="application/ld+json">
       {

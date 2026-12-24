@@ -1,17 +1,14 @@
 import { routes } from "../app/routes.js";
 import { brand } from "../branding/brand.js";
+import library from "../features/tutorials/library.js";
 
 const page = (heading, description, indexable = true) => ({
   heading, title: heading.includes(brand.name) ? heading : `${heading} | ${brand.name}`, description, indexable,
 });
 
-export const tutorialInfo = {
-  "build-a-quiz": ["Build a custom quiz", "Find questions in the Question Bank, then set up your first practice quiz."],
-  "time-your-practice": ["Set up timed practice", "Choose a quiz mode and a timer, then review the results."],
-  "review-mistakes": ["Review missed questions", "Find missed questions and turn them into a focused quiz."],
-  "track-progress": ["Understand your practice results", "Use Quiz History and Analytics to decide which skill to revisit."],
-  "schedule-practice": ["Schedule a study session", "Schedule a quiz and keep daily notes in the Calendar."],
-};
+export const tutorialInfo = Object.fromEntries(Object.entries(library).map(([id, item]) => [id, [item.title, item.description]]));
+/** Addresses of the written guides the videos replaced. */
+export const movedTutorials = { "build-a-quiz": "custom-practice", "time-your-practice": "custom-practice", "track-progress": "analytics", "schedule-practice": "planning-sessions" };
 
 export const informationPages = {
   [routes.features]: page("SAT practice tools", "Use the Question Bank, custom quizzes, mistake review, analytics, and a study calendar to prepare for the SAT."),
@@ -20,9 +17,9 @@ export const informationPages = {
   [routes.pricing]: page("Pricing", "See what comes with a free Parset account."),
   [routes.about]: page("About Parset", "Learn why Parset brings SAT practice, mistake review, and progress tracking into one workspace."),
   [routes.blog]: page("Blog", "Find Parset tutorials and SAT practice resources while the blog is empty.", false),
-  [routes.tutorials]: page("Parset tutorials", "Step-by-step guides to building quizzes, reviewing mistakes, and scheduling SAT practice."),
+  [routes.tutorials]: page("Parset tutorials", "Short videos that show how to plan, practice, review and study with friends in Parset."),
   [routes.help]: page("Help center", "Find help with your account, quizzes, mistake review, analytics, and the study calendar."),
-  [routes.contact]: page("Contact Parset", "Find account help and see the status of direct Parset support."),
+  [routes.contact]: page("Contact Parset", "Email Parset for account help, general questions, feedback, privacy, or security."),
   [routes.privacyPolicy]: page("Privacy policy", "Read the Parset privacy policy and find contact information for privacy questions."),
   [routes.terms]: page("Terms of service", "Read the terms that apply when using Parset."),
   [routes.cookies]: page("Cookies and browser storage", "Learn how Parset uses browser storage for sign-in, preferences, and practice."),
@@ -55,6 +52,7 @@ export function getPublicMeta(pathname) {
   if (path.startsWith(`${routes.tutorials}/`)) {
     const slug = path.slice(routes.tutorials.length + 1);
     if (Object.hasOwn(tutorialInfo, slug)) return page(...tutorialInfo[slug]);
+    if (Object.hasOwn(movedTutorials, slug)) return { ...getPublicMeta(tutorialPath(movedTutorials[slug])), indexable: false };
     return notFoundMeta;
   }
   if (path.startsWith(`${routes.blog}/`) || path === routes.notFoundPage) return notFoundMeta;
@@ -70,4 +68,4 @@ export const publicCanonical = (pathname) => {
   const path = normalizePublicPath(pathname);
   return `${brand.origin}${path === "/" ? "/" : `${path}/`}`;
 };
-export const staticPublicPaths = [...Object.keys(informationPages), ...Object.keys(tutorialInfo).map(tutorialPath), ...Object.keys(authPages)];
+export const staticPublicPaths = [...Object.keys(informationPages), ...Object.keys({ ...tutorialInfo, ...movedTutorials }).map(tutorialPath), ...Object.keys(authPages)];

@@ -1,0 +1,6 @@
+# Deployment settings for Edge Functions. Functions not listed keep Supabase's default, which requires a signed-in request.
+project_id = "cnlwpcdbzovrekmtukjr"
+
+# Google's OAuth redirect carries no Parset token. The function checks the session itself on every other request.
+[functions.google-calendar]
+verify_jwt = false

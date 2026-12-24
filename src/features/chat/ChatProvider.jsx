@@ -1,4 +1,4 @@
-// In-app messaging: inbox, realtime via Ably, and floating chat panel.
+// In-app messaging: data, realtime via Ably, and which conversation, details or dialog is showing.
 import React, {
   createContext,
   useCallback,
@@ -41,8 +41,9 @@ import {
   chatRemoveMember,
   chatRespondDirectRequest,
   chatRespondGroupInvite,
-  chatSearchUsers,
-  chatSendDirectRequest,
+  chatRequestContact,
+  chatCancelContact,
+  chatMuteConversation,
   chatSendMessage,
   chatUnblockUser,
   chatUpdateGroup,
@@ -69,11 +70,14 @@ import {
   patchCacheMessages,
   shouldFetchDelta,
 } from '../../lib/chat/convCacheUtils';
+import { Button } from '../../components/ui/controls';
+import ReportDialog from '../../components/account/ReportDialog';
+import { Dialog } from '../../components/ui/overlays';
 import ChatPanel from './ChatPanel';
-import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import ChatHome from './ChatHome';
 import ChatInbox from './ChatInbox';
 import ChatRequests from './ChatRequests';
-import ChatPeople from './ChatPeople';
+import ChatPeople, { BlockedPeople } from './ChatPeople';
 import ChatCreateGroupForm from './ChatCreateGroupForm';
 import ChatConversation from './ChatConversation';
 import ChatGroupSettings from './ChatGroupSettings';
@@ -91,7 +95,7 @@ function deriveContactsFromConversations(conversations, profiles, userId) {
         user_id: peerId,
         conversation_id: c.id,
         label: p?.label || profileLabel(p),
-        email: p?.email ?? null,
+        handle: p?.handle ?? null,
         display_name: p?.display_name ?? null,
         avatar_url: p?.avatar_url ?? null,
       };
@@ -123,11 +127,8 @@ function cacheToDetail(cache) {
   return detail;
 }
 
-const NAV = [
-  { id: 'chats', label: 'Chats' },
-  { id: 'requests', label: 'Requests' },
-  { id: 'people', label: 'People' },
-];
+// A refetch must not drop messages that are still sending or that failed.
+const keepUnsent = (fresh, before) => [...fresh, ...(before ?? []).filter((m) => m.status && !fresh.some((n) => n.client_id && n.client_id === m.client_id))];
 
 const STALE_MS = 45_000;
 const ChatContext = createContext(null);
@@ -139,7 +140,6 @@ export function useChat() {
 }
 
 export default function ChatProvider({ children }) {
-  const reduceMotion = useReducedMotion();
   const { user, session } = useAuth();
   const location = useLocation();
   // Hide chat on quiz routes so the panel does not cover question UI.
@@ -152,13 +152,17 @@ export default function ChatProvider({ children }) {
   const open = expanded || minimised;
   const returnPathRef = useRef(null);
   const currentPath = location.pathname + location.search;
-  const [tab, setTab] = useState('chats');
-  const [peopleSection, setPeopleSection] = useState('contacts');
-  const [screen, setScreen] = useState('main');
+  const [view, setView] = useState('inbox'); // inbox | requests
+  const [dialog, setDialog] = useState(null); // new | group | invite | blocked
+  const [addTarget, setAddTarget] = useState('');
+  const [reporting, setReporting] = useState(null);
+  const [confirm, setConfirm] = useState(null);
+  const [details, setDetails] = useState(null); // { userId } for a person, {} for this conversation
   const [conversations, setConversations] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [profiles, setProfiles] = useState({});
   const [directRequests, setDirectRequests] = useState([]);
+  const [sentRequests, setSentRequests] = useState([]); // only what was typed; never whether it arrived
   const [groupInvites, setGroupInvites] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [activeDetail, setActiveDetail] = useState(null);
@@ -170,14 +174,12 @@ export default function ChatProvider({ children }) {
   const [deliveredAtByMessageId, setDeliveredAtByMessageId] = useState({});
   const [loading, setLoading] = useState(false);
   const [convLoading, setConvLoading] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState(null);
+  const [convError, setConvError] = useState(null);
+  const [readUpTo, setReadUpTo] = useState(null); // where "New messages" starts in the open thread
   const [apiBusy, setApiBusy] = useState(false);
   const [chatSettings, setChatSettings] = useState(null);
   const [blockedList, setBlockedList] = useState([]);
   const [toast, setToast] = useState(null);
-  const [profileTarget, setProfileTarget] = useState(null);
-  const [showCreateGroup, setShowCreateGroup] = useState(false);
 
   const ablyRef = useRef(null);
   const unsubConvRef = useRef(null);
@@ -185,7 +187,11 @@ export default function ChatProvider({ children }) {
   const convCacheRef = useRef(new Map());
   const convNeedsDeltaRef = useRef(new Map());
   const subscribedConvIdRef = useRef(null);
-  const markReadTimerRef = useRef(null);
+  const markReadTimersRef = useRef(new Map());
+  const outboxRef = useRef(new Map());
+  const sendQueueRef = useRef(new Map());
+  const conversationsRef = useRef(conversations);
+  conversationsRef.current = conversations;
   const lastMarkReadApiAtRef = useRef(new Map());
   const deliveredPendingRef = useRef(new Set());
   const notificationHandlersRef = useRef({});
@@ -204,7 +210,8 @@ export default function ChatProvider({ children }) {
   const applyBootstrap = useCallback((data) => {
     setConversations(data.conversations ?? []);
     setContacts(data.contacts ?? deriveContactsFromConversations(data.conversations ?? [], data.profiles ?? {}, user?.id));
-    setDirectRequests((data.direct_requests ?? []).filter((r) => r.status === 'pending'));
+    setDirectRequests((data.direct_requests ?? []).filter((r) => r.status === 'pending' && r.recipient_id === user?.id));
+    setSentRequests(data.sent_requests ?? []);
     setGroupInvites((data.group_invites ?? []).filter((i) => i.status === 'pending'));
     setChatSettings(data.settings ?? null);
     setBlockedList(data.blocked ?? []);
@@ -227,14 +234,15 @@ export default function ChatProvider({ children }) {
   const refreshRequests = useCallback(async () => {
     if (!user?.id) return;
     const data = await chatApi('fetchRequests');
-    setDirectRequests((data.direct_requests ?? []).filter((r) => r.status === 'pending'));
+    setDirectRequests((data.direct_requests ?? []).filter((r) => r.status === 'pending' && r.recipient_id === user.id));
+    setSentRequests(data.sent_requests ?? []);
     setGroupInvites((data.group_invites ?? []).filter((i) => i.status === 'pending'));
     mergeProfiles(data.profiles);
   }, [user?.id, mergeProfiles]);
 
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 2000);
+    const t = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -245,7 +253,6 @@ export default function ChatProvider({ children }) {
 
   const effectiveBlockStatus = useMemo(() => {
     if (!activeDetail || activeDetail.conversation?.type === 'group') return 'none';
-    if (activeDetail.block_status === 'blocked_you') return 'blocked_you';
     const peerId = activeDetail.peer_id;
     if (peerId && blockedIds.has(peerId)) return 'you_blocked';
     return activeDetail.block_status ?? 'none';
@@ -255,13 +262,6 @@ export default function ChatProvider({ children }) {
     if (contacts.length) return contacts;
     return deriveContactsFromConversations(conversations, profiles, user?.id);
   }, [contacts, conversations, profiles, user?.id]);
-
-  const openProfile = useCallback((userId, opts = {}) => {
-    if (!userId) return;
-    setProfileTarget({ userId, role: opts.role ?? null, conversationId: opts.conversationId ?? null });
-  }, []);
-
-  const closeProfile = useCallback(() => setProfileTarget(null), []);
 
   const handleTypingStart = useCallback((userId) => {
     if (!userId || userId === user?.id) return;
@@ -298,7 +298,7 @@ export default function ChatProvider({ children }) {
       mergeProfiles({
         [data.new_member_id]: {
           label: data.new_member_name,
-          email: data.new_member_email,
+          handle: data.new_member_handle,
         },
       });
     }
@@ -310,11 +310,11 @@ export default function ChatProvider({ children }) {
 
   const scheduleMarkReadIfNeeded = useCallback((conversationId, msgs, myLastReadAt) => {
     if (!conversationId || !needsMarkRead(msgs, user?.id, myLastReadAt)) return;
-    const lastApi = lastMarkReadApiAtRef.current.get(conversationId) ?? 0;
-    if (Date.now() - lastApi < MARK_READ_MIN_MS) return;
-
-    clearTimeout(markReadTimerRef.current);
-    markReadTimerRef.current = setTimeout(async () => {
+    setConversations((prev) => prev.map((c) => (c.id === conversationId && c.unread_count ? { ...c, unread_count: 0 } : c)));
+    const wait = MARK_READ_MIN_MS - (Date.now() - (lastMarkReadApiAtRef.current.get(conversationId) ?? 0));
+    const timers = markReadTimersRef.current;
+    clearTimeout(timers.get(conversationId));
+    timers.set(conversationId, setTimeout(async () => {
       lastMarkReadApiAtRef.current.set(conversationId, Date.now());
       try {
         const res = await chatMarkRead(conversationId);
@@ -329,7 +329,7 @@ export default function ChatProvider({ children }) {
       } catch {
         /* ignore */
       }
-    }, 600);
+    }, Math.max(600, wait)));
   }, [user?.id]);
 
   const saveConvCache = useCallback((conversationId, detail, msgs, overrides = {}) => {
@@ -342,7 +342,7 @@ export default function ChatProvider({ children }) {
   }, []);
 
   const runDeltaFetch = useCallback(async (conversationId, cache) => {
-    const latest = cache?.messages?.[cache.messages.length - 1];
+    const latest = cache?.messages?.findLast((m) => !m.status);
     const after = latest?.created_at;
     if (!after) return null;
 
@@ -416,13 +416,23 @@ export default function ChatProvider({ children }) {
     convCacheRef.current.delete(conversationId);
   }, []);
 
+  const writeMessages = useCallback((conversationId, change) => {
+    const cache = convCacheRef.current.get(conversationId);
+    if (cache?.messages) convCacheRef.current.set(conversationId, patchCacheMessages(cache, change(cache.messages)));
+    if (activeConvIdRef.current === conversationId) setMessages(change);
+  }, []);
+
   const subscribeActiveConversation = useCallback(
     async (conversationId, detail, blockStatus) => {
       if (!ablyRef.current || !user?.id) return;
       if (subscribedConvIdRef.current === conversationId) return;
 
-      if (unsubConvRef.current) await unsubConvRef.current();
       subscribedConvIdRef.current = conversationId;
+      const unsubscribe = unsubConvRef.current;
+      unsubConvRef.current = null;
+      // Leaving can hang while realtime is disconnected; never hold up the next conversation for it.
+      if (unsubscribe) await Promise.race([Promise.resolve(unsubscribe()).catch(() => {}), new Promise((done) => { setTimeout(done, 1500); })]);
+      if (subscribedConvIdRef.current !== conversationId) return;
       setTypingUserIds([]);
       setPeerOnline(false);
 
@@ -440,7 +450,10 @@ export default function ChatProvider({ children }) {
           onMessage: (payload) => {
             const msg = payload?.message ?? payload;
             if (!msg?.id && !msg?.client_id) return;
-            if (msg.sender_id === user.id) return;
+            if (msg.sender_id === user.id) {
+              writeMessages(conversationId, (list) => upsertMessage(list, { ...msg, status: undefined }));
+              return;
+            }
             setMessages((prev) => {
               const next = upsertMessage(prev, msg);
               const cache = convCacheRef.current.get(conversationId);
@@ -522,7 +535,7 @@ export default function ChatProvider({ children }) {
         },
       );
     },
-    [user?.id, scheduleMarkReadIfNeeded, applyMemberAdded, handleTypingStart, handleTypingStop, markMessageDeliveredOnce],
+    [user?.id, scheduleMarkReadIfNeeded, applyMemberAdded, handleTypingStart, handleTypingStop, markMessageDeliveredOnce, writeMessages],
   );
 
   notificationHandlersRef.current = {
@@ -531,6 +544,17 @@ export default function ChatProvider({ children }) {
     applyMemberAdded,
     applyDirectRequestRealtime,
     refreshRequests,
+    loadBootstrap,
+    // The realtime client can be ready after the thread is already on screen.
+    resubscribe: () => {
+      const id = activeConvIdRef.current;
+      const cache = id && convCacheRef.current.get(id);
+      if (!cache?.conversation) return;
+      subscribeActiveConversation(id, cache, cache.block_status ?? 'none');
+      runDeltaFetch(id, cache).then((result) => {
+        if (result && activeConvIdRef.current === id) setMessages(result.messages);
+      }).catch(() => {});
+    },
   };
 
   useEffect(() => {
@@ -546,6 +570,7 @@ export default function ChatProvider({ children }) {
         const client = await getAblyClient(user.id);
         if (cancelled) return;
         ablyRef.current = client;
+        if (!client) return;
         unsubNotifications = subscribeNotifications(client, user.id, {
           onNotification: (eventName, data) => {
             const h = notificationHandlersRef.current;
@@ -567,7 +592,11 @@ export default function ChatProvider({ children }) {
               } else if (convId) {
                 convNeedsDeltaRef.current.set(convId, true);
               }
-              if (msg.sender_id !== user.id) {
+              if (!conversationsRef.current.some((c) => c.id === convId)) h.loadBootstrap?.(true).catch(() => {});
+              if (msg.sender_id === user.id) {
+                // Sent from another tab or device.
+                if (convId === activeConvIdRef.current) setMessages((prev) => upsertMessage(prev, { ...msg, status: undefined }));
+              } else {
                 if (convId === activeConvIdRef.current) {
                   setMessages((prev) => upsertMessage(prev, msg));
                   h.markMessageDeliveredOnce?.(convId, msg.id);
@@ -584,58 +613,71 @@ export default function ChatProvider({ children }) {
               }
               return;
             }
+            if (eventName === 'message-edited' || eventName === 'message-deleted') {
+              if (data?.message?.id) h.applyChange?.(data.message);
+              return;
+            }
+            if (eventName === 'removed-from-group') {
+              h.leaveList?.(data.conversation_id);
+              return;
+            }
             if (eventName === 'member-added') {
               h.applyMemberAdded?.(data);
               return;
             }
             if (eventName === 'direct-request-accepted') {
               h.applyDirectRequestRealtime?.(data);
+              h.refreshRequests?.().catch(() => {});
               refreshAblyAuth().catch(() => {});
               return;
             }
-            if (
-              eventName === 'direct-request-declined' ||
-              eventName === 'direct-request-canceled' ||
-              eventName === 'direct-request-blocked'
-            ) {
+            if (eventName === 'direct-request-canceled') {
               h.applyDirectRequestRealtime?.(data);
               return;
             }
             if (eventName === 'request-created') {
-              if (data?.request?.status === 'pending') {
-                setDirectRequests((prev) => {
-                  const filtered = prev.filter((r) => r.id !== data.request.id);
-                  return [data.request, ...filtered];
-                });
-              }
+              // The event carries no sender name, so read the requests again.
+              h.refreshRequests?.().catch(() => {});
               return;
             }
             if (eventName.startsWith('group-invite')) {
-              h.refreshRequests?.();
+              h.refreshRequests?.().catch(() => {});
             }
           },
         });
+        notificationHandlersRef.current.resubscribe();
       } catch {
         /* optional */
       }
     })();
     return () => {
       cancelled = true;
+      subscribedConvIdRef.current = null;
+      unsubConvRef.current = null;
       unsubNotifications();
     };
   }, [user?.id, session, open]);
 
   useEffect(() => {
-    if (!user?.id || !session || hideChat) return;
-    if (open) loadBootstrap();
+    if (!user?.id || !session || hideChat) return undefined;
+    const load = () => loadBootstrap().catch(() => setToast({ type: 'error', text: 'Messages could not load. Reload the page to try again.' }));
+    if (open) { load(); return undefined; }
+    // One read shortly after sign-in, so the sidebar can show unread messages anywhere in the app.
+    if (bootstrapAtRef.current) return undefined;
+    const timer = setTimeout(() => loadBootstrap().catch(() => {}), 1500);
+    return () => clearTimeout(timer);
   }, [user?.id, session, open, hideChat, loadBootstrap]);
 
   const openConversation = useCallback(
     async (conversationId) => {
       if (!user?.id || !session) return;
+      const listed = conversationsRef.current.find((c) => c.id === conversationId);
+      activeConvIdRef.current = conversationId;
       setActiveConversationId(conversationId);
-      setScreen('conversation');
-      setSendError(null);
+      setDialog(null);
+      setConvError(null);
+      setDetails((prev) => (prev && window.matchMedia?.('(min-width: 1180px)').matches ? {} : null));
+      if (subscribedConvIdRef.current !== conversationId) setTypingUserIds([]);
 
       let cache = convCacheRef.current.get(conversationId);
       if (convNeedsDeltaRef.current.get(conversationId)) {
@@ -651,6 +693,7 @@ export default function ChatProvider({ children }) {
         const detail = overlayBlockStatus(cacheToDetail(cache), blockedIds, user.id);
         setActiveDetail(detail);
         setMessages(cache.messages);
+        setReadUpTo(cache.myLastReadAt ?? null);
         setPeerLastReadAt(detail.peer_last_read_at ?? cache.peer_last_read_at ?? null);
         if (detail.delivery_receipts && detail.peer_id) {
           setDeliveredAtByMessageId(applyDeliveryReceipts(detail.delivery_receipts, detail.peer_id));
@@ -662,6 +705,14 @@ export default function ChatProvider({ children }) {
         }
       } else {
         setConvLoading(true);
+        setMessages([]);
+        setReadUpTo(null);
+        setActiveDetail(listed ? {
+          conversation: listed,
+          members: listed.members ?? [],
+          my_membership: listed.membership,
+          peer_id: listed.type === 'group' ? null : listed.members?.find((m) => m.user_id !== user.id)?.user_id,
+        } : null);
         setPeerOnline(false);
         setPeerLastReadAt(null);
         setOnlineCount(0);
@@ -697,7 +748,7 @@ export default function ChatProvider({ children }) {
 
         const detailRaw = await chatFetchConversation(conversationId);
         const detail = overlayBlockStatus(detailRaw, blockedIds, user.id);
-        const nextMessages = detail.messages ?? [];
+        const nextMessages = keepUnsent(detail.messages ?? [], convCacheRef.current.get(conversationId)?.messages);
         saveConvCache(conversationId, detail, nextMessages, {
           lastFetchedAt: Date.now(),
           lastDeltaCheckedAt: Date.now(),
@@ -708,6 +759,7 @@ export default function ChatProvider({ children }) {
         if (activeConvIdRef.current === conversationId) {
           setActiveDetail(detail);
           setMessages(nextMessages);
+          if (!hasCache) setReadUpTo(detail.my_membership?.last_read_at ?? null);
           setPeerLastReadAt(detail.peer_last_read_at ?? null);
           if (detail.delivery_receipts && detail.peer_id) {
             setDeliveredAtByMessageId(applyDeliveryReceipts(detail.delivery_receipts, detail.peer_id));
@@ -715,11 +767,13 @@ export default function ChatProvider({ children }) {
           mergeProfiles(detail.profiles);
           scheduleMarkReadIfNeeded(conversationId, nextMessages, detail.my_membership?.last_read_at);
           if (ablyRef.current) {
-            await subscribeActiveConversation(conversationId, detail, detail.block_status ?? 'none');
+            subscribeActiveConversation(conversationId, detail, detail.block_status ?? 'none').catch(() => {});
           }
         }
+      } catch (error) {
+        if (activeConvIdRef.current === conversationId && !hasCache) setConvError(error.message || 'This conversation could not load.');
       } finally {
-        setConvLoading(false);
+        if (activeConvIdRef.current === conversationId) setConvLoading(false);
       }
     },
     [
@@ -735,7 +789,8 @@ export default function ChatProvider({ children }) {
   );
 
   const backToMain = useCallback(() => {
-    setScreen('main');
+    const leaving = activeConvIdRef.current;
+    activeConvIdRef.current = null;
     setActiveConversationId(null);
     setActiveDetail(null);
     setMessages([]);
@@ -743,14 +798,15 @@ export default function ChatProvider({ children }) {
     setPeerLastReadAt(null);
     setDeliveredAtByMessageId({});
     setTypingUserIds([]);
-    closeProfile();
+    setDetails(null);
+    setConvError(null);
     subscribedConvIdRef.current = null;
     if (unsubConvRef.current) {
       unsubConvRef.current();
       unsubConvRef.current = null;
     }
-    if (activeConvIdRef.current) clearTypingState(activeConvIdRef.current);
-  }, [closeProfile]);
+    if (leaving) clearTypingState(leaving);
+  }, []);
 
   useEffect(() => {
     if (hideChat || expanded) setMinimised(false);
@@ -758,7 +814,7 @@ export default function ChatProvider({ children }) {
   }, [hideChat, expanded, currentPath]);
 
   const unreadTotal = useMemo(() => {
-    const chatUnread = conversations.reduce((s, c) => s + (c.unread_count ?? 0), 0);
+    const chatUnread = conversations.reduce((s, c) => s + (c.membership?.muted ? 0 : c.unread_count ?? 0), 0);
     const reqUnread =
       directRequests.filter((r) => r.recipient_id === user?.id && r.status === 'pending').length +
       groupInvites.filter((i) => i.invited_user_id === user?.id && i.status === 'pending').length;
@@ -767,579 +823,270 @@ export default function ChatProvider({ children }) {
 
   const typingNames = typingUserIds.map((id) => {
     const p = profiles[id];
-    return p?.label || p?.email || 'Someone';
+    return p?.label || 'Someone';
   });
 
   const activeConv = activeDetail?.conversation;
   const isGroup = activeConv?.type === 'group';
   const showOnlineStatus = chatSettings?.show_online_status !== false;
 
-  const withBusy = async (fn) => {
+  /** Runs a request, reports failure in a toast, and says whether it worked. */
+  const act = async (fn, done) => {
     setApiBusy(true);
     try {
-      return await fn();
+      await fn();
+      if (done) setToast({ type: 'success', text: done });
+      return true;
+    } catch (error) {
+      setToast({ type: 'error', text: error.message || 'That did not work. Try again.' });
+      return false;
     } finally {
       setApiBusy(false);
     }
   };
 
-  const nav = screen === 'main' && (
-    <nav className="chat-nav" aria-label="Message sections"><LayoutGroup id="parset-messages">
-      {NAV.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          className={`chat-nav-btn ${tab === t.id ? 'active' : ''}`}
-          aria-pressed={tab === t.id}
-          onClick={() => setTab(t.id)}
-        >
-          {t.label}
-          {tab === t.id && <motion.span className="chat-nav-indicator" layoutId={reduceMotion ? undefined : 'current-tab'} aria-hidden="true" />}
-          {t.id === 'requests' && unreadTotal > 0 && tab !== 'requests' && ' •'}
-        </button>
-      ))}
-    </LayoutGroup></nav>
-  );
+  const changeBlock = async (userId, blocked) => {
+    if (blocked) {
+      await chatBlockUser(userId);
+      setBlockedList((prev) => [...prev.filter((b) => b.blocked_id !== userId), { blocked_id: userId }]);
+      setDirectRequests((prev) => prev.filter((r) => r.sender_id !== userId && r.recipient_id !== userId));
+    } else {
+      await chatUnblockUser(userId);
+      setBlockedList((prev) => prev.filter((b) => b.blocked_id !== userId));
+    }
+    for (const [id, entry] of convCacheRef.current) if (entry.peer_id === userId) convCacheRef.current.delete(id);
+    if (activeDetail?.peer_id !== userId) return;
+    const status = blocked ? 'you_blocked' : 'none';
+    const next = { ...activeDetail, block_status: status };
+    setActiveDetail(next);
+    if (blocked) {
+      publishTyping(ablyRef.current, activeConversationId, user.id, 'stop');
+      clearTypingState(activeConversationId);
+    }
+    subscribedConvIdRef.current = null;
+    subscribeActiveConversation(activeConversationId, next, status)?.catch(() => {});
+  };
 
-  let body = null;
-  if (screen === 'conversation' && activeDetail) {
-    body = (
-      <ChatConversation
-        conversation={{
-          ...activeConv,
-          avatar_url: activeDetail.conversation?.avatar_url ?? activeConv?.avatar_url,
-          members: activeDetail.members,
-          member_count: activeDetail.members?.filter((m) => m.status === 'active').length,
-        }}
-        messages={messages}
-        profiles={profiles}
-        currentUserId={user.id}
-        typingNames={typingNames}
-        onlineCount={onlineCount}
-        peerOnline={!isGroup && showOnlineStatus && effectiveBlockStatus === 'none' ? peerOnline : null}
-        isGroup={isGroup}
-        blockStatus={!isGroup ? effectiveBlockStatus : 'none'}
-        peerLastReadAt={!isGroup ? peerLastReadAt : null}
-        deliveredAtByMessageId={!isGroup ? deliveredAtByMessageId : {}}
-        onBack={backToMain}
-        onOpenSettings={isGroup ? () => setScreen('groupSettings') : undefined}
-        onOpenProfile={openProfile}
-        onDeleteChat={
-          !isGroup
-            ? () =>
-                withBusy(async () => {
-                  const convId = activeConversationId;
-                  const peerId = activeDetail?.peer_id;
-                  await chatDeleteDirectChat(convId);
-                  removeConversationFromList(convId);
-                  if (peerId) {
-                    setContacts((prev) => prev.filter((c) => c.user_id !== peerId));
-                  }
-                  backToMain();
-                  setToast({ type: 'success', text: 'Chat deleted from your inbox.' });
-                })
-            : undefined
-        }
-        onUnblock={
-          !isGroup && effectiveBlockStatus === 'you_blocked' && activeDetail?.peer_id
-            ? () =>
-                withBusy(async () => {
-                  const peerId = activeDetail.peer_id;
-                  await chatUnblockUser(peerId);
-                  setBlockedList((prev) => prev.filter((b) => b.blocked_id !== peerId));
-                  const nextDetail = { ...activeDetail, block_status: 'none' };
-                  setActiveDetail(nextDetail);
-                  convCacheRef.current.delete(activeConversationId);
-                  if (activeConversationId) {
-                    await subscribeActiveConversation(activeConversationId, nextDetail, 'none');
-                  }
-                  setToast({ type: 'success', text: 'User unblocked.' });
-                })
-            : undefined
-        }
-        onSend={async (bodyText, pendingItems = []) => {
-          if (effectiveBlockStatus !== 'none') return;
-          const hasText = bodyText && /\S/.test(bodyText);
-          const hasPending = pendingItems?.length > 0;
-          if (!hasText && !hasPending) return;
-          setSending(true);
-          setSendError(null);
-          const clientId = crypto.randomUUID();
-          let attachments = [];
-          try {
-            if (hasPending) {
-              attachments = await uploadPreparedAttachments(activeConversationId, pendingItems);
-              pendingItems.forEach((item) => {
-                if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-              });
-            }
-            const optimistic = {
-              id: `temp-${clientId}`,
-              client_id: clientId,
-              conversation_id: activeConversationId,
-              sender_id: user.id,
-              body: bodyText || '',
-              attachments,
-              created_at: new Date().toISOString(),
-              sender_name: 'You',
-            };
-            setMessages((prev) => {
-              const next = upsertMessage(prev, optimistic);
-              const cache = convCacheRef.current.get(activeConversationId);
-              if (cache) {
-                convCacheRef.current.set(
-                  activeConversationId,
-                  patchCacheMessages(cache, next, { needsDelta: false }),
-                );
-              }
-              return next;
-            });
-            const { message } = await chatSendMessage(
-              activeConversationId,
-              bodyText || '',
-              clientId,
-              attachments,
-            );
-            setMessages((prev) => {
-              const next = upsertMessage(prev, message);
-              const cache = convCacheRef.current.get(activeConversationId);
-              if (cache) {
-                convCacheRef.current.set(
-                  activeConversationId,
-                  patchCacheMessages(cache, next, {
-                    needsDelta: false,
-                    lastFetchedAt: Date.now(),
-                  }),
-                );
-              }
-              return next;
-            });
-            publishTyping(ablyRef.current, activeConversationId, user.id, 'stop');
-            clearTypingState(activeConversationId);
-            setConversations((prev) =>
-              patchInboxLastMessage(prev, activeConversationId, message, activeConversationId),
-            );
-          } catch (e) {
-            setMessages((prev) => prev.filter((m) => m.client_id !== clientId));
-            setSendError(e.message);
-            throw e;
-          } finally {
-            setSending(false);
-          }
-        }}
-        onEditMessage={async (messageId, bodyText) => {
-          const { message } = await chatEditMessage(messageId, bodyText);
-          setMessages((prev) => upsertMessage(prev, message));
-        }}
-        onDeleteMessage={async (messageId) => {
-          const { message } = await chatDeleteMessage(messageId);
-          setMessages((prev) => upsertMessage(prev, message));
-        }}
-        onTyping={(mode) => {
-          if (effectiveBlockStatus !== 'none') return;
-          if (ablyRef.current && activeConversationId) {
-            publishTyping(ablyRef.current, activeConversationId, user.id, mode);
-          }
-        }}
-        sending={sending}
-        sendError={sendError}
-        loading={convLoading}
-      />
-    );
-  } else if (screen === 'groupSettings' && activeDetail) {
-    body = (
-      <ChatGroupSettings
-        conversation={{
-          ...activeConv,
-          avatar_url: activeDetail.conversation?.avatar_url ?? activeConv?.avatar_url,
-        }}
-        members={activeDetail.members ?? []}
-        pendingInvites={activeDetail.pending_invites}
-        profiles={profiles}
-        currentUserId={user.id}
-        myRole={activeDetail.my_membership?.role}
-        onBack={() => setScreen('conversation')}
-        onSave={(payload) =>
-          withBusy(async () => {
-            await chatUpdateGroup(activeConversationId, payload);
-            convCacheRef.current.delete(activeConversationId);
-            const detail = await chatFetchConversation(activeConversationId);
-            convCacheRef.current.set(activeConversationId, detail);
-            setActiveDetail(detail);
-            mergeProfiles(detail.profiles);
-            setConversations((prev) =>
-              prev.map((c) =>
-                c.id === activeConversationId
-                  ? {
-                    ...c,
-                    name: detail.conversation?.name,
-                    description: detail.conversation?.description,
-                    avatar_url: detail.conversation?.avatar_url,
-                  }
-                  : c,
-              ),
-            );
-          })
-        }
-        onUploadGroupPhoto={
-          isGroup && activeConversationId
-            ? async (file) => {
-                const path = await uploadGroupAvatar(activeConversationId, file);
-                await chatUpdateGroup(activeConversationId, { avatar_url: path });
-                const detail = await chatFetchConversation(activeConversationId);
-                setActiveDetail(detail);
-                setConversations((prev) =>
-                  prev.map((c) =>
-                    c.id === activeConversationId
-                      ? { ...c, avatar_url: detail.conversation?.avatar_url }
-                      : c,
-                  ),
-                );
-                return detail.conversation?.avatar_url;
-              }
-            : undefined
-        }
-        onInvite={(uid, msg) =>
-          withBusy(async () => {
-            await chatInviteToGroup(activeConversationId, uid, msg);
-            await refreshRequests();
-            convCacheRef.current.delete(activeConversationId);
-            const detail = await chatFetchConversation(activeConversationId);
-            convCacheRef.current.set(activeConversationId, detail);
-            setActiveDetail(detail);
-          })
-        }
-        onLoadContacts={() => chatFetchContactsForGroupInvite(activeConversationId)}
-        onRemove={(uid) =>
-          withBusy(async () => {
-            await chatRemoveMember(activeConversationId, uid);
-            convCacheRef.current.delete(activeConversationId);
-            const detail = await chatFetchConversation(activeConversationId);
-            setActiveDetail(detail);
-            setMessages(detail.messages ?? []);
-          })
-        }
-        onPromote={(uid) =>
-          withBusy(async () => {
-            await chatPromoteMember(activeConversationId, uid);
-            const detail = await chatFetchConversation(activeConversationId);
-            setActiveDetail(detail);
-            mergeProfiles(detail.profiles);
-          })
-        }
-        onDemote={(uid) =>
-          withBusy(async () => {
-            await chatDemoteMember(activeConversationId, uid);
-            const detail = await chatFetchConversation(activeConversationId);
-            setActiveDetail(detail);
-            mergeProfiles(detail.profiles);
-          })
-        }
-        onLeave={() =>
-          withBusy(async () => {
-            await chatLeaveGroup(activeConversationId);
-            backToMain();
-            removeConversationFromList(activeConversationId);
-          })
-        }
-        onArchive={() =>
-          withBusy(async () => {
-            await chatArchiveGroup(activeConversationId);
-            backToMain();
-            removeConversationFromList(activeConversationId);
-          })
-        }
-        onSearch={(q, gid) => chatSearchUsers(q, gid)}
-        onOpenProfile={(uid, opts) => openProfile(uid, opts)}
-        loading={apiBusy}
-      />
-    );
-  } else if (tab === 'chats') {
-    body = (
-      <>
-        <ChatInbox
-          conversations={conversations}
-          profiles={profiles}
-          currentUserId={user.id}
-          activeId={activeConversationId}
-          onSelect={openConversation}
-          onStartChat={() => {
-            setTab('people');
-            setPeopleSection('find');
-          }}
-          onOpenContacts={() => {
-            setTab('people');
-            setPeopleSection('contacts');
-          }}
-          onFindPeople={() => {
-            setTab('people');
-            setPeopleSection('find');
-          }}
-          onCreateGroup={() => setShowCreateGroup(true)}
-        />
-        {showCreateGroup && (
-          <div className="chat-overlay-panel">
-            <div className="chat-overlay-panel__header">
-              <h3>Create group</h3>
-              <button
-                type="button"
-                className="chat-icon-btn"
-                aria-label="Close"
-                onClick={() => setShowCreateGroup(false)}
-              >
-                ×
-              </button>
-            </div>
-            <ChatCreateGroupForm
-              loading={apiBusy}
-              onCancel={() => setShowCreateGroup(false)}
-              onCreateGroup={(payload) =>
-                withBusy(async () => {
-                  const { avatarFile, ...groupPayload } = payload;
-                  const { conversation } = await chatCreateGroup(groupPayload);
-                  let created = conversation;
-                  if (conversation?.id && avatarFile) {
-                    const path = await uploadGroupAvatar(conversation.id, avatarFile);
-                    await chatUpdateGroup(conversation.id, { avatar_url: path });
-                    const detail = await chatFetchConversation(conversation.id);
-                    created = detail.conversation ?? conversation;
-                    mergeProfiles(detail.profiles);
-                  }
-                  setShowCreateGroup(false);
-                  if (created?.id) {
-                    setConversations((prev) => [
-                      { ...created, type: 'group' },
-                      ...prev.filter((c) => c.id !== created.id),
-                    ]);
-                    await refreshAblyAuth().catch(() => {});
-                    await openConversation(created.id);
-                  }
-                })
-              }
-            />
-          </div>
-        )}
-      </>
-    );
-  } else if (tab === 'requests') {
-    body = (
-      <ChatRequests
-        directRequests={directRequests}
-        groupInvites={groupInvites}
-        profiles={profiles}
-        currentUserId={user.id}
-        onRespondDirect={(id, action) =>
-          withBusy(async () => {
-            const res = await chatRespondDirectRequest(id, action);
-            applyDirectRequestRealtime(res);
-            if (action === 'accept') {
-              await refreshAblyAuth().catch(() => {});
-              if (res.conversation_id) await openConversation(res.conversation_id);
-            }
-          })
-        }
-        onRespondGroup={(id, action) =>
-          withBusy(async () => {
-            const res = await chatRespondGroupInvite(id, action);
-            removeGroupInviteLocally(id);
-            if (action === 'accept') {
-              applyMemberAdded(res);
-              await refreshAblyAuth().catch(() => {});
-              if (res.conversation_id) await openConversation(res.conversation_id);
-            }
-          })
-        }
-        onBlock={(blockedId) =>
-          withBusy(async () => {
-            await chatBlockUser(blockedId);
-            setDirectRequests((prev) =>
-              prev.filter(
-                (r) => r.sender_id !== blockedId && r.recipient_id !== blockedId,
-              ),
-            );
-            setBlockedList((prev) => [
-              ...prev.filter((b) => b.blocked_id !== blockedId),
-              { blocked_id: blockedId },
-            ]);
-            setContacts((prev) => prev.filter((c) => c.user_id !== blockedId));
-          })
-        }
-      />
-    );
-  } else if (tab === 'people') {
-    body = (
-      <ChatPeople
-        contacts={displayContacts}
-        blocked={blockedList}
-        blockedIds={blockedIds}
-        profiles={profiles}
-        initialSection={peopleSection}
-        onOpenChat={(conversationId) => openConversation(conversationId)}
-        onOpenProfile={openProfile}
-        onBlock={(blockedId) =>
-          withBusy(async () => {
-            await chatBlockUser(blockedId);
-            setBlockedList((prev) => [
-              ...prev.filter((b) => b.blocked_id !== blockedId),
-              { blocked_id: blockedId },
-            ]);
-            if (activeDetail?.peer_id === blockedId) {
-              setActiveDetail((prev) => (prev ? { ...prev, block_status: 'you_blocked' } : prev));
-              convCacheRef.current.delete(activeConversationId);
-              publishTyping(ablyRef.current, activeConversationId, user.id, 'stop');
-              clearTypingState(activeConversationId);
-              if (activeConversationId && activeDetail) {
-                subscribeActiveConversation(
-                  activeConversationId,
-                  { ...activeDetail, block_status: 'you_blocked' },
-                  'you_blocked',
-                );
-              }
-            }
-            setToast({ type: 'success', text: 'User blocked.' });
-          })
-        }
-        onUnblock={(blockedId) =>
-          withBusy(async () => {
-            await chatUnblockUser(blockedId);
-            setBlockedList((prev) => prev.filter((b) => b.blocked_id !== blockedId));
-            if (activeDetail?.peer_id === blockedId) {
-              const nextDetail = { ...activeDetail, block_status: 'none' };
-              setActiveDetail(nextDetail);
-              convCacheRef.current.delete(activeConversationId);
-              if (activeConversationId) {
-                subscribeActiveConversation(activeConversationId, nextDetail, 'none');
-              }
-            }
-            setToast({ type: 'success', text: 'User unblocked.' });
-          })
-        }
-        onSearch={(q) => chatSearchUsers(q)}
-        onSendRequest={(recipientId, message) =>
-          withBusy(async () => {
-            await chatSendDirectRequest(recipientId, message);
-            await refreshRequests();
-          })
-        }
-        sending={apiBusy}
-        busy={apiBusy}
-      />
-    );
-  }
+  const askBlock = (userId) => {
+    const name = profileLabel(profiles[userId]);
+    setConfirm({
+      title: `Block ${name}?`, action: 'Block',
+      text: 'They can no longer message you or send you a request. They are not told. You can unblock them any time.',
+      run: () => act(() => changeBlock(userId, true), `${name} is blocked.`),
+    });
+  };
+  const unblock = (userId) => act(() => changeBlock(userId, false), `${profileLabel(profiles[userId])} is unblocked.`);
 
-  const profileUserId = profileTarget?.userId;
-  const profileData = profileUserId ? profiles[profileUserId] : null;
-  const profileMember = activeDetail?.members?.find((m) => m.user_id === profileUserId);
-  const profileConvId = profileTarget?.conversationId
-    || displayContacts.find((c) => c.user_id === profileUserId)?.conversation_id;
-  const profileIsBlocked = profileUserId ? blockedIds.has(profileUserId) : false;
+  const leaveList = (conversationId) => {
+    if (activeConvIdRef.current === conversationId) backToMain();
+    removeConversationFromList(conversationId);
+  };
+  const askDelete = (conversation) => setConfirm({
+    title: 'Remove this connection?', action: 'Remove',
+    text: 'The chat leaves your inbox, and neither of you can message or invite the other. Connecting again takes a new request.',
+    run: () => act(async () => { await chatDeleteDirectChat(conversation.id); leaveList(conversation.id); }, 'Connection removed.'),
+  });
+  const askLeave = (conversation) => setConfirm({
+    title: `Leave ${conversation.name || 'this group'}?`, action: 'Leave group',
+    text: 'You stop getting its messages. Someone in the group has to invite you back.',
+    run: () => act(async () => { await chatLeaveGroup(conversation.id); leaveList(conversation.id); }, 'You left the group.'),
+  });
+  const askArchive = (conversation) => setConfirm({
+    title: `Archive ${conversation.name || 'this group'}?`, action: 'Archive group',
+    text: 'The group closes for every member.',
+    run: () => act(async () => { await chatArchiveGroup(conversation.id); leaveList(conversation.id); }, 'Group archived.'),
+  });
 
-  const panelTitle =
-    screen === 'conversation'
-      ? 'Conversation'
-      : screen === 'groupSettings'
-        ? 'Group settings'
-        : 'Messages';
+  const deliver = async (clientId) => {
+    const item = outboxRef.current.get(clientId);
+    if (!item) return;
+    const { conversationId, body, files } = item;
+    try {
+      item.uploaded ??= files.length ? await uploadPreparedAttachments(conversationId, files) : [];
+      const { message } = await chatSendMessage(conversationId, body, clientId, item.uploaded);
+      outboxRef.current.delete(clientId);
+      const sent = {
+        ...message, client_id: clientId, status: undefined,
+        attachments: (message.attachments ?? item.uploaded).map((a, i) => ({ ...a, preview_url: files[i]?.previewUrl })),
+      };
+      writeMessages(conversationId, (list) => upsertMessage(list, sent).filter((m) => m.client_id !== clientId || m.id === sent.id));
+      setConversations((prev) => patchInboxLastMessage(prev, conversationId, message, conversationId));
+    } catch (error) {
+      writeMessages(conversationId, (list) => list.map((m) => (m.client_id === clientId && m.status ? { ...m, status: 'failed', problem: error.message } : m)));
+    }
+  };
+  // One at a time per conversation, so quick messages arrive in the order they were written.
+  const queue = (conversationId, clientId) => {
+    const next = (sendQueueRef.current.get(conversationId) ?? Promise.resolve()).then(() => deliver(clientId));
+    sendQueueRef.current.set(conversationId, next);
+  };
+  const send = (body, files = []) => {
+    if (effectiveBlockStatus !== 'none' || !activeConversationId || (!body.trim() && !files.length)) return;
+    const clientId = crypto.randomUUID();
+    outboxRef.current.set(clientId, { conversationId: activeConversationId, body, files });
+    writeMessages(activeConversationId, (list) => [...list, {
+      id: `temp-${clientId}`, client_id: clientId, conversation_id: activeConversationId, sender_id: user.id, body, status: 'sending',
+      attachments: files.map((file) => ({ type: file.type, filename: file.filename, size_bytes: file.compressedSize, width: file.prepared?.width, height: file.prepared?.height, preview_url: file.previewUrl })),
+      created_at: new Date().toISOString(),
+    }]);
+    if (ablyRef.current) publishTyping(ablyRef.current, activeConversationId, user.id, 'stop');
+    clearTypingState(activeConversationId);
+    queue(activeConversationId, clientId);
+  };
+  const retry = (message) => {
+    writeMessages(message.conversation_id, (list) => list.map((m) => (m.client_id === message.client_id ? { ...m, status: 'sending', problem: undefined } : m)));
+    queue(message.conversation_id, message.client_id);
+  };
+  const discard = (message) => {
+    outboxRef.current.delete(message.client_id);
+    writeMessages(message.conversation_id, (list) => list.filter((m) => m.client_id !== message.client_id));
+  };
+  const applyChange = (message) => {
+    writeMessages(message.conversation_id, (list) => upsertMessage(list, message));
+    setConversations((prev) => prev.map((c) => (c.id === message.conversation_id && c.last_message?.created_at === message.created_at
+      ? { ...c, last_message: { ...c.last_message, body: message.body, deleted_at: message.deleted_at } } : c)));
+  };
+
+  const reloadConversation = async (conversationId) => {
+    const detail = await chatFetchConversation(conversationId);
+    const next = keepUnsent(detail.messages ?? [], convCacheRef.current.get(conversationId)?.messages);
+    saveConvCache(conversationId, detail, next, { lastDeltaCheckedAt: Date.now() });
+    mergeProfiles(detail.profiles);
+    if (activeConvIdRef.current === conversationId) { setActiveDetail(detail); setMessages(next); }
+    const { name, description, avatar_url } = detail.conversation ?? {};
+    setConversations((prev) => prev.map((c) => (c.id === conversationId ? { ...c, name, description, avatar_url } : c)));
+    return detail;
+  };
+  const changeGroup = (fn, done) => act(async () => { await fn(); await reloadConversation(activeConversationId); }, done);
+  const invite = async (userId, note = '') => {
+    await chatInviteToGroup(activeConversationId, userId, note);
+    await reloadConversation(activeConversationId);
+  };
+
+  const createGroup = async ({ avatarFile, members, ...payload }) => {
+    const { conversation } = await chatCreateGroup(payload);
+    if (!conversation?.id) throw new Error('The group could not be created. Try again.');
+    setConversations((prev) => [{ ...conversation, type: 'group' }, ...prev.filter((c) => c.id !== conversation.id)]);
+    const jobs = members.map((id) => chatInviteToGroup(conversation.id, id, ''));
+    if (avatarFile) jobs.push(uploadGroupAvatar(conversation.id, avatarFile).then((path) => chatUpdateGroup(conversation.id, { avatar_url: path })));
+    const failed = (await Promise.allSettled(jobs)).filter((r) => r.status === 'rejected').length;
+    await refreshAblyAuth().catch(() => {});
+    await openConversation(conversation.id);
+    if (avatarFile) await reloadConversation(conversation.id).catch(() => {});
+    setToast(failed
+      ? { type: 'error', text: 'The group is ready, but some invites or its photo did not go through. Add them from its details.' }
+      : { type: 'success', text: members.length ? 'Group created and invites sent.' : 'Group created.' });
+  };
+
+  Object.assign(notificationHandlersRef.current, { applyChange, leaveList });
+  const cancelRequest = (id) => act(async () => { await chatCancelContact(id); setSentRequests((prev) => prev.filter((r) => r.id !== id)); }, 'Request cancelled.');
+  const mute = (conversation, muted) => act(async () => {
+    await chatMuteConversation(conversation.id, muted);
+    setConversations((prev) => prev.map((c) => (c.id === conversation.id ? { ...c, membership: { ...c.membership, muted } } : c)));
+  });
+  const report = (userId, itemId) => setReporting({ name: profileLabel(profiles[userId]), context: 'chat', contextId: activeConversationId, subjectId: userId, itemId });
+
+  const respondDirect = (id, action) => act(async () => {
+    const res = await chatRespondDirectRequest(id, action);
+    applyDirectRequestRealtime({ request_id: id, ...res });
+    if (action !== 'accept') return;
+    await refreshAblyAuth().catch(() => {});
+    if (res.conversation_id) { setView('inbox'); await openConversation(res.conversation_id); }
+  }, action === 'accept' ? null : 'Request declined. They are not told.');
+  const respondGroup = (id, action) => act(async () => {
+    const res = await chatRespondGroupInvite(id, action);
+    removeGroupInviteLocally(id);
+    if (action !== 'accept') return;
+    applyMemberAdded(res);
+    await refreshAblyAuth().catch(() => {});
+    await loadBootstrap(true);
+    if (res.conversation_id) { setView('inbox'); await openConversation(res.conversation_id); }
+  }, action === 'accept' ? null : 'Invite declined.');
 
   const value = {
     unreadTotal,
+    connections: displayContacts.filter((c) => !blockedIds.has(c.user_id)),
+    loadConnections: loadBootstrap,
+    blockedIds,
+    openConversation,
     openChat: () => navigate(routes.messages),
     openPeopleSection: (section = 'contacts') => {
-      setScreen('main');
-      setTab('people');
-      setPeopleSection(section);
-      setShowCreateGroup(false);
+      setView('inbox');
+      setDialog(section === 'blocked' ? 'blocked' : 'new');
       navigate(routes.messages);
     },
   };
 
-  if (!user) {
-    return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
-  }
+  if (!user || hideChat) return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
 
-  if (hideChat) {
-    return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
-  }
+  const incoming = directRequests.filter((r) => r.recipient_id === user.id).length + groupInvites.filter((i) => i.invited_user_id === user.id).length;
+  const activeName = isGroup ? activeConv?.name || 'Group' : profileLabel(profiles[activeDetail?.peer_id]);
+  const conversation = activeConv && {
+    ...activeConv, name: activeConv.name, members: activeDetail.members ?? [],
+    member_count: activeDetail.members?.filter((m) => m.status === 'active').length,
+  };
 
-  const surface = (
-      <ChatPanel
-        open={open}
-        expanded={expanded}
-        onExpand={() => navigate(routes.messages)}
-        onMinimise={() => { setMinimised(true); navigate(returnPathRef.current || routes.selector); }}
-        onClose={() => {
-          setMinimised(false);
-          backToMain();
-        }}
-        title={panelTitle}
-        nav={nav}
-        inboxView={screen === 'main' && tab === 'chats' && !showCreateGroup}
-        conversationList={screen === 'conversation' && <div className="chat-rail-list">
-          <h3>Conversations</h3>
-          <ChatInbox conversations={conversations} profiles={profiles} currentUserId={user.id}
-            activeId={activeConversationId} onSelect={openConversation}
-            onStartChat={() => { backToMain(); setTab('people'); setPeopleSection('find'); }}
-            onOpenContacts={() => { backToMain(); setTab('people'); setPeopleSection('contacts'); }}
-            onFindPeople={() => { backToMain(); setTab('people'); setPeopleSection('find'); }}
-            onCreateGroup={() => { backToMain(); setTab('chats'); setShowCreateGroup(true); }} />
-        </div>}
-        toast={toast}
-      >
-        {loading && screen === 'main' && tab === 'chats' && !conversations.length ? (
-          <p className="chat-empty text-sm">Loading…</p>
-        ) : (
-          body
-        )}
-        {profileTarget && (
-          <ChatProfileDrawer
-            profile={profileData}
-            userId={profileUserId}
-            role={profileTarget.role || profileMember?.role}
-            online={profileUserId === activeDetail?.peer_id ? peerOnline : null}
-            showOnline={showOnlineStatus && profileUserId === activeDetail?.peer_id}
-            isSelf={profileUserId === user.id}
-            isBlocked={profileIsBlocked}
-            canOpenChat={!!profileConvId && profileConvId !== activeConversationId}
-            onClose={closeProfile}
-            onOpenChat={() => {
-              closeProfile();
-              if (profileConvId) openConversation(profileConvId);
-            }}
-            onBlock={() =>
-              withBusy(async () => {
-                await chatBlockUser(profileUserId);
-                setBlockedList((prev) => [
-                  ...prev.filter((b) => b.blocked_id !== profileUserId),
-                  { blocked_id: profileUserId },
-                ]);
-                setContacts((prev) => prev.filter((c) => c.user_id !== profileUserId));
-                if (activeDetail?.peer_id === profileUserId) {
-                  const nextDetail = { ...activeDetail, block_status: 'you_blocked' };
-                  setActiveDetail(nextDetail);
-                  convCacheRef.current.delete(activeConversationId);
-                  publishTyping(ablyRef.current, activeConversationId, user.id, 'stop');
-                  clearTypingState(activeConversationId);
-                  if (activeConversationId) {
-                    await subscribeActiveConversation(activeConversationId, nextDetail, 'you_blocked');
-                  }
-                }
-                closeProfile();
-                setToast({ type: 'success', text: 'User blocked.' });
-              })
-            }
-            onUnblock={() =>
-              withBusy(async () => {
-                await chatUnblockUser(profileUserId);
-                setBlockedList((prev) => prev.filter((b) => b.blocked_id !== profileUserId));
-                closeProfile();
-                setToast({ type: 'success', text: 'User unblocked.' });
-              })
-            }
-            busy={apiBusy}
-          />
-        )}
-      </ChatPanel>
-  );
+  const list = view === 'requests'
+    ? <ChatRequests directRequests={directRequests} sentRequests={sentRequests} onCancel={cancelRequest} groupInvites={groupInvites} profiles={profiles} currentUserId={user.id} busy={apiBusy}
+      onBack={() => setView('inbox')} onRespondDirect={respondDirect} onRespondGroup={respondGroup} onBlock={askBlock} />
+    : <ChatInbox conversations={conversations} profiles={profiles} currentUserId={user.id} activeId={activeConversationId} loading={loading && !conversations.length}
+      requestCount={incoming} hasRequests={directRequests.length + groupInvites.length + sentRequests.length > 0} expanded={expanded}
+      onSelect={openConversation} onOpenRequests={() => setView('requests')} onMinimise={() => { setDetails(null); setMinimised(true); navigate(returnPathRef.current || routes.selector); }}
+      onDialog={(name) => { setAddTarget(''); setDialog(name); }} onMute={mute}
+      onDelete={askDelete} onLeave={askLeave} />;
+
+  const thread = activeConversationId && <ChatConversation key={activeConversationId}
+    conversation={conversation} title={activeName} messages={messages} profiles={profiles} currentUserId={user.id} typingNames={typingNames} onlineCount={onlineCount}
+    peerId={activeDetail?.peer_id} peerOnline={!isGroup && showOnlineStatus && effectiveBlockStatus === 'none' ? peerOnline : null} isGroup={isGroup}
+    blockStatus={isGroup ? 'none' : effectiveBlockStatus} peerLastReadAt={isGroup ? null : peerLastReadAt} deliveredAtByMessageId={isGroup ? {} : deliveredAtByMessageId}
+    readUpTo={readUpTo} loading={convLoading} error={convError} onReload={() => openConversation(activeConversationId)} detailsOpen={!!details}
+    onBack={backToMain} onToggleDetails={() => setDetails(details ? null : {})} onOpenProfile={(userId) => setDetails(isGroup ? { userId } : {})}
+    onSend={send} onRetry={retry} onDiscard={discard}
+    onEditMessage={async (id, body) => applyChange((await chatEditMessage(id, body)).message)}
+    onDeleteMessage={(id) => setConfirm({ title: 'Delete this message?', action: 'Delete', text: 'It disappears for everyone in this chat.', run: () => act(async () => applyChange((await chatDeleteMessage(id)).message)) })}
+    onTyping={(mode) => { if (effectiveBlockStatus === 'none' && ablyRef.current) publishTyping(ablyRef.current, activeConversationId, user.id, mode); }}
+    onBlock={() => askBlock(activeDetail.peer_id)} onUnblock={() => unblock(activeDetail.peer_id)} onReport={report} blockedIds={blockedIds} busy={apiBusy}
+    onDeleteChat={() => askDelete(activeConv)} onLeave={() => askLeave(activeConv)} />;
+
+  const personId = details && conversation && (details.userId || (!isGroup && activeDetail.peer_id));
+  const personConversation = personId && conversations.find((c) => c.type === 'direct' && c.members?.some((m) => m.user_id === personId));
+  const detailsPane = details && conversation && (personId
+    ? <ChatProfileDrawer key={personId} profile={profiles[personId]} userId={personId} isSelf={personId === user.id} isBlocked={blockedIds.has(personId)}
+      role={isGroup ? activeDetail.members?.find((m) => m.user_id === personId)?.role : null} online={personId === activeDetail.peer_id && showOnlineStatus ? peerOnline : null}
+      conversationId={isGroup ? null : activeConversationId} messages={isGroup ? [] : messages} busy={apiBusy}
+      onBack={details.userId ? () => setDetails({}) : null} onClose={() => setDetails(null)}
+      onMessage={isGroup ? () => { if (personConversation) openConversation(personConversation.id); else { setAddTarget(profiles[personId]?.handle ? `@${profiles[personId].handle}` : ''); setDialog('new'); } } : null}
+      onBlock={() => askBlock(personId)} onUnblock={() => unblock(personId)} onReport={() => report(personId)} onDelete={isGroup ? null : () => askDelete(activeConv)} />
+    : <ChatGroupSettings key={activeConversationId} conversation={conversation} members={activeDetail.members ?? []} pendingInvites={activeDetail.pending_invites ?? []} messages={messages}
+      profiles={profiles} currentUserId={user.id} myRole={activeDetail.my_membership?.role} busy={apiBusy} onClose={() => setDetails(null)} onOpenProfile={(userId) => setDetails({ userId })}
+      onSave={(payload) => changeGroup(() => chatUpdateGroup(activeConversationId, payload), 'Group updated.')}
+      onPhoto={(file) => changeGroup(async () => chatUpdateGroup(activeConversationId, { avatar_url: await uploadGroupAvatar(activeConversationId, file) }), 'Group photo updated.')}
+      onInvite={() => setDialog('invite')}
+      onPromote={(id) => changeGroup(() => chatPromoteMember(activeConversationId, id))} onDemote={(id) => changeGroup(() => chatDemoteMember(activeConversationId, id))}
+      onRemove={(id) => setConfirm({ title: `Remove ${profileLabel(profiles[id])}?`, action: 'Remove', text: 'They leave the group and stop getting its messages.', run: () => changeGroup(() => chatRemoveMember(activeConversationId, id), 'Member removed.') })}
+      onLeave={() => askLeave(activeConv)} onArchive={() => askArchive(activeConv)} />);
+
+  const closeDialog = (next) => { if (!next) setDialog(null); };
+  const surface = <>
+    <ChatPanel open={open} expanded={expanded} onExpand={() => navigate(routes.messages)} onClose={() => { setMinimised(false); backToMain(); }}
+      view={detailsPane ? 'details' : thread ? 'thread' : 'list'} list={list} thread={thread} details={detailsPane} home={!loading && <ChatHome people={value.connections} currentUserId={user.id} onOpen={openConversation} onDialog={(name) => { setAddTarget(''); setDialog(name); }} />} toast={toast} />
+    <Dialog open={open && dialog === 'new'} onOpenChange={closeDialog} title="New message" width={480} className="chat-dialog">
+      <ChatPeople key={addTarget} target={addTarget} contacts={displayContacts.filter((c) => !blockedIds.has(c.user_id))} profiles={profiles} onOpenChat={openConversation}
+        onRequest={async (target, note) => { await chatRequestContact(target, note); await refreshRequests().catch(() => {}); }} onNewGroup={() => setDialog('group')} />
+    </Dialog>
+    <Dialog open={open && dialog === 'invite'} onOpenChange={closeDialog} title={`Add people to ${activeName}`} width={480} className="chat-dialog">
+      <ChatPeople groupId={activeConversationId} loadContacts={() => chatFetchContactsForGroupInvite(activeConversationId)} profiles={profiles} onRequest={invite} />
+    </Dialog>
+    <Dialog open={open && dialog === 'group'} onOpenChange={closeDialog} title="New group" width={480} className="chat-dialog">
+      <ChatCreateGroupForm contacts={displayContacts.filter((c) => !blockedIds.has(c.user_id))} profiles={profiles} onCreate={createGroup} />
+    </Dialog>
+    <Dialog open={open && dialog === 'blocked'} onOpenChange={closeDialog} title="Blocked people" description="They can't message you or send you requests." width={440} className="chat-dialog">
+      <BlockedPeople blocked={blockedList} profiles={profiles} onUnblock={unblock} busy={apiBusy} />
+    </Dialog>
+    <ReportDialog target={reporting} onClose={() => setReporting(null)} onBlock={reporting && !blockedIds.has(reporting.subjectId) ? () => askBlock(reporting.subjectId) : null} />
+    <Dialog open={!!confirm} onOpenChange={(next) => { if (!next) setConfirm(null); }} title={confirm?.title ?? ''} description={confirm?.text} width={420}
+      footer={<><Button onClick={() => setConfirm(null)}>Cancel</Button><Button variant="danger" busy={apiBusy} onClick={async () => { await confirm.run(); setConfirm(null); }}>{confirm?.action}</Button></>} />
+  </>;
   return <ChatContext.Provider value={{ ...value, surface, expanded }}>
     {children}
   </ChatContext.Provider>;

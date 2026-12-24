@@ -1,154 +1,49 @@
-// New group form: name, avatar, and member limits.
-import React, { useEffect, useState } from 'react';
-import ChatAvatar from './ChatAvatar';
+// New group: a photo, a name, and who to invite, in one step.
+import { useEffect, useState } from 'react';
+import { Check, Image } from '../../components/ui/icons';
+import { Button, Checkbox, Field, Input } from '../../components/ui/controls';
 import ProfileAvatarPickerModal from '../../components/account/ProfileAvatarPickerModal';
+import { profileLabel } from '../../lib/chat/chatProfile';
+import ChatAvatar from './ChatAvatar';
 
-export default function ChatCreateGroupForm({ onCreateGroup, onCancel, loading }) {
+/** Picks and crops a photo. `children` is the current picture. */
+export function PhotoButton({ label, children, onPick, disabled }) {
+  const [file, setFile] = useState(null);
+  return <>
+    <label className="chat-photo" title={label}>{children}<i aria-hidden="true"><Image /></i>
+      <input type="file" className="ps-sr" aria-label={label} accept="image/jpeg,image/png,image/webp" disabled={disabled} onChange={event => { setFile(event.target.files?.[0] ?? null); event.target.value = ''; }} /></label>
+    <ProfileAvatarPickerModal open={!!file} file={file} busy={disabled} onClose={() => setFile(null)} onConfirm={async cropped => { await onPick(cropped); setFile(null); }} />
+  </>;
+}
+
+export default function ChatCreateGroupForm({ contacts, profiles, onCreate }) {
   const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [allowInvites, setAllowInvites] = useState(false);
-  const [maxMembers, setMaxMembers] = useState(50);
+  const [members, setMembers] = useState([]);
+  const [open, setOpen] = useState(false);
+  const [photo, setPhoto] = useState(null);
+  const [preview, setPreview] = useState(null);
   const [error, setError] = useState(null);
-  const [avatarFile, setAvatarFile] = useState(null);
-  const [avatarPreview, setAvatarPreview] = useState(null);
-  const [avatarPickFile, setAvatarPickFile] = useState(null);
-
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!avatarFile) {
-      setAvatarPreview(null);
-      return undefined;
-    }
-    const url = URL.createObjectURL(avatarFile);
-    setAvatarPreview(url);
+    if (!photo) return undefined;
+    const url = URL.createObjectURL(photo);
+    setPreview(url);
     return () => URL.revokeObjectURL(url);
-  }, [avatarFile]);
-
-  const handleAvatarFileSelect = (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setAvatarPickFile(file);
+  }, [photo]);
+  const submit = async event => {
+    event.preventDefault();
+    if (!name.trim()) { setError('Give the group a name.'); return; }
+    setBusy(true); setError(null);
+    try { await onCreate({ name: name.trim(), description: '', allow_member_invites: open, max_members: 50, members, avatarFile: photo }); } catch (problem) { setError(problem.message); setBusy(false); }
   };
-
-  const handleAvatarConfirm = async (croppedFile) => {
-    setAvatarFile(croppedFile);
-    setAvatarPickFile(null);
-  };
-
-  const handleRemovePhoto = () => {
-    setAvatarFile(null);
-    setAvatarPreview(null);
-  };
-
-  const handleCreate = async (e) => {
-    e.preventDefault();
-    setError(null);
-    const trimmed = name.trim();
-    if (!trimmed) {
-      setError('Group name is required');
-      return;
-    }
-    try {
-      await onCreateGroup({
-        name: trimmed,
-        description: description.trim(),
-        allow_member_invites: allowInvites,
-        max_members: Math.min(50, Math.max(2, parseInt(maxMembers, 10) || 50)),
-        avatarFile: avatarFile || null,
-      });
-      setName('');
-      setDescription('');
-      setAvatarFile(null);
-      setAvatarPreview(null);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  return (
-    <>
-      <form className="chat-create-group-form" onSubmit={handleCreate}>
-        <div className="chat-create-group-photo">
-          <ChatAvatar
-            profile={{ display_name: name || 'Group', avatar_url: avatarPreview }}
-            isGroup
-            size={56}
-          />
-          <div className="chat-create-group-photo__actions">
-            <label className="chat-btn chat-btn-sm">
-              {avatarFile ? 'Change photo' : 'Add group photo'}
-              <input
-                type="file"
-                className="hidden"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={loading}
-                onChange={handleAvatarFileSelect}
-              />
-            </label>
-            {avatarFile && (
-              <button type="button" className="chat-btn chat-btn-sm" disabled={loading} onClick={handleRemovePhoto}>
-                Remove
-              </button>
-            )}
-          </div>
-        </div>
-        <input
-          className="chat-input"
-          maxLength={40}
-          placeholder="Group name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-        />
-        <textarea
-          className="chat-textarea"
-          maxLength={200}
-          rows={2}
-          placeholder="Description (optional)"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-        <label className="text-xs block">
-          Max members (2–50)
-          <input
-            type="number"
-            min={2}
-            max={50}
-            className="chat-input mt-1"
-            value={maxMembers}
-            onChange={(e) => setMaxMembers(e.target.value)}
-          />
-        </label>
-        <label className="flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={allowInvites}
-            onChange={(e) => setAllowInvites(e.target.checked)}
-          />
-          Allow members to invite others
-        </label>
-        <p className="text-[12px] text-[var(--chat-muted)] m-0">
-          After creating, open group settings to invite people from your contacts.
-        </p>
-        {error && <div className="chat-alert chat-alert-error">{error}</div>}
-        <div className="chat-create-group-form__actions">
-          <button type="button" className="chat-btn" onClick={onCancel} disabled={loading}>
-            Cancel
-          </button>
-          <button type="submit" className="chat-btn chat-btn-primary" disabled={loading}>
-            Create group
-          </button>
-        </div>
-      </form>
-      <ProfileAvatarPickerModal
-        open={Boolean(avatarPickFile)}
-        file={avatarPickFile}
-        busy={loading}
-        onClose={() => {
-          if (!loading) setAvatarPickFile(null);
-        }}
-        onConfirm={handleAvatarConfirm}
-      />
-    </>
-  );
+  return <form className="chat-group-form" onSubmit={submit} noValidate>
+    <div className="chat-group-form__top"><PhotoButton label={photo ? 'Change group photo' : 'Add a group photo'} disabled={busy} onPick={setPhoto}><ChatAvatar profile={{ display_name: name || 'Group', avatar_url: preview }} isGroup size={72} /></PhotoButton>
+      <Field label="Group name" error={error}><Input autoFocus maxLength={40} value={name} onChange={event => { setName(event.target.value); setError(null); }} /></Field></div>
+    <fieldset><legend>Invite {members.length > 0 && <span>{members.length} selected</span>}</legend>
+      {contacts.length ? <ul>{contacts.map(c => { const on = members.includes(c.user_id); return <li key={c.user_id}><label data-on={on || undefined}><ChatAvatar profile={profiles[c.user_id] ?? c} size={40} /><b>{c.label || profileLabel(c)}</b>
+        <input type="checkbox" className="ps-sr" checked={on} onChange={() => setMembers(on ? members.filter(id => id !== c.user_id) : [...members, c.user_id])} /><i aria-hidden="true"><Check /></i></label></li>; })}</ul>
+        : <p className="chat-find__note">People you are connected with appear here.</p>}</fieldset>
+    <Checkbox label="Members can invite others" checked={open} onChange={event => setOpen(event.target.checked)} />
+    <Button type="submit" variant="primary" size="lg" busy={busy}>Create group</Button>
+  </form>;
 }

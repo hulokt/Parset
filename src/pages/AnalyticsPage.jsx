@@ -18,6 +18,7 @@ import { describeQuiz } from '../features/quiz/quizDisplay';
 import { drillLink } from '../features/quiz/drillLink';
 import { MATH_DOMAINS, READING_WRITING_DOMAINS } from '../lib/constants/satDomains';
 import { getAllCatalogPreviews, getCatalogPreview } from '../lib/localCatalog';
+import { WatchLink } from '../features/tutorials/Watch';
 import '../styles/pages/analytics.css';
 
 const RANGES = [{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: 'all', label: 'All' }, { value: 'custom', label: 'Custom' }];
@@ -68,7 +69,7 @@ function SectionPanel({ name, domains, rows, loading }) {
   const names = [...new Set([...domains, ...byDomain.keys()])].filter(domain => domain !== 'Unclassified' || byDomain.get(domain));
   const track = (label, group) => {
     const stats = summarizeOutcomes(group);
-    return { name: label, value: stats.accuracy, sub: group.length ? plural(stats.answered, 'attempt') : 'Not practised' };
+    return { name: label, value: stats.accuracy, sub: group.length ? plural(stats.answered, 'attempt') : 'Not practiced' };
   };
   return <section className="section-panel" aria-label={name}><h3 className="ps-h3">{name}</h3>
     <ZoneTrackList loading={loading} rows={4} items={names.map(domain => {
@@ -103,10 +104,10 @@ function summarizePace(rows, section) {
 function NextPractice({ rows }) {
   const skills = weakestSkills(rows);
   if (!skills.length) return null;
-  return <section className="ps-section"><div className="ps-section__head"><h2 className="ps-h2">What to practise next</h2></div>
+  return <section className="ps-section"><div className="ps-section__head"><h2 className="ps-h2">What to practice next</h2></div>
     <ul className="next-list">{skills.map(item => <li key={item.section + item.skill}>
       <ZoneTrack name={item.skill} sub={`${item.domain}, ${plural(item.graded, 'attempt')}`} value={item.accuracy} />
-      <Button as={Link} to={drillLink(item)} aria-label={`Practise ${item.skill}`}>Practise</Button>
+      <Button as={Link} to={drillLink(item)} aria-label={`Practice ${item.skill}`}>Practice</Button>
     </li>)}</ul></section>;
 }
 
@@ -143,7 +144,7 @@ function TypeTable({ rows }) {
 const DEFINITIONS = [
   ['Accuracy', 'Correct answers out of the answers you gave. Blank questions do not count against it.'],
   ['Session score', 'Correct answers out of every question in the session, including blanks.'],
-  ['Questions', 'Every answer you submitted. Practising the same question again counts again.'],
+  ['Questions', 'Every answer you submitted. Practicing the same question again counts again.'],
   ['Study time', 'The full length of each finished session. When a filter covers part of a session, only the time on those questions counts.'],
   ['Changes', 'The same number of days just before the range you picked. For All, the last 30 days against the 30 days before.'],
   ['SAT pace', '71 seconds per Reading & Writing question and 95 per Math question, from the length of the digital SAT.'],
@@ -188,7 +189,7 @@ export default function AnalyticsPage(props) {
   const none = !loading && !scoped.length;
 
   return <div className="ps-page analytics">
-    <header className="ps-header"><h1 className="ps-title">Analytics</h1>
+    <header className="ps-header"><div className="watch-title"><h1 className="ps-title">Analytics</h1><WatchLink id="analytics" /></div>
       <div className="ps-header__actions">
         <SegmentedControl label="Date range" options={RANGES} value={range} onChange={setRange} />
         <Filters rows={rows} value={filters} onChange={setFilters} count={active.length} />
@@ -219,7 +220,7 @@ export default function AnalyticsPage(props) {
         <div className="analytics-side">
           <PaceCard rows={now.rows} dayKey={dayKey} from={from} to={to} loading={loading} only={filters.section} />
           <ChartCard title={streak.current > 1 ? `${streak.current} days in a row` : 'Track your daily activity'} className="activity-card"
-            caption={streak.longest > 1 ? `Your longest run is ${streak.longest} days. You have practised on ${plural(streak.active, 'day')}.` : 'See how daily practice adds up over time.'}>
+            caption={streak.longest > 1 ? `Your longest run is ${streak.longest} days. You have practiced on ${plural(streak.active, 'day')}.` : 'See how daily practice adds up over time.'}>
             <ActivityGrid days={allDays} today={today} loading={loading} />
           </ChartCard>
         </div>

@@ -100,3 +100,17 @@ body:has(.auth) { margin: 0; background: var(--auth-bg); }
 @media (max-width: 420px) { .auth-form__pair { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 @media (prefers-reduced-motion: reduce) { .auth-wall__column, .auth-form__step { animation: none; } .auth-button, .auth-field__box { transition: none; } }
 @media (max-width: 640px) { .auth__logo { min-height: 44px; align-items: center; margin-bottom: 20px; } .auth-links > a, .auth-links span a { display: inline-flex; align-items: center; min-height: 44px; } }
+
+.auth .setup-steps { display: grid; margin: 0 0 20px; padding: 0; list-style: none; }
+.setup-steps li { position: relative; display: flex; gap: 14px; min-height: 48px; color: var(--auth-3); font: 400 16px/24px var(--ps-font); transition: color 240ms; }
+.setup-steps li + li::before { content: ""; position: absolute; top: -20px; left: 11.25px; width: 1.5px; height: 16px; background: var(--auth-edge); }
+.setup-steps li[data-state] { color: var(--auth-ink); }
+.setup-steps i { display: grid; place-items: center; flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 1.5px solid var(--auth-edge); border-radius: 50%; transition: background-color 240ms, border-color 240ms; }
+.setup-steps [data-state="done"] i { border-color: var(--ps-correct-text); background: var(--ps-correct-text); color: var(--ps-page); }
+.setup-steps [data-state="error"] i { border-color: var(--auth-bad); color: var(--auth-bad); }
+.setup-steps [data-state="now"] i { border-color: var(--auth-ink); border-right-color: transparent; animation: setup-turn 900ms linear infinite; }
+.setup-steps [data-state="waiting"] i { border: 7px solid var(--auth-ink); }
+.setup-steps i svg { width: 14px; height: 14px; stroke-width: 2.5; }
+.setup-steps small { display: block; font: 400 14px/20px var(--ps-font); color: var(--auth-2); overflow-wrap: anywhere; }
+@keyframes setup-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .setup-steps [data-state="now"] i { border-right-color: var(--auth-ink); border-style: dashed; animation: none; } }

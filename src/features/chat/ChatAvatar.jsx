@@ -10,6 +10,12 @@ export function resolveChatAvatarUrl(profile, { isGroup = false } = {}) {
   return isGroup ? resolveGroupAvatarUrl(raw) : resolveProfileAvatarUrl(raw);
 }
 
+// The same person keeps the same color everywhere in Messages.
+export function toneOf(profile) {
+  const seed = String(profile?.user_id || profile?.label || profile?.display_name || '');
+  return [...seed].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7) % 6;
+}
+
 function isExternalAvatarUrl(src) {
   return typeof src === 'string' && /^https?:\/\//i.test(src);
 }
@@ -27,7 +33,8 @@ export default function ChatAvatar({ profile, size = 40, online, isGroup = false
     <div className="chat-avatar-wrap">
       <div
         className={`chat-avatar ${online ? 'online' : ''}${showImage ? '' : ' chat-avatar--initials'}`}
-        style={{ width: px, height: px, fontSize: px < 36 ? 12 : 13 }}
+        data-tone={toneOf(profile)}
+        style={{ width: px, height: px, fontSize: Math.max(11, Math.round(px * .33)) }}
       >
         {showImage ? (
           <img

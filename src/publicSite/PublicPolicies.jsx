@@ -13,7 +13,7 @@ const cookieSections = [
 ];
 
 function LegalBlock({ block }) {
-  if (block.type === "contact") return <p><Link to={routes.contact}>{block.text}</Link></p>;
+  if (block.type === "contact") return <p>{block.text} <a href={`mailto:${block.email}`}>{block.email}</a></p>;
   if (block.type === "h4") return <h3>{block.text}</h3>;
   if (block.type === "ul" || block.type === "ol") {
     const List = block.type;
@@ -37,9 +37,6 @@ export default function PublicPolicies({ pathname }) {
   return <>
     <PageHeader title={isPrivacy ? "Privacy policy" : "Terms of service"}
       description={`Last updated ${isPrivacy ? PRIVACY_LAST_UPDATED : TERMS_LAST_UPDATED}`} compact />
-    <p className="ps-message ps-policy-notice">
-      Our support and privacy inboxes are pending verification. Keep personal and account information private until a verified address is listed on <Link to={routes.contact}>Contact</Link>.
-    </p>
     <ArticleLayout sections={contents}>
       {sections.map(({ title, blocks }, index) => <section key={title} id={contents[index][0]}>
         <h2>{title}</h2>{blocks.map((block, i) => <LegalBlock block={block} key={i} />)}

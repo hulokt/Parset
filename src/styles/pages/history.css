@@ -3,10 +3,22 @@
 .history-bar__tools { display: flex; gap: 8px; }
 .history-bar__tools .ps-search { width: 260px; }
 
-.history-month { margin-bottom: 32px; }
-.history-month > h2 { margin: 0 0 4px; font: 500 14px/20px var(--ps-font); color: var(--ps-text-3); }
+.history-month { margin-bottom: 48px; }
+.history-month > h2 { position: sticky; top: 0; z-index: 2; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 -12px; padding: 12px 12px 10px; border-bottom: 1px solid var(--ps-line-strong); background: var(--ps-page); font: 500 20px/28px var(--ps-font); letter-spacing: -.012em; color: var(--ps-ink); }
+.history-month > h2 span { font: 400 14px/20px var(--ps-font); letter-spacing: 0; color: var(--ps-text-2); font-variant-numeric: tabular-nums; }
+/* A day reads as one block: its date once, then its quizzes without lines between them. */
+.history .session-row { min-height: 66px; }
+.history .session-row[data-same-day] .session-row__date { opacity: 0; }
+.history .session-row[data-same-day]::before { left: 88px; border-color: color-mix(in srgb, var(--ps-line) 55%, transparent); }
+.history-more { display: flex; align-items: center; gap: 14px; font: 400 14px/20px var(--ps-font); color: var(--ps-text-2); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 720px) {
   .history-bar__tools { width: 100%; }
   .history-bar__tools .ps-search { flex: 1; width: auto; }
+}
+@media (max-width: 640px) {
+  .history-bar__tools { flex-wrap: wrap; }
+  .history-bar__tools .ps-search { flex: 1 0 100%; }
+  .history .session-row[data-same-day]::before { left: 64px; }
+  .history .session-row__name strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 }

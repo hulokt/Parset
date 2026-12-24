@@ -20,6 +20,7 @@ import {
   drillSectionDisplayLabel, filterUnattemptedQuestions, pickRandomQuestions,
 } from '../lib/drillUtils';
 import { hydrateFullQuestionsInOrderForQuiz } from '../lib/questionDetailFetch';
+import { WatchLink } from '../features/tutorials/Watch';
 import '../styles/pages/drills.css';
 
 const SUBJECTS = [SAT_SECTIONS.READING_WRITING, SAT_SECTIONS.MATH];
@@ -112,7 +113,7 @@ export default function DrillsPage({ questions = [], questionBankAnswerSummary, 
   const toggleTopic = name => setDomains(old => old.includes(name) ? old.filter(item => item !== name) : [...old, name]);
 
   return <div className="ps-page drills">
-    <header className="ps-header"><h1 className="ps-title">Practice Drills</h1></header>
+    <header className="ps-header"><div className="watch-title"><h1 className="ps-title">Practice Drills</h1><WatchLink id="practice-drills" /></div></header>
     <div className="drill-cards">{CARDS.map(([subject, kind, about]) => {
       const count = subject === DRILL_MIXED ? unattempted.length : subjectCounts[subject], accuracy = accuracyOf(subject), name = subject === DRILL_MIXED ? 'Both sections' : subject;
       return <article className="drill-card" key={subject}><DrillPreview kind={kind} />

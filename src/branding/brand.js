@@ -5,10 +5,22 @@ export const brand = {
   slug: "parset",
   origin: webOrigin,
   homeLabel: "Parset home",
+  emails: {
+    contact: "contact@parset.org",
+    support: "support@parset.org",
+    feedback: "feedback@parset.org",
+    privacy: "privacy@parset.org",
+    security: "security@parset.org",
+  },
   logos: {
     black: "/branding/Parset_logo_Black.png",
     white: "/branding/Parset_logo_White.png",
     blue: "/branding/Parset_logo_Blue.png",
+  },
+  // The large white wordmark in the hero, in the sizes it is shown at.
+  wordmark: {
+    srcSet: [720, 1280, 1800].map(width => `/branding/parset-wordmark-white-${width}.webp ${width}w`).join(", "),
+    sizes: "min(100vw - 32px, 1344px, 132svh)",
   },
   smallLogos: {
     black: "/branding/parset-logo-black-360.png",

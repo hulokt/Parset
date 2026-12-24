@@ -1,6 +1,7 @@
 // Admin wrapper — edits the shared Supabase catalog via QuestionLogger.
 import React, { useState, useRef } from 'react';
 import QuestionLogger from './QuestionLogger';
+import AbuseReports from '../components/account/AbuseReports';
 import { useGlobalCatalogQuestions } from '../hooks/useCatalogGlobal';
 
 const AdminPage = () => {
@@ -125,6 +126,7 @@ const AdminPage = () => {
   return (
     <div className="relative h-full overflow-hidden flex flex-col" style={{ background: 'var(--paper)' }}>
       <div className="relative z-10 h-full flex flex-col flex-1 overflow-auto">
+        <AbuseReports />
         <QuestionLogger
           questions={catalogArray}
           loading={loading}

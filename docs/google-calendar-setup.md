@@ -8,15 +8,23 @@ Use the existing dedicated Web application OAuth client and rename its display l
 | Authorized JavaScript origins | Leave empty. Parset opens a server-generated authorization URL and exchanges the code in its Supabase Edge Function. |
 | Authorized redirect URI | `https://cnlwpcdbzovrekmtukjr.supabase.co/functions/v1/google-calendar/callback` |
 | Where redirect URI is set | `GOOGLE_CALENDAR_CALLBACK_URL`, or `SUPABASE_URL` + `/functions/v1/google-calendar/callback` in `supabase/functions/google-calendar/index.ts`. The same URI is sent in the authorization request and token exchange. |
-| Local post-auth return | `http://localhost:5173/calendar?googleCalendar=connected` on success. The result may also be `denied` or `failed`. Google sends its code to the HTTPS callback. The callback sends the browser back to Calendar. |
-| Deployed function in the configured project | `https://cnlwpcdbzovrekmtukjr.supabase.co/functions/v1/google-calendar`. Deployment for this repository's updated version remains pending authorization for the intended environment. |
+| Local post-auth return | Google sends its code to the HTTPS callback, which forwards it to `http://localhost:5173/calendar#googleCalendar=finish&...`. The signed-in app then finishes the connection. A cancelled or unusable request returns with `?googleCalendar=denied` or `failed`. |
+| Deployed function in the configured project | `https://cnlwpcdbzovrekmtukjr.supabase.co/functions/v1/google-calendar`. `supabase/config.toml` keeps gateway JWT verification off for this function only. |
 | Local return allowlist | Set Edge secret `PARSET_CALENDAR_DEVELOPMENT_ORIGINS` to `http://localhost:5173` on the environment serving local OAuth tests. |
-| Production return origin | Defaults to `https://parset.org` in [the shared site configuration](../supabase/functions/_shared/webOrigin.js). A successful connection returns to `https://parset.org/calendar?googleCalendar=connected`. |
+| Production return origin | Defaults to `https://parset.org` in [the shared site configuration](../supabase/functions/_shared/webOrigin.js). Google returns to `https://parset.org/calendar`, where the signed-in app finishes the connection. |
 | Google Cloud credentials | Put the client ID in Edge secret `GOOGLE_CALENDAR_CLIENT_ID` and the client secret in Edge secret `GOOGLE_CALENDAR_CLIENT_SECRET`. |
 | Encryption key | Store 32 random bytes encoded as standard Base64 in Edge secret `GOOGLE_CALENDAR_TOKEN_KEY`. Keep the same key for the lifetime of existing connections. |
 | Browser environment | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` point to the chosen Supabase environment and its browser-safe key. No Google credential belongs in Vite. Restart Vite after changing frontend variables. |
 
-For an isolated Supabase environment, register that environment’s HTTPS callback instead of the configured project’s URI. Deploy the `google-calendar` function with gateway JWT verification disabled so Google can call the callback without a Parset token. Its app actions independently verify the signed-in user and its callback checks single-use state. New hosted Edge secrets are picked up by function invocations without redeploying the source. Deploy the changed source separately to enable this update’s reconnect behavior. Keep the production environment’s allowlist restricted to its intended origins.
+For an isolated Supabase environment, register that environment’s HTTPS callback instead of the configured project’s URI. Deploy the `google-calendar` function with gateway JWT verification disabled so Google can call the callback without a Parset token. Its app actions independently verify the signed-in user. New hosted Edge secrets are picked up by function invocations without redeploying the source. Deploy the changed source separately to enable this update’s reconnect behavior. Keep the production environment’s allowlist restricted to its intended origins.
+
+## How a connection is secured
+
+1. `connect` (signed in) stores a hash of the state, the PKCE verifier and a hash of a random browser key, and returns the key to the tab that asked. The tab keeps it in `sessionStorage`.
+2. The callback stores no tokens and does not contact Google. It shortens the request to two minutes and returns the code to the site in the URL fragment.
+3. `finish` (signed in) requires the same user, the same origin and the browser key. It consumes the request before exchanging the code, so it works once.
+
+A link forwarded to someone else cannot connect their calendar: their browser does not hold the key. Keep it this way when changing the flow. Tests are in `supabase/functions/google-calendar/oauth.test.js`.
 
 ## Upgrading an existing deployment
 

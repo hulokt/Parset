@@ -14,11 +14,10 @@
 .rail .rail__close { display: none; }
 .rail__nav { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 0 16px 12px; overflow: hidden auto; scrollbar-width: none; }
 .rail__group { padding: 14px 0; }
-.rail__group:first-child { padding-top: 0; }
 .rail__group + .rail__group { border-top: 1px solid var(--ps-shell-line); }
 .rail__group h2 { margin: 0 0 6px 12px; font: 500 13px/18px var(--ps-font); color: var(--ps-text-3); }
 .rail__list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.rail__list--end { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--ps-shell-line); }
+.rail__list--home { padding-bottom: 14px; border-bottom: 1px solid var(--ps-shell-line); }
 .rail-link { position: relative; display: flex; align-items: center; gap: 12px; height: 42px; flex: none; padding: 0 12px; border-radius: 12px; color: var(--ps-text-2); text-decoration: none; transition: color 180ms, background-color 180ms; }
 .rail-link > :not(.rail-link__pill) { position: relative; }
 .rail-link__icon { display: grid; place-items: center; width: 22px; height: 22px; flex: none; color: inherit; transition: transform 260ms var(--ps-ease); }
@@ -32,7 +31,9 @@
 .rail__foot { padding: 0 16px 14px; }
 .rail-account { display: flex; align-items: center; gap: 12px; width: 100%; height: 50px; padding: 0 14px 0 6px; border: 0; border-radius: 25px; background: transparent; font: 500 15px/20px var(--ps-font); color: var(--ps-ink); text-align: left; cursor: pointer; transition: background-color 180ms; }
 .rail-account:hover, .rail-account[data-state="open"] { background: var(--ps-shell-hover); }
-.rail-account__name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-account__name { flex: 1; min-width: 0; }
+.rail-account__name > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-account__name small { font: 400 13px/17px var(--ps-font); color: var(--ps-text-3); }
 .rail-account svg { width: 14px; height: 14px; color: var(--ps-text-3); flex: none; }
 
 .app-shell[data-collapsed] .rail__brand { flex-direction: column; justify-content: center; gap: 10px; height: 112px; padding: 14px 0 0; }
@@ -44,11 +45,12 @@
 .app-shell[data-collapsed] .rail-link .rail-link__count { position: absolute; top: -2px; right: -4px; min-width: 18px; margin: 0; padding: 0 4px; line-height: 18px; }
 
 .account-menu { width: 272px; border-radius: 16px; }
-.account-menu__head { display: flex; align-items: center; gap: 12px; padding: 8px 10px 10px; }
-.account-menu__head > div:last-child { min-width: 0; }
-.account-menu__head :is(strong, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu__head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 8px 10px 10px; }
+.account-menu__head > .copy-name { width: 100%; }
+.account-menu__head > div:nth-child(2) { flex: 1; min-width: 0; }
+.account-menu__head > div:nth-child(2) :is(strong, span), .account-menu__head > div:nth-child(2) > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu__head strong { font: 500 14px/20px var(--ps-font); }
-.account-menu__head > div:last-child > span { font: 400 13px/18px var(--ps-font); color: var(--ps-text-3); }
+.account-menu__head > div:nth-child(2) > span { font: 400 13px/18px var(--ps-font); color: var(--ps-text-3); }
 .account-menu__theme { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 10px; }
 
 .shell-bar { display: none; }

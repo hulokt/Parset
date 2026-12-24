@@ -1,4 +1,4 @@
-// Missed official questions and self-logged mistakes, ready to practise again.
+// Missed official questions and self-logged mistakes, ready to practice again.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { routes } from '../app/routes';
@@ -12,6 +12,7 @@ import { useReviewMistakes } from '../hooks/useReviewMistakes';
 import { filterPreviewsByLocalNeedle } from '../lib/previewText';
 import { fetchCatalogQuestionDetail, fetchUserQuestionDetail, hydrateFullQuestionsInOrderForQuiz, hydrateQuestionImagesForQuestion } from '../lib/questionDetailFetch';
 import { formatRelativeTime } from '../lib/utils';
+import { WatchLink } from '../features/tutorials/Watch';
 import '../styles/pages/mistakes.css';
 
 const PAGE = 25, QUICK = 10, WEEK = 7 * 864e5;
@@ -84,7 +85,7 @@ export default function ReviewMistakesPage({ onStartQuiz }) {
   ];
   const quick = filtered.slice(0, QUICK).map(item => item.id);
   return <div className="ps-page mistakes">
-    <header className="ps-header"><div><h1 className="ps-title">Review Mistakes</h1>{!waiting && mistakes.length > 0 && <p className="ps-body">{plural(mistakes.length, 'question')} to review</p>}</div>
+    <header className="ps-header"><div><div className="watch-title"><h1 className="ps-title">Review Mistakes</h1><WatchLink id="review-mistakes" /></div>{!waiting && mistakes.length > 0 && <p className="ps-body">{plural(mistakes.length, 'question')} to review</p>}</div>
       {quick.length > 0 && <Button busy={starting} onClick={() => start(quick)}>{quick.length === 1 ? 'Review it now' : `Review ${quick.length} now`}</Button>}</header>
     {startError && <p className="ps-notice ps-notice--error mistakes__error" role="alert">{startError}</p>}
     <Tabs label="Kind of mistake" value={tab} onChange={switchTab} tabs={[{ value: 'catalog', label: 'Missed', count: catalogMisses?.length }, { value: 'logged', label: 'Logged by you', count: loggedCount ?? loggedMistakes?.length }]} />

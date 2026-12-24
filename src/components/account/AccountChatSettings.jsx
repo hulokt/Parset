@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AccountToggle } from '../account/AccountToggle';
 import { chatFetchSettings, chatUpdateSettings } from '../../lib/chat/chatApi';
+import UsernameForm from './UsernameForm';
 import { useChat } from '../../features/chat/ChatProvider';
 
 export default function AccountChatSettings() {
@@ -85,18 +86,18 @@ export default function AccountChatSettings() {
       items: [
         {
           key: 'allow_name_search',
-          label: 'Allow people to find me by name',
-          desc: 'Others can discover you when searching by display name.',
+          label: 'Let people add me by username',
+          desc: 'They need your exact username. Nobody can browse or search for accounts.',
         },
         {
           key: 'allow_email_search',
-          label: 'Allow people to find me by email',
-          desc: 'Others can discover you when searching by email address.',
+          label: 'Let people add me by email',
+          desc: 'They need your full email address, and never see it anywhere in Parset.',
         },
         {
           key: 'allow_direct_requests',
-          label: 'Allow direct chat requests',
-          desc: 'People you do not know can request to message you.',
+          label: 'Take new requests',
+          desc: 'Turn this off to stop all new requests. The sender is not told.',
         },
       ],
     },
@@ -127,6 +128,7 @@ export default function AccountChatSettings() {
           {error}
         </p>
       )}
+      <section className="mb-6"><UsernameForm /></section>
       {rows.map(({ section, items }) => (
         <div key={section} className="mb-6">
           <h3 className="mb-2 font-[family-name:var(--font-display)] text-[16px] font-light text-[var(--ink)]">
@@ -150,13 +152,13 @@ export default function AccountChatSettings() {
         </div>
       ))}
       <p className="text-[13px] text-[var(--muted)]">
-        Blocked users are managed in{' '}
+        See and unblock people in{' '}
         <button
           type="button"
           className="text-[var(--ink)] underline underline-offset-2 hover:no-underline"
           onClick={() => chat.openPeopleSection?.('blocked')}
         >
-          Messages → People → Blocked
+          Blocked people
         </button>
         .
       </p>

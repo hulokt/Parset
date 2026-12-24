@@ -10,8 +10,10 @@ import CalendarNotes from '../features/calendar/CalendarNotes';
 import { AgendaList, dateLabel, eventKind, MonthGrid, TimedSchedule } from '../features/calendar/CalendarViews';
 import { DayAgenda, EventDetail } from '../features/calendar/DayPanel';
 import { addCalendarDays, calendarDate, calendarRange, expandLocalEvent, localDay, overlapsEvent } from '../features/calendar/calendarModel';
-import { forgetGoogleCalendar, googleCalendar } from '../features/calendar/googleCalendar';
+import { finishGoogleCalendar, forgetGoogleCalendar, googleCalendar } from '../features/calendar/googleCalendar';
 import { describeQuiz, getQuizTitle } from '../features/quiz/quizDisplay';
+import useStudy from '../features/study/useStudy';
+import { WatchLink } from '../features/tutorials/Watch';
 import '../styles/pages/calendar.css';
 
 const VIEWS = ['month', 'week', 'day', 'agenda'];
@@ -23,7 +25,7 @@ const spanLabel = (from, to) => shortDate(from) + ' to ' + (from.getMonth() === 
 const isQuizEvent = event => ['planned', 'quiz'].includes(event.type);
 const scoreOf = quiz => quiz?.status === 'completed' && quiz.score != null ? Math.round(Number(quiz.score)) : null;
 
-export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertCalendarEvent, deleteCalendarEvent, allQuizzes = [], completedQuizzes = [], inProgressQuizzes = [] }) {
+export default function CalendarPage({ onStartQuiz, onStartSession, onResumeQuiz, calendarEvents = [], upsertCalendarEvent, deleteCalendarEvent, allQuizzes = [], completedQuizzes = [], inProgressQuizzes = [] }) {
   const [query, setQuery] = useSearchParams();
   const requestedDay = query.get('day');
   const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(requestedDay ?? '') && Number.isFinite(+calendarDate(requestedDay)) ? calendarDate(requestedDay) : new Date();
@@ -32,6 +34,7 @@ export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertC
   const noteDrafts = useRef(new Map());
   const { user } = useAuth();
   const { rows: performanceRows } = usePerformanceRows(user?.id);
+  const study = useStudy({ onStartQuiz: onStartSession, onResumeQuiz }), { plan, tasks, preferences } = study, planned = plan?.status === 'active' ? tasks : null;
   const suggestions = useMemo(() => weakestSkills(performanceRows), [performanceRows]);
   const rowsByQuiz = useMemo(() => groupRows(performanceRows, row => String(row.quiz_id)), [performanceRows]);
   const [showSources, setShowSources] = useState({ parset: true, google: true });
@@ -65,10 +68,17 @@ export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertC
     return () => { current = false; };
   }, [revision]);
   useEffect(() => {
+    const finishing = finishGoogleCalendar();
+    if (!finishing) return;
+    setGoogleOpen(true); setMessage('Connecting Google Calendar');
+    finishing.then(() => { setRevision(value => value + 1); setMessage('Google Calendar is connected.'); })
+      .catch(error => setMessage(error.message));
+  }, []);
+  useEffect(() => {
     const result = query.get('googleCalendar');
     if (!result) return;
     setGoogleOpen(true);
-    setMessage(result === 'connected' ? 'Google Calendar is connected.' : result === 'denied' ? 'The connection was cancelled.' : 'Google Calendar could not be connected. Try again.');
+    setMessage(result === 'denied' ? 'The connection was cancelled.' : 'Google Calendar could not be connected. Try again.');
     setQuery(prev => { prev.delete('googleCalendar'); return prev; }, { replace: true });
   }, [query, setQuery]);
   useEffect(() => {
@@ -97,8 +107,19 @@ export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertC
       byId.set(legacy, byId.has(legacy) ? null : quiz);
       if (quiz.relationalId && String(quiz.relationalId) !== legacy) byId.set(String(quiz.relationalId), quiz);
     }
-    const linked = new Set();
-    const saved = loadedEvents.filter(event => event.type !== 'notes').map(event => {
+    // The study plan is read straight from the plan, so it is always complete and up to date.
+    const linked = new Set(), clock = {}, taskIds = new Set(tasks.map(task => String(task.id)));
+    const sessions = (planned ?? []).filter(task => !['skipped', 'missed'].includes(task.status)).map(task => {
+      const quiz = task.session_key ? byId.get(String(task.session_key)) : null, day = calendarDate(task.day), timed = Boolean(preferences?.start_time);
+      if (task.session_key) linked.add(String(task.session_key));
+      const start = timed ? clock[task.day] ?? new Date(`${task.day}T${preferences.start_time}`) : day, end = timed ? new Date(+start + task.minutes * 60000) : addCalendarDays(day, 1);
+      clock[task.day] = end;
+      return { key: `plan:${task.id}`, source: 'parset', synthetic: true, plan: true, task, title: task.title, content: task.reason, totalQuestions: task.questions, start, end, allDay: !timed,
+        quizId: task.status === 'done' ? quiz?.id : undefined, score: task.status === 'done' ? scoreOf(quiz) : null, status: { done: 'completed', in_progress: 'in-progress' }[task.status] ?? 'planned' };
+    });
+    if (planned && preferences?.sat_date) { const day = calendarDate(preferences.sat_date); sessions.unshift({ key: 'plan:test-day', source: 'parset', synthetic: true, plan: true, title: 'SAT', content: 'Test day. Bring your device, charger, admission ticket and photo ID.', start: day, end: addCalendarDays(day, 1), allDay: true, status: 'test' }); }
+    // Copies of sessions made before the calendar showed the plan itself.
+    const saved = loadedEvents.filter(event => event.type !== 'notes' && !taskIds.has(String(event.id))).map(event => {
       const quiz = isQuizEvent(event);
       const allDay = event.allDay || (!event.endAt && (quiz || Boolean(event.date)));
       const start = allDay ? calendarDate(event.date || localDay(new Date(event.startAt))) : new Date(event.startAt || event.date);
@@ -123,8 +144,8 @@ export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertC
         start, end: addCalendarDays(start, 1), allDay: true, quiz: true, quizId: quiz.id, quizNumber: quiz.quizNumber,
         status: completed ? 'completed' : 'in-progress', totalQuestions: quiz.totalQuestions });
     }
-    return saved;
-  }, [calendarEvents, allQuizzes, completedQuizzes, inProgressQuizzes, rowsByQuiz]); // eslint-disable-line react-hooks/exhaustive-deps
+    return [...sessions, ...saved];
+  }, [calendarEvents, allQuizzes, completedQuizzes, inProgressQuizzes, rowsByQuiz, tasks, planned, preferences]); // eslint-disable-line react-hooks/exhaustive-deps
   const events = useMemo(() => {
     const saved = savedEvents;
     const mirrored = new Set(saved.map(event => event.relationalId).filter(Boolean));
@@ -142,7 +163,7 @@ export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertC
   const dayEvents = visibleEvents.filter(event => overlapsEvent(event, selected));
   const upcoming = useMemo(() => {
     const now = new Date(), until = addCalendarDays(now, 60);
-    return savedEvents.filter(event => eventKind(event) === 'planned').flatMap(event => expandLocalEvent(event, now, until)).sort((a, b) => a.start - b.start);
+    return savedEvents.filter(event => ['planned', 'test'].includes(eventKind(event))).flatMap(event => expandLocalEvent(event, now, until)).sort((a, b) => a.start - b.start);
   }, [savedEvents]);
   const dateTitle = view === 'month' ? anchor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
     : view === 'day' ? dateLabel(anchor) : spanLabel(dates[0], dates.at(-1));
@@ -177,7 +198,7 @@ export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertC
     start: new Date(editor.day + 'T' + (editor.allDay ? '00:00' : editor.start)),
     end: editor.allDay ? addCalendarDays(calendarDate(editor.endDay), 1) : new Date(editor.endDay + 'T' + editor.end),
   };
-  const conflicts = editorBounds ? events.filter(event => event.id !== editor.id && !(event.quiz && event.allDay) && new Date(event.start) < editorBounds.end && new Date(event.end) > editorBounds.start) : [];
+  const conflicts = editorBounds ? events.filter(event => event.id !== editor.id && !((event.quiz || event.plan) && event.allDay) && new Date(event.start) < editorBounds.end && new Date(event.end) > editorBounds.start) : [];
   const patch = changes => { setEditor(old => ({ ...old, ...changes })); setAvailability(''); };
   const saveEvent = async event => {
     event.preventDefault();
@@ -246,7 +267,7 @@ export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertC
     for (let i = 0; i < 96; i++) {
       next = new Date(+next + 30 * 60000);
       const end = new Date(+next + length);
-      if (next.getHours() < 8 || end.getHours() >= 22 || events.some(item => !(item.quiz && item.allDay) && new Date(item.start) < end && new Date(item.end) > next)) continue;
+      if (next.getHours() < 8 || end.getHours() >= 22 || events.some(item => !((item.quiz || item.plan) && item.allDay) && new Date(item.start) < end && new Date(item.end) > next)) continue;
       patch({ day: localDay(next), endDay: localDay(end), start: inputTime(next), end: inputTime(end) });
       setAvailability('Moved to the next free time. Check it before you save.');
       return;
@@ -255,11 +276,12 @@ export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertC
   };
 
   const chooseView = value => { setView(value); setAnchor(calendarDate(selected)); try { localStorage.setItem(VIEW_KEY, value); } catch { /* optional */ } };
+  const startTask = task => { setMessage(''); study.start(task).catch(cause => setMessage(cause.message || 'This session could not start. Try again.')); };
   const googleState = !google ? 'checking' : google.connected ? 'on' : 'off';
 
   return <div className="ps-page calendar">
     <header className="calendar__bar">
-      <h1 className="ps-title"><span className="ps-sr">Calendar, </span>{dateTitle}</h1>
+      <div className="watch-title"><h1 className="ps-title"><span className="ps-sr">Calendar, </span>{dateTitle}</h1><WatchLink id="planning-sessions" /></div>
       <div className="calendar__move"><IconButton bordered icon={ChevronLeft} label="Previous" onClick={() => move(-1)} /><IconButton bordered icon={ChevronRight} label="Next" onClick={() => move(1)} /><Button onClick={todayNow}>Today</Button></div>
       <button type="button" className="calendar__google" data-state={googleState} onClick={() => { setGoogleOpen(true); setMessage(''); }}><i aria-hidden="true" />Google Calendar<span className="ps-sr">{{ checking: ', checking', on: ', connected', off: ', not connected' }[googleState]}</span></button>
       <SegmentedControl label="Calendar view" value={view} onChange={chooseView} options={VIEWS.map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) }))} />
@@ -274,8 +296,8 @@ export default function CalendarPage({ onStartQuiz, calendarEvents = [], upsertC
       </div>
       <aside className="calendar__panel" aria-label="Selected day">
         <div className="calendar__day" key={`day-${detail ? detail.key : selected}`} tabIndex={-1}>{detail ? <EventDetail key={detail.key} item={detail} busy={busy} canEdit={canEdit} hasGoogleCopy={Boolean(google?.canWrite && google.links?.some(item => item.event_id === detail.relationalId))}
-          onBack={() => setDetail(null)} onEdit={() => editEvent(detail)} onRemove={removeEvent} onStartQuiz={onStartQuiz} />
-          : <DayAgenda day={selected} today={today} events={dayEvents} suggestions={suggestions} upcoming={upcoming.filter(event => !overlapsEvent(event, selected)).slice(0, 4)} onOpen={openDetail} onNew={newEvent} onStartQuiz={onStartQuiz} />}</div>
+          onBack={() => setDetail(null)} onEdit={() => editEvent(detail)} onRemove={removeEvent} onStartQuiz={onStartQuiz} onStartTask={startTask} starting={study.starting} />
+          : <DayAgenda day={selected} today={today} events={dayEvents} suggestions={suggestions} upcoming={upcoming.filter(event => !overlapsEvent(event, selected)).slice(0, 4)} onOpen={openDetail} onNew={newEvent} onStartQuiz={onStartQuiz} onStartTask={startTask} starting={study.starting} />}</div>
         <CalendarNotes key={selected} day={selected} events={loadedEvents} save={upsertCalendarEvent} drafts={noteDrafts} />
       </aside>
     </div>

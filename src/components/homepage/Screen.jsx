@@ -1,6 +1,6 @@
 const root = `${import.meta.env.BASE_URL}images/homepage/`;
 // The static host caches screenshots as immutable for a year.
-const screenshot = name => `${root}${name}.webp?v=parset-logo`;
+const screenshot = name => `${root}${name}.webp?v=4`;
 
 /** A real app screen in a tablet frame, or a phone frame on small screens. The frame never covers the picture. */
 export default function Screen({ name, phone = name, alt = '', plain = false, className = '', ...props }) {

@@ -110,3 +110,5 @@ scripts/catalog/catalog-build-audit.json
 scripts/catalog/catalog-recovery-audit.json
 src/data/catalog/generated/stats.json
 codebase-audit-scan-temp.json
+# Tutorial recordings that are only steps on the way to public/tutorials
+video/work/

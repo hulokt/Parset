@@ -1,7 +1,9 @@
 import React, { useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { ArrowLeft, Menu, X } from "../components/ui/icons";
+import { ArrowLeft, Menu, X } from "../components/ui/publicIcons";
+import { useInBrowser } from "../app/prerendered";
 import { routes } from "../app/routes";
+import useYear from "../hooks/useYear";
 import { brand } from "../branding/brand";
 import BrandLogo from "../branding/BrandLogo";
 import { isInformationPath } from "./metadata";
@@ -60,6 +62,7 @@ function PublicNavbar() {
 }
 
 function PublicFooter() {
+  const year = useYear();
   return <footer className="ps-container ps-footer">
     <div className="ps-footer-panel">
       <div><Wordmark variant="white" /><p>SAT practice, review, and progress tracking.</p></div>
@@ -70,14 +73,14 @@ function PublicFooter() {
           </ul>
         </div>)}
       </nav>
-      <small>© {new Date().getFullYear()} {brand.name}</small>
+      <small>© {year} {brand.name}</small>
     </div>
   </footer>;
 }
 
 export function PublicLayout({ children }) {
-  const { state } = useLocation();
-  const returnTo = typeof state?.returnTo === "string" && /^\/(?![/\\])/.test(state.returnTo) ? state.returnTo : "";
+  const { state } = useLocation(), inBrowser = useInBrowser();
+  const returnTo = inBrowser && typeof state?.returnTo === "string" && /^\/(?![/\\])/.test(state.returnTo) ? state.returnTo : "";
   return <div className="ps-site">
     <a className="ps-skip" href="#ps-content">Skip to content</a>
     <PublicNavbar />

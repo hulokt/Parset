@@ -1,8 +1,9 @@
+import { brand } from '../branding/brand.js';
 /**
  * Privacy Policy — rendered only on /privacy-policy
  */
 
-export const PRIVACY_LAST_UPDATED = 'December 16, 2026';
+export const PRIVACY_LAST_UPDATED = 'December 22, 2026';
 
 /** @typedef {{ type?: 'p'|'ul'|'h4'|'contact', text?: string, items?: string[] }} PrivacyBlock */
 
@@ -14,6 +15,15 @@ export const PRIVACY_SECTIONS = [
       { type: 'p', text: 'If you connect Google Calendar, Parset uses the permissions you grant to list calendars, display events for the dates you view, and create or edit events when you explicitly choose a Google destination. You can limit which calendars are displayed or show busy blocks instead of event titles.' },
       { type: 'p', text: 'Parset keeps encrypted Google credentials on its servers and stores your calendar preferences and the identifiers needed to update synchronized study events. Google event details and daily Parset notes are kept separate. Parset does not use Google Calendar data for advertising, model training, or AI coaching.' },
       { type: 'p', text: 'Disconnecting removes the saved connection and synchronization links from Parset and attempts to revoke Google access. Events already created in Google Calendar remain there. You can also remove access through your Google Account settings.' },
+    ],
+  },
+  {
+    title: 'Study plans, SAT scores and studying with others',
+    blocks: [
+      { type: 'p', text: 'If you make a study plan, Parset saves your test date, goal, study days and the sessions created from them. If you add a score report, the file is read in your browser and is not uploaded or stored by Parset. Only the scores and topic results you confirm are saved, and you can delete them at any time.' },
+      { type: 'p', text: 'Other people can find you only by entering your exact username or your exact email address. Parset does not show your email address to other people and does not tell someone whether an email address belongs to an account.' },
+      { type: 'p', text: 'In a study room, the other people in the room see your username, whether you are there, and how many questions you have answered. They do not see your answers during independent practice, and they see your score only if you choose to share it. When you work through questions together, everyone sees how many people chose each answer once it is shown. In a small room that can reveal what each person chose. Notes you write in a room are visible to the people in it.' },
+      { type: 'p', text: 'When you report someone, Parset saves your report and a copy of the message or note you reported so that an administrator can review it.' },
     ],
   },
   {
@@ -39,7 +49,7 @@ export const PRIVACY_SECTIONS = [
         text:
           'Parset is a free SAT preparation and study platform. It helps users log questions, practice with quizzes, review explanations, track performance and view study analytics.',
       },
-      { type: 'contact', text: 'Check the status of the Parset privacy inbox' },
+      { type: 'contact', text: 'Privacy inbox:', email: brand.emails.privacy },
       { type: 'p', text: 'Location: Florida, United States' },
     ],
   },
@@ -568,7 +578,7 @@ export const PRIVACY_SECTIONS = [
   {
     title: '22. Contact us',
     blocks: [
-      { type: 'contact', text: 'Check contact options for Parset privacy questions and requests' },
+      { type: 'contact', text: 'Email privacy questions and requests to', email: brand.emails.privacy },
       { type: 'p', text: 'Location: Florida, United States' },
     ],
   },

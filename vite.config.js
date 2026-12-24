@@ -6,6 +6,8 @@ import publicSiteMetadata from './scripts/publicSiteMetadata.mjs'
 export default defineConfig(({ mode }) => ({
   plugins: [react(), publicSiteMetadata()],
   base: '/',
+  // Lets a page built in one year match itself in the next (src/hooks/useYear.js).
+  define: { __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()) },
   
   // Keep the public landing and app entry imports separate during minification.
   build: {

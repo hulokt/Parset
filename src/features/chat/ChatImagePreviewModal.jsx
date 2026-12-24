@@ -1,60 +1,27 @@
-import React, { useEffect, useRef, useState } from 'react';
+// Full-screen picture, rendered on document.body so no pane can clip it.
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from '../../components/ui/icons';
 
-/**
- * Full-screen image preview rendered on document.body (avoids chat panel overflow).
- */
-export default function ChatImagePreviewModal({ open, src, onClose, loading = false, error = false }) {
-  const openedAtRef = useRef(0);
+export default function ChatImagePreviewModal({ open, src, name = 'Image', onClose }) {
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      openedAtRef.current = Date.now();
-      setFailed(false);
-    }
-  }, [open, src]);
-
+  const close = useRef(null), latestClose = useRef(onClose);
+  latestClose.current = onClose;
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+    setFailed(false);
+    const opener = document.activeElement;
+    close.current?.focus();
+    const onKey = event => {
+      if (event.key === 'Escape') { event.stopPropagation(); latestClose.current(); }
+      if (event.key === 'Tab') { event.preventDefault(); close.current?.focus(); }
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
+    document.addEventListener('keydown', onKey, true);
+    return () => { document.removeEventListener('keydown', onKey, true); opener?.focus?.({ preventScroll: true }); };
+  }, [open]);
   if (!open) return null;
-
-  const handleBackdrop = () => {
-    if (Date.now() - openedAtRef.current < 280) return;
-    onClose();
-  };
-
-  return createPortal(
-    <div
-      className="chat-attachment-modal chat-attachment-modal-portal"
-      onClick={handleBackdrop}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Image preview"
-    >
-      {error ? (
-        <p className="chat-attachment-modal-error">Could not load image.</p>
-      ) : loading || !src ? (
-        <p className="chat-attachment-modal-error">Loading image…</p>
-      ) : failed ? (
-        <p className="chat-attachment-modal-error">Could not load image preview.</p>
-      ) : (
-        <img
-          src={src}
-          alt=""
-          className="chat-attachment-modal-img"
-          onClick={(e) => e.stopPropagation()}
-          onError={() => setFailed(true)}
-        />
-      )}
-    </div>,
-    document.body,
-  );
+  return createPortal(<div className="chat-lightbox" role="dialog" aria-modal="true" aria-label={name} onClick={onClose}>
+    <button ref={close} type="button" aria-label="Close"><X aria-hidden="true" /></button>
+    {failed || !src ? <p>This picture could not load.</p> : <img src={src} alt={name} onClick={event => event.stopPropagation()} onError={() => setFailed(true)} />}
+  </div>, document.body);
 }

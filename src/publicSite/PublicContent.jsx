@@ -1,14 +1,16 @@
-import React, { lazy, Suspense, useState } from "react";
-import { ArrowUpRight } from "../components/ui/icons";
-import { Link, useLocation } from "react-router-dom";
+import React, { lazy, Suspense, useEffect, useState } from "react";
+import { ArrowUpRight } from "../components/ui/publicIcons";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { brand } from "../branding/brand";
 import { routes } from "../app/routes";
 import { PageHeader, PublicLayout, ActionLink, Breadcrumbs, ArticleLayout, Accordion } from "./PublicLayout";
-import { informationPages, normalizePublicPath, tutorialInfo, tutorialPath } from "./metadata";
-import { workflows, tutorials, helpTopics } from "./studyContent";
+import { tutorial } from "../features/tutorials/catalog";
+import { informationPages, movedTutorials, normalizePublicPath, tutorialPath } from "./metadata";
+import { workflows, helpTopics } from "./studyContent";
 const PublicPolicies = lazy(() => import("./PublicPolicies"));
+const Learn = lazy(() => import("../features/tutorials/Learn"));
 
 const officialPractice = "https://satsuite.collegeboard.org/practice";
-const tutorialGroups = [...new Set(Object.values(tutorials).map(({ topic }) => topic))];
 const matchSearch = (text, query) => query.toLowerCase().trim().split(/\s+/).every((word) => text.toLowerCase().includes(word));
 
 function Features() {
@@ -24,7 +26,7 @@ function Features() {
       <div className="ps-lined ps-copy">
         {workflows.map(([id, title, detail, slug], index) => <section id={id} key={id}>
           <span className="ps-step-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-          <h2>{title}</h2><p>{detail}</p><Link to={tutorialPath(slug)}>{tutorialInfo[slug][0]}</Link>
+          <h2>{title}</h2><p>{detail}</p><Link to={tutorialPath(slug)}>{tutorial(slug).title}</Link>
         </section>)}
       </div>
     </div>
@@ -35,7 +37,7 @@ function Practice() {
   return <>
     <PageHeader title="SAT practice quizzes" description="Build a quiz from the questions you want to work on. Set a timer if it helps, then go back through your answers.">
       <ActionLink to={routes.selector}>Open Question Bank</ActionLink>
-      <ActionLink to={tutorialPath("build-a-quiz")} secondary>How to build a quiz</ActionLink>
+      <ActionLink to={tutorialPath("custom-practice")} secondary>How to build a quiz</ActionLink>
     </PageHeader>
     <div className="ps-split ps-section">
       <section className="ps-copy ps-lined" aria-label="Practice options">
@@ -55,7 +57,7 @@ function StudyPlans() {
   return <>
     <PageHeader title="SAT study planning" description="Put practice on your calendar and write down what you want to revisit.">
       <ActionLink to={routes.calendar}>Open Calendar</ActionLink>
-      <ActionLink to={tutorialPath("schedule-practice")} secondary>Schedule a quiz</ActionLink>
+      <ActionLink to={tutorialPath("planning-sessions")} secondary>Schedule a quiz</ActionLink>
     </PageHeader>
     <div className="ps-split ps-section">
       <section className="ps-copy ps-lined" aria-label="Planning a study week">
@@ -80,13 +82,13 @@ function Pricing() {
     <PageHeader title="Pricing" description="Parset offers a free account for SAT practice, mistake review, and progress tracking." />
     <div className="ps-split ps-section">
       <section className="ps-context ps-copy"><h2>Free account</h2><p className="ps-price"><strong>$0</strong> to get started</p>
-        <ul><li>Question Bank and custom quizzes</li><li>Mistake Log and Mistake Review</li><li>Quiz History and Analytics</li><li>Calendar scheduling and study notes</li></ul>
+        <ul><li>Question Bank and custom quizzes</li><li>Mistake Log and Mistake Review</li><li>Quiz History and Analytics</li><li>Study plans and saved SAT scores</li><li>Study rooms with people you know</li><li>Messages, calls and screen sharing</li><li>Calendar scheduling and study notes</li></ul>
         <div><ActionLink to={routes.signup}>Create a free account</ActionLink></div>
       </section>
       <section><h2>Common questions</h2>
         <Accordion items={[
           ["Do I need an account to practice?", <>You can <a href={routes.home}>try a sample question on the homepage</a>. Create an account to build quizzes and save your progress.</>],
-          ["Where can I see how practice works?", <>Browse <Link to={routes.practiceTests}>practice options</Link> or follow the <Link to={tutorialPath("build-a-quiz")}>custom quiz tutorial</Link>.</>],
+          ["Where can I see how practice works?", <>Browse <Link to={routes.practiceTests}>practice options</Link> or follow the <Link to={tutorialPath("custom-practice")}>custom quiz tutorial</Link>.</>],
         ]} />
       </section>
     </div>
@@ -117,48 +119,19 @@ function Blog() {
   </>;
 }
 
-function Tutorials({ slug }) {
-  const [query, setQuery] = useState("");
-  const [topic, setTopic] = useState("");
-  if (slug) {
-    if (!Object.hasOwn(tutorials, slug)) return <Missing />;
-    return <TutorialArticle slug={slug} />;
-  }
-  const matches = Object.entries(tutorials).filter(([id, guide]) =>
-    (!topic || guide.topic === topic) && matchSearch([...tutorialInfo[id], guide.topic, guide.sections.flat(2)].join(" "), query));
-  return <>
-    <PageHeader title="Parset tutorials" description="Follow step-by-step instructions for practice, review, progress tracking, and study planning." />
-    <div className="ps-filter">
-      <div className="ps-field"><label htmlFor="tutorial-search">Search tutorials</label>
-        <input id="tutorial-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-      <div className="ps-field"><label htmlFor="tutorial-topic">Topic</label>
-        <select id="tutorial-topic" value={topic} onChange={(event) => setTopic(event.target.value)}>
-          <option value="">All topics</option>{tutorialGroups.map((name) => <option key={name}>{name}</option>)}
-        </select></div>
-    </div>
-    <div className="ps-lined">{matches.map(([id, guide]) => <article className="ps-list-entry" key={id}>
-      <div><h3><Link to={tutorialPath(id)}>{tutorialInfo[id][0]}</Link></h3><p>{guide.topic} · {tutorialInfo[id][1]}</p></div>
-      <ArrowUpRight size={20} aria-hidden="true" />
-    </article>)}</div>
-    {!matches.length && <p className="ps-message" role="status">No tutorials match that search.</p>}
-  </>;
+function Tutorials({ slug, start }) {
+  if (slug && !tutorial(slug)) return Object.hasOwn(movedTutorials, slug) ? <Moved to={movedTutorials[slug]} /> : <Missing />;
+  return <Suspense fallback={<PageHeader title={slug ? tutorial(slug).title : "Tutorials"} compact />}>
+    <Learn id={slug || undefined} base={routes.tutorials} start={start} action={AppLink} finish={{ to: routes.signup, label: "Create a free account" }} />
+  </Suspense>;
 }
-
-function TutorialArticle({ slug }) {
-  const [title, description] = tutorialInfo[slug];
-  const { sections, action } = tutorials[slug];
-  const contents = sections.map(([heading], index) => [`step-${index + 1}`, heading]);
-  return <>
-    <Breadcrumbs items={[["Tutorials", routes.tutorials], [title]]} />
-    <PageHeader title={title} description={description} compact />
-    <ArticleLayout sections={contents}>
-      {sections.map(([heading, paragraphs], index) => <section key={heading} id={contents[index][0]}>
-        <h2>{heading}</h2>{paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-      </section>)}
-      <div className="ps-actions"><ActionLink to={action[1]}>{action[0]}</ActionLink></div>
-    </ArticleLayout>
-  </>;
+function Moved({ to }) {
+  const navigate = useNavigate();
+  useEffect(() => { navigate(tutorialPath(to), { replace: true }); }, [to]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <PageHeader title={tutorial(to).title} compact><Link to={tutorialPath(to)}>Open the tutorial</Link></PageHeader>;
 }
+/** The app is another document, so its pages are plain links here. */
+const AppLink = ({ to, ...props }) => <a href={to} {...props} />;
 
 function Help() {
   const [query, setQuery] = useState("");
@@ -180,17 +153,22 @@ function Help() {
   </>;
 }
 
+const Email = ({ address }) => <a href={`mailto:${address}`}>{address}</a>;
+
 function Contact() {
   return <>
     <PageHeader title="Contact Parset" description="Find help with sign-in and your study tools." compact />
     <div className="ps-split">
       <section className="ps-context"><h2>Support</h2>
-        <p>A verified support inbox is pending. In the meantime, browse the help center for common questions.</p>
+        <p>Email <Email address={brand.emails.support} /> for help with your account, sign-in, or study tools. The help center answers common questions.</p>
         <div><ActionLink to={routes.help}>Open the help center</ActionLink></div>
       </section>
       <section className="ps-copy ps-lined">
         <div><h3>Sign-in and passwords</h3><p><a href={routes.forgotPassword}>Request a password reset link</a> or <Link to={routes.help}>check the help center</Link>.</p></div>
-        <div><h3>Privacy requests</h3><p>A verified privacy inbox is pending. Review the <Link to={routes.privacyPolicy}>privacy policy</Link> for information about your data and available account controls.</p></div>
+        <div><h3>General questions</h3><p><Email address={brand.emails.contact} /></p></div>
+        <div><h3>Feedback</h3><p><Email address={brand.emails.feedback} /></p></div>
+        <div><h3>Privacy requests</h3><p><Email address={brand.emails.privacy} />. The <Link to={routes.privacyPolicy}>privacy policy</Link> describes your data and account controls.</p></div>
+        <div><h3>Security reports</h3><p><Email address={brand.emails.security} /></p></div>
       </section>
     </div>
   </>;
@@ -227,13 +205,13 @@ function UtilityPage({ pathname }) {
 }
 
 export default function PublicContent() {
-  const pathname = normalizePublicPath(useLocation().pathname);
+  const location = useLocation(), pathname = normalizePublicPath(location.pathname);
   const Component = specialPages[pathname];
   let content;
   if (Component) content = <Component />;
   else if (Object.hasOwn(utilityPages, pathname)) content = <UtilityPage pathname={pathname} />;
   else if (pathname === routes.tutorials || pathname.startsWith(`${routes.tutorials}/`)) {
-    content = <Tutorials slug={pathname.slice(routes.tutorials.length + 1)} />;
+    content = <Tutorials slug={pathname.slice(routes.tutorials.length + 1)} start={Number(new URLSearchParams(location.search).get("at")) || 0} />;
   } else if ([routes.privacyPolicy, routes.terms, routes.cookies].includes(pathname)) {
     content = <Suspense fallback={<PageHeader title={informationPages[pathname].heading} compact />}>
       <PublicPolicies pathname={pathname} />

@@ -3,7 +3,40 @@ import { Link } from "react-router-dom";
 import { routes } from "../app/routes";
 import { useAuth } from "../contexts/AuthContext";
 import { MIN_PASSWORD_LENGTH, validateNewPassword } from "../lib/passwordValidation";
+import { authRedirectUrl } from "../lib/authRedirect";
+import { supabase } from "../lib/supabaseClient";
+import SetupSteps from "./SetupSteps";
 import { AuthLayout, emailError, focusField, FormField, FormMessage, GoogleButton } from "./AuthLayout";
+
+// Kept for this tab, so a reload while waiting for the email returns to the same place.
+const WAITING = "parset:confirm-email";
+const readWaiting = () => { try { return sessionStorage.getItem(WAITING) ?? ""; } catch { return ""; } };
+const writeWaiting = (email) => { try { if (email) sessionStorage.setItem(WAITING, email); else sessionStorage.removeItem(WAITING); } catch { /* storage may be blocked */ } };
+
+function ConfirmEmail({ email, onChange }) {
+  const [wait, setWait] = useState(60);
+  const [state, setState] = useState("");
+  useEffect(() => {
+    if (!wait) return undefined;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  async function resend() {
+    setState("busy");
+    const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: authRedirectUrl() } }).catch((cause) => ({ error: cause }));
+    setState(error ? (/rate_limit/.test(error.code ?? "") ? "limit" : "error") : "sent");
+    setWait(60);
+  }
+  return <AuthLayout title="Confirm your email">
+    <SetupSteps label="Account setup" steps={[{ name: "Account created", state: "done" }, { name: "Open the link we sent", note: email, state: "waiting" }, { name: "Start studying" }]} />
+    <FormMessage error={state === "error" || state === "limit"}>{{ sent: "We sent another email.", error: "We couldn’t send another email. Check your connection and try again.", limit: "Too many emails were sent. Wait a few minutes, then try again." }[state]}</FormMessage>
+    <div className="auth-actions">
+      <button type="button" className="auth-button" disabled={wait > 0 || state === "busy"} onClick={resend}>{state === "busy" ? "Sending…" : wait > 0 ? `Send again in ${wait} s` : "Send the email again"}</button>
+      <button type="button" className="auth-button auth-button--outline" onClick={onChange}>Use a different email</button>
+    </div>
+    <p className="auth-links">Check your spam folder too. <Link to={routes.login}>Already confirmed? Sign in</Link></p>
+  </AuthLayout>;
+}
 
 export default function AccountForm({ signup = false, submit }) {
   const { signInWithGoogle } = useAuth();
@@ -11,7 +44,8 @@ export default function AccountForm({ signup = false, submit }) {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState("");
-  const [confirmation, setConfirmation] = useState("");
+  const [confirmation, setConfirmation] = useState(() => signup ? readWaiting() : "");
+  useEffect(() => { if (!signup) writeWaiting(""); }, [signup]);
   // Email first, then the rest. Both steps are one form, so password managers still see the pair.
   const [step, setStep] = useState("email");
   const form = useRef(null);
@@ -74,6 +108,7 @@ export default function AccountForm({ signup = false, submit }) {
       const result = await submit({ ...values, email, firstName, lastName });
       if (signup && result?.requiresConfirmation) {
         setConfirmation(email);
+        writeWaiting(email);
         setValues((current) => ({ ...current, password: "" }));
       }
     } catch (error) {
@@ -106,15 +141,8 @@ export default function AccountForm({ signup = false, submit }) {
   }
 
 
-  if (confirmation) return <AuthLayout title="Check your email" description="Follow the confirmation link to finish creating your account."
-    >
-    <FormMessage>{confirmation}</FormMessage>
-    <div className="auth-actions">
-      <Link className="auth-button" to={routes.login}>Go to sign in</Link>
-      <button type="button" className="auth-button auth-button--outline" onClick={() => { setConfirmation(""); goTo("email"); }}>Use a different email</button>
-    </div>
-    <p className="auth-links">Check your spam folder if the email hasn’t arrived. <Link to={routes.contact}>Contact support</Link></p>
-  </AuthLayout>;
+  if (confirmation) return <ConfirmEmail email={confirmation} onChange={() => { writeWaiting(""); setConfirmation(""); goTo("email"); }} />;
+  if (signup && pending === "email") return <AuthLayout title="Setting up your account"><SetupSteps label="Account setup" steps={[{ name: "Creating your account", state: "now" }, { name: "Confirm your email" }, { name: "Start studying" }]} /></AuthLayout>;
 
   const details = step === "details";
   return <AuthLayout title={signup ? "Create your account" : "Welcome back"}>

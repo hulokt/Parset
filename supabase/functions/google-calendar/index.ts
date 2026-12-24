@@ -107,39 +107,69 @@ async function listCalendars(tokens: Tokens): Promise<Calendar[]> {
   } while (page && list.length < 2500);
   return list;
 }
+// Google's redirect proves nothing about who is at the keyboard, so it stores and activates nothing.
+// It only hands the one-time code back to the site. The connection is made by finish(), which needs
+// both the Parset session and the key held by the browser tab that started the flow.
+const OPAQUE = /^[A-Za-z0-9_-]{43}$/;
+function sendTo(location: string) {
+  return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+}
 function redirect(origin: string, status: string) {
-  return Response.redirect(origin + "/calendar?googleCalendar=" + status, 303);
+  return sendTo(origin + "/calendar?googleCalendar=" + status);
 }
 async function callback(parsed: URL) {
   const state = parsed.searchParams.get("state") || "";
-  if (!/^[A-Za-z0-9_-]{43}$/.test(state)) return redirect(production, "failed");
-  const { data: saved, error } = await db.from("google_calendar_oauth_states").delete()
-    .eq("digest", await hash(state)).gt("expires_at", new Date().toISOString()).select("*").maybeSingle();
+  if (!OPAQUE.test(state)) return redirect(production, "failed");
+  const digestOfState = await hash(state);
+  const { data: saved, error } = await db.from("google_calendar_oauth_states").select("*")
+    .eq("digest", digestOfState).gt("expires_at", new Date().toISOString()).maybeSingle();
   if (error || !saved || !origins.has(saved.return_origin)) return redirect(production, "failed");
-  if (parsed.searchParams.has("error")) return redirect(saved.return_origin, "denied");
   const code = parsed.searchParams.get("code");
-  if (!configured() || !code || code.length > 6000) return redirect(saved.return_origin, "failed");
-  try {
-    const raw = await tokenRequest({ grant_type: "authorization_code", code, code_verifier: saved.verifier, redirect_uri: redirectUri });
-    const tokens: Tokens = { access: raw.access_token, refresh: raw.refresh_token || "", expires: Date.now() + Number(raw.expires_in) * 1000,
-      scopes: typeof raw.scope === "string" ? raw.scope.split(" ") : [] };
-    const primary = (await listCalendars(tokens)).find(calendar => calendar.primary);
-    const previous = await connection(saved.user_id);
-    const sameAccount = primary && previous?.account_label === primary.id;
-    if (!tokens.refresh && sameAccount && previous) tokens.refresh = (await unseal(previous)).refresh;
-    if (!tokens.refresh) return redirect(saved.return_origin, "failed");
-    if (previous && !sameAccount) {
-      const { error } = await db.from("google_calendar_event_links").delete().eq("user_id", saved.user_id);
-      if (error) throw new RequestError(503, "calendar_storage_unavailable");
-    }
-    const { error } = await db.from("google_calendar_connections").upsert({
-      user_id: saved.user_id, account_label: primary?.id || null, credentials: await seal(tokens, saved.user_id),
-      preferences: sameAccount ? previous!.preferences : { selected: primary ? [primary.id] : [], destination: primary?.accessRole === "owner" ? primary.id : null, busyOnly: false },
-      updated_at: new Date().toISOString(),
-    });
-    if (error) return redirect(saved.return_origin, "failed");
-    return redirect(saved.return_origin, "connected");
-  } catch { return redirect(saved.return_origin, "failed"); }
+  if (parsed.searchParams.has("error") || !code || code.length > 2048) {
+    await db.from("google_calendar_oauth_states").delete().eq("digest", digestOfState);
+    return redirect(saved.return_origin, parsed.searchParams.has("error") ? "denied" : "failed");
+  }
+  // Leave only two minutes to finish.
+  const soon = new Date(Math.min(Date.parse(saved.expires_at), Date.now() + 2 * 60_000)).toISOString();
+  await db.from("google_calendar_oauth_states").update({ expires_at: soon }).eq("digest", digestOfState);
+  // A fragment is never sent to a server, so the code stays out of host logs and referrers.
+  // The names avoid "code", which the Supabase client would mistake for a sign-in code.
+  return sendTo(saved.return_origin + "/calendar#" + new URLSearchParams({ googleCalendar: "finish", gcState: state, gcCode: code }));
+}
+async function finish(userId: string, origin: string, input: Record<string, unknown>) {
+  const { state, code, browserKey } = input;
+  const refuse = () => new RequestError(400, "calendar_connect_failed");
+  if (typeof state !== "string" || !OPAQUE.test(state) || typeof browserKey !== "string" || !OPAQUE.test(browserKey)
+    || typeof code !== "string" || !code || code.length > 2048) throw refuse();
+  const digestOfState = await hash(state);
+  const { data: saved, error } = await db.from("google_calendar_oauth_states").select("*")
+    .eq("digest", digestOfState).eq("user_id", userId).gt("expires_at", new Date().toISOString()).maybeSingle();
+  if (error) throw new RequestError(503, "calendar_storage_unavailable");
+  const [verifier, keyHash] = String(saved?.verifier ?? "").split(".");
+  if (!saved || saved.return_origin !== origin || keyHash !== await hash(browserKey)) throw refuse();
+  // Claim the row before using it: a second request finds nothing.
+  const { data: claimed, error: claimError } = await db.from("google_calendar_oauth_states").delete()
+    .eq("digest", digestOfState).eq("user_id", userId).select("*").maybeSingle();
+  if (claimError) throw new RequestError(503, "calendar_storage_unavailable");
+  if (!claimed) throw refuse();
+  const raw = await tokenRequest({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: redirectUri });
+  const tokens: Tokens = { access: raw.access_token, refresh: raw.refresh_token || "", expires: Date.now() + Number(raw.expires_in) * 1000,
+    scopes: typeof raw.scope === "string" ? raw.scope.split(" ") : [] };
+  const primary = (await listCalendars(tokens)).find(calendar => calendar.primary);
+  const previous = await connection(userId);
+  const sameAccount = primary && previous?.account_label === primary.id;
+  if (!tokens.refresh && sameAccount && previous) tokens.refresh = (await unseal(previous)).refresh;
+  if (!tokens.refresh) throw refuse();
+  if (previous && !sameAccount) {
+    const { error } = await db.from("google_calendar_event_links").delete().eq("user_id", userId);
+    if (error) throw new RequestError(503, "calendar_storage_unavailable");
+  }
+  const { error: saveError } = await db.from("google_calendar_connections").upsert({
+    user_id: userId, account_label: primary?.id || null, credentials: await seal(tokens, userId),
+    preferences: sameAccount ? previous!.preferences : { selected: primary ? [primary.id] : [], destination: primary?.accessRole === "owner" ? primary.id : null, busyOnly: false },
+    updated_at: new Date().toISOString(),
+  });
+  if (saveError) throw new RequestError(503, "calendar_storage_unavailable");
 }
 function iso(value: unknown) {
   if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) throw new RequestError(400, "calendar_invalid_date");
@@ -224,14 +254,19 @@ Deno.serve(async req => {
       await clientKey();
       const state = random();
       const verifier = random();
+      const browserKey = random();
       await db.from("google_calendar_oauth_states").delete().lt("expires_at", new Date().toISOString());
-      const { error } = await db.from("google_calendar_oauth_states").insert({ digest: await hash(state), verifier, user_id: user.id,
+      const { error } = await db.from("google_calendar_oauth_states").insert({ digest: await hash(state), verifier: verifier + "." + await hash(browserKey), user_id: user.id,
         expires_at: new Date(Date.now() + 10 * 60_000).toISOString(), return_origin: origin });
       if (error) throw new RequestError(503, "calendar_storage_unavailable");
       const query = new URLSearchParams({ client_id: clientId()!, redirect_uri: redirectUri, response_type: "code", access_type: "offline",
         prompt: "consent", include_granted_scopes: "true", state, code_challenge: base64url(await digest(verifier)), code_challenge_method: "S256",
         scope: [...READ_SCOPES, ...(input.write === true ? [WRITE_SCOPE] : [])].join(" ") });
-      return respond({ authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?" + query });
+      return respond({ authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth?" + query, browserKey });
+    }
+    if (input.action === "finish") {
+      await finish(user.id, origin, input);
+      return respond({ connected: true });
     }
     if (!row) throw new RequestError(409, "calendar_not_connected");
     const tokens = await activeTokens(row);

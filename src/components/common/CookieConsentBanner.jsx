@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X } from '../ui/icons';
+import { X } from '../ui/publicIcons';
 import { routes } from '../../app/routes';
 import { Button, IconButton } from '../ui/controls';
 import './CookieConsentBanner.css';

@@ -11,14 +11,14 @@ const hourLabel = hour => new Date(2023, 0, 1, hour).toLocaleTimeString(undefine
 const HOUR = 48, PILL = 27, CELL_HEAD = 40;
 
 /** completed, progress, google or planned: the four looks an event can have. */
-export const eventKind = item => item.source === 'google' ? 'google' : item.status === 'completed' ? 'completed' : ['in-progress', 'in_progress'].includes(item.status) ? 'progress' : 'planned';
+export const eventKind = item => item.source === 'google' ? 'google' : item.status === 'test' || item.task?.kind === 'practice_test' && item.status !== 'completed' ? 'test' : item.status === 'completed' ? 'completed' : ['in-progress', 'in_progress'].includes(item.status) ? 'progress' : 'planned';
 
 export function EventPill({ item, onOpen, timed }) {
   const kind = eventKind(item);
   return <button type="button" className="event-pill" data-kind={kind} title={timed ? `${item.title}, ${timeFormat.format(new Date(item.start))}–${timeFormat.format(new Date(item.end))}` : item.title} onClick={event => { event.stopPropagation(); onOpen(item); }}>
     {kind === 'completed' && item.score == null ? <Check aria-hidden="true" /> : kind === 'progress' ? <CircleDashed aria-hidden="true" /> : kind === 'google' ? <i aria-hidden="true" /> : null}
     <span>{item.title}</span>{kind === 'completed' && item.score != null ? <small>{item.score}%</small> : !item.allDay && <small>{shortTime(new Date(item.start))}</small>}
-    <span className="ps-sr">{{ completed: 'completed', progress: 'in progress', google: 'Google Calendar', planned: 'planned' }[kind]}</span>
+    <span className="ps-sr">{{ completed: 'completed', progress: 'in progress', google: 'Google Calendar', planned: 'planned', test: 'planned' }[kind]}</span>
   </button>;
 }
 
@@ -88,6 +88,7 @@ export function AgendaList({ dates, events, onOpen }) {
 
 export const statusText = item => {
   if (item.source === 'google') return item.calendarName || 'Google Calendar';
+  if (item.plan) return { completed: item.score == null ? 'Done' : `Done, ${item.score}%`, 'in-progress': 'Started', test: 'Test day' }[item.status] ?? 'Study plan';
   if (!item.quiz) return 'Planned';
   const kind = eventKind(item);
   return kind === 'completed' ? item.score == null ? 'Completed' : `Completed, ${item.score}%` : kind === 'progress' ? 'In progress' : item.quizId ? 'Planned' : 'Quiz unavailable';

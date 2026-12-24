@@ -1,376 +1,76 @@
-// User search and invite flows for starting DMs or adding group members.
-import React, { useEffect, useState } from 'react';
-import ChatAvatar from './ChatAvatar';
+// Starting a chat with a connection, or asking someone new by their exact username or email.
+import { useEffect, useRef, useState } from 'react';
+import UsernameForm from '../../components/account/UsernameForm';
+import CopyUsername from '../../components/account/CopyUsername';
+import { ArrowRight, Check, Users } from '../../components/ui/icons';
+import { Button, Field, Input, SearchInput, Textarea } from '../../components/ui/controls';
+import { useHandle } from '../../lib/identity';
 import { profileLabel } from '../../lib/chat/chatProfile';
+import ChatAvatar from './ChatAvatar';
 
-const DM_STATUS_UI = {
-  self: { message: 'This is you.', canSend: false },
-  you_blocked: { message: 'You blocked this user.', canSend: false },
-  blocked_you: { message: 'User blocked you.', canSend: false },
-  blocked: { message: 'This user blocked you or cannot be contacted.', canSend: false },
-  request_sent: { message: 'Request pending.', canSend: false },
-  request_received: { message: 'This user already sent you a request. Check Requests.', canSend: false },
-  connected: { message: null, canSend: false, openChat: true },
-  requests_disabled: { message: 'User does not allow direct requests.', canSend: false },
-  available: { message: null, canSend: true },
-};
+const NOTE_MAX = 300;
+const STATUS = { you_blocked: 'You blocked them', unavailable: 'Not available', already_member: 'In this group', invite_pending: 'Invited' };
+const byName = person => person?.handle ? `@${person.handle}` : null;
 
-const GROUP_STATUS_UI = {
-  self: { message: 'This is you.', canSend: false },
-  you_blocked: { message: 'You blocked this user.', canSend: false },
-  blocked_you: { message: 'This user cannot be invited.', canSend: false },
-  can_invite: { message: null, canSend: true },
-  already_member: { message: 'Already in this group.', canSend: false },
-  invite_pending: { message: 'Invite pending.', canSend: false },
-  connected: { message: null, canSend: true },
-  available: { message: null, canSend: true },
-};
-
-const REQUEST_MAX = 300;
-
-function ContactCard({
-  contact,
-  profile,
-  isBlocked,
-  onOpenChat,
-  onOpenProfile,
-  onBlock,
-  onUnblock,
-  busy,
-}) {
-  const p = profile || contact;
-  return (
-    <div className={`chat-people-card ${isBlocked ? 'chat-people-card-blocked' : ''}`}>
-      <button type="button" className="chat-people-card-main" onClick={() => onOpenProfile(contact.user_id)}>
-        <ChatAvatar profile={p} size={40} />
-        <div className="chat-people-card-info">
-          <div className="flex items-center gap-2 flex-wrap">
-            <p className="chat-people-card-name">{contact.label || profileLabel(p)}</p>
-            {isBlocked && <span className="chat-tag chat-tag-blocked">Blocked</span>}
-          </div>
-          <p className="chat-people-card-email">{contact.email || p?.email || '—'}</p>
-        </div>
-      </button>
-      <div className="chat-people-card-actions">
-        <button type="button" className="chat-btn chat-btn-sm chat-btn-primary" disabled={busy} onClick={() => onOpenChat(contact.conversation_id)}>
-          Open chat
-        </button>
-        <button type="button" className="chat-btn chat-btn-sm" disabled={busy} onClick={() => onOpenProfile(contact.user_id)}>
-          Profile
-        </button>
-        {isBlocked ? (
-          <button type="button" className="chat-btn chat-btn-sm" disabled={busy} onClick={() => onUnblock(contact.user_id)}>
-            Unblock
-          </button>
-        ) : (
-          <button type="button" className="chat-btn chat-btn-sm chat-btn-danger" disabled={busy} onClick={() => onBlock(contact.user_id)}>
-            Block
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function BlockedCard({ row, profile, onUnblock, busy }) {
-  return (
-    <div className="chat-people-card">
-      <div className="chat-people-card-main">
-        <ChatAvatar profile={profile} size={40} />
-        <div className="chat-people-card-info">
-          <p className="chat-people-card-name">{profileLabel(profile)}</p>
-          <p className="chat-people-card-email">{profile?.email || row.blocked_id}</p>
-        </div>
-      </div>
-      <div className="chat-people-card-actions">
-        <button type="button" className="chat-btn chat-btn-sm" disabled={busy} onClick={() => onUnblock(row.blocked_id)}>
-          Unblock
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function SearchResultCard({
-  result,
-  groupInviteId,
-  contacts,
-  onOpenProfile,
-  onOpenChat,
-  onSendRequest,
-  onInviteToGroup,
-  sending,
-}) {
+function AddSomeone({ target: given = '', onRequest }) {
+  const { handle, status } = useHandle();
+  const [target, setTarget] = useState(given);
   const [note, setNote] = useState('');
-  const [requestSent, setRequestSent] = useState(false);
-  const [error, setError] = useState(null);
-
-  const statusMap = groupInviteId ? GROUP_STATUS_UI : DM_STATUS_UI;
-  const ui = statusMap[result.status] ?? (groupInviteId ? GROUP_STATUS_UI.can_invite : DM_STATUS_UI.available);
-  const canSend = statusMap[result.status]?.canSend ?? false;
-  const canOpenChat = !groupInviteId && result.status === 'connected';
-  const connectedConvId = result.conversation_id
-    ?? contacts.find((c) => c.user_id === result.user_id)?.conversation_id;
-
-  const handleSend = async () => {
-    if (!canSend) return;
-    setError(null);
-    try {
-      if (groupInviteId && onInviteToGroup) {
-        await onInviteToGroup(result.user_id, note.trim());
-      } else {
-        await onSendRequest(result.user_id, note.trim());
-        setRequestSent(true);
-      }
-      setNote('');
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  return (
-    <div className="chat-people-search-result">
-      <button type="button" className="chat-people-card-main w-full" onClick={() => onOpenProfile?.(result.user_id)}>
-        <ChatAvatar profile={result} size={40} />
-        <div className="chat-people-card-info text-left">
-          <p className="chat-people-card-name">{result.label || profileLabel(result)}</p>
-          <p className="chat-people-card-email">{result.email || '—'}</p>
-        </div>
-      </button>
-      {ui.message && <div className="chat-alert chat-alert-info mt-2">{ui.message}</div>}
-      {error && <div className="chat-alert chat-alert-error mt-2">{error}</div>}
-      {canOpenChat && connectedConvId && (
-        <button
-          type="button"
-          className="chat-btn chat-btn-primary w-full mt-2"
-          disabled={sending}
-          onClick={() => onOpenChat(connectedConvId)}
-        >
-          Open chat
-        </button>
-      )}
-      {canSend && !requestSent && (
-        <>
-          <textarea
-            className="chat-textarea mt-2"
-            rows={2}
-            maxLength={REQUEST_MAX}
-            placeholder="Optional message"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <button type="button" className="chat-btn chat-btn-primary w-full mt-2" disabled={sending} onClick={handleSend}>
-            {sending ? 'Sending…' : groupInviteId ? 'Send group invite' : 'Send request'}
-          </button>
-        </>
-      )}
-      {requestSent && (
-        <div className="chat-alert chat-alert-info mt-2">Request sent.</div>
-      )}
-    </div>
-  );
+  const [problem, setProblem] = useState(null);
+  const [state, setState] = useState('idle');
+  if (status === 'loading') return null;
+  if (status === 'unavailable') return <p className="chat-add chat-find__note">Adding new people isn't available yet. Your existing chats keep working.</p>;
+  if (!handle) return <section className="chat-add"><h3>Choose your username</h3><p>People see it when you ask to connect, and can use it to find you.</p><UsernameForm action="Continue" /></section>;
+  if (state === 'sent') return <section className="chat-add" role="status"><h3><Check aria-hidden="true" />Request sent</h3><p>If that account exists and takes requests, they'll see it. You can chat once they accept.</p><Button onClick={() => { setState('idle'); setTarget(''); setNote(''); }}>Add someone else</Button></section>;
+  return <form className="chat-add" noValidate onSubmit={async event => {
+    event.preventDefault(); setProblem(null); setState('busy');
+    try { await onRequest(target.trim(), note.trim()); setState('sent'); } catch (error) { setProblem(error.message); setState('idle'); }
+  }}>
+    <div className="chat-add__me"><p>Your username. Send it to a friend so they can add you.</p><CopyUsername handle={handle} /></div>
+    <h3>Add someone new</h3>
+    <Field label="Exact username or email" error={problem}><Input value={target} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@username" onChange={event => { setTarget(event.target.value); setProblem(null); }} /></Field>
+    <Field label="Note (optional)" hint={note.length > NOTE_MAX * .8 ? `${NOTE_MAX - note.length} characters left` : null}><Textarea rows={2} maxLength={NOTE_MAX} placeholder="Say who you are" value={note} onChange={event => setNote(event.target.value)} /></Field>
+    <Button type="submit" variant="primary" busy={state === 'busy'} disabled={!target.trim()}>Send request</Button>
+    <p>Your email is never shown to them.</p>
+  </form>;
 }
 
-function FindPeopleSearch({
-  onSearch,
-  onSendRequest,
-  onOpenChat,
-  onOpenProfile,
-  contacts = [],
-  groupInviteId,
-  onInviteToGroup,
-  sending,
-}) {
+export default function ChatPeople({ target, contacts: given = [], loadContacts, groupId, profiles, onRequest, onOpenChat, onNewGroup }) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
+  const [busy, setBusy] = useState(null);
+  const [done, setDone] = useState(() => new Set());
   const [error, setError] = useState(null);
-  const [searching, setSearching] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
+  const [loaded, setLoaded] = useState(null);
+  const load = useRef(loadContacts);
+  useEffect(() => { load.current?.().then(data => setLoaded(data.contacts ?? [])).catch(problem => { setLoaded([]); setError(problem.message); }); }, []);
 
-  const runSearch = async (e) => {
-    e.preventDefault();
-    const q = query.trim();
-    setHasSearched(true);
-
-    if (!q || q.length < 2) {
-      setError('Enter at least 2 characters (name or email).');
-      setResults([]);
-      return;
-    }
-
-    setSearching(true);
-    setError(null);
-    setResults([]);
-    try {
-      const data = await onSearch(q);
-      setResults(data.users ?? []);
-    } catch (err) {
-      setError(err.message);
-      setResults([]);
-    } finally {
-      setSearching(false);
-    }
+  const contacts = loadContacts ? loaded ?? [] : given;
+  const needle = query.trim().toLocaleLowerCase().replace(/^@/, '');
+  const rows = contacts.filter(c => !needle || `${c.label ?? ''} ${c.handle ?? ''}`.toLocaleLowerCase().includes(needle));
+  const choose = async row => {
+    if (!groupId) { onOpenChat(row.conversation_id); return; }
+    setBusy(row.user_id); setError(null);
+    try { await onRequest(row.user_id); setDone(prev => new Set(prev).add(row.user_id)); } catch (problem) { setError(problem.message); } finally { setBusy(null); }
   };
 
-  const showNoResults = hasSearched && !searching && !error && !results.length;
-
-  return (
-    <div className="chat-find-search">
-      <p className="chat-find-search__intro">Find someone by name or email.</p>
-      <form onSubmit={runSearch} className="chat-find-search__form">
-        <label className="chat-find-search__label" htmlFor="chat-find-query">
-          Search
-        </label>
-        <input
-          id="chat-find-query"
-          className="chat-input chat-find-search__input"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Smith or alex@school.edu"
-          autoComplete="off"
-        />
-        <button type="submit" className="chat-btn chat-btn-primary chat-find-search__submit" disabled={searching || sending}>
-          {searching ? 'Searching…' : 'Search'}
-        </button>
-      </form>
-
-      {error && <div className="chat-alert chat-alert-error">{error}</div>}
-      {showNoResults && <div className="chat-alert chat-alert-info">No users found.</div>}
-
-      {results.length > 1 && (
-        <p className="text-xs text-[var(--chat-muted)] mb-2">{results.length} matches</p>
-      )}
-
-      <div className="space-y-3">
-        {results.map((result) => (
-          <SearchResultCard
-            key={result.user_id}
-            result={result}
-            groupInviteId={groupInviteId}
-            contacts={contacts}
-            onOpenProfile={onOpenProfile}
-            onOpenChat={onOpenChat}
-            onSendRequest={onSendRequest}
-            onInviteToGroup={onInviteToGroup}
-            sending={sending}
-          />
-        ))}
-      </div>
-    </div>
-  );
+  return <div className="chat-find">
+    {contacts.length > 6 && <SearchInput label="Search your connections" value={query} onChange={event => setQuery(event.target.value)} />}
+    {onNewGroup && !needle && contacts.length > 0 && <button type="button" className="chat-find__group" onClick={onNewGroup}><span aria-hidden="true"><Users /></span><b>New group</b><ArrowRight aria-hidden="true" /></button>}
+    {error && <p className="chat-error" role="alert">{error}</p>}
+    {rows.length > 0 && <ul aria-label="Your connections">{rows.map(row => {
+      const sent = done.has(row.user_id), closed = !sent && groupId && row.status !== 'can_invite';
+      return <li key={row.user_id}><button type="button" disabled={sent || closed || busy === row.user_id} onClick={() => choose(row)}>
+        <ChatAvatar profile={profiles[row.user_id] ?? row} size={44} /><span><b>{row.label || profileLabel(row)}</b><small>{byName(profiles[row.user_id] ?? row)}</small></span>
+        <em data-done={sent || undefined}>{sent ? <><Check aria-hidden="true" />Invited</> : closed ? STATUS[row.status] ?? 'Not available' : busy === row.user_id ? 'Sending…' : groupId ? 'Invite' : 'Message'}</em>
+      </button></li>;
+    })}</ul>}
+    {!rows.length && (groupId || needle) && <p className="chat-find__note">{loadContacts && !loaded ? 'Loading your connections…' : needle ? 'No connection matches.' : 'You can invite people once you are connected with them.'}</p>}
+    {!groupId && !needle && <AddSomeone target={target} onRequest={onRequest} />}
+  </div>;
 }
 
-export default function ChatPeople({
-  contacts = [],
-  blocked = [],
-  blockedIds = new Set(),
-  profiles = {},
-  onOpenChat,
-  onOpenProfile,
-  onBlock,
-  onUnblock,
-  onSearch,
-  onSendRequest,
-  sending,
-  groupInviteId,
-  onInviteToGroup,
-  busy,
-  initialSection,
-}) {
-  const [section, setSection] = useState(initialSection || 'contacts');
-
-  useEffect(() => {
-    if (initialSection) setSection(initialSection);
-  }, [initialSection]);
-
-  if (groupInviteId) {
-    return (
-      <div className="chat-scroll p-3">
-        <FindPeopleSearch
-          onSearch={onSearch}
-          onSendRequest={onSendRequest}
-          onOpenProfile={onOpenProfile}
-          groupInviteId={groupInviteId}
-          onInviteToGroup={onInviteToGroup}
-          sending={sending}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="chat-scroll">
-      <div className="chat-people-subnav" role="tablist" aria-label="People views">
-        {[
-          { id: 'contacts', label: 'Contacts' },
-          { id: 'find', label: 'Find' },
-          { id: 'blocked', label: 'Blocked' },
-        ].map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={section === id}
-            className={`chat-people-subnav__btn ${section === id ? 'active' : ''}`}
-            onClick={() => setSection(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="p-3">
-        {section === 'contacts' && (
-          <>
-            {!contacts.length && (
-              <p className="chat-empty text-sm py-6">No contacts yet. Search for someone to start a chat.</p>
-            )}
-            {contacts.map((c) => (
-              <ContactCard
-                key={c.user_id}
-                contact={c}
-                profile={profiles[c.user_id]}
-                isBlocked={blockedIds.has(c.user_id)}
-                onOpenChat={onOpenChat}
-                onOpenProfile={onOpenProfile}
-                onBlock={onBlock}
-                onUnblock={onUnblock}
-                busy={busy}
-              />
-            ))}
-          </>
-        )}
-
-        {section === 'find' && (
-          <FindPeopleSearch
-            onSearch={onSearch}
-            onSendRequest={onSendRequest}
-            onOpenChat={onOpenChat}
-            onOpenProfile={onOpenProfile}
-            contacts={contacts}
-            sending={sending}
-          />
-        )}
-
-        {section === 'blocked' && (
-          <>
-            {!blocked.length && (
-              <p className="chat-empty text-sm py-6">No blocked users.</p>
-            )}
-            {blocked.map((row) => (
-              <BlockedCard
-                key={row.id || row.blocked_id}
-                row={row}
-                profile={profiles[row.blocked_id]}
-                onUnblock={onUnblock}
-                busy={busy}
-              />
-            ))}
-          </>
-        )}
-      </div>
-    </div>
-  );
+export function BlockedPeople({ blocked, profiles, onUnblock, busy }) {
+  if (!blocked.length) return <p className="chat-find__note">You haven't blocked anyone.</p>;
+  return <div className="chat-find"><ul>{blocked.map(({ blocked_id: id }) => <li key={id}><div><ChatAvatar profile={profiles[id]} size={44} /><span><b>{profileLabel(profiles[id])}</b><small>{byName(profiles[id])}</small></span>
+    <Button size="sm" disabled={busy} onClick={() => onUnblock(id)}>Unblock</Button></div></li>)}</ul></div>;
 }
-
-export { FindPeopleSearch };

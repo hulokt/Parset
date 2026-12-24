@@ -1,0 +1,8 @@
+.invite-toast { position: fixed; z-index: 170; top: 20px; right: 20px; display: flex; align-items: flex-start; gap: 14px; box-sizing: border-box; width: min(380px, calc(100vw - 32px)); padding: 18px 20px; border-radius: 22px; background: var(--ps-raised); color: var(--ps-ink); box-shadow: 0 0 0 1px var(--ps-line-strong), 0 24px 60px -20px #0e111670; font: 400 15px/22px var(--ps-font); animation: invite-in 380ms var(--ps-ease); }
+.invite-toast > :last-child { flex: 1; min-width: 0; }
+.invite-toast strong { display: block; font: 600 16px/23px var(--ps-font); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.invite-toast p { margin: 0; font-size: 14px; line-height: 20px; color: var(--ps-text-2); overflow-wrap: anywhere; }
+.invite-toast > :last-child > div { display: flex; gap: 8px; margin-top: 12px; }
+@keyframes invite-in { from { opacity: 0; transform: translateY(-20px); } }
+@media (max-width: 640px) { .invite-toast { top: 12px; right: 16px; } }
+@media (prefers-reduced-motion: reduce) { .invite-toast { animation: none; } }

@@ -4,11 +4,13 @@ import { supabase } from '../supabaseClient';
 const inFlight = new Map();
 
 async function parseFunctionError(error, data) {
+  if (/^Unknown action/.test(data?.error)) return 'This is not available yet.';
   if (data?.error) return String(data.error);
   if (!error) return 'Request failed';
   if (error.context && typeof error.context.json === 'function') {
     try {
       const body = await error.context.json();
+      if (/^Unknown action/.test(body?.error)) return 'This is not available yet.';
       if (body?.error) return String(body.error);
     } catch {
       /* ignore */
@@ -25,9 +27,8 @@ async function parseFunctionError(error, data) {
  * Single chat API entry — action + payload.
  */
 export async function chatApi(action, payload = {}) {
-  const skipDedupe = action === 'searchUsers';
   const key = `${action}:${JSON.stringify(payload)}`;
-  if (!skipDedupe && inFlight.has(key)) return inFlight.get(key);
+  if (inFlight.has(key)) return inFlight.get(key);
 
   const promise = (async () => {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -44,10 +45,10 @@ export async function chatApi(action, payload = {}) {
     if (data?.error) throw new Error(String(data.error));
     return data ?? {};
   })().finally(() => {
-    if (!skipDedupe) inFlight.delete(key);
+    inFlight.delete(key);
   });
 
-  if (!skipDedupe) inFlight.set(key, promise);
+  inFlight.set(key, promise);
   return promise;
 }
 
@@ -83,15 +84,14 @@ export const chatCreateAttachmentUpload = (payload) =>
   chatApi('createAttachmentUpload', payload);
 export const chatGetAttachmentSignedUrl = (conversationId, storagePath) =>
   chatApi('getAttachmentSignedUrl', { conversation_id: conversationId, storage_path: storagePath });
-export const chatSearchUsers = (query, conversationId) =>
-  chatApi('searchUsers', {
-    query,
-    ...(conversationId ? { conversation_id: conversationId } : {}),
-  });
 export const chatFetchContactsForGroupInvite = (conversationId) =>
   chatApi('fetchContactsForGroupInvite', { conversation_id: conversationId });
-export const chatSendDirectRequest = (recipientId, message) =>
-  chatApi('sendDirectRequest', { recipient_id: recipientId, message });
+/** `target` is an exact username or email. The reply never says whether the account exists. */
+export const chatRequestContact = (target, message) =>
+  chatApi('requestContact', { target, message });
+export const chatCancelContact = (id) => chatApi('cancelContact', { id });
+export const chatMuteConversation = (conversationId, muted) =>
+  chatApi('muteConversation', { conversation_id: conversationId, muted });
 export const chatRespondDirectRequest = (requestId, action) =>
   chatApi('respondDirectRequest', { request_id: requestId, action });
 export const chatCreateGroup = (payload) => chatApi('createGroup', payload);

@@ -1,5 +1,6 @@
 import { routes } from '../app/routes'
 import { brand } from '../branding/brand'
+import { tutorialInfo } from '../publicSite/metadata'
 
 /** Plain headline for browser tab + mobile top bar (no marketing taglines). */
 function meta(headline, { topbar = headline, document = headline } = {}) {
@@ -21,6 +22,9 @@ const EXACT = {
   [routes.resetPassword]: meta('Set a new password'),
   [routes.authCallback]: meta('Signing in'),
 
+  [routes.today]: meta('Home'),
+  [routes.plan]: meta('Study Plan'),
+  [routes.studyTogether]: meta('Study Together'),
   [routes.selector]: meta('Question Bank'),
   [routes.drills]: meta('Practice Drills'),
   [routes.reviewMistakes]: meta('Review mistakes'),
@@ -30,6 +34,7 @@ const EXACT = {
   [routes.calendar]: meta('Calendar'),
   [routes.messages]: meta('Messages'),
   [routes.quiz]: meta('Quiz'),
+  [routes.learn]: meta('Tutorials'),
   [routes.profile]: meta('My rank'),
   [routes.account]: meta('Account'),
   [routes.admin]: meta('Admin logger'),
@@ -64,6 +69,7 @@ const ACCOUNT_SECTION_TITLES = {
 }
 
 function matchMeta(pathname) {
+  if (pathname.startsWith(`${routes.learn}/`)) return meta(tutorialInfo[pathname.slice(routes.learn.length + 1)]?.[0] ?? 'Tutorials')
   if (pathname.startsWith(`${routes.account}/`)) {
     const slug = pathname.slice(`${routes.account}/`.length).split('/')[0]
     const label = ACCOUNT_SECTION_TITLES[slug] ?? 'Account'
@@ -74,6 +80,12 @@ function matchMeta(pathname) {
   }
   if (pathname.startsWith(`${routes.history}/`) && pathname !== routes.history) {
     return meta('Quiz Results')
+  }
+  if (pathname.startsWith(`${routes.studyTogether}/`)) {
+    return meta('Study Together')
+  }
+  if (pathname.startsWith(`${routes.learn}/`)) {
+    return meta('Tutorials')
   }
   if (pathname.startsWith('/coming-soon')) {
     return meta('Coming soon')

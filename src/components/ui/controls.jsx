@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, LoaderCircle, Minus, Plus, Search, X } from './icons';
-import { cn } from '../../lib/utils';
+import { ChevronDown, LoaderCircle, Minus, Plus, Search, X } from './publicIcons';
+import { clsx as cn } from 'clsx';
 
 export const Button = forwardRef(function Button({ variant = 'secondary', size, busy = false, icon: Icon, as: Tag = 'button', className, children, disabled, ...props }, ref) {
   return <Tag ref={ref} {...(Tag === 'button' ? { type: 'button', disabled: disabled || busy } : {})} aria-busy={busy || undefined}

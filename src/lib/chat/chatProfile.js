@@ -8,7 +8,7 @@ export function profileLabel(profile, currentUserId) {
   }
   if (profile.first_name) return profile.first_name;
   if (profile.display_name?.trim()) return profile.display_name.trim();
-  if (profile.email) return profile.email;
+  if (profile.handle) return `@${profile.handle}`;
   return 'Unknown';
 }
 
