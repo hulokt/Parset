@@ -1,0 +1,68 @@
+[
+ {
+  "title": "Question Bank",
+  "start": 0.0,
+  "end": 32.529,
+  "timestamp": "00:00"
+ },
+ {
+  "title": "Practice Drills",
+  "start": 32.529,
+  "end": 46.291,
+  "timestamp": "00:32"
+ },
+ {
+  "title": "Score reports and Study Plan",
+  "start": 46.291,
+  "end": 90.289,
+  "timestamp": "00:46"
+ },
+ {
+  "title": "Taking a quiz",
+  "start": 90.289,
+  "end": 123.956,
+  "timestamp": "01:30"
+ },
+ {
+  "title": "Quiz Results and Quiz History",
+  "start": 123.956,
+  "end": 149.502,
+  "timestamp": "02:03"
+ },
+ {
+  "title": "Analytics",
+  "start": 149.502,
+  "end": 182.187,
+  "timestamp": "02:29"
+ },
+ {
+  "title": "Calendar",
+  "start": 182.187,
+  "end": 202.69,
+  "timestamp": "03:02"
+ },
+ {
+  "title": "Reviewing mistakes",
+  "start": 202.69,
+  "end": 222.619,
+  "timestamp": "03:22"
+ },
+ {
+  "title": "Messages",
+  "start": 222.619,
+  "end": 238.601,
+  "timestamp": "03:42"
+ },
+ {
+  "title": "Study Together",
+  "start": 238.601,
+  "end": 270.488,
+  "timestamp": "03:58"
+ },
+ {
+  "title": "Rank and Tutorials",
+  "start": 270.488,
+  "end": 292.933,
+  "timestamp": "04:30"
+ }
+]

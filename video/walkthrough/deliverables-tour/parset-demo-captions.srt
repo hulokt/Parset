@@ -1,0 +1,344 @@
+1
+00:00:00,168 --> 00:00:04,557
+This is Parset, a website for preparing for the SAT.
+
+2
+00:00:05,431 --> 00:00:07,607
+I'll start with the question bank.
+
+3
+00:00:07,634 --> 00:00:10,103
+There are nearly three thousand questions here.
+
+4
+00:00:10,499 --> 00:00:12,410
+I'm working on Reading and Writing today,
+
+5
+00:00:12,410 --> 00:00:16,184
+so I'll narrow it down to grammar and look for questions I haven't attempted yet.
+
+6
+00:00:17,075 --> 00:00:20,721
+I can open a question to preview it before adding it to my quiz.
+
+7
+00:00:22,969 --> 00:00:24,988
+Once I've picked out some questions,
+
+8
+00:00:25,136 --> 00:00:27,858
+I could schedule them for another day or download a copy to
+
+9
+00:00:27,858 --> 00:00:29,618
+work on offline.
+
+10
+00:00:30,210 --> 00:00:31,803
+I'll come back to this quiz in a minute.
+
+11
+00:00:32,529 --> 00:00:36,381
+For a shorter study session, I'd probably use Practice Drills.
+
+12
+00:00:36,955 --> 00:00:39,881
+Parset recommends a few skills based on my previous answers.
+
+13
+00:00:40,085 --> 00:00:41,362
+I'm going to pick one of those,
+
+14
+00:00:41,362 --> 00:00:44,751
+set it to ten questions, and give myself fifteen minutes to finish.
+
+15
+00:00:46,291 --> 00:00:50,680
+If you've already taken the SAT, bring in your score report.
+
+16
+00:00:51,012 --> 00:00:53,992
+Here's a sample report with a score of twelve ten.
+
+17
+00:00:54,852 --> 00:00:57,132
+Parset fills in the scores and the performance breakdown for
+
+18
+00:00:57,132 --> 00:01:00,192
+me, and I can correct anything before confirming it.
+
+19
+00:01:00,757 --> 00:01:04,130
+I'll pick my next test date and set a goal of fifteen fifty.
+
+20
+00:01:04,694 --> 00:01:07,007
+I have about two hours available each day,
+
+21
+00:01:07,007 --> 00:01:09,167
+so I'm choosing the intensive schedule.
+
+22
+00:01:10,545 --> 00:01:12,415
+Here's what the plan looks like.
+
+23
+00:01:12,553 --> 00:01:16,261
+I can open any week and see exactly what I'm supposed to work on that day.
+
+24
+00:01:16,530 --> 00:01:19,376
+Each session also explains why it was assigned.
+
+25
+00:01:19,674 --> 00:01:22,230
+If something comes up on Friday,
+
+26
+00:01:22,396 --> 00:01:24,655
+I can move that practice session to another day.
+
+27
+00:01:26,088 --> 00:01:28,958
+The plan can change as I improve, too.
+
+28
+00:01:30,727 --> 00:01:33,560
+Let's go back to those Reading and Writing questions.
+
+29
+00:01:33,997 --> 00:01:37,539
+I'll open them in practice mode so I can check my answers along the way.
+
+30
+00:01:37,749 --> 00:01:40,457
+I'm going to highlight this part of the passage and
+
+31
+00:01:40,457 --> 00:01:42,874
+cross out two choices that I know are wrong.
+
+32
+00:01:43,967 --> 00:01:48,560
+After checking my answer, I get an explanation right next to the question.
+
+33
+00:01:48,893 --> 00:01:51,226
+Some questions also have a video explanation,
+
+34
+00:01:51,226 --> 00:01:52,597
+which I can open here.
+
+35
+00:01:53,661 --> 00:01:57,705
+If I'm unsure about a question, I'll mark it and return to it later.
+
+36
+00:01:58,058 --> 00:02:00,656
+There's a test mode as well, where the answers stay
+
+37
+00:02:00,656 --> 00:02:02,622
+hidden until I've finished the whole quiz.
+
+38
+00:02:04,791 --> 00:02:07,629
+Once I've finished, I get a breakdown of how I did.
+
+39
+00:02:08,075 --> 00:02:11,024
+This question took me quite a bit longer than the others.
+
+40
+00:02:11,062 --> 00:02:12,787
+Clicking its bar takes me straight back to
+
+41
+00:02:12,787 --> 00:02:15,068
+the question and my original answer.
+
+42
+00:02:16,165 --> 00:02:18,748
+I can also request a coaching report that looks at what
+
+43
+00:02:18,748 --> 00:02:21,352
+went wrong and suggests what to practice next.
+
+44
+00:02:21,716 --> 00:02:25,049
+All my previous quizzes are stored in Quiz History.
+
+45
+00:02:25,235 --> 00:02:28,679
+If I left one unfinished, I can pick it up again from there.
+
+46
+00:02:29,502 --> 00:02:31,965
+After using Parset for a while,
+
+47
+00:02:32,076 --> 00:02:34,409
+the analytics page becomes particularly useful.
+
+48
+00:02:34,780 --> 00:02:37,409
+I'm looking at my performance over the last ninety days.
+
+49
+00:02:37,687 --> 00:02:39,669
+I can narrow that down to a particular SAT
+
+50
+00:02:39,669 --> 00:02:42,335
+topic and see which skills are improving.
+
+51
+00:02:43,421 --> 00:02:46,736
+This chart is interesting because it compares how quickly
+
+52
+00:02:46,736 --> 00:02:49,403
+I answer with how often I get things right.
+
+53
+00:02:49,696 --> 00:02:53,974
+Further down, I can see how my accuracy changes with question difficulty,
+
+54
+00:02:53,974 --> 00:02:57,455
+and whether I'm getting better at questions I used to miss.
+
+55
+00:02:57,918 --> 00:03:01,122
+Clicking a skill here takes me directly into practice for that skill.
+
+56
+00:03:02,187 --> 00:03:05,372
+My study plan also appears on the calendar.
+
+57
+00:03:05,706 --> 00:03:07,928
+I can connect Google Calendar and see my practice
+
+58
+00:03:07,928 --> 00:03:10,206
+sessions alongside my existing commitments.
+
+59
+00:03:12,357 --> 00:03:14,671
+If I want to study on Wednesday evening,
+
+60
+00:03:14,746 --> 00:03:17,616
+I can find some available time and schedule another session.
+
+61
+00:03:18,023 --> 00:03:20,320
+There's also a space for notes on each day.
+
+62
+00:03:22,690 --> 00:03:25,991
+Questions I've answered incorrectly show up under Review Mistakes.
+
+63
+00:03:26,475 --> 00:03:29,665
+I'll select a few of my previous grammar mistakes and attempt them again.
+
+64
+00:03:30,433 --> 00:03:33,761
+I can even add questions I've missed somewhere outside Parset.
+
+65
+00:03:34,136 --> 00:03:36,377
+Maybe it was something from a practice worksheet.
+
+66
+00:03:36,729 --> 00:03:39,081
+I can enter the question and its explanation,
+
+67
+00:03:39,081 --> 00:03:41,210
+then include it in my future review sessions.
+
+68
+00:03:42,619 --> 00:03:46,119
+Over in Messages, I can add friends by their username.
+
+69
+00:03:46,471 --> 00:03:49,360
+There's support for group conversations as well,
+
+70
+00:03:49,563 --> 00:03:52,600
+and I can keep a smaller chat window open while I'm working on questions.
+
+71
+00:03:53,236 --> 00:03:57,264
+From this conversation, I'm going to invite my friend to study with me.
+
+72
+00:03:59,268 --> 00:04:01,805
+We're both in the same room now.
+
+73
+00:04:02,064 --> 00:04:04,675
+In Solve Together, we work through the same question
+
+74
+00:04:04,675 --> 00:04:07,008
+and reveal our answers when we're ready.
+
+75
+00:04:09,228 --> 00:04:12,478
+I can highlight part of the passage for my friend to see.
+
+76
+00:04:12,602 --> 00:04:14,707
+There's a shared whiteboard if we need to work something
+
+77
+00:04:14,707 --> 00:04:17,644
+out, and we can keep notes throughout the session.
+
+78
+00:04:18,414 --> 00:04:21,914
+We can speak over a voice call or share our screens.
+
+79
+00:04:22,873 --> 00:04:25,466
+There's another mode called Race the Clock,
+
+80
+00:04:25,484 --> 00:04:29,443
+where we complete the same quiz independently and compare our results afterward.
+
+81
+00:04:30,488 --> 00:04:34,551
+As I complete more practice, I earn points toward my next rank.
+
+82
+00:04:34,779 --> 00:04:38,264
+I can see my streak and how far I've come under My Rank.
+
+83
+00:04:38,655 --> 00:04:41,618
+And if I ever get stuck figuring out a feature,
+
+84
+00:04:42,044 --> 00:04:44,822
+Parset has a library of twenty-six video tutorials.
+
+85
+00:04:45,758 --> 00:04:47,314
+That's Parset.
+
+86
+00:04:47,443 --> 00:04:49,832
+You can find it at parset.org.
+

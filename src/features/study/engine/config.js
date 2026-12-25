@@ -1,6 +1,6 @@
 /* Every number the study engine uses. These are engineering defaults, not validated learning constants.
    Raise ENGINE_VERSION when a change would give a different plan for the same evidence. */
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;
 
 export const CONFIG = {
   evidence: {
@@ -29,10 +29,15 @@ export const CONFIG = {
     finalMix: { targeted: .3, breadth: .2, review: .5 },
     finalDays: 3,
     lightMinutes: 15,
+    sessionMinutes: 25,          // about how long one sitting is; a longer day gets more of them
+    leftover: 10,                // unused minutes on a day worth telling the student about
+    maxTasks: 2400,              // under the 2,500 one save accepts; a very long plan is topped up later
     sectionShift: .12,           // how far a weaker section can pull time away from an even split
     focusShare: .75,             // the share a section gets when the student asks for more of it
     domainCap: .45,              // most of a section's time one domain can take
     skillPerWeek: 2,
+    skillPerBusyWeek: 4,         // only when a very full week has nothing else left to put in it
+    poolMargin: 6,               // questions kept spare, since mixed and review sets also draw from a skill
     repeatPenalty: .3,
     checkpointEvery: 7, checkpointFrom: 40, checkpointMin: 10,
     questions: { min: 3, max: 15, checkpoint: 22, breadth: 10 },

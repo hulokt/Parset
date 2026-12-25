@@ -1,0 +1,74 @@
+[
+ {
+  "title": "Home dashboard",
+  "start": 0.0,
+  "end": 38.215,
+  "timestamp": "00:00"
+ },
+ {
+  "title": "Score report and study plan",
+  "start": 38.215,
+  "end": 128.177,
+  "timestamp": "00:38"
+ },
+ {
+  "title": "The plan adapts to results",
+  "start": 128.177,
+  "end": 153.279,
+  "timestamp": "02:08"
+ },
+ {
+  "title": "Question bank and custom practice",
+  "start": 153.279,
+  "end": 186.638,
+  "timestamp": "02:33"
+ },
+ {
+  "title": "Inside a quiz",
+  "start": 186.638,
+  "end": 206.136,
+  "timestamp": "03:06"
+ },
+ {
+  "title": "Results and mistake review",
+  "start": 206.136,
+  "end": 238.507,
+  "timestamp": "03:26"
+ },
+ {
+  "title": "Performance analytics",
+  "start": 238.507,
+  "end": 274.005,
+  "timestamp": "03:58"
+ },
+ {
+  "title": "Calendar and Google Calendar",
+  "start": 274.005,
+  "end": 295.399,
+  "timestamp": "04:34"
+ },
+ {
+  "title": "Multiplayer rooms",
+  "start": 295.399,
+  "end": 342.833,
+  "timestamp": "04:55"
+ },
+ {
+  "title": "Voice calls and screen sharing",
+  "start": 342.833,
+  "end": 356.897,
+  "timestamp": "05:42"
+ },
+ {
+  "title": "AI coaching",
+  "start": 356.897,
+  "end": 380.477,
+  "timestamp": "05:56"
+ },
+ {
+  "title": "parset.org",
+  "start": 380.477,
+  "end": 389.1,
+  "timestamp": "06:20"
+ }
+]

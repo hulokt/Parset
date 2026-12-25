@@ -11,6 +11,7 @@ import { KINDS, PHASES, hours, longDay, plural, reportName, shortDay, toneOf } f
 import Journey, { drift, journeyOf, Sky } from './Journey';
 import ScoreDialog from './ScoreDialog';
 import './guide.css';
+import { Unfilled } from './PlanFacts';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const YEAR = { month: 'long', day: 'numeric', year: 'numeric' };
@@ -68,22 +69,22 @@ function Dates({ today, value, undecided, onPick }) {
 function Goal({ draft, current, onChange }) {
   const goal = draft.goal_total ?? inRange(current ? current + 120 : 1300), chips = current ? [60, 120, 200].map(more => inRange(current + more)).filter((value, index, all) => value > current && all.indexOf(value) === index) : [1100, 1200, 1300, 1400, 1500];
   const set = value => onChange({ goal_total: inRange(value), goal_reading: null, goal_math: null }), low = Math.max(400, current ? inRange(current) : 400);
-  return <><p className="guide__lead">{current ? `You are at ${current}. Your goal sets how much practice we suggest.` : 'Your goal sets how much practice we suggest. You can change it any time.'}</p>
+  return <><p className="guide__lead">{current ? `You are at ${current}. Your plan works toward your goal.` : 'Your plan works toward your goal. You can change it any time.'}</p>
     <div className="guide-goal"><IconButton bordered icon={Minus} label="Lower goal" disabled={goal <= 400} onClick={() => set(goal - 10)} /><output aria-live="polite">{goal}</output><IconButton bordered icon={Plus} label="Higher goal" disabled={goal >= 1600} onClick={() => set(goal + 10)} /></div>
     <input className="guide-range" type="range" aria-label="Goal score" min={low} max={1600} step={10} value={goal} style={{ '--at': `${100 * (goal - low) / Math.max(10, 1600 - low)}%` }} onChange={event => set(Number(event.target.value))} />
     <div className="guide-range__ends" aria-hidden="true"><span>{low}{current ? ' now' : ''}</span><span>1600</span></div>
     <div className="guide-chips" role="group" aria-label="Quick goals">{chips.map(value => <button type="button" key={value} aria-pressed={goal === value} onClick={() => set(value)}>{value}{current ? <small>{value - current} more</small> : null}</button>)}</div>
-    <p className="ps-small">A goal guides your schedule. It is not a prediction.</p></>;
+    <p className="ps-small">A goal is something to aim for. It is not a prediction.</p></>;
 }
 
 function Time({ draft, paces, pace, onPace, onChange }) {
-  const own = pace === 'own', longest = Math.max(...paces.options.map(option => option.long));
-  return <><p className="guide__lead">{paces.gap ? `For ${paces.gap} more points in ${plural(paces.weeks, 'week')}, we suggest the middle option.` : `For the ${plural(paces.weeks, 'week')} ahead, we suggest the middle option.`} It is a starting point, not a promise.</p>
-    {paces.tight && <p className="ps-notice">That is a big goal for the time left. This schedule is full, so keep it only if it fits your life, or choose a later date.</p>}
+  const own = pace === 'own', longest = Math.max(...paces.options.map(option => option.usual));
+  return <><p className="guide__lead">{paces.gap ? `You want ${paces.gap} more points and have ${plural(paces.weeks, 'week')}.` : `You have ${plural(paces.weeks, 'week')}.`} Pick the schedule that fits your week. We plan practice to fill it.</p>
+    {paces.tight && <p className="ps-notice">That is a big goal for the time left, more than the Intensive schedule usually covers. A later date would give you more room.</p>}
     <div className="guide-paces" role="group" aria-label="Study time">{paces.options.map(option => <button type="button" key={option.value} aria-pressed={pace === option.value} onClick={() => onPace(option)}>
       <span className="guide-paces__name">{option.label}{option.value === 'steady' && <em>Suggested</em>}</span><strong>{option.usual} min<small>a day, {option.days} days a week</small></strong>
       <span className="guide-paces__week" aria-hidden="true">{option.day_minutes.map((minutes, index) => <i key={index}><b style={{ height: `${Math.max(6, 100 * minutes / longest)}%` }} data-rest={!minutes || undefined} />{DAYS[index][0]}</i>)}</span>
-      <small>{hours(option.week)} a week{option.long !== option.usual ? `, ${option.long} min on Saturday` : ''}</small></button>)}</div>
+      <small>{hours(option.week)} a week</small></button>)}</div>
     <button type="button" className="guide-alt" aria-expanded={own} onClick={() => onPace({ value: 'own', day_minutes: draft.day_minutes })}><PencilLine aria-hidden="true" /><span><strong>Set each day myself</strong><small>{own ? `${hours(draft.day_minutes.reduce((sum, value) => sum + value, 0))} a week` : 'Choose the minutes for every day'}</small></span></button>
     {own && <ul className="setup-week">{DAYS.map((day, index) => <li key={day}><label htmlFor={`setup-${day}`}>{day}</label><input id={`setup-${day}`} type="range" min={0} max={180} step={5} value={Math.min(180, draft.day_minutes[index])} style={{ '--at': `${100 * Math.min(180, draft.day_minutes[index]) / 180}%` }} aria-valuetext={draft.day_minutes[index] ? `${draft.day_minutes[index]} minutes` : 'Rest day'}
       onChange={event => onChange({ day_minutes: draft.day_minutes.map((value, at) => at === index ? Number(event.target.value) : value) })} /><output>{draft.day_minutes[index] ? `${draft.day_minutes[index]} min` : 'Rest'}</output></li>)}</ul>}
@@ -97,6 +98,7 @@ function Overview({ built, today, satDate, previous }) {
   if (!built.tasks.length) return <p className="ps-notice">Your days are too short for a question. Add a few minutes.</p>;
   const { summary, tasks } = built, days = [...new Set(tasks.map(task => task.day))].slice(0, 4), tests = tasks.filter(task => task.kind === 'practice_test').length;
   return <><p className="guide__lead">{plural(tasks.length, 'session')} and {hours(Math.round(summary.minutes / 60) * 60)} of practice{tests ? `, with ${plural(tests, 'full practice test')}` : ''}. We adjust what is ahead as you finish sessions.</p>
+    <Unfilled minutes={summary.unfilled} />
     <div className="journey-card" {...drift}><Sky progress={.05} /><Journey {...journeyOf({ summary, tasks, today, satDate })} /></div>
     <ol className="guide-phases">{summary.phases.map(phase => <li key={phase.name}><time>{shortDay(phase.from)} to {shortDay(phase.to)}</time><div><strong>{PHASES[phase.name].title}</strong><p>{PHASES[phase.name].about}</p></div></li>)}</ol>
     <h2 className="guide__sub">Your first days</h2>

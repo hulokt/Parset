@@ -1,0 +1,21 @@
+// Screenshots of every screen the walkthrough visits, to write the script from what is really there.
+import { mkdirSync } from 'node:fs';
+import { APP, host, start, world_ } from './common.mjs';
+const { people, seed, result, openRoom } = world_;
+const out = new URL('../work/probe/', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'); mkdirSync(out, { recursive: true });
+const site = await host(APP), base = site.url.replace('127.0.0.1', 'localhost');
+const world = await start({ base, people, connected: [['maya', 'leo'], ['maya', 'nour']] });
+await seed(world, 'months');
+const page = await world.open('maya', '/today', { width: 1280, height: 720 });
+const shot = async (name, path, ready) => { try { if (path) await page.goto(base + path); if (ready) await page.locator(ready).first().waitFor({ timeout: 30000 }); await page.waitForTimeout(2200); await page.screenshot({ path: `${out}${name}.png`, fullPage: true }); console.log('ok', name); } catch (e) { console.log('FAIL', name, e.message.slice(0, 200)); } };
+await shot('today', null, '.hero');
+await shot('plan', '/plan', '.plan-map');
+await shot('bank', '/questionBank', '[role=combobox]');
+await shot('drills', '/drills', 'h2');
+await shot('results', await result(world), '.pc-zone');
+await shot('mistakes', '/review-mistakes', '[role=tab]');
+await shot('analytics', '/analytics', '.pc-zone');
+await shot('calendar', '/calendar', '.month__number');
+await shot('together', '/study-together', 'h2');
+console.log('errors', [...new Set(world.errors)].join(' | ').slice(0, 600));
+await world.close(); await site.close();

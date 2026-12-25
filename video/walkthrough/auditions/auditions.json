@@ -1,0 +1,269 @@
+{
+  "model": "ResembleAI/chatterbox-turbo",
+  "model_revision": "749d1c1a46eb10492095d68fbcf55691ccf137cd",
+  "package": "chatterbox-tts 0.1.7",
+  "torch": "2.6.0+cu124",
+  "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "reference": "narrator/reference.wav",
+  "reference_sha256": "8ccdeac68d3c38c72b8ef8a0615c165b7dcc887e0c3758b5afc14a7775bb594b",
+  "script_as_written": [
+    "So when you open Parset, this is the page you'll land on. If you've already taken the SAT, you can upload your score report straight into the app.",
+    "There are these little performance bars on the report that show how you did in each area. Parset actually reads those from the PDF and uses them to figure out where you should start studying.",
+    "As you work through more questions, your study plan adjusts based on how you're doing."
+  ],
+  "script_as_spoken": [
+    "So when you open Par-set, this is the page you'll land on. If you've already taken the S A T, you can upload your score report straight into the app.",
+    "There are these little performance bars on the report that show how you did in each area. Par-set actually reads those from the PDF and uses them to figure out where you should start studying.",
+    "As you work through more questions, your study plan adjusts based on how you're doing."
+  ],
+  "versions": {
+    "A-steady": {
+      "settings": {
+        "temperature": 0.6,
+        "top_p": 0.9,
+        "top_k": 1000,
+        "repetition_penalty": 1.2,
+        "paragraph_pause": 0.55
+      },
+      "summary": {
+        "seconds": 24.8,
+        "words_per_minute": 189,
+        "peak": 0.891,
+        "clipped_samples": 0,
+        "loudness_lufs": -24.3,
+        "longest_silence": 1.06,
+        "voice_similarity_4s_windows_min_max": [
+          0.855,
+          0.912
+        ],
+        "gpu_peak_gb": 3.13
+      },
+      "paragraphs": [
+        {
+          "seed": 1234,
+          "cache": "d04b076f425a7878.wav",
+          "seconds": 9.05,
+          "raw_peak": 0.815,
+          "longest_silence": 1.06,
+          "voice_similarity": 0.92,
+          "pitch_hz_p10_median_p90": [
+            129,
+            166,
+            213
+          ],
+          "transcript_differences": [],
+          "heard": "So when you open Parset, this is the page you'll land on. If you've already taken the SAT, you can upload your score report straight into the app.",
+          "paragraph": 1,
+          "takes_tried": 1,
+          "rejected_takes": []
+        },
+        {
+          "seed": 1234,
+          "cache": "68f0a5e4bb8b0d26.wav",
+          "seconds": 10.07,
+          "raw_peak": 0.656,
+          "longest_silence": 0.53,
+          "voice_similarity": 0.929,
+          "pitch_hz_p10_median_p90": [
+            130,
+            147,
+            183
+          ],
+          "transcript_differences": [],
+          "heard": "There are these little performance bars on the report that show how you did in each area. Parset actually reads those from the PDF and uses them to figure out where you should start studying.",
+          "paragraph": 2,
+          "takes_tried": 1,
+          "rejected_takes": []
+        },
+        {
+          "seed": 1234,
+          "cache": "6f95879834780716.wav",
+          "seconds": 4.59,
+          "raw_peak": 0.446,
+          "longest_silence": 0.05,
+          "voice_similarity": 0.907,
+          "pitch_hz_p10_median_p90": [
+            124,
+            145,
+            187
+          ],
+          "transcript_differences": [],
+          "heard": "As you work through more questions, your study plan adjusts based on how you're doing.",
+          "paragraph": 3,
+          "takes_tried": 1,
+          "rejected_takes": []
+        }
+      ]
+    },
+    "B-default": {
+      "settings": {
+        "temperature": 0.8,
+        "top_p": 0.95,
+        "top_k": 1000,
+        "repetition_penalty": 1.2,
+        "paragraph_pause": 0.65
+      },
+      "summary": {
+        "seconds": 25.3,
+        "words_per_minute": 185,
+        "peak": 0.891,
+        "clipped_samples": 0,
+        "loudness_lufs": -24.5,
+        "longest_silence": 0.96,
+        "voice_similarity_4s_windows_min_max": [
+          0.859,
+          0.928
+        ],
+        "gpu_peak_gb": 3.13
+      },
+      "paragraphs": [
+        {
+          "seed": 1234,
+          "cache": "e280f3c97d6d04cc.wav",
+          "seconds": 8.28,
+          "raw_peak": 0.594,
+          "longest_silence": 0.38,
+          "voice_similarity": 0.938,
+          "pitch_hz_p10_median_p90": [
+            133,
+            168,
+            216
+          ],
+          "transcript_differences": [],
+          "heard": "So when you open Parset, this is the page you'll land on. If you've already taken the SAT, you can upload your score report straight into the app.",
+          "paragraph": 1,
+          "takes_tried": 1,
+          "rejected_takes": []
+        },
+        {
+          "seed": 1234,
+          "cache": "b5c68bea9802446c.wav",
+          "seconds": 10.78,
+          "raw_peak": 0.858,
+          "longest_silence": 0.48,
+          "voice_similarity": 0.931,
+          "pitch_hz_p10_median_p90": [
+            127,
+            154,
+            210
+          ],
+          "transcript_differences": [],
+          "heard": "There are these little performance bars on the report that show how you did in each area. Parset actually reads those from the PDF and uses them to figure out where you should start studying.",
+          "paragraph": 2,
+          "takes_tried": 1,
+          "rejected_takes": []
+        },
+        {
+          "seed": 1234,
+          "cache": "19adbe443a7bb5a0.wav",
+          "seconds": 4.96,
+          "raw_peak": 0.449,
+          "longest_silence": 0.02,
+          "voice_similarity": 0.912,
+          "pitch_hz_p10_median_p90": [
+            124,
+            156,
+            191
+          ],
+          "transcript_differences": [],
+          "heard": "As you work through more questions, your study plan adjusts based on how you're doing.",
+          "paragraph": 3,
+          "takes_tried": 1,
+          "rejected_takes": []
+        }
+      ]
+    },
+    "C-lively": {
+      "settings": {
+        "temperature": 0.95,
+        "top_p": 0.97,
+        "top_k": 1000,
+        "repetition_penalty": 1.15,
+        "paragraph_pause": 0.75
+      },
+      "summary": {
+        "seconds": 24.6,
+        "words_per_minute": 191,
+        "peak": 0.891,
+        "clipped_samples": 0,
+        "loudness_lufs": -24.4,
+        "longest_silence": 1.07,
+        "voice_similarity_4s_windows_min_max": [
+          0.863,
+          0.932
+        ],
+        "gpu_peak_gb": 3.13
+      },
+      "paragraphs": [
+        {
+          "seed": 1235,
+          "cache": "c15ffac27cd30a3f.wav",
+          "seconds": 8.0,
+          "raw_peak": 0.987,
+          "longest_silence": 0.68,
+          "voice_similarity": 0.929,
+          "pitch_hz_p10_median_p90": [
+            142,
+            166,
+            212
+          ],
+          "transcript_differences": [],
+          "heard": "So when you open Parset, this is the page you'll land on. If you've already taken the SAT, you can upload your score report straight into the app.",
+          "paragraph": 1,
+          "takes_tried": 2,
+          "rejected_takes": [
+            {
+              "seed": 1234,
+              "longest_silence": 0.54,
+              "voice_similarity": 0.929,
+              "transcript_differences": [
+                "replace: you'll -> you"
+              ]
+            }
+          ]
+        },
+        {
+          "seed": 1234,
+          "cache": "ed9047d8adfc9c1c.wav",
+          "seconds": 10.41,
+          "raw_peak": 0.501,
+          "longest_silence": 0.28,
+          "voice_similarity": 0.947,
+          "pitch_hz_p10_median_p90": [
+            133,
+            157,
+            201
+          ],
+          "transcript_differences": [],
+          "heard": "There are these little performance bars on the report that show how you did in each area. Parset actually reads those from the PDF and uses them to figure out where you should start studying.",
+          "paragraph": 2,
+          "takes_tried": 1,
+          "rejected_takes": []
+        },
+        {
+          "seed": 1234,
+          "cache": "4547d745328be234.wav",
+          "seconds": 4.64,
+          "raw_peak": 0.583,
+          "longest_silence": 0.04,
+          "voice_similarity": 0.912,
+          "pitch_hz_p10_median_p90": [
+            131,
+            152,
+            188
+          ],
+          "transcript_differences": [],
+          "heard": "As you work through more questions, your study plan adjusts based on how you're doing.",
+          "paragraph": 3,
+          "takes_tried": 1,
+          "rejected_takes": []
+        }
+      ]
+    }
+  },
+  "reference_pitch_hz_p10_median_p90": [
+    128,
+    150,
+    206
+  ]
+}

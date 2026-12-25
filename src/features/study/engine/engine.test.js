@@ -290,16 +290,81 @@ describe('choosing a date and a pace', () => {
     expect([suggestedDate(today), suggestedDate('2027-01-20')]).toEqual(['2027-03-06', '2027-05-01']);
     expect([isSatDate('2027-03-13'), isSatDate('2027-03-06'), isSatDate('2027-04-07'), isSatDate('2027-04-10')]).toEqual([false, true, true, false]);
   });
-  it('asks for more time for a bigger gap or a closer test, inside safe limits', () => {
-    const week = options => suggestPaces({ today, ...options }).options[1].week;
-    expect(week({ satDate: '2027-05-01', goal: 1500, current: 1100 })).toBeGreaterThan(week({ satDate: '2027-05-01', goal: 1200, current: 1100 }));
-    expect(week({ satDate: '2027-03-06', goal: 1400, current: 1200 })).toBeGreaterThan(week({ satDate: '2027-08-28', goal: 1400, current: 1200 }));
-    expect(suggestPaces({ today, satDate: '2026-12-30', goal: 1600, current: 900 }).tight).toBe(true);
-    for (const satDate of [null, '2026-12-24', '2027-03-06', '2028-06-03']) for (const goal of [null, 1200, 1600]) {
+  it('offers three fixed schedules: two, five and twelve hours a week', () => {
+    for (const [satDate, goal] of [[null, null], ['2027-03-06', 1550], ['2028-06-03', 1200]]) {
       const { options } = suggestPaces({ today, satDate, goal, current: 1100 });
-      expect(options[0].week).toBeLessThanOrEqual(options[1].week); expect(options[1].week).toBeLessThanOrEqual(options[2].week);
-      for (const option of options) { expect(option.day_minutes).toHaveLength(7); expect(option.day_minutes.every(value => value === 0 || (value >= 15 && value <= 150))).toBe(true); expect(option.day_minutes.filter(Boolean)).toHaveLength(option.days); }
+      expect(options.map(option => [option.label, option.usual, option.days, option.week])).toEqual([['Light', 30, 4, 120], ['Steady', 60, 5, 300], ['Intensive', 120, 6, 720]]);
+      for (const option of options) expect(option.day_minutes.filter(Boolean)).toEqual(Array(option.days).fill(option.usual));
     }
+    expect(suggestPaces({ today, satDate: '2026-12-30', goal: 1600, current: 900 }).tight).toBe(true);
+  });
+});
+
+/** Planned minutes on each of the first `days` study days. A full test is its own appointment, so these plans have none. */
+const totals = (plan, preferences, days = 21) => Array.from({ length: days }, (_, index) => shiftDay(today, index)).filter(day => preferences.day_minutes[weekday(day)])
+  .map(day => ({ day, available: preferences.day_minutes[weekday(day)], planned: plan.tasks.filter(task => task.day === day).reduce((sum, task) => sum + task.minutes, 0) }));
+/** Within one short session of the time asked for, and never over it. */
+const filled = days => { for (const { day, available, planned } of days) { expect(planned, day).toBeLessThanOrEqual(available); expect(planned, day).toBeGreaterThanOrEqual(available - 6); } };
+const dated = (day_minutes, extra = {}) => prefs({ day_minutes, practice_day: null, ...extra });
+
+describe('filling the time the student has', () => {
+  for (const [name, history] of [['a new student', () => []], ['a student with a long history', () => broadHistory()]]) {
+    it.each([30, 60, 120, 180])(`plans %i minutes a day for ${name}`, minutes => {
+      const preferences = dated(Array(7).fill(minutes)), plan = planOf(history(), { preferences });
+      check(plan, preferences);
+      filled(totals(plan, preferences));
+    });
+  }
+  it('fills six three-hour days and keeps the seventh free', () => {
+    const preferences = dated([180, 180, 180, 180, 180, 180, 0]), plan = planOf(broadHistory(), { preferences });
+    check(plan, preferences);
+    filled(totals(plan, preferences, 24));
+    expect(plan.tasks.some(task => weekday(task.day) === 6)).toBe(false);
+    // Eighteen hours a week gets through the whole bank in about five weeks. Days it cannot fill are reported.
+    expect(plan.summary.notes).toContain('unfilled');
+  });
+  it('does it without repeating a skill on the same day or making one session long', () => {
+    const preferences = dated(Array(7).fill(180)), plan = planOf(broadHistory(), { preferences });
+    for (const { day } of totals(plan, preferences)) {
+      const names = plan.tasks.filter(task => task.day === day && task.objective.type !== 'review').map(task => task.title);
+      expect(new Set(names).size, day).toBe(names.length);
+    }
+    expect(Math.max(...plan.tasks.map(task => task.minutes))).toBeLessThanOrEqual(75);
+  });
+  it('has real, distinct questions for every one of those sessions', () => {
+    const rows = broadHistory(), preferences = dated([180, 180, 180, 180, 180, 180, 0], { sat_date: '2027-03-13' }), plan = planOf(rows, { preferences }), seen = new Map(plan.profile.seen);
+    for (const task of plan.tasks) {
+      const result = selectQuestions({ objective: task.objective, count: task.questions, questions: bank, seen, today: task.day, seed: `me:${task.task_key}` });
+      expect(result.questions.length, `${task.day} ${task.title}`).toBe(task.questions);
+      for (const item of result.questions) seen.set(item.key, task.day);
+    }
+  }, 60000);
+  it('counts a finished session toward the day and fills the rest', () => {
+    const rows = broadHistory(), preferences = dated(Array(7).fill(120)), first = planOf(rows, { preferences });
+    const done = { ...first.tasks[0], status: 'done' }, again = planOf(rows, { preferences, kept: [done] });
+    check(again, preferences, [done]);
+    const rest = again.tasks.filter(task => task.day === today).reduce((sum, task) => sum + task.minutes, 0);
+    expect(done.minutes + rest).toBeGreaterThanOrEqual(114); expect(done.minutes + rest).toBeLessThanOrEqual(120);
+  });
+  it('fills the days left in a week that was partly worked', () => {
+    const rows = broadHistory(), preferences = dated(Array(7).fill(120)), kept = [3, 2, 1].map(ago => ({ task_key: `done${ago}`, day: shiftDay(today, -ago), status: 'done', kind: 'targeted', minutes: 120, objective: { section: MATH } }));
+    filled(totals(planOf(rows, { preferences, kept }), preferences, 7));
+  });
+  it('follows a change to an existing plan', () => {
+    const rows = broadHistory(), before = dated(Array(7).fill(30)), after = dated(Array(7).fill(120)), first = planOf(rows, { preferences: before });
+    expect(replanReason({ plan: { status: 'active', engine_version: first.engine_version, evidence_key: first.evidence_key, summary: first.summary }, tasks: first.tasks.map(task => ({ ...task, status: 'planned' })), today, key: evidenceKey({ preferences: after }), preferences: after, profile: first.profile })).toBe('settings');
+    filled(totals(planOf(rows, { preferences: after }), after));
+  });
+  it('says how much time is left over when there is nothing honest to put in it', () => {
+    const preferences = dated(Array(7).fill(180)), plan = planOf([], { preferences, questions: bySkill.get('Boundaries').slice(0, 12) });
+    expect(plan.summary.notes).toContain('unfilled');
+    expect(plan.summary.unfilled).toBeGreaterThan(100);
+    check(plan, preferences);
+  });
+  it('stays inside what one save may hold, however much time there is', () => {
+    const plan = planOf(broadHistory(), { preferences: dated(Array(7).fill(180), { sat_date: '2028-06-03' }) });
+    expect(plan.tasks.length).toBeLessThanOrEqual(2500);
+    expect(JSON.stringify(plan.tasks).length).toBeLessThan(2800000);
   });
 });
 

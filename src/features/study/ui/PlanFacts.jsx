@@ -23,6 +23,9 @@ export function PlanFacts({ study, onTests }) {
   </dl>;
 }
 
+/** Study time left empty because filling it would repeat questions too soon. */
+export const Unfilled = ({ minutes }) => minutes > 0 ? <p className="ps-notice">About {hours(minutes)} of your study time has no session: there are not enough questions you have not seen recently. It opens up again as earlier ones become ready.</p> : null;
+
 /** The time still ahead as a board of tiles, sized by hours. A tile opens the next week that has its topic. */
 export function PlanTime({ domains = {}, tasks, today, onOpen }) {
   const minutesOf = list => list.reduce((sum, domain) => sum + (domains[domain.name] ?? 0), 0), total = minutesOf(DOMAINS), round = minutes => hours(Math.round(minutes / 60) * 60 || minutes);

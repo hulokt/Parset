@@ -11,7 +11,7 @@ import { DOMAINS } from '../features/study/taxonomy';
 import { setPlanStatus } from '../features/study/studyStore';
 import useStudy from '../features/study/useStudy';
 import { PHASES, hours, longDay, plural, shortDay, toneOf } from '../features/study/ui/bits';
-import { PlanFacts, PlanTime } from '../features/study/ui/PlanFacts';
+import { PlanFacts, PlanTime, Unfilled } from '../features/study/ui/PlanFacts';
 import PlanGuide from '../features/study/ui/PlanGuide';
 import PlanMap, { weekFacts } from '../features/study/ui/PlanMap';
 import TaskList from '../features/study/ui/TaskList';
@@ -77,6 +77,7 @@ export default function PlanPage({ onStartQuiz, onResumeQuiz }) {
     {plan.status === 'paused' && <div className="ps-notice home-offer"><span>Your plan is paused. Resuming builds new sessions from today.</span><Button size="sm" variant="primary" busy={busy} onClick={() => run(async () => { await setPlanStatus(userId, 'active'); await study.generate(); })}>Resume plan</Button></div>}
     {mapped && <PlanMap plan={plan} tasks={tasks} today={today} satDate={preferences.sat_date} daysLeft={daysLeft} onOpen={openWeek} onPhase={name => show(`part-${name}`)} />}
     {mapped && <PlanFacts study={study} onTests={() => setQuery({ edit: 'time' })} />}
+    {mapped && <Unfilled minutes={summary.unfilled} />}
     {mapped && <PlanTime domains={summary.domains} tasks={tasks} today={today} onOpen={openWeek} />}
     {parts.length > 0 && <div className="plan-key"><h2 className="ps-h2">Week by week</h2><p aria-hidden="true"><span data-tone="reading">Reading &amp; Writing</span><span data-tone="math">Math</span><span data-tone="both">Mixed</span><span data-tone="exam">Full test</span></p><Link className="ps-link" to={routes.calendar}>See it in your calendar</Link></div>}
     {parts.length ? parts.map((part, index) => <section key={part.name ?? index} className="plan-group" id={part.name ? `part-${part.name}` : undefined} data-phase={part.name}>{part.name && <header className="plan-part"><h3>{PHASES[part.name].title}</h3><p>{PHASES[part.name].about}</p></header>}

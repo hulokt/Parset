@@ -213,7 +213,10 @@ describe('study data', () => {
     await d.as(cal, 'insert into public.study_preferences (user_id, sat_date, practice_day) values (auth.uid(), $1, 6)', [test]);
     expect((await d.rpc(cal, 'save_study_plan', { p_expected: 0, p_today: day(0), p_plan: JSON.stringify({ engine_version: 2, evidence_key: 'a', summary: plan.summary }), p_tasks: JSON.stringify(plan.tasks) })).revision).toBe(1);
     const [saved] = await d.as(cal, 'select count(*)::int as amount, max(day) as last from public.study_tasks');
-    expect(saved).toEqual({ amount: plan.tasks.length, last: day(519) });
+    // So much time over so long is more than one save holds: the rest is added as the plan is worked, and the practice tests still reach the exam.
+    expect(plan.tasks.length).toBeLessThanOrEqual(2500);
+    expect(saved).toEqual({ amount: plan.tasks.length, last: plan.tasks.at(-1).day });
+    expect(plan.tasks.at(-1).day >= day(505)).toBe(true);
     const [exam] = await d.as(cal, "select id from public.study_tasks where kind = 'practice_test' order by day limit 1"), [other] = await d.as(cal, "select id from public.study_tasks where kind <> 'practice_test' limit 1");
     expect((await d.rpc(cal, 'update_study_task', { p_task: exam.id, p_action: 'complete' })).status).toBe('done');
     await expect(d.rpc(cal, 'update_study_task', { p_task: other.id, p_action: 'complete' })).rejects.toThrow(/Invalid action/);

@@ -4,9 +4,10 @@ import { supabase } from '../../lib/supabaseClient';
 import { isMissingFeature } from '../../lib/identity';
 import { makeDayKey, shiftDay } from '../analytics/studyPerformance';
 import { fingerprintOf } from './report/parse';
+import { PACES } from './engine/pace';
 
 const zoneHere = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-export const DEFAULT_PREFERENCES = { sat_date: null, goal_total: null, goal_reading: null, goal_math: null, day_minutes: [30, 30, 30, 30, 30, 0, 0], start_time: null, practice_day: 5, focus: 'balanced', starting_point: null, setup_state: 'new', setup_step: 0, tour: {} };
+export const DEFAULT_PREFERENCES = { sat_date: null, goal_total: null, goal_reading: null, goal_math: null, day_minutes: PACES[1].day_minutes, start_time: null, practice_day: 5, focus: 'balanced', starting_point: null, setup_state: 'new', setup_step: 0, tour: {} };
 const EMPTY = { userId: null, status: 'loading', preferences: null, reports: [], plan: null, tasks: [] };
 
 let state = EMPTY, pending = null;

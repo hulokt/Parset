@@ -62,7 +62,9 @@ export function createRest(database) {
         const typeOf = key => wanted.find(row => row.n === key)?.t;
         const rows = await database.as(user, `select ${fn.proretset ? '*' : ''} ${fn.proretset ? 'from' : ''} public.${name(rpc[1])}(${args.map(([key], i) => `${name(key)} => $${i + 1}`).join(', ')})${fn.proretset ? '' : ' result'}`,
           args.map(([key, value]) => typeOf(key) === 'jsonb' && value !== null ? JSON.stringify(value) : value), role);
-        return fn.proretset ? finish(rows) : fn.kind === 'void' ? reply(204) : reply(200, rows[0].result);
+        // A function that returns rows can be read a page at a time, as it can through the real API.
+        const offset = Number(searchParams.get('offset') ?? 0), limit = Number(searchParams.get('limit') ?? Infinity);
+        return fn.proretset ? finish(rows.slice(offset, offset + limit)) : fn.kind === 'void' ? reply(204) : reply(200, rows[0].result);
       }
       const table = pathname.split('/').pop(), columns = await typesOf(table);
       if (!Object.keys(columns).length) return reply(404, { code: 'PGRST205', message: `Could not find the table 'public.${table}'` });

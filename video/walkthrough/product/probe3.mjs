@@ -1,0 +1,12 @@
+import { APP, host, start, world_ } from './common.mjs';
+const { people, seed } = world_;
+const out = new URL('../work/probe/', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
+const site = await host(APP), base = site.url.replace('127.0.0.1', 'localhost');
+const world = await start({ base, people, connected: [['maya', 'leo'], ['maya', 'nour']] });
+await seed(world, 'months');
+const page = await world.open('maya', '/today', { width: 1280, height: 720 });
+await page.locator('.hero').waitFor(); await page.waitForTimeout(2000);
+await world.practice('maya', [{ domain: 'Geometry and Trigonometry', n: 14, right: 2, daysAgo: 0, title: 'Geometry practice' }, { domain: 'Standard English Conventions', n: 14, right: 3, daysAgo: 0, title: 'Conventions practice' }]);
+await page.goto(base + '/today'); await page.locator('.hero').waitFor(); await page.waitForTimeout(3000); await page.screenshot({ path: `${out}offer-home.png` });
+await page.goto(base + '/plan?preview=1'); await page.waitForTimeout(3500); await page.screenshot({ path: `${out}offer-dialog.png` });
+await world.close(); await site.close();

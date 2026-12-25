@@ -165,18 +165,19 @@ export function buildPlan({ profile, preferences = {}, report = null, questions 
     for (const name of names) { const skills = skillsIn.get(name) ?? []; for (const skill of skills) draw(skill, day, 1.3 * size * findDomain(name).weight / weight / skills.length); }
   };
   let answered = profile.totals.graded, lastReview = placed.filter(task => task.kind === 'review').map(task => task.day).sort().at(-1) ?? null;
-  let checkpoint = placed.filter(task => task.kind === 'checkpoint').at(-1)?.day ?? null, lastCheckpointSection = null, short = 0;
+  let checkpoint = placed.filter(task => task.kind === 'checkpoint').at(-1)?.day ?? null, lastCheckpointSection = null, short = 0, unfilled = 0;
 
   for (const day of window.days) {
     // The first session is on the day the plan is made, even when that is usually a rest day.
     const usual = Number(preferences.day_minutes[weekday(day)]) || 0, total = usual || (day === start && day === today ? Math.min(...preferences.day_minutes.filter(value => value > 0)) : 0), held = placed.filter(task => task.day === day);
     // A full test takes the whole session of that day, however long the day usually is.
     if (testDays.has(day) && !held.length) { const saved = { task_key: `${day}:practice_test:bluebook`, day, position: 0, ...practiceTest([...testDays].indexOf(day), testDays.size) }; if (!usedKeys.has(saved.task_key)) { usedKeys.add(saved.task_key); tasks.push(saved); placed.push(asPlaced(saved)); answered += saved.questions; continue; } }
-    if (!total) continue;
+    if (!total || tasks.length >= P.maxTasks) continue;
     let budget = total - held.reduce((sum, task) => sum + task.minutes, 0);
     const eve = window.left != null && daysBetween(day, preferences.sat_date) === 1, final = window.left != null && daysBetween(day, preferences.sat_date) <= P.finalDays;
     if (eve) budget = Math.min(budget, P.lightMinutes);
-    const slots = Math.max(0, (total < 25 ? 1 : total < 55 ? 2 : total < 100 ? 3 : 4) - held.length);
+    // The day is filled by time. A short day is still split, so it is not all one kind of work.
+    const slots = Math.max((total < 25 ? 1 : total < 55 ? 2 : total < 100 ? 3 : 4) - held.length, Math.ceil(budget / P.sessionMinutes));
     let position = held.length;
     const phase = phaseOn(phases, day), week = placed.filter(task => task.day > shiftDay(day, -7) && task.day <= day), recent = placed.filter(task => task.day >= shiftDay(day, -7) && task.day <= day);
     const place = task => {
@@ -191,8 +192,9 @@ export function buildPlan({ profile, preferences = {}, report = null, questions 
       drain(saved, day);
       if (saved.kind === 'review') lastReview = day;
     };
-    for (let slot = 0; slot < (eve ? 1 : slots); slot++) {
-      const room = budget / (eve ? 1 : slots - slot), least = secondsFor(null, profile.pace) * (position ? P.questions.min : .9) / 60;
+    for (let slot = 0; slot < (eve ? 1 : slots + 8); slot++) {
+      const least = secondsFor(null, profile.pace) * (position ? P.questions.min : .9) / 60;
+      const room = eve ? budget : budget / Math.max(1, Math.min(slots - slot, Math.floor(budget / least)));
       if (room < least) { if (!held.length && !slot) short++; break; }
       const fits = (section, limit) => Math.min(limit, Math.floor(room * 60 / secondsFor(section, profile.pace)));
       const review = () => reviewTask({ items, day, used: usedReview, fits, profile })
@@ -204,7 +206,7 @@ export function buildPlan({ profile, preferences = {}, report = null, questions 
       if (!slot && !final && answered >= P.checkpointFrom && !week.some(task => task.kind === 'practice_test') && (!checkpoint || daysBetween(checkpoint, day) >= P.checkpointEvery) && studied >= 2) {
         const section = lastCheckpointSection === READING || (lastCheckpointSection == null && shares[MATH] > shares[READING]) ? MATH : READING;
         const size = Math.min(P.questions.checkpoint, Math.floor(budget * 60 / secondsFor(section, profile.pace)));
-        if (size >= P.checkpointMin) { checkpoint = day; lastCheckpointSection = section; place(checkpointTask(section, size, profile)); slot = slots; continue; }
+        if (size >= P.checkpointMin) { checkpoint = day; lastCheckpointSection = section; place(checkpointTask(section, size, profile)); continue; }
       }
       const intent = pickIntent({ placed: recent, mix: final ? P.finalMix : mixOn(phase) });
       let task = null;
@@ -213,13 +215,16 @@ export function buildPlan({ profile, preferences = {}, report = null, questions 
         else task = practiceTask({ intent: wanted, candidates, week, day, shares, fits, profile, limited, useOf });
         if (task) break;
       }
-      if (task) place(task);
+      if (!task) break;
+      place(task);
     }
+    if (!eve && budget >= P.leftover) unfilled += budget;
   }
   if (short) notes.push('short_days');
   if (limited.size) notes.push('few_questions');
   if (candidates.length < profile.skills.length) notes.push('skills_out');
-  return finish(tasks);
+  if (unfilled) notes.push('unfilled');
+  return finish(tasks, { unfilled });
 }
 
 const asPlaced = task => ({ day: task.day, kind: task.kind, minutes: task.minutes, section: task.objective?.section ?? null, domain: task.objective?.domain ?? null, skill: task.objective?.skill ?? null,
@@ -239,7 +244,7 @@ function roomFor(item, day, use) {
   const recent = shiftDay(day, -P.refillDays);
   while (use.drawn.length && use.drawn[0][0] <= recent) use.drawn.shift();
   const left = Math.floor(item.pool - item.seenOn.filter(seen => seen > recent).length - use.drawn.reduce((sum, entry) => sum + entry[1], 0));
-  return left >= P.questions.min ? left : 0;
+  return left - P.poolMargin >= P.questions.min ? left - P.poolMargin : 0;
 }
 const usedUp = (item, use) => item.unseen !== Infinity && item.unseen - use.asked < P.questions.min;
 
@@ -250,9 +255,11 @@ function practiceTask({ intent, candidates, week, day, shares, fits, profile, li
   // The section that is behind decides first. Within it the wanted kind of work comes first, then the other kind.
   const pools = [candidates.filter(item => item.section === sections[0] && item.intent === intent), candidates.filter(item => item.section === sections[0]), candidates.filter(item => item.intent === intent), candidates];
   // A topic over its share waits until nothing else fits.
-  for (const [pool, strict] of [...pools.map(pool => [pool, true]), ...pools.map(pool => [pool, false])]) {
+  // A week with hours to fill may return to a skill more often, after everything else has been offered.
+  for (const [pool, strict, limit = P.skillPerWeek] of [...pools.map(pool => [pool, true]), ...pools.map(pool => [pool, false]), [candidates, false, P.skillPerBusyWeek]]) {
     const section = pool[0]?.section, spent = time(section);
-    const open = pool.filter(item => week.filter(task => task.name === nameOf(item)).length < P.skillPerWeek && room(item) > 0);
+    // Never the same skill twice in one day, and only so often in a week.
+    const open = pool.filter(item => { const mine = week.filter(task => task.name === nameOf(item)); return mine.length < limit && !mine.some(task => task.day === day) && room(item) > 0; });
     const capped = open.filter(item => { if (!item.domain) return true; const mine = week.filter(task => task.domain === item.domain).reduce((sum, task) => sum + task.minutes, 0); return spent < 60 ? mine <= 30 : mine / spent <= P.domainCap; });
     const choice = (strict ? capped : open).map(item => {
       const used = useOf(nameOf(item)).days.filter(other => other <= day), near = used.some(other => daysBetween(other, day) <= 1);

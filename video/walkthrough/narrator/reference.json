@@ -1,0 +1,9 @@
+{
+  "source": "Parset-Narration-Take-2.mp3",
+  "from_seconds": 9.75,
+  "to_seconds": 21.35,
+  "seconds": 11.6,
+  "sample_rate": 48000,
+  "processing": "mixed to mono, no other processing",
+  "sha256": "8ccdeac68d3c38c72b8ef8a0615c165b7dcc887e0c3758b5afc14a7775bb594b"
+}

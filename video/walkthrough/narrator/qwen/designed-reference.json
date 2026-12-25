@@ -1,0 +1,13 @@
+{
+  "instruct": "A woman in her late twenties with a General American accent and a warm, slightly low, relaxed voice with a little breathiness. She sits at her desk, close to a podcast microphone, showing a coworker an app she built. She talks off the cuff: thinks as she goes, takes soft breaths between thoughts, speeds up over easy phrases, slows down on what matters, and lets sentences trail off naturally. Unhurried. Never an announcer, never salesy or bubbly.",
+  "text": "Okay, um, so I've got it open on my laptop. Let me just... yeah, there we go. This is pretty much where I start every time. It's nothing fancy, honestly, but it saves me a lot of clicking around.",
+  "seed": 37,
+  "cache": "baa7f40c33cdd234.wav",
+  "seconds": 16.08,
+  "words_per_minute": 149,
+  "longest_gap": 0.96,
+  "raw_peak": 0.527,
+  "clipped_samples": 0,
+  "transcript_differences": [],
+  "heard": "Okay, um, so I've got it open on my laptop. Let me just... yeah, there we go. This is pretty much where I start, every time. It's nothing fancy, honestly, but it saves me a lot of clicking around."
+}

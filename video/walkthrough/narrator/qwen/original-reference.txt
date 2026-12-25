@@ -1,0 +1,1 @@
+Parset combines that report with the student's practice history and availability, then builds a schedule around their exam date. As new results come in, future recommendations change.

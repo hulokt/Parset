@@ -1,0 +1,353 @@
+{
+ "duration_seconds": 292.93,
+ "resolution": "1920x1080",
+ "fps": 30,
+ "size_bytes": 30211818,
+ "narration_words": 807,
+ "wpm_within_paragraphs": 186,
+ "wpm_over_whole_video": 165,
+ "loudness_before": {
+  "input_i": "-20.14",
+  "input_tp": "-1.09",
+  "input_lra": "5.30",
+  "input_thresh": "-31.28",
+  "output_i": "-16.19",
+  "output_tp": "-1.50",
+  "output_lra": "5.00",
+  "output_thresh": "-27.35",
+  "normalization_type": "dynamic",
+  "target_offset": "0.19"
+ },
+ "loudness_target": "loudnorm=I=-16:TP=-1.5:LRA=11",
+ "video": "--codec=h264 --crf=18 --jpeg-quality=95 --color-space=bt709 --muted --log=error",
+ "audio": "AAC 192k 48 kHz",
+ "voice": {
+  "preset": "tara",
+  "model": "unsloth/orpheus-3b-0.1-ft (16-bit copy of canopylabs/orpheus-3b-0.1-ft)",
+  "model_revision": "eae2b6e5e429c81b95ac42a883ac64f126583d43",
+  "decoder": "hubertsiuzdak/snac_24khz",
+  "decoder_revision": "d73ad176a12188fcf4f360ba3bf2c2fbbe8f58ec",
+  "quantization": "none",
+  "dtype": "bfloat16",
+  "torch": "2.6.0+cu124",
+  "transformers": "4.57.6",
+  "gpu": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "gpu_peak_gb": 7.52,
+  "sampling": {
+   "temperature": 0.6,
+   "top_p": 0.95,
+   "repetition_penalty": 1.1,
+   "max_new_tokens": 4000
+  }
+ },
+ "processing": "per paragraph: trim, atempo 0.96-1.08 toward 194 wpm, level to -19 dBFS; whole track: two-pass loudnorm",
+ "seconds_first_paragraph": 4.67,
+ "takes": [
+  {
+   "id": "bank1",
+   "key": "fb80a0c6d1fa6f23",
+   "seed": 23,
+   "tempo": 1.08,
+   "wpm": 128,
+   "transcript_match": 1.0,
+   "heard": "This is Parset, a website for preparing for the SAT."
+  },
+  {
+   "id": "bank2",
+   "key": "de3249bea29fdb46",
+   "seed": 7,
+   "tempo": 1.026,
+   "wpm": 194,
+   "transcript_match": 1.0,
+   "heard": "I'll start with the question bank. There are nearly 3,000 questions here. I'm working on reading and writing today, so I'll narrow it down to grammar and look for questions I haven't attempted yet."
+  },
+  {
+   "id": "bank3",
+   "key": "2f3f407e118bdf84",
+   "seed": 7,
+   "tempo": 0.96,
+   "wpm": 197,
+   "transcript_match": 1.0,
+   "heard": "I can open a question to preview it before adding it to my quiz."
+  },
+  {
+   "id": "bank4",
+   "key": "ccae1228e3468b52",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 186,
+   "transcript_match": 1.0,
+   "heard": "Once I've picked out some questions, I could schedule them for another day or download a copy to work on offline. I'll come back to this quiz in a minute."
+  },
+  {
+   "id": "drills1",
+   "key": "7534426bd4ffdf0a",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 192,
+   "transcript_match": 0.983,
+   "heard": "For a shorter study session, I probably use practice drills. Parset recommends a few skills based on the previous answers. I'm going to pick one of those, set it to 10 questions, and give myself 15 minutes to finish."
+  },
+  {
+   "id": "report1",
+   "key": "1fda3cf219ffb3b2",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 151,
+   "transcript_match": 1.0,
+   "heard": "If you've already taken the SAT, bring in your score report."
+  },
+  {
+   "id": "report2",
+   "key": "dab6204d783c3487",
+   "seed": 7,
+   "tempo": 1.0,
+   "wpm": 194,
+   "transcript_match": 0.992,
+   "heard": "Here's a sample report with a score of 1210. Parsep fills in the scores and the performance breakdown for me, and I can correct anything before confirming it."
+  },
+  {
+   "id": "report3",
+   "key": "8bf0d27a01074a5c",
+   "seed": 7,
+   "tempo": 1.072,
+   "wpm": 194,
+   "transcript_match": 1.0,
+   "heard": "I'll pick my next test date and set a goal of 1550. I have about two hours available each day, so I'm choosing the intensive schedule."
+  },
+  {
+   "id": "plan1",
+   "key": "9f7ec9df4b31201b",
+   "seed": 7,
+   "tempo": 1.066,
+   "wpm": 194,
+   "transcript_match": 1.0,
+   "heard": "Here's what the plan looks like. I can open any week and see exactly what I'm supposed to work on that day. Each session also explains why it was assigned."
+  },
+  {
+   "id": "plan2",
+   "key": "0ae2663842798af4",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 187,
+   "transcript_match": 1.0,
+   "heard": "If something comes up on Friday, I can move that practice session to another day."
+  },
+  {
+   "id": "plan3",
+   "key": "3da13032918bd4bb",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 163,
+   "transcript_match": 1.0,
+   "heard": "The plan can change as I improve, too."
+  },
+  {
+   "id": "quiz1",
+   "key": "734226cf5bd04da3",
+   "seed": 7,
+   "tempo": 0.96,
+   "wpm": 202,
+   "transcript_match": 1.0,
+   "heard": "Let's go back to those reading and writing questions. I'll open them in practice mode so I can check my answers along the way."
+  },
+  {
+   "id": "quiz2",
+   "key": "a2a3c67c1c830030",
+   "seed": 11,
+   "tempo": 0.96,
+   "wpm": 218,
+   "transcript_match": 1.0,
+   "heard": "I'm going to highlight this part of the passage and cross out two choices that I know are wrong."
+  },
+  {
+   "id": "quiz3",
+   "key": "407f982940bcaf09",
+   "seed": 11,
+   "tempo": 1.08,
+   "wpm": 176,
+   "transcript_match": 1.0,
+   "heard": "After checking my answer, I get an explanation right next to the question. Some questions also have a video explanation, which I can open here."
+  },
+  {
+   "id": "quiz4",
+   "key": "08c9e6ff6c35ba65",
+   "seed": 7,
+   "tempo": 1.078,
+   "wpm": 194,
+   "transcript_match": 0.984,
+   "heard": "If I'm unsure about a question, I'll mark it and return to it later. There's a test mode as well, where the answers stay hidden until I finish the whole quiz."
+  },
+  {
+   "id": "results1",
+   "key": "6643be44e5b14788",
+   "seed": 7,
+   "tempo": 1.078,
+   "wpm": 193,
+   "transcript_match": 1.0,
+   "heard": "Once I've finished, I get a breakdown of how I did. This question took me quite a bit longer than the others. Clicking its bar takes me straight back to the question and my original answer."
+  },
+  {
+   "id": "results2",
+   "key": "636bea6a82a1a756",
+   "seed": 7,
+   "tempo": 0.96,
+   "wpm": 201,
+   "transcript_match": 1.0,
+   "heard": "I can also request a coaching report that looks at what went wrong and suggests what to practice next."
+  },
+  {
+   "id": "results3",
+   "key": "4e4b393de2beb36b",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 190,
+   "transcript_match": 1.0,
+   "heard": "All my previous quizzes are stored in quiz history. If I left one unfinished, I can pick it up again from there."
+  },
+  {
+   "id": "analytics1",
+   "key": "11cdfd1084d39674",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 178,
+   "transcript_match": 1.0,
+   "heard": "After using Parset for a while, the analytics page becomes particularly useful. I'm looking at my performance over the last 90 days. I can narrow that down to a particular SAT topic and see which skills are improving."
+  },
+  {
+   "id": "analytics2",
+   "key": "a975a8121c0bb17f",
+   "seed": 11,
+   "tempo": 1.08,
+   "wpm": 164,
+   "transcript_match": 1.0,
+   "heard": "This chart is interesting because it compares how quickly I answer with how often I get things right."
+  },
+  {
+   "id": "analytics3",
+   "key": "5115ecc5901238f8",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 186,
+   "transcript_match": 1.0,
+   "heard": "Further down, I can see how my accuracy changes with question difficulty, and whether I'm getting better at questions I used to miss. Clicking a skill here takes me directly into practice for that skill."
+  },
+  {
+   "id": "calendar1",
+   "key": "b5a2b1a660dff859",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 159,
+   "transcript_match": 1.0,
+   "heard": "My study plan also appears on the calendar. I can connect Google Calendar and see my practice sessions alongside my existing commitments."
+  },
+  {
+   "id": "calendar2",
+   "key": "e7e732cb9b00d342",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 177,
+   "transcript_match": 0.996,
+   "heard": "If I want to study on Wednesday evening, I can find some available time and schedule another session. There is also a space for notes on each day."
+  },
+  {
+   "id": "mistakes1",
+   "key": "255289db55ae48b6",
+   "seed": 7,
+   "tempo": 1.078,
+   "wpm": 194,
+   "transcript_match": 1.0,
+   "heard": "Questions I've answered incorrectly show up under review mistakes. I'll select a few of my previous grammar mistakes and attempt them again."
+  },
+  {
+   "id": "mistakes2",
+   "key": "79fe863bbca9227f",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 181,
+   "transcript_match": 0.994,
+   "heard": "I can even add questions I've missed somewhere outside Parsette. Maybe it was something from a practice worksheet. I can enter the question and its explanation, then include it in my future review sessions."
+  },
+  {
+   "id": "messages1",
+   "key": "5881a22bf0259bbe",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 185,
+   "transcript_match": 1.0,
+   "heard": "Over in Messages, I can add friends by their username. There's support for group conversations as well, and I can keep a smaller chat window open while I'm working on questions."
+  },
+  {
+   "id": "messages2",
+   "key": "2a679ca1b19adbb3",
+   "seed": 7,
+   "tempo": 1.06,
+   "wpm": 193,
+   "transcript_match": 0.991,
+   "heard": "From this conversations, I'm going to invite my friend to study with me."
+  },
+  {
+   "id": "together1",
+   "key": "fa23d74edf664f85",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 166,
+   "transcript_match": 0.975,
+   "heard": "We're both in the same room now. In soft together, we work through the same question and reveal our answers when we're ready."
+  },
+  {
+   "id": "together2",
+   "key": "b624f6f219f069ec",
+   "seed": 7,
+   "tempo": 0.96,
+   "wpm": 201,
+   "transcript_match": 1.0,
+   "heard": "I can highlight part of the passage for my friend to see. There's a shared whiteboard if we need to work something out, and we can keep notes throughout the session."
+  },
+  {
+   "id": "together3",
+   "key": "2fc7e59f04c02099",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 187,
+   "transcript_match": 1.0,
+   "heard": "We can speak over a voice call or share our screens."
+  },
+  {
+   "id": "together4",
+   "key": "40e703affd7279b8",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 175,
+   "transcript_match": 0.995,
+   "heard": "There's another mode called Race the Clock, where we complete the same quiz independently and compare our results afterwards."
+  },
+  {
+   "id": "rank1",
+   "key": "8ce93a362163976c",
+   "seed": 7,
+   "tempo": 1.072,
+   "wpm": 194,
+   "transcript_match": 1.0,
+   "heard": "As I complete more practice, I earn points toward my next rank. I can see my streak and how far I've come under my rank."
+  },
+  {
+   "id": "rank2",
+   "key": "720843d32352fe8d",
+   "seed": 11,
+   "tempo": 1.08,
+   "wpm": 174,
+   "transcript_match": 1.0,
+   "heard": "And if I ever get stuck figuring out a feature, Parset has a library of 26 video tutorials."
+  },
+  {
+   "id": "close1",
+   "key": "e84f6e0b1525b028",
+   "seed": 7,
+   "tempo": 1.08,
+   "wpm": 143,
+   "transcript_match": 1.0,
+   "heard": "That's par-set. You can find it at par-set dot org."
+  }
+ ]
+}

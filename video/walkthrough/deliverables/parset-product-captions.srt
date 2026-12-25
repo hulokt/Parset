@@ -1,0 +1,464 @@
+1
+00:00:00,507 --> 00:00:04,762
+This is Parset, a web app for SAT prep.
+
+2
+00:00:05,432 --> 00:00:07,743
+I'm signed in as Maya, a demo student.
+
+3
+00:00:07,865 --> 00:00:11,177
+Her practice history is made up, and her test is about four months away.
+
+4
+00:00:11,604 --> 00:00:15,744
+Home puts today's work at the top, with the reason it was picked.
+
+5
+00:00:16,044 --> 00:00:18,224
+Nonlinear functions have been giving her trouble,
+
+6
+00:00:18,224 --> 00:00:19,784
+so they're first.
+
+7
+00:00:20,004 --> 00:00:22,584
+The list beside it comes to about two hours,
+
+8
+00:00:22,704 --> 00:00:25,204
+which is the time she set aside each day.
+
+9
+00:00:26,015 --> 00:00:28,572
+Further down are her test scores.
+
+10
+00:00:28,958 --> 00:00:31,109
+She started at 1210, and the latest practice test
+
+11
+00:00:31,109 --> 00:00:34,307
+is 1420, with a step backward along the way.
+
+12
+00:00:34,619 --> 00:00:36,081
+Her goal is 1550.
+
+13
+00:00:38,215 --> 00:00:40,871
+Here's her account on the day she started.
+
+14
+00:00:41,192 --> 00:00:44,259
+Back in October she scored 1210 on the SAT,
+
+15
+00:00:44,396 --> 00:00:46,497
+and I've made a sample report to match.
+
+16
+00:00:46,839 --> 00:00:48,489
+I'll drop the PDF in.
+
+17
+00:00:48,787 --> 00:00:52,734
+Her browser reads the file itself using PDF.js,
+
+18
+00:00:52,750 --> 00:00:54,901
+so the document never gets uploaded.
+
+19
+00:00:55,000 --> 00:00:56,733
+The scores come out of the text.
+
+20
+00:00:56,733 --> 00:00:58,802
+For the little bars under each topic,
+
+21
+00:00:58,859 --> 00:01:01,769
+Parset looks at the boxes drawn on the page and counts how
+
+22
+00:01:01,769 --> 00:01:02,806
+many are filled.
+
+23
+00:01:04,144 --> 00:01:07,040
+Nothing's saved until she's checked it against her report,
+
+24
+00:01:07,049 --> 00:01:09,455
+and anything misread can be fixed right here.
+
+25
+00:01:09,804 --> 00:01:14,304
+This one's an SAT, but the same reader handles PSAT reports too.
+
+26
+00:01:18,031 --> 00:01:21,313
+Next she picks a test date and sets a goal of 1550.
+
+27
+00:01:21,766 --> 00:01:23,206
+There are three study schedules,
+
+28
+00:01:23,206 --> 00:01:26,591
+and she takes Intensive, which is two hours a day,
+
+29
+00:01:26,591 --> 00:01:27,869
+six days a week.
+
+30
+00:01:29,527 --> 00:01:32,567
+The schedule runs all the way to May.
+
+31
+00:01:32,747 --> 00:01:35,347
+Each study day gets about two hours of practice,
+
+32
+00:01:35,347 --> 00:01:39,727
+split into shorter sittings, and the full practice tests are counted backward from the exam.
+
+33
+00:01:41,372 --> 00:01:44,592
+Behind it, there's an estimate for each of 29 skills.
+
+34
+00:01:44,912 --> 00:01:47,512
+Only her first try at a question counts toward that.
+
+35
+00:01:47,572 --> 00:01:49,272
+Getting a hard one right moves the number further
+
+36
+00:01:49,272 --> 00:01:52,412
+than an easy one, and older answers slowly fade.
+
+37
+00:01:53,012 --> 00:01:56,252
+After 45 days, one carries about half the weight.
+
+38
+00:01:56,947 --> 00:02:01,522
+Once there's enough history, sessions are also sized using her own pace.
+
+39
+00:02:01,645 --> 00:02:03,560
+If math questions take her longer,
+
+40
+00:02:03,645 --> 00:02:05,900
+a math session simply gets fewer of them.
+
+41
+00:02:08,800 --> 00:02:10,809
+Back on the account with history,
+
+42
+00:02:11,083 --> 00:02:13,262
+I've added a really rough grammar session.
+
+43
+00:02:13,969 --> 00:02:17,696
+Home has noticed, and it's asking whether she wants the plan updated.
+
+44
+00:02:18,346 --> 00:02:21,157
+This compares the hours for each topic,
+
+45
+00:02:21,157 --> 00:02:22,601
+before and after.
+
+46
+00:02:23,101 --> 00:02:25,431
+Standard English Conventions gets several more,
+
+47
+00:02:25,572 --> 00:02:27,997
+and some of that comes out of her other reading topics.
+
+48
+00:02:28,478 --> 00:02:30,959
+Anything already finished or pinned stays put.
+
+49
+00:02:33,279 --> 00:02:37,722
+The question bank holds 2,985 questions.
+
+50
+00:02:38,034 --> 00:02:39,902
+The list only needs a short preview of each
+
+51
+00:02:39,902 --> 00:02:42,137
+one, which keeps filtering quick.
+
+52
+00:02:42,619 --> 00:02:45,421
+Full questions and explanations get loaded when they're needed.
+
+53
+00:02:46,661 --> 00:02:48,870
+Switching over to math, I can narrow this down
+
+54
+00:02:48,870 --> 00:02:51,349
+to medium questions on linear functions.
+
+55
+00:02:51,807 --> 00:02:54,140
+Ticking a few of them is enough to build a quiz.
+
+56
+00:02:54,645 --> 00:02:57,645
+There's a practice mode that lets you check answers as you
+
+57
+00:02:57,645 --> 00:03:00,645
+go, and a test mode that holds them until the end.
+
+58
+00:03:01,333 --> 00:03:03,041
+Practice Drills is the shortcut,
+
+59
+00:03:03,041 --> 00:03:05,853
+with short timed sets based on recent results.
+
+60
+00:03:07,263 --> 00:03:09,805
+Inside a quiz, I can cross out a choice I've already
+
+61
+00:03:09,805 --> 00:03:13,013
+ruled out and flag the question to come back to.
+
+62
+00:03:13,242 --> 00:03:15,680
+Each question is timed separately in the background.
+
+63
+00:03:16,235 --> 00:03:20,310
+Picking an answer and checking it opens the explanation
+
+64
+00:03:20,310 --> 00:03:23,490
+right beside the question, while it's still fresh.
+
+65
+00:03:26,136 --> 00:03:29,617
+This is a longer algebra set Maya finished yesterday.
+
+66
+00:03:29,740 --> 00:03:33,938
+She got 14 out of 18, which is well above what she usually scores.
+
+67
+00:03:34,433 --> 00:03:37,193
+She didn't miss a single easy one,
+
+68
+00:03:37,193 --> 00:03:39,373
+and she missed all three of the hard ones.
+
+69
+00:03:39,713 --> 00:03:41,573
+Those were also the slowest.
+
+70
+00:03:41,873 --> 00:03:44,073
+Clicking a bar on the timing chart opens
+
+71
+00:03:44,073 --> 00:03:46,133
+that question with the answer she gave.
+
+72
+00:03:47,298 --> 00:03:51,578
+Anything she gets wrong goes into Review Mistakes on its own.
+
+73
+00:03:51,718 --> 00:03:53,778
+It comes back after a couple of days,
+
+74
+00:03:53,798 --> 00:03:56,738
+then at longer gaps if she keeps getting it right.
+
+75
+00:03:58,507 --> 00:04:01,897
+Analytics is worked out from those individual answer records.
+
+76
+00:04:02,239 --> 00:04:04,653
+This is about eleven weeks of them,
+
+77
+00:04:04,670 --> 00:04:07,084
+and I'll cut it down to the last thirty days.
+
+78
+00:04:09,182 --> 00:04:12,691
+Each bar is a week of answers, split into right and
+
+79
+00:04:12,691 --> 00:04:15,795
+wrong, with darker shades for harder questions.
+
+80
+00:04:16,522 --> 00:04:20,720
+Pacing sits next to it, measured against the time the real SAT allows.
+
+81
+00:04:21,615 --> 00:04:26,209
+Further down, a topic opens up into its individual skills.
+
+82
+00:04:26,445 --> 00:04:28,511
+These percentages are plain accuracy.
+
+83
+00:04:28,879 --> 00:04:32,172
+The planner keeps a separate estimate that leans toward recent work.
+
+84
+00:04:34,725 --> 00:04:38,825
+Planned sessions show up on the calendar and turn green once they're done.
+
+85
+00:04:39,025 --> 00:04:42,325
+Each day also has a notes page, which saves while you type.
+
+86
+00:04:43,533 --> 00:04:45,882
+With Google Calendar connected,
+
+87
+00:04:46,250 --> 00:04:48,939
+classes and swim practice sit next to the study blocks.
+
+88
+00:04:49,193 --> 00:04:51,524
+It's easier to spot a free evening that way.
+
+89
+00:04:51,816 --> 00:04:53,108
+These are test entries.
+
+90
+00:04:56,359 --> 00:04:58,239
+Study Together is the multiplayer side of the
+
+91
+00:04:58,239 --> 00:05:00,899
+app, and a room takes up to six people.
+
+92
+00:05:01,219 --> 00:05:04,699
+I'm hosting as Maya, and Leo's signed in through a second browser.
+
+93
+00:05:05,466 --> 00:05:08,174
+I'll invite Leo and open the room.
+
+94
+00:05:08,674 --> 00:05:10,730
+Over on the other browser, Leo joins and gets
+
+95
+00:05:10,730 --> 00:05:13,645
+ready, and that shows up here in the lobby.
+
+96
+00:05:14,837 --> 00:05:17,617
+Now we're both on the same question.
+
+97
+00:05:18,037 --> 00:05:20,057
+Leo's pick is labeled on my screen.
+
+98
+00:05:20,157 --> 00:05:23,137
+When I reveal the answer, the grading happens in the database,
+
+99
+00:05:23,137 --> 00:05:25,937
+so nobody's browser gets to decide who was right.
+
+100
+00:05:27,104 --> 00:05:31,995
+To keep everyone in step, Supabase Realtime sends each player a small signal
+
+101
+00:05:31,995 --> 00:05:35,311
+that the room changed, and their browser fetches the new state.
+
+102
+00:05:35,724 --> 00:05:37,285
+Race the Clock is the other mode,
+
+103
+00:05:37,285 --> 00:05:40,731
+where people work alone on the same questions and compare afterward.
+
+104
+00:05:42,833 --> 00:05:46,418
+Calls use WebRTC, which sends voice and screen
+
+105
+00:05:46,418 --> 00:05:48,937
+sharing directly from one browser to another.
+
+106
+00:05:49,305 --> 00:05:51,182
+Leo's sharing their screen with me here.
+
+107
+00:05:51,399 --> 00:05:53,729
+I've left the call audio out of this recording.
+
+108
+00:05:57,406 --> 00:06:00,529
+After a quiz, she can ask for a coaching report.
+
+109
+00:06:00,916 --> 00:06:03,010
+A server function compares this session with her
+
+110
+00:06:03,010 --> 00:06:05,378
+earlier ones and does the arithmetic itself.
+
+111
+00:06:05,746 --> 00:06:08,322
+Then it asks a language model to explain the patterns.
+
+112
+00:06:08,927 --> 00:06:11,827
+The report points back to specific questions,
+
+113
+00:06:11,947 --> 00:06:15,607
+and any reference to a question that wasn't in the quiz gets thrown out.
+
+114
+00:06:15,907 --> 00:06:18,147
+What you're seeing here is sample text.
+
+115
+00:06:20,477 --> 00:06:22,883
+That's a quick tour of Parset.
+
+116
+00:06:23,024 --> 00:06:25,354
+You can try it yourself at parset.org.
+

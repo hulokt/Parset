@@ -1,0 +1,13 @@
+import { APP, host, start, world_ } from './common.mjs';
+import { seedDemo } from './demo.mjs';
+import { openPage } from './screen.mjs';
+const site = await host(APP), base = site.url.replace('127.0.0.1', 'localhost');
+const world = await start({ base, people: world_.people, connected: [['maya', 'leo']] });
+await seedDemo(world);
+const page = await openPage(world, '/plan?begin=no'); await page.waitForTimeout(20000);
+console.log('errors', [...new Set(world.errors)].join(' | ').slice(0, 900));
+const tally = {}; for (const c of page.control.calls) { const k = c.split('?')[0]; tally[k] = (tally[k] ?? 0) + 1; } console.log(tally);
+console.log((await page.locator('main, .app-content').first().innerText()).slice(0, 200));
+for (const c of [...new Set(page.control.calls)].filter(c => c.includes('study_performance') || c.includes('score_reports')).slice(0, 6)) console.log(c.slice(0, 200));
+const t = Date.now(); await world.database.admin('select 1'); console.log('db ms', Date.now() - t);
+await world.close(); await site.close();

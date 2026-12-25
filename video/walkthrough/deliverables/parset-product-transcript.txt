@@ -1,0 +1,100 @@
+Home dashboard
+
+This is Parset, a web app for SAT prep. I'm signed in as Maya, a demo student. Her practice history is made up, and her test is about four months away.
+
+Home puts today's work at the top, with the reason it was picked. Nonlinear functions have been giving her trouble, so they're first. The list beside it comes to about two hours, which is the time she set aside each day.
+
+Further down are her test scores. She started at 1210, and the latest practice test is 1420, with a step backward along the way. Her goal is 1550.
+
+
+Score report and study plan
+
+Here's her account on the day she started. Back in October she scored 1210 on the SAT, and I've made a sample report to match. I'll drop the PDF in.
+
+Her browser reads the file itself using PDF.js, so the document never gets uploaded. The scores come out of the text. For the little bars under each topic, Parset looks at the boxes drawn on the page and counts how many are filled.
+
+Nothing's saved until she's checked it against her report, and anything misread can be fixed right here. This one's an SAT, but the same reader handles PSAT reports too.
+
+Next she picks a test date and sets a goal of 1550. There are three study schedules, and she takes Intensive, which is two hours a day, six days a week.
+
+The schedule runs all the way to May. Each study day gets about two hours of practice, split into shorter sittings, and the full practice tests are counted backward from the exam.
+
+Behind it, there's an estimate for each of 29 skills. Only her first try at a question counts toward that. Getting a hard one right moves the number further than an easy one, and older answers slowly fade. After 45 days, one carries about half the weight.
+
+Once there's enough history, sessions are also sized using her own pace. If math questions take her longer, a math session simply gets fewer of them.
+
+
+The plan adapts to results
+
+Back on the account with history, I've added a really rough grammar session. Home has noticed, and it's asking whether she wants the plan updated.
+
+This compares the hours for each topic, before and after. Standard English Conventions gets several more, and some of that comes out of her other reading topics. Anything already finished or pinned stays put.
+
+
+Question bank and custom practice
+
+The question bank holds 2,985 questions. The list only needs a short preview of each one, which keeps filtering quick. Full questions and explanations get loaded when they're needed.
+
+Switching over to math, I can narrow this down to medium questions on linear functions. Ticking a few of them is enough to build a quiz.
+
+There's a practice mode that lets you check answers as you go, and a test mode that holds them until the end. Practice Drills is the shortcut, with short timed sets based on recent results.
+
+
+Inside a quiz
+
+Inside a quiz, I can cross out a choice I've already ruled out and flag the question to come back to. Each question is timed separately in the background.
+
+Picking an answer and checking it opens the explanation right beside the question, while it's still fresh.
+
+
+Results and mistake review
+
+This is a longer algebra set Maya finished yesterday. She got 14 out of 18, which is well above what she usually scores.
+
+She didn't miss a single easy one, and she missed all three of the hard ones. Those were also the slowest. Clicking a bar on the timing chart opens that question with the answer she gave.
+
+Anything she gets wrong goes into Review Mistakes on its own. It comes back after a couple of days, then at longer gaps if she keeps getting it right.
+
+
+Performance analytics
+
+Analytics is worked out from those individual answer records. This is about eleven weeks of them, and I'll cut it down to the last thirty days.
+
+Each bar is a week of answers, split into right and wrong, with darker shades for harder questions. Pacing sits next to it, measured against the time the real SAT allows.
+
+Further down, a topic opens up into its individual skills. These percentages are plain accuracy. The planner keeps a separate estimate that leans toward recent work.
+
+
+Calendar and Google Calendar
+
+Planned sessions show up on the calendar and turn green once they're done. Each day also has a notes page, which saves while you type.
+
+With Google Calendar connected, classes and swim practice sit next to the study blocks. It's easier to spot a free evening that way. These are test entries.
+
+
+Multiplayer rooms
+
+Study Together is the multiplayer side of the app, and a room takes up to six people. I'm hosting as Maya, and Leo's signed in through a second browser.
+
+I'll invite Leo and open the room. Over on the other browser, Leo joins and gets ready, and that shows up here in the lobby.
+
+Now we're both on the same question. Leo's pick is labeled on my screen. When I reveal the answer, the grading happens in the database, so nobody's browser gets to decide who was right.
+
+To keep everyone in step, Supabase Realtime sends each player a small signal that the room changed, and their browser fetches the new state. Race the Clock is the other mode, where people work alone on the same questions and compare afterward.
+
+
+Voice calls and screen sharing
+
+Calls use WebRTC, which sends voice and screen sharing directly from one browser to another. Leo's sharing their screen with me here. I've left the call audio out of this recording.
+
+
+AI coaching
+
+After a quiz, she can ask for a coaching report. A server function compares this session with her earlier ones and does the arithmetic itself. Then it asks a language model to explain the patterns.
+
+The report points back to specific questions, and any reference to a question that wasn't in the quiz gets thrown out. What you're seeing here is sample text.
+
+
+parset.org
+
+That's a quick tour of Parset. You can try it yourself at parset.org.
