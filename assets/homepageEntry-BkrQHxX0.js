@@ -1,0 +1,1 @@
+import{j as n,C as o,m as s}from"./system-C2a3ss3x.js";import{H as r}from"./Homepage-Bt7H1z1L.js";import"./index-D4Mm_U7H.js";function e(){return n.jsxs(n.Fragment,{children:[n.jsx(o,{}),n.jsx(r,{})]})}s(n.jsx(e,{}));
